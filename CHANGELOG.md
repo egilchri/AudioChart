@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-28 — Ted's Birdseye starts with Live on (v1220)
+
+- Asked: "make Live on by default" (opening https://egilchri.github.io/birdseye/ had shown Live off).
+- www/js/bay3d.js: opened as Ted's Birdseye (`?app=birdseye`, which /birdseye/ always adds), Live starts on unless this browser has turned it off (the remembered `audiochart-bay3d-live` = '0' still wins). AudioChart's own Bird's-eye, the boaters', still starts with it off.
+- Checked in headless Chrome on a fresh profile: Ted's Birdseye in New York came up live (143 vessels, 111 aircraft, 2,741 trains); AudioChart's Bird's-eye stayed off.
+- The relay's rate limit and the account's $5 spend limits (v1219) cover the extra asks.
+
 ## 2026-11-28 — Security fixes before sharing Ted's Birdseye publicly (v1219)
 
 - Asked: a security audit "to make sure it is safe to post to a public forum ... on X", then "make the two fixes and ship v1219".

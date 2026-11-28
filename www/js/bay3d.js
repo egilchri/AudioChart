@@ -3168,7 +3168,9 @@ if (liveBtn && !EMPTY) {   // (the relay listens to both bays: relay/ais/core.mj
     try { localStorage.setItem(LIVE_KEY, liveFeed.on ? '1' : '0'); } catch (_) {}
     syncLiveBtn();
   });
-  let was = false; try { was = localStorage.getItem(LIVE_KEY) === '1'; } catch (_) {}
+  // (v1220, asked: "make Live on by default") Ted's Birdseye starts with Live on, unless this browser has turned it
+  // off; AudioChart's own Bird's-eye (the boaters') still starts with it off, as before
+  let was = TED; try { const v = localStorage.getItem(LIVE_KEY); if (v != null) was = v === '1'; } catch (_) {}
   if (was || params.has('ais') || params.has('vessel')) { liveFeed.start(); moversStart(); }
   setInterval(() => { if (liveFeed.on && liveBtn.dataset.state === 'live') syncLiveBtn('live'); }, 5000);
   syncLiveBtn();
