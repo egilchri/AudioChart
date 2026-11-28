@@ -12,6 +12,13 @@ new_sqlite_classes = ["AisHub"]
 
 # The AISStream key is a secret, never in this file:  npx wrangler secret put AISSTREAM_KEY
 
+# (v1219) at most 120 asks a minute from one internet address (worker.mjs). Bindings aren't inherited by an env:
+# the birdseye relay has its own below, with its own namespace.
+[[ratelimits]]
+name = "RATE"
+namespace_id = "1001"
+simple = { limit = 120, period = 60 }
+
 [vars]
 ROLE = "boats"   # AudioChart's boaters' relay: Maine's bays (worker.mjs)
 
@@ -27,3 +34,8 @@ ROLE = "birdseye"
 [[env.birdseye.durable_objects.bindings]]
 name = "AIS_HUB"
 class_name = "AisHub"
+
+[[env.birdseye.ratelimits]]
+name = "RATE"
+namespace_id = "1002"
+simple = { limit = 120, period = 60 }

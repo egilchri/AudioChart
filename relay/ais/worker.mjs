@@ -122,6 +122,7 @@ export class AisHub {
     return new Response(JSON.stringify(body), { headers: h });
   }
   async fetch(req) {
+    if (new URL(req.url).pathname === '/aircraft') return aircraft(req);   // (v1219: in the one object, so one cache for every viewer)
     if (new URL(req.url).pathname === '/mtabus') return this.mtabus(req);
     if (new URL(req.url).pathname === '/trains') return this.trains(req);
     this.kind ??= req.headers.get('X-Hub') || 'maine';
@@ -137,27 +138,50 @@ export class AisHub {
   }
 }
 
-// GET /aircraft?bbox=w,s,e,n: adsb.lol's aircraft in the box (core.mjs). No key and no Durable Object: each box's
-// answer is cached for 5 s at the edge, so many viewers make one upstream request.
-async function aircraft(req, url, ctx) {
+// GET /aircraft?bbox=w,s,e,n: adsb.lol's aircraft in the box (core.mjs). No key. Answered in the trains' Durable
+// Object (v1219), one for the whole world: each box's answer is kept 5 s in its memory, never in storage, and asks
+// for the same box at once share one fetch. (Before, the Cache API, which does nothing on workers.dev: every viewer's
+// ask went on to adsb.lol, which refuses a burst.) The
+// pages send their bay's own box, so a few boxes serve every viewer.
+const AIR = new Map();   // upstream url -> { at: last asked, j: last answer, jAt: when, p: the fetch under way, err }
+function refreshAir(up) {
+  const e = AIR.get(up) || AIR.set(up, { at: 0, jAt: 0 }).get(up);
+  if (e.p) return e.p;
+  e.at = Date.now();
+  e.p = (async () => {
+    try {
+      const r = await fetch(up, { headers: { 'User-Agent': 'AudioChart Birdseye (egilchri.github.io)' }, signal: AbortSignal.timeout(8e3) });
+      if (!r.ok) throw new Error(`adsb.lol answered ${r.status}`);
+      e.j = await r.json(); e.jAt = Date.now(); delete e.err;
+    } catch (err) { e.err = String(err.message || err); }
+    finally { delete e.p; }
+  })();
+  if (AIR.size > 200) for (const k of [...AIR.keys()].slice(0, 100)) AIR.delete(k);   // (odd boxes don't pile up)
+  return e.p;
+}
+async function aircraft(req) {
   const h = corsHeaders(req.headers.get('Origin')), bbox = bboxOf(req.url);
   if (!bbox) return new Response(JSON.stringify({ error: 'bbox=w,s,e,n needed' }), { status: 400, headers: h });
-  const up = aircraftUpstream(bbox), cache = caches.default, key = new Request(up);
-  let r = await cache.match(key);
-  if (!r) {
-    r = await fetch(up, { headers: { 'User-Agent': 'AudioChart Birdseye (egilchri.github.io)' } });
-    if (!r.ok) return new Response(JSON.stringify({ error: `adsb.lol answered ${r.status}`, aircraft: [] }), { status: 502, headers: h });
-    r = new Response(r.body, r); r.headers.set('Cache-Control', 'max-age=5');
-    ctx.waitUntil(cache.put(key, r.clone()));
-  }
-  return new Response(JSON.stringify(trimAircraft(await r.json(), bbox)), { headers: h });
+  const up = aircraftUpstream(bbox), e = AIR.get(up), now = Date.now();
+  if (!e || now - e.jAt > 60e3) await refreshAir(up);   // (nothing fresh enough to show: wait for adsb.lol)
+  else if (now - e.at > 5e3) refreshAir(up);   // (show what's kept now, and ask again behind it)
+  const k = AIR.get(up);
+  if (!k?.j || Date.now() - k.jAt > 60e3) return new Response(JSON.stringify({ error: k?.err || 'adsb.lol: no answer', aircraft: [] }), { status: 502, headers: h });
+  return new Response(JSON.stringify(trimAircraft(k.j, bbox)), { headers: h });
 }
 
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url), origin = req.headers.get('Origin');
     if (req.method === 'OPTIONS') return new Response(null, { headers: { ...corsHeaders(origin), 'Access-Control-Allow-Methods': 'GET' } });
-    if (url.pathname === '/aircraft') return aircraft(req, url, ctx);
+    // (v1219) at most 120 asks a minute from one internet address (wrangler.toml [[ratelimits]] RATE; none in dev.mjs).
+    // A viewer with Live on asks about 22 a minute; this stops only a script hammering the relay, so it can't use up
+    // the account's spend limit and pause Live for everyone. The pages keep their last positions on a refusal.
+    if (env.RATE) {
+      const { success } = await env.RATE.limit({ key: req.headers.get('CF-Connecting-IP') || 'unknown' });
+      if (!success) return new Response(JSON.stringify({ error: 'Busy just now: back in a moment' }), { status: 429, headers: { ...corsHeaders(origin), 'Retry-After': '60' } });
+    }
+    if (url.pathname === '/aircraft') return env.AIS_HUB.get(env.AIS_HUB.idFromName('trains')).fetch(req);   // (v1219: aircraft() runs in the trains' object)
     if (url.pathname === '/mtabus') return env.AIS_HUB.get(env.AIS_HUB.idFromName('trains')).fetch(req);   // (v1186: the trains' object, its one cache)
     if (url.pathname === '/trains') {
       return env.AIS_HUB.get(env.AIS_HUB.idFromName('trains')).fetch(req);   // (one object, so one cache: 511's 60 an hour)
