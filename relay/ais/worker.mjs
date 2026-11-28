@@ -59,7 +59,7 @@ export class AisHub {
   // the key stays inside 511's 60 requests an hour (the Cache API does nothing on workers.dev). The key stays here.
   async trains(req) {
     const now = Date.now(), errors = [], bbox = bboxOf(req.url);
-    this.rail ??= Object.fromEntries(await Promise.all(RAIL.map(async r => [r.id, (await this.state.storage.get('rail:' + r.id)) || null])));
+    this.rail ??= Object.fromEntries(await Promise.all(RAIL.map(async r => [r.id, (!r.url && await this.state.storage.get('rail:' + r.id)) || null])));
     const lists = await Promise.all(RAIL.map(async rail => {
       const kept = this.rail[rail.id];
       if (kept && now - kept.at < rail.ttl * 1000) return kept.trains;
@@ -74,7 +74,11 @@ export class AisHub {
           if (rail.binary) (this.diag ??= {})[rail.id] = { bytes: text.length, type: up.headers.get('content-type'), enc: up.headers.get('content-encoding') };
           const got = { at: now, trains: await (rail.trim || trimTrains)(text, rail, now) };   // (v1154: the MTA's protobuf)
           if (!rail.binary) try { const j = JSON.parse(text.replace(/^\uFEFF/, '')), d = j?.Siri?.ServiceDelivery?.VehicleMonitoringDelivery; (this.sample ??= {})[rail.id] = (Array.isArray(d) ? d[0] : d)?.VehicleActivity?.slice(0, 2); } catch (_) {}   // (?sample=1: what 511 sends, for checking)
-          this.rail[rail.id] = got; try { await this.state.storage.put('rail:' + rail.id, got); } catch (_) {}   // (storage holds 128 KB a value: kept in memory regardless)
+          this.rail[rail.id] = got;
+          // (v1219) only 511's railroads go to storage too: their key allows 60 asks an hour, so a restarted object must
+          // not ask again at once. The others (the MTA's, PATH, the MBTA, Amtrak) stay in memory only, as /mtabus does:
+          // writing each of their lists every 20-30 s used up Cloudflare's free 100,000 rows written a day (2026-11-28).
+          if (!rail.url) try { await this.state.storage.put('rail:' + rail.id, got); } catch (_) {}   // (storage holds 128 KB a value)
           return got.trains;
         } catch (e) {
           errors.push(`${rail.name}: ${e.message || e}`);
