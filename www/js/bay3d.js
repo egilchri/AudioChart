@@ -1773,6 +1773,8 @@ function closeApproaches(v) {
   out.sort((a, b) => b.level - a.level || a.t - b.t);
   return cpaList = out;
 }
+// (v1219) a vessel's name is whatever she broadcasts: as text, never as markup
+const escHtml = t => String(t ?? '').replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
 const cpaEl = document.getElementById('cpawarn');
 function showCpa(v) {
   if (!cpaEl) return;
@@ -1781,8 +1783,8 @@ function showCpa(v) {
   if (!c) { cpaEl.hidden = true; return; }
   const side = c.brg < 10 || c.brg > 350 ? 'dead ahead' : c.brg > 170 && c.brg < 190 ? 'astern' : `${c.brg < 180 ? 'starboard' : 'port'} ${Math.round(c.brg < 180 ? c.brg : 360 - c.brg)}°`;
   const mm = Math.floor(c.t / 60), ss = Math.round(c.t % 60), yd = c.d / 0.9144;
-  const html = `<b>${c.level > 1 ? '⚠ Danger' : '⚠ Close quarters'}</b> ${vName(c.o)}, ${side}, ${(c.r / 1852).toFixed(2)} nm: passes ${yd < 100 ? Math.round(yd / 10) * 10 + ' yd' : (c.d / 1852).toFixed(2) + ' nm'} off ${c.t < 10 ? 'now' : `in ${mm}:${String(ss).padStart(2, '0')}`}${L.length > 1 ? ` <span>+${L.length - 1} more</span>` : ''}`;
-  if (cpaEl.innerHTML !== html) cpaEl.innerHTML = html;
+  const html = `<b>${c.level > 1 ? '⚠ Danger' : '⚠ Close quarters'}</b> ${escHtml(vName(c.o))}, ${side}, ${(c.r / 1852).toFixed(2)} nm: passes ${yd < 100 ? Math.round(yd / 10) * 10 + ' yd' : (c.d / 1852).toFixed(2) + ' nm'} off ${c.t < 10 ? 'now' : `in ${mm}:${String(ss).padStart(2, '0')}`}${L.length > 1 ? ` <span>+${L.length - 1} more</span>` : ''}`;
+  if (cpaEl.dataset.h !== html) { cpaEl.innerHTML = html; cpaEl.dataset.h = html; }   // (the string written, not the browser's re-serialized markup)
   cpaEl.classList.toggle('danger', c.level > 1); cpaEl.hidden = false;
 }
 function insidePlane(v, inside) {

@@ -59,7 +59,9 @@
 <script>
   // the AudioChart site beside this one (…/birdseye/ → …/AudioChart/; ?ac= for a test server)
   const q = new URLSearchParams(location.search);
-  const ac = q.get('ac') || new URL('../AudioChart/', location.href).href;
+  // (v1219: ?ac= only for a test server on this machine; any other site's page would show full-window under this address)
+  const local = s => { try { const u = new URL(s); return /^https?:$/.test(u.protocol) && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname); } catch (_) { return false; } };
+  const ac = local(q.get('ac')) ? q.get('ac') : new URL('../AudioChart/', location.href).href;
   q.delete('ac'); q.set('app', 'birdseye');
   const view = document.getElementById('view');
   view.src = new URL('bay3d.html?' + q, ac).href;

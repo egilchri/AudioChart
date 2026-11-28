@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-28 — Security fixes before sharing Ted's Birdseye publicly (v1219)
+
+- Asked: a security audit "to make sure it is safe to post to a public forum ... on X", then "make the two fixes and ship v1219".
+- **/birdseye/ no longer frames another site** (design/birdseye/site/index.html): `?ac=` (the test-server switch) is now taken only for localhost / 127.0.0.1 / [::1]. Before, `?ac=https://any-site/` showed that site's page full-window under egilchri.github.io/birdseye/. Copied to github.com/egilchri/birdseye.
+- **Vessel names are text, not markup, in the close-quarters warning** (www/js/bay3d.js `showCpa`, new `escHtml`). The name is whatever a boat broadcasts over AIS. The warning is now rewritten only when its text changes (`dataset.h`), not by comparing with the browser's re-serialized `innerHTML`.
+- The rest of the audit found nothing to fix: no secrets in the repo or its history (the Google Picker key is public by design and restricted to the site), relay keys only in Cloudflare secrets, every other live-feed text set as text or escaped.
+- Found, not fixed here: the Birdseye relay's Durable Object routes (`/vessels`, `/trains`, `/mtabus`) answered Cloudflare error 1101 on 2026-11-28, with `/aircraft` fine; check the Worker's logs and plan limits.
+
 ## 2026-11-27 — Bird's-eye: the live buses and trains on 🗺 Map (v1218)
 
 - Asked: "yes, add the live buses and trains to the map".
