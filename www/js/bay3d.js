@@ -3115,7 +3115,7 @@ function buildArmchair() {
   rail = AC.makeTrains({ scene, bbox: OVERVIEW, wx, wz, heightAt, onCount: () => syncLiveBtn(), focus: moverFocus, onDrop: moverGone });
   // (v1183) and in New York, C&J's coaches from New Hampshire, to their timetable (buses3d.js): with the trains, as one
   // (v1186) and the city's buses, live from MTA Bus Time, all in one instanced mesh
-  if (RID === 'new-york-harbor') rail = AC.withBuses(rail, AC.makeMtaBuses({ scene, wx, wz, heightAt, laneAt, bbox: OVERVIEW, roadDecks: () => bridges?.roadDecks, onCount: () => syncLiveBtn(), focus: moverFocus, onDrop: moverGone }), AC.makeBuses({ scene, wx, wz, heightAt, laneAt, clockMin, roadDecks: () => bridges?.roadDecks, onCount: () => syncLiveBtn(), focus: moverFocus, onDrop: moverGone,
+  if (RID === 'new-york-harbor') rail = AC.withBuses(rail, AC.makeMtaBuses({ scene, wx, wz, heightAt, laneAt, bbox: OVERVIEW, roadDecks: () => bridges?.roadDecks, onCount: () => syncLiveBtn(), focus: moverFocus, riding: () => nest.on ? nest.v : null, onDrop: moverGone }), AC.makeBuses({ scene, wx, wz, heightAt, laneAt, clockMin, roadDecks: () => bridges?.roadDecks, onCount: () => syncLiveBtn(), focus: moverFocus, onDrop: moverGone,
     // (her road kept clear of trees, as the tracks are: the tiles already in, their trees placed again)
     onRoad: f => { roadNear = f; for (const T of tiles) if (T.state === 'ready' && T.dem?.canopy) { T.spots = treeSpots(T, T.dem); treesDirty = true; } } }));
   if (REG.rail) LOAD.start('tracks');

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-29 — Buses in road tunnels go underground (v1221)
+
+- Reported from two screenshots: SIM1C express 2616 "driving through buildings" at Battery Pl, then on the water off Governors Island. She was in the Hugh L. Carey Tunnel. The streets data leaves tunnels out, so the bus was drawn on the ground at her GPS position: first in the garage over the portal, then on the river. This was also the "rogue bus" (SIM5 near Battery Park City) left open in v1218.
+- design/buses/build_road_tunnels.py → www/data/buses/nyc-road-tunnels.json: OSM's road tunnels in the New York overview, 370 ways (Hugh Carey, Holland, Lincoln, Queens–Midtown, the Battery Park Underpass, FDR and park transverse tunnels, and others).
+- www/js/buses3d.js (makeMtaBuses): a bus within 25 m of a tunnel, and nearer it than any street going her way, or on the water within 150 m of one, is in the tunnel. She isn't drawn on the ground; her label reads "In the Hugh L. Carey Tunnel · …"; on the Map she is hollow, as underground trains are. The bus you're riding or following is drawn as a see-through blue ghost, like a train in a tunnel. bay3d.js passes `riding`.
+- Checked in headless Chrome with faked reports (design/pending/bus-look/tunnel.mjs): a SIM1C at the Battery Pl portal and one under the river showed only the ghost; an M15 on Water St stayed on her street.
+
 ## 2026-11-28 — Ted's Birdseye starts with Live on (v1220)
 
 - Asked: "make Live on by default" (opening https://egilchri.github.io/birdseye/ had shown Live off).

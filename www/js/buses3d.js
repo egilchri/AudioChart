@@ -359,7 +359,7 @@ function wayOf(h, route) {
   if (/^M\d/.test(route)) return off(29) < 40 ? 'uptown' : off(209) < 40 ? 'downtown' : off(119) < 50 ? 'crosstown, east' : 'crosstown, west';
   return ['northbound', 'eastbound', 'southbound', 'westbound'][Math.round(h / 90) % 4];
 }
-export function makeMtaBuses({ scene, wx, wz, heightAt, laneAt = () => null, bbox, relay = () => relayUrl('birdseye'), roadDecks = () => null, focus = () => false, onCount, onDrop = () => {}, every = 30000 }) {
+export function makeMtaBuses({ scene, wx, wz, heightAt, laneAt = () => null, bbox, relay = () => relayUrl('birdseye'), roadDecks = () => null, focus = () => false, riding = () => null, onCount, onDrop = () => {}, every = 30000 }) {
   const MAX = 6000, buses = new Map(), _v = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _y = new THREE.Vector3(0, 1, 0);
   // four instanced meshes: a local bus and a Select Bus Service one, each close in (the whole model) and farther (her body)
   const G = cityBusGeometry(), NEAR = 350, meshes = [false, true].map(sbs => { const mat = new THREE.MeshLambertMaterial({ map: busPaint(sbs) });
@@ -379,6 +379,30 @@ export function makeMtaBuses({ scene, wx, wz, heightAt, laneAt = () => null, bbo
   }
   const tag = labelSprite(); tag.visible = false; scene.add(tag);
   let on = false, timer = null, hover = null, pinned = new Set(), deck = null;
+  // (v1221, reported: a SIM1C "driving through buildings" at Battery Pl, then on the water off Governors Island: she
+  // was in the Hugh L. Carey Tunnel, and the streets leave tunnels out, so she was drawn on the ground at her GPS.)
+  // OSM's road tunnels by 40 m cell (design/buses/build_road_tunnels.py); a bus on one isn't drawn on the ground, and
+  // the one you're following is a see-through ghost of herself, as a train in a tunnel is
+  const TC = 40, tun = new Map();
+  fetch('./data/buses/nyc-road-tunnels.json').then(r => r.ok ? r.json() : null).then(j => {
+    for (const w of j?.ways || []) for (let i = 1; i < w.p.length; i++) {
+      const ax = wx(w.p[i - 1][0]), az = wz(w.p[i - 1][1]), bx = wx(w.p[i][0]), bz = wz(w.p[i][1]), len = Math.hypot(bx - ax, bz - az); if (len < 0.5) continue;
+      const seg = { ax, az, dx: (bx - ax) / len, dz: (bz - az) / len, len, n: w.n }, keys = new Set();
+      for (let k = 0, n = Math.ceil(len / 20); k <= n; k++) keys.add(`${Math.floor((ax + (bx - ax) * k / n) / TC)},${Math.floor((az + (bz - az) * k / n) / TC)}`);
+      for (const k of keys) (tun.get(k) || tun.set(k, []).get(k)).push(seg);
+    }
+  }).catch(() => {});
+  // → { d, n } the nearest tunnel within R m of (x, z), or null
+  function tunnelNear(x, z, R) {
+    const cx = Math.floor(x / TC), cz = Math.floor(z / TC), K = Math.ceil(R / TC); let best = null;
+    for (let i = -K; i <= K; i++) for (let k = -K; k <= K; k++) for (const g of tun.get(`${cx + i},${cz + k}`) || []) {
+      const u = Math.max(0, Math.min(g.len, (x - g.ax) * g.dx + (z - g.az) * g.dz)), d = Math.hypot(x - g.ax - g.dx * u, z - g.az - g.dz * u);
+      if (d < R && (!best || d < best.d)) best = { d, n: g.n };
+    }
+    return best;
+  }
+  const ghost = new THREE.Mesh(G.near, new THREE.MeshBasicMaterial({ color: 0x2e6fd8, transparent: true, opacity: 0.5, depthTest: false, depthWrite: false, fog: false }));
+  ghost.renderOrder = 999; ghost.visible = false; scene.add(ghost);
   // the big bridges' decks by 25 m cell, with their line's heading: a bus there going the deck's way is on it (one
   // passing under it, on the FDR or an avenue, isn't)
   function deckAt(x, z, h) {
@@ -423,8 +447,8 @@ export function makeMtaBuses({ scene, wx, wz, heightAt, laneAt = () => null, bbo
     if (on) timer = setTimeout(poll, every);
   }
   function update(dt, camera) {
-    if (!on) { mesh.count = 0; tag.visible = false; return; }
-    const now = Date.now(), cp = camera.position, cnt = [0, 0, 0, 0], close = []; let n = 0, label = null;
+    if (!on) { mesh.count = 0; tag.visible = false; ghost.visible = false; return; }
+    const now = Date.now(), cp = camera.position, cnt = [0, 0, 0, 0], close = []; let n = 0, label = null, ghostOn = false;
     for (const p of buses.values()) {
       const u = Math.max(0, Math.min(1, (now - p.t0) / p.gap)); let x = p.from.x + (p.to.x - p.from.x) * u, z = p.from.z + (p.to.z - p.from.z) * u;
       const mv = Math.hypot(p.to.x - p.from.x, p.to.z - p.from.z);
@@ -432,13 +456,20 @@ export function makeMtaBuses({ scene, wx, wz, heightAt, laneAt = () => null, bbo
       p.hh ??= p.h; const turn = ((want - p.hh + 540) % 360) - 180; p.hh = (p.hh + Math.max(-90 * dt, Math.min(90 * dt, turn)) + 360) % 360;
       // (v1194: in her lane, square to her street, where there's one near going her way; p.hh her own heading, for that)
       const ln = Math.abs(x - cp.x) < 3000 && Math.abs(z - cp.z) < 3000 ? laneAt(x, z, p.hh) : null;
+      // (v1221) in a tunnel: on one (nearer it than any street going her way), or on the water near one (under the river;
+      // her GPS there is a guess, and may be off the tunnel's line)
+      const gx0 = x, gz0 = z, tn = tun.size ? tunnelNear(x, z, 150) : null;
       if (ln) { x = ln.x; z = ln.z; } p.h = p.dh = ln ? ln.h : p.hh;
       if (p.yx == null || Math.hypot(x - p.yx, z - p.yz) > 5) {   // (her height, again when she's moved 5 m)
-        p.yx = x; p.yz = z; const t = (x - p.from.x) / ((p.to.x - p.from.x) || 1);
-        const lon = p.to.lon ?? 0, lat = p.to.lat ?? 0, gx = Math.max(0, heightAt(lon + (x - p.to.x) / (111320 * Math.cos(lat * DEG)), lat - (z - p.to.z) / 111120) || 0);
-        p.yy = deckAt(x, z, p.h) ?? gx;
+        p.yx = x; p.yz = z;
+        const lon = p.to.lon ?? 0, lat = p.to.lat ?? 0, g = heightAt(lon + (x - p.to.x) / (111320 * Math.cos(lat * DEG)), lat - (z - p.to.z) / 111120) || 0, gx = Math.max(0, g);
+        p.yy = deckAt(x, z, p.h) ?? gx; p.wet = g <= 0 && p.yy === gx;
       }
-      p.x = x; p.z = z; p.y = p.yy + (ln ? 0.3 : 0); p.g.position.set(x, p.y, z);   // (v1199: in a drawn street, on its asphalt, 0.3 m over the ground)
+      const wasT = p.tunnel; p.tunnel = !!tn && (tn.d < 25 && (!ln || tn.d + 3 < Math.hypot(gx0 - ln.x, gz0 - ln.z)) || p.wet);
+      if (p.tunnel) { const n = (tn.n || '').replace(/^Brooklyn–Battery Tunnel$/, 'Hugh L. Carey Tunnel'); p.label = `In the ${/tunnel/i.test(n) ? n : n ? n + ' tunnel' : 'tunnel'} · ${p.labelBase}`; x = gx0; z = gz0; p.h = p.dh = p.hh; }
+      else if (wasT) p.label = p.labelBase;
+      p.x = x; p.z = z; p.y = p.yy + (ln && !p.tunnel ? 0.3 : 0); p.g.position.set(x, p.y, z);   // (v1199: in a drawn street, on its asphalt, 0.3 m over the ground)
+      if (p.tunnel) { if (focus(p) || riding() === p) { ghost.position.set(x, p.y, z); ghost.rotation.set(0, -p.h * DEG, 0); ghostOn = true; } if (p === hover || pinned.has(p) || focus(p)) label = p; continue; }
       {
         const d = Math.hypot(x - cp.x, p.y - cp.y, z - cp.z), w = Math.max(1, d * 0.0058 / 2.55);   // (far off, about 4 px wide, as the trains)
         if (d < SIGN_NEAR) close.push([d, p]);
@@ -456,6 +487,7 @@ export function makeMtaBuses({ scene, wx, wz, heightAt, laneAt = () => null, bbo
       if (sl.key !== key) { sl.key = key; drawSign(sl.cv.getContext('2d'), p.route || '', dest); sl.tex.needsUpdate = true; }
       sl.m.position.set(p.x, p.y, p.z); sl.m.rotation.set(0, -p.h * DEG, 0); sl.m.visible = true;
     }
+    ghost.visible = ghostOn;
     meshes[0][0].count = cnt[0]; meshes[1][0].count = cnt[1]; meshes[0][1].count = cnt[2]; meshes[1][1].count = cnt[3]; for (const m of all) m.instanceMatrix.needsUpdate = true;
     tag.visible = !!label; if (label) { tag.position.set(label.x, label.y + 6, label.z); tag.userData.draw(label.label); }
   }
