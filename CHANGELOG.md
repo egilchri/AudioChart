@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-29 — No reflection of a tunnel bus's ghost (v1222)
+
+- Asked: "fix the ghost reflection in the water". The blue ghost of a bus under the river (v1221) was mirrored in the water.
+- www/js/buses3d.js: the ghost is on a render layer of its own (3). The water's mirror camera (lib/three/Water.js) sees only layer 0, and the scene's camera is given layer 3 each frame while a ghost is shown.
+- Checked with design/pending/bus-look/tunnel.mjs: under the river the ghost has no reflection, and it still shows at the Battery Pl portal.
+
 ## 2026-11-29 — Buses in road tunnels go underground (v1221)
 
 - Reported from two screenshots: SIM1C express 2616 "driving through buildings" at Battery Pl, then on the water off Governors Island. She was in the Hugh L. Carey Tunnel. The streets data leaves tunnels out, so the bus was drawn on the ground at her GPS position: first in the garage over the portal, then on the river. This was also the "rogue bus" (SIM5 near Battery Park City) left open in v1218.

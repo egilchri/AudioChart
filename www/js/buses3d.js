@@ -14,6 +14,7 @@ import { bayDay } from './regiontime.js';
 import { relayUrl } from './ais.js';
 
 const DEG = Math.PI / 180;
+const GHOST_LAYER = 3;   // (a tunnel bus's ghost: not 1 or 2, subway3d's)
 // days: 0 Sunday .. 6 Saturday. Southbound by their time at the terminal (and at Dover, for the card); northbound by
 // their time leaving it (and at Dover)
 const ALL = [0, 1, 2, 3, 4, 5, 6];
@@ -402,7 +403,9 @@ export function makeMtaBuses({ scene, wx, wz, heightAt, laneAt = () => null, bbo
     return best;
   }
   const ghost = new THREE.Mesh(G.near, new THREE.MeshBasicMaterial({ color: 0x2e6fd8, transparent: true, opacity: 0.5, depthTest: false, depthWrite: false, fog: false }));
-  ghost.renderOrder = 999; ghost.visible = false; scene.add(ghost);
+  // (v1222, asked: "fix the ghost reflection in the water") on a layer of her own: the water's mirror camera sees only
+  // layer 0, so a ghost under the river isn't reflected in it; the scene's camera is given her layer each frame
+  ghost.renderOrder = 999; ghost.visible = false; ghost.layers.set(GHOST_LAYER); scene.add(ghost);
   // the big bridges' decks by 25 m cell, with their line's heading: a bus there going the deck's way is on it (one
   // passing under it, on the FDR or an avenue, isn't)
   function deckAt(x, z, h) {
@@ -487,7 +490,7 @@ export function makeMtaBuses({ scene, wx, wz, heightAt, laneAt = () => null, bbo
       if (sl.key !== key) { sl.key = key; drawSign(sl.cv.getContext('2d'), p.route || '', dest); sl.tex.needsUpdate = true; }
       sl.m.position.set(p.x, p.y, p.z); sl.m.rotation.set(0, -p.h * DEG, 0); sl.m.visible = true;
     }
-    ghost.visible = ghostOn;
+    ghost.visible = ghostOn; if (ghostOn) camera.layers.enable(GHOST_LAYER);
     meshes[0][0].count = cnt[0]; meshes[1][0].count = cnt[1]; meshes[0][1].count = cnt[2]; meshes[1][1].count = cnt[3]; for (const m of all) m.instanceMatrix.needsUpdate = true;
     tag.visible = !!label; if (label) { tag.position.set(label.x, label.y + 6, label.z); tag.userData.draw(label.label); }
   }
