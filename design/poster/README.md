@@ -24,3 +24,6 @@ Navy Yard, Greenwich Village to Brooklyn Heights. Grey street-map base, OSM plac
 `render_under_new_york_landscape.py` → `under-new-york-36x24.pdf` / `.jpg` (10800 x 7200 px).
 Trains: `node snapshot_trains.mjs trains.json` (local server on :8811, headless Chrome on :9611) captures the live
 ⛏ Underground markers; pass it as the third argument. The poster uses `trains-2026-11-30T1915Z.json` (2:15 pm EST).
+
+Test print: `test-print-11x17.pdf` is an actual-size 17 x 11 in crop (Lower Manhattan) of the landscape poster, made by
+printing `test-print-11x17.html` (needs poster2.svg from the landscape script beside it) with headless Chrome.
