@@ -13,7 +13,12 @@
 // U key): the city above greyed and darkened, and under it what OSM has as tunnels, each where it really runs: the
 // subway's in its lines' colours (design/rail/build_underground.py matched them to the GTFS shapes), PATH's, the
 // railroads' in grey, the road tunnels in tan (www/data/buses/nyc-road-tunnels.json), and the 315 underground
-// stations. Only the trains and buses under the ground are shown, solid. Tap a tunnel or a station for its name.
+// stations. The trains and buses under the ground are shown, solid. Tap a tunnel or a station for its name.
+// (v1225, asked: "show the elevated trains too in underground view, but distinguish them by adding a soft gleam of
+// sunlight on them") the trains out in the open (the els, the cuts and embankments) too, each with a warm halo and a
+// highlight on her upper left, as if the sun's on her; the buses up there are left out.
+// (asked: "the underlying city is not quite clear enough" in the subway view) the city above is brighter and keeps a
+// little of its colour, inverted back: the water dark blue, the parks dark green, the land grey, the names easier to read.
 
 let L = null, box = null, map = null, me = null, ctx = null, movers = null, timer = 0, renderer = null, tiles = null;
 let under = false, ug = null, ugData = null, ugLoading = null;
@@ -52,8 +57,11 @@ function build() {
     #map2d .m2bar button.ug { background: #3a4652; color: #fff; }
     #map2d .m2bar button.ug.on { background: #e2b04a; color: #1b1b1b; }
     #map2d.under { background: #15181c; }
-    #map2d.under .leaflet-tile-pane { filter: grayscale(1) invert(0.92) brightness(0.62) contrast(0.85); }
-    #map2d.under .m2cross { opacity: 0.9; }`;
+    #map2d.under .leaflet-tile-pane { filter: invert(0.92) hue-rotate(180deg) saturate(0.35) brightness(0.88) contrast(1.05); }   /* (the city clearer: water dark blue, parks green) */
+    #map2d.under .m2cross { opacity: 0.9; }
+    #map2d .sun { border-radius: 50%; border: 1.5px solid #fff6d8; box-sizing: border-box; cursor: pointer;
+      box-shadow: 0 0 9px 4px rgba(255, 214, 120, 0.6), 0 0 3px 1px rgba(255, 240, 200, 0.85); }
+    #map2d .m2bar > * { white-space: nowrap; }`;
   document.head.appendChild(st);
   box = document.createElement('div'); box.id = 'map2d'; box.hidden = true;
   box.innerHTML = '<div class="m2map"></div><div class="m2cross" title="Where ◀ 3D here takes you"></div><div class="m2bar"><button type="button" class="here" title="The 3D view, over the middle of the map (the red cross)">◀ 3D here</button><span class="m2title">Map</span><button type="button" class="ug" hidden title="The tunnels under the city: subway, PATH, railroads and roads, and the trains and buses in them now (U)">⛏ Underground</button><button type="button" class="x" title="Back to the 3D view as it was (Esc)">✕</button></div>';
@@ -118,16 +126,23 @@ function drawUnder() {
 function drawMovers() {
   if (!map || !box || box.hidden) return;
   movers.clearLayers();
-  const all = (ctx?.movers?.() || []).filter(v => !under || v.under), b = map.getBounds().pad(0.15), z = map.getZoom();
-  let nb = 0, nt = 0;
+  const all = (ctx?.movers?.() || []).filter(v => !under || v.under || (!v.bus && v.known)), b = map.getBounds().pad(0.15), z = map.getZoom();
+  let nb = 0, nt = 0, ns = 0;
   for (const v of all) if (v.bus && b.contains([v.lat, v.lon])) { nb++; L.circleMarker([v.lat, v.lon], { renderer, radius: z >= 15 ? 5 : z >= 13 ? 3.5 : 2.5, weight: 1, color: '#fff', fillColor: BUS, fillOpacity: 0.95, t: v.title, l: v.label }).addTo(movers); }
   for (const v of all) if (!v.bus && b.contains([v.lat, v.lon])) {   // (the trains over the buses)
-    nt++; const col = colourOf(v.rail);
+    const col = colourOf(v.rail);
+    if (under && !v.under) {   // (in the sun: a warm glow, and the light on her upper left)
+      ns++; const d = z >= 14 ? 14 : 10;
+      L.marker([v.lat, v.lon], { icon: L.divIcon({ className: '', iconSize: [d, d], html: `<div class="sun" style="width:${d}px;height:${d}px;background:radial-gradient(circle at 32% 28%, rgba(255,250,225,0.95) 0, rgba(255,236,170,0.5) 22%, transparent 48%), ${col}"></div>` }),
+        keyboard: false, t: v.title, l: `${v.label || ''}${v.label ? ' · ' : ''}above ground` }).addTo(movers);
+      continue;
+    }
+    nt++;
     const hollow = v.under && !under;   // (underground, they're all under: solid)
     L.circleMarker([v.lat, v.lon], { renderer, radius: z >= 14 ? 7 : 5, weight: hollow ? 2.5 : 1.5, color: hollow ? col : '#fff', fillColor: col, fillOpacity: hollow ? 0.25 : 1, t: v.title, l: v.label }).addTo(movers);
   }
   const live = !!(ctx?.movers?.() || []).length;
-  box.querySelector('.m2title').textContent = under ? (live ? `Underground · 🚆 ${nt} · 🚌 ${nb} in tunnels in view` : 'Underground · Live is off: no trains') : live ? `Map · 🚆 ${nt} · 🚌 ${nb} in view` : 'Map · Live is off: no buses or trains';
+  box.querySelector('.m2title').textContent = under ? (live ? `Underground · 🚆 ${nt} · 🚌 ${nb} in tunnels · ☀ ${ns} outside` : 'Underground · Live is off: no trains') : live ? `Map · 🚆 ${nt} · 🚌 ${nb} in view` : 'Map · Live is off: no buses or trains';
 }
 
 function close() { if (box) box.hidden = true; clearInterval(timer); timer = 0; ctx?.closed?.(); }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30 — Underground: trains in the sun, and a clearer city (v1225)
+
+- Asked: "show the elevated trains too in underground view, but distinguish them by adding a soft gleam of sunlight on them". In ⛏ Underground the trains out in the open (els, cuts, embankments) are shown too, each with a warm halo and a highlight on her upper left; the bar counts them (☀ N outside). Buses above ground stay hidden. trains3d.js marks a train `underKnown` once the tunnels are loaded, so none is called "outside" before then.
+- Asked: "the underlying city is not quite clear enough" in the subway view. The street map under the tunnels is brighter and keeps a little colour (inverted, hue turned back): water dark blue, parks dark green, land grey, names easier to read. Chosen from four versions compared side by side (design/pending/bus-look/ug-base.mjs).
+- Checked in headless Chrome: the new base in the app with the cache off; the sun trains in a live capture (☀ 85 outside, 261 under, 2:15 pm).
+
 ## 2026-11-30 — ⛏ Underground in the top bar (v1224)
 
 - Asked: "add an underground button at the top level" (in v1223 it was only inside the 🗺 Map).

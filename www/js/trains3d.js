@@ -342,7 +342,7 @@ export function makeTrains({ scene, bbox, wx, wz, heightAt, every = 30000, onCou
       // underground: her cars not drawn; her label and the ride bar say she's in the tunnel (v1147, reported: "supposedly the
       // red line from the side, but I don't see a train"; v1147's see-through ghost of her taken out in v1148: "I don't
       // want the ghosts")
-      const under = !!(tr && segTun?.[tr.k]);
+      const under = !!(tr && segTun?.[tr.k]); p.underKnown = !!segTun;   // (v1225: till the tunnels are in, no one's known to be out in the open)
       if (under !== !!p.under) {
         p.under = under; p.model.visible = !under;
         if (p.labelBase) p.label = (under ? 'In the tunnel · ' : '') + p.labelBase;
