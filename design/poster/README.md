@@ -27,3 +27,10 @@ Trains: `node snapshot_trains.mjs trains.json` (local server on :8811, headless 
 
 Test print: `test-print-11x17.pdf` is an actual-size 17 x 11 in crop (Lower Manhattan) of the landscape poster, made by
 printing `test-print-11x17.html` (needs poster2.svg from the landscape script beside it) with headless Chrome.
+
+## Postcard (6 x 4 in, 1:46,800)
+
+The landscape poster's whole area redrawn for postcard size (bold strands, fewer labels, same 2:15 pm trains).
+`render_under_new_york_postcard.py <repo> osm.json trains.json front.svg back.svg`, then print both SVGs as pages of
+6.25 x 4.25 in (1/8 in bleed). `under-new-york-postcard.pdf`: page 1 front, page 2 back (legend, address, stamp box),
+for postcard printers. `under-new-york-postcard-4x6.jpg`: the front trimmed to 1800 x 1200 (300 dpi), for 4x6 photo prints.
