@@ -29,7 +29,7 @@ def colour(r):
     return LINE.get(r.split()[0], '#808183')
 
 # the app's look: the street map greyed and darkened (land mid-grey, streets darker, water a shade under)
-LAND, WATER, PARK = '#3b3c3e', '#2c2e31', '#38403a'
+LAND, WATER, PARK = '#3b3c3e', '#2a3a44', '#38403a'   # (water blue as the app's Underground, v1225)
 F = "font-family=\"'Avenir Next','Helvetica Neue',Helvetica,Arial,sans-serif\""
 out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}mm" height="{H}mm" viewBox="0 0 {W} {H}">',
        '<defs><clipPath id="frame"><rect width="100%" height="100%"/></clipPath></defs>',
@@ -81,7 +81,7 @@ PL = [(-74.0093, 40.7154, 'TRIBECA'), (-73.9988, 40.7229, 'SOHO'), (-73.9963, 40
 out += [label(lo, la, n) for lo, la, n in PL]
 WL = [(-74.0230, 40.7210, 'Hudson River', 7), (-73.9770, 40.7090, 'East River', 7), 
       (-73.9725, 40.7040, 'Wallabout Bay', 4.2)]
-out += [label(lo, la, n, s, '#6f747a', True, 1.2 if s > 5 else 0.4, 400) for lo, la, n, s in WL]
+out += [label(lo, la, n, s, '#7f98a6', True, 1.2 if s > 5 else 0.4, 400) for lo, la, n, s in WL]
 
 # road tunnels
 road = json.load(open(f'{REPO}/www/data/buses/nyc-road-tunnels.json'))
@@ -133,7 +133,7 @@ print(f'in frame: {ntr} trains under, {nsun} in the open, {nbus} buses in tunnel
 # bridge names, over everything
 for lo, la, n in [(-73.9964, 40.7057, 'Brooklyn Bridge'), (-73.9905, 40.7065, 'Manhattan Bridge'), (-73.9729, 40.7138, 'Williamsburg Bridge')]:
     x, y = P(lo, la)
-    out.append(f'<text x="{x+4:.1f}" y="{y+1.5:.1f}" {F} font-size="4" fill="#b9bcc0" font-style="italic" stroke="#2c2e31" stroke-width="1.2" paint-order="stroke">{n}</text>')
+    out.append(f'<text x="{x+4:.1f}" y="{y+1.5:.1f}" {F} font-size="4" fill="#b9bcc0" font-style="italic" stroke="#2a3a44" stroke-width="1.2" paint-order="stroke">{n}</text>')
 out.append('</g>')
 print(f'lines seen: {sorted(seen)}; stations: {nst}', file=sys.stderr)
 

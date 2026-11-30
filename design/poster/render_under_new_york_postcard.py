@@ -25,7 +25,7 @@ LINE = {'1':'#EE352E','2':'#EE352E','3':'#EE352E','4':'#00933C','5':'#00933C','6
         'W':'#FCCC0A','S':'#808183'}
 PATHC = '#4a9fd8'
 colour = lambda r: '#9a9ea4' if not r else PATHC if r == 'PATH' else LINE.get(r.split()[0], '#808183')
-LAND, WATER, PARK = '#3b3c3e', '#2c2e31', '#38403a'
+LAND, WATER, PARK = '#3b3c3e', '#2a3a44', '#38403a'   # (water blue as the app's Underground, v1225)
 F = "font-family=\"'Avenir Next','Helvetica Neue',Helvetica,Arial,sans-serif\""
 st = 'fill="none" stroke-linecap="round" stroke-linejoin="round"'
 
@@ -92,7 +92,7 @@ for lo, la, n in [(-74.0093, 40.7154, 'TRIBECA'), (-73.9988, 40.7229, 'SOHO'), (
                   (-73.9749, 40.6993, 'NAVY YARD')]:
     o.append(label(lo, la, n, 1.45, '#a3a7ac'))
 for lo, la, n in [(-74.0230, 40.7210, 'Hudson River'), (-73.9770, 40.7090, 'East River')]:
-    o.append(label(lo, la, n, 2.1, '#7d8288', True, 0.3, 400))
+    o.append(label(lo, la, n, 2.1, '#7f98a6', True, 0.3, 400))
 # title, and the moment
 X0, Y0 = SAFE, SAFE
 o.append(f'<rect x="{X0-2.5:.2f}" y="{Y0-2.5:.2f}" width="52" height="15.2" rx="0.8" fill="#16181b" fill-opacity="0.9"/>'
