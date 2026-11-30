@@ -3215,19 +3215,26 @@ if (liveBtn && !EMPTY) {   // (the relay listens to both bays: relay/ais/core.mj
   const mb = document.getElementById('mapbtn');
   if (mb && WANT_AC && !EMPTY) {
     mb.hidden = false;
-    const open = () => {
+    const open = (under) => {
       const lon = eye ? eye.lon : lonOf(view.x), lat = eye ? eye.lat : latOf(view.z);
       const zoom = eye ? 18 : Math.log2(156543 * Math.cos(lat * DEG) * innerWidth / Math.max(150, view.dist));
       const f = window.__meDot?.fix, me = f ? { lon: f.lon, lat: f.lat } : null;
       fly?.pause();
-      import('./map2d.js').then(m => m.openMap({ lon, lat, zoom, me, underground: RID === 'new-york-harbor', movers: () => rail.items().map(p => ({ lon: lonOf(p.x), lat: latOf(p.z), bus: !!p.bus, rail: p.a?.rail, title: p.title, label: p.label, under: !!(p.under || p.tunnel) })), back: ({ lon, lat, zoom }) => {
+      import('./map2d.js').then(m => m.openMap({ lon, lat, zoom, me, underground: RID === 'new-york-harbor', under, movers: () => rail.items().map(p => ({ lon: lonOf(p.x), lat: latOf(p.z), bus: !!p.bus, rail: p.a?.rail, title: p.title, label: p.label, under: !!(p.under || p.tunnel) })), back: ({ lon, lat, zoom }) => {
         if (ground) window.__meDot?.up(); leaveRide(); stopFollow(); markCurrent(null);
         const dist = clamp(156543 * Math.cos(lat * DEG) * innerWidth / 2 ** zoom, 250, 60000);
         flyTo({ x: wx(lon), z: wz(lat), dist, tilt: view.tilt, az: view.az }, 2200);
       } })).catch(err => console.warn('[bay3d] map', err));
     };
-    mb.addEventListener('click', () => { mb.blur(); open(); });
-    addEventListener('keydown', e => { if ((e.key === 'm' || e.key === 'M') && e.target === document.body && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); open(); } });
+    mb.addEventListener('click', () => { mb.blur(); open(false); });
+    // (v1224, asked: "add an underground button at the top level") ⛏ Underground, New York's: the Map, opened underground
+    const ub = document.getElementById('ugbtn'), ugOk = RID === 'new-york-harbor';
+    if (ub && ugOk) { ub.hidden = false; ub.addEventListener('click', () => { ub.blur(); open(true); }); }
+    addEventListener('keydown', e => {
+      if (e.target !== document.body || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'm' || e.key === 'M') { e.preventDefault(); open(false); }
+      else if (ugOk && (e.key === 'u' || e.key === 'U')) { e.preventDefault(); open(true); }
+    });
   }
 }
 

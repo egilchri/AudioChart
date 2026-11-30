@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30 — ⛏ Underground in the top bar (v1224)
+
+- Asked: "add an underground button at the top level" (in v1223 it was only inside the 🗺 Map).
+- www/bay3d.html + bay3d.js: a ⛏ Underground button next to 🗺 Map, New York only, and the U key. Both open the Map already in its Underground view. 🗺 Map (M) now always opens on the street map; the ⛏ toggle inside the Map still switches between the two.
+- Checked in headless Chrome: the button is shown in New York and hidden in San Francisco. ⛏ and U open the Map underground, and 🗺 opens it on the street map.
+
 ## 2026-11-30 — ⛏ Underground on the Map (v1223)
 
 - Asked whether there's such a thing as an underground subway map, then: "build something for Bird's-eye".
