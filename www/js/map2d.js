@@ -8,8 +8,15 @@
 // (v1218, asked: "add the live buses and trains to the map") With Live on: the trains as dots in their lines' colours
 // (hollow underground), the buses small and MTA blue, those in view drawn again every 2 s; tap one for its name and
 // where it's going. The bar counts them.
+//
+// (v1223, asked about an underground subway map, then "build something for Bird's-eye") ⛏ Underground (New York;
+// U key): the city above greyed and darkened, and under it what OSM has as tunnels, each where it really runs: the
+// subway's in its lines' colours (design/rail/build_underground.py matched them to the GTFS shapes), PATH's, the
+// railroads' in grey, the road tunnels in tan (www/data/buses/nyc-road-tunnels.json), and the 315 underground
+// stations. Only the trains and buses under the ground are shown, solid. Tap a tunnel or a station for its name.
 
-let L = null, box = null, map = null, me = null, ctx = null, movers = null, timer = 0, renderer = null;
+let L = null, box = null, map = null, me = null, ctx = null, movers = null, timer = 0, renderer = null, tiles = null;
+let under = false, ug = null, ugData = null, ugLoading = null;
 
 // the subway's own line colours (MTA), and the other railways'
 const LINE = { '1': '#EE352E', '2': '#EE352E', '3': '#EE352E', '4': '#00933C', '5': '#00933C', '6': '#00933C', '7': '#B933AD',
@@ -41,37 +48,86 @@ function build() {
     #map2d .m2bar button { font: inherit; padding: 6px 12px; border-radius: 8px; border: 0; background: #e2b04a; color: #1b1b1b; cursor: pointer; }
     #map2d .m2bar button.x { background: #3a4652; color: #fff; }
     #map2d .m2cross { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; z-index: 900; pointer-events: none; opacity: 0.7;
-      background: linear-gradient(#c33, #c33) center / 2px 100% no-repeat, linear-gradient(#c33, #c33) center / 100% 2px no-repeat; }`;
+      background: linear-gradient(#c33, #c33) center / 2px 100% no-repeat, linear-gradient(#c33, #c33) center / 100% 2px no-repeat; }
+    #map2d .m2bar button.ug { background: #3a4652; color: #fff; }
+    #map2d .m2bar button.ug.on { background: #e2b04a; color: #1b1b1b; }
+    #map2d.under { background: #15181c; }
+    #map2d.under .leaflet-tile-pane { filter: grayscale(1) invert(0.92) brightness(0.62) contrast(0.85); }
+    #map2d.under .m2cross { opacity: 0.9; }`;
   document.head.appendChild(st);
   box = document.createElement('div'); box.id = 'map2d'; box.hidden = true;
-  box.innerHTML = '<div class="m2map"></div><div class="m2cross" title="Where ◀ 3D here takes you"></div><div class="m2bar"><button type="button" class="here" title="The 3D view, over the middle of the map (the red cross)">◀ 3D here</button><span class="m2title">Map</span><button type="button" class="x" title="Back to the 3D view as it was (Esc)">✕</button></div>';
+  box.innerHTML = '<div class="m2map"></div><div class="m2cross" title="Where ◀ 3D here takes you"></div><div class="m2bar"><button type="button" class="here" title="The 3D view, over the middle of the map (the red cross)">◀ 3D here</button><span class="m2title">Map</span><button type="button" class="ug" hidden title="The tunnels under the city: subway, PATH, railroads and roads, and the trains and buses in them now (U)">⛏ Underground</button><button type="button" class="x" title="Back to the 3D view as it was (Esc)">✕</button></div>';
   document.body.appendChild(box);
   // (the scene's own keys and drags stay out of it while it's open)
   for (const ev of ['pointerdown', 'wheel', 'touchstart', 'keydown']) box.addEventListener(ev, e => e.stopPropagation());
   box.querySelector('.here').addEventListener('click', () => { const c = map.getCenter(); close(); ctx.back?.({ lon: c.lng, lat: c.lat, zoom: map.getZoom() }); });
   box.querySelector('.x').addEventListener('click', () => close());
-  addEventListener('keydown', e => { if (e.key === 'Escape' && box && !box.hidden) { close(); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  box.querySelector('.ug').addEventListener('click', () => setUnder(!under));
+  addEventListener('keydown', e => {
+    if (!box || box.hidden) return;
+    if (e.key === 'Escape') { close(); e.preventDefault(); e.stopImmediatePropagation(); }
+    else if ((e.key === 'u' || e.key === 'U') && !e.metaKey && !e.ctrlKey && ctx?.underground) { setUnder(!under); e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
   map = L.map(box.querySelector('.m2map'), { zoomControl: true, attributionControl: true, maxZoom: 19, minZoom: 3 });
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+  tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
   L.control.scale({ imperial: true, metric: false }).addTo(map);
   renderer = L.canvas({ padding: 0.2 });
   movers = L.featureGroup().addTo(map);   // (a feature group: its dots' clicks come up to it, a layer group's don't)
   movers.on('click', e => { const o = e.layer.options; L.popup({ offset: [0, -4] }).setLatLng(e.latlng).setContent(`<b>${esc(o.t)}</b>${o.l && o.l !== o.t ? `<br>${esc(o.l)}` : ''}`).openOn(map); });
   map.on('moveend zoomend', drawMovers);
+  // (the tunnels under the movers: their own pane, below the markers')
+  map.createPane('ug').style.zIndex = 390;
+  ug = L.featureGroup().addTo(map);
+  ug.on('click', e => { const o = e.layer.options; if (o.t) L.popup({ offset: [0, -2] }).setLatLng(e.latlng).setContent(`<b>${esc(o.t)}</b>${o.l ? `<br>${esc(o.l)}` : ''}`).openOn(map); });
+  map.on('zoomend', () => { if (under) drawUnder(); });
+}
+
+// ⛏ Underground: its data (once), then the tunnels and stations drawn
+function loadUnder() {
+  return ugLoading ||= Promise.all(['./data/rail/nyc-underground.json', './data/buses/nyc-road-tunnels.json'].map(u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null)))
+    .then(([rail, road]) => { ugData = { rail, road }; });
+}
+function setUnder(on) {
+  under = !!on && !!ctx?.underground; try { localStorage.setItem('audiochart-map2d-under', under ? '1' : '0'); } catch (_) {}
+  box.classList.toggle('under', under); box.querySelector('.ug').classList.toggle('on', under);
+  if (!under) { ug.clearLayers(); drawMovers(); return; }
+  loadUnder().then(() => { if (under) { drawUnder(); drawMovers(); } });
+  drawMovers();
+}
+const lineNames = r => r === 'PATH' ? 'PATH' : r === 'SIR' ? 'Staten Island Railway' : r.split(' ').length > 1 ? `${r.split(' ').join(', ')} trains` : `${r} train`;
+function drawUnder() {
+  ug.clearLayers(); if (!ugData) return;
+  const z = map.getZoom(), w = z >= 16 ? 5 : z >= 14 ? 3.5 : z >= 12 ? 2.5 : 1.6, opt = { renderer, pane: 'ug', interactive: true };
+  for (const t of ugData.road?.ways || []) {
+    const ll = t.p.map(([lo, la]) => [la, lo]);
+    L.polyline(ll, { ...opt, color: '#3b2a12', weight: w + 4, opacity: 0.9, interactive: false }).addTo(ug);
+    L.polyline(ll, { ...opt, color: '#d9a55b', weight: w + 1.5, opacity: 0.95, t: t.n || 'Road tunnel', l: 'Road tunnel' }).addTo(ug);
+  }
+  // (the railroads' first, the subway's over them)
+  const tr = [...(ugData.rail?.tracks || [])].sort((a, b) => (a.r ? 1 : 0) - (b.r ? 1 : 0));
+  for (const t of tr) {
+    const r0 = t.r.split(' ')[0], col = !t.r ? '#8a8f96' : t.r === 'PATH' ? '#3d8fc4' : t.r === 'SIR' ? RAIL['Staten Island Railway'] : LINE[r0] || '#808183';
+    L.polyline(t.p.map(([lo, la]) => [la, lo]), { ...opt, color: col, weight: t.r ? w : Math.max(1.2, w - 1), opacity: t.r ? 0.95 : 0.75,
+      t: t.r ? `${lineNames(t.r)}, in the tunnel` : 'Railroad tunnel', l: t.r ? '' : 'LIRR, Amtrak, Metro-North or NJ Transit, or a yard track' }).addTo(ug);
+  }
+  if (z >= 13) for (const [lo, la, n, r] of ugData.rail?.stations || [])
+    L.circleMarker([la, lo], { ...opt, radius: z >= 16 ? 6 : z >= 14 ? 4.5 : 3, color: '#111', weight: 1.5, fillColor: '#fff', fillOpacity: 1, t: n, l: r ? `${lineNames(r)} · underground station` : 'Underground station' }).addTo(ug);
 }
 
 // the buses and trains in view (and a little round it), drawn again
 function drawMovers() {
   if (!map || !box || box.hidden) return;
   movers.clearLayers();
-  const all = ctx?.movers?.() || [], b = map.getBounds().pad(0.15), z = map.getZoom();
+  const all = (ctx?.movers?.() || []).filter(v => !under || v.under), b = map.getBounds().pad(0.15), z = map.getZoom();
   let nb = 0, nt = 0;
   for (const v of all) if (v.bus && b.contains([v.lat, v.lon])) { nb++; L.circleMarker([v.lat, v.lon], { renderer, radius: z >= 15 ? 5 : z >= 13 ? 3.5 : 2.5, weight: 1, color: '#fff', fillColor: BUS, fillOpacity: 0.95, t: v.title, l: v.label }).addTo(movers); }
   for (const v of all) if (!v.bus && b.contains([v.lat, v.lon])) {   // (the trains over the buses)
     nt++; const col = colourOf(v.rail);
-    L.circleMarker([v.lat, v.lon], { renderer, radius: z >= 14 ? 7 : 5, weight: v.under ? 2.5 : 1.5, color: v.under ? col : '#fff', fillColor: col, fillOpacity: v.under ? 0.25 : 1, t: v.title, l: v.label }).addTo(movers);
+    const hollow = v.under && !under;   // (underground, they're all under: solid)
+    L.circleMarker([v.lat, v.lon], { renderer, radius: z >= 14 ? 7 : 5, weight: hollow ? 2.5 : 1.5, color: hollow ? col : '#fff', fillColor: col, fillOpacity: hollow ? 0.25 : 1, t: v.title, l: v.label }).addTo(movers);
   }
-  box.querySelector('.m2title').textContent = all.length ? `Map · 🚆 ${nt} · 🚌 ${nb} in view` : 'Map · Live is off: no buses or trains';
+  const live = !!(ctx?.movers?.() || []).length;
+  box.querySelector('.m2title').textContent = under ? (live ? `Underground · 🚆 ${nt} · 🚌 ${nb} in tunnels in view` : 'Underground · Live is off: no trains') : live ? `Map · 🚆 ${nt} · 🚌 ${nb} in view` : 'Map · Live is off: no buses or trains';
 }
 
 function close() { if (box) box.hidden = true; clearInterval(timer); timer = 0; ctx?.closed?.(); }
@@ -79,7 +135,8 @@ function close() { if (box) box.hidden = true; clearInterval(timer); timer = 0; 
 export const isOpen = () => !!box && !box.hidden;
 window.__map2d = () => map;   // (testing)
 
-// c: { lon, lat, zoom, me: { lon, lat } | null, movers: () => [{ lon, lat, bus, rail, title, label, under }], back({ lon, lat, zoom }), closed() }
+// c: { lon, lat, zoom, me: { lon, lat } | null, movers: () => [{ lon, lat, bus, rail, title, label, under }], back({ lon, lat, zoom }), closed(),
+//      underground: true where ⛏ Underground has its data (New York), under: open in it }
 export async function openMap(c) {
   ctx = c; L = await loadLeaflet();
   if (!box) build();
@@ -89,5 +146,8 @@ export async function openMap(c) {
   if (me) { me.remove(); me = null; }
   if (c.me) me = L.circleMarker([c.me.lat, c.me.lon], { radius: 8, color: '#fff', weight: 3, fillColor: '#2f7df6', fillOpacity: 1 }).bindTooltip('You').addTo(map);
   me?.bringToFront();
+  box.querySelector('.ug').hidden = !c.underground;
+  let was = false; try { was = localStorage.getItem('audiochart-map2d-under') === '1'; } catch (_) {}
+  setUnder(c.underground && (c.under ?? was));
   drawMovers(); clearInterval(timer); timer = setInterval(drawMovers, 2000);
 }

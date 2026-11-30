@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-11-30 — ⛏ Underground on the Map (v1223)
+
+- Asked whether there's such a thing as an underground subway map, then: "build something for Bird's-eye".
+- The 🗺 Map in New York has a ⛏ Underground button (or the U key; it's remembered). The street map is greyed and darkened, and on it are OSM's tunnels where they really run:
+  - the subway's in its lines' colours, PATH's in light blue, the railroads' (Penn Station, Grand Central, the East and North River tunnels) in grey, and the road tunnels in tan;
+  - the underground stations as white dots, from zoom 13 in;
+  - only the trains and buses now under the ground, drawn solid; the bar counts them.
+  Tapping a tunnel or a station gives its name and lines.
+- design/rail/build_underground.py → www/data/rail/nyc-underground.json (280 KB) is built from data already in the app: the OSM tracks' tunnel flags (rail/new-york-harbor.json), and the subway and PATH GTFS shapes, which name the lines along each tunnel. 1,868 of the 2,872 tunnel tracks are matched to a line; the rest are railroad or yard tracks. A subway station is underground when a tunnel passes within 40 m: 315 of them, plus PATH's. Road tunnels come from v1221's nyc-road-tunnels.json.
+- www/js/map2d.js (setUnder, drawUnder); bay3d.js passes `underground` in New York only.
+- Checked live in headless Chrome (design/pending/bus-look/underground.mjs): Midtown showed 144 trains and 4 buses in tunnels, Lower Manhattan 64 and 1, and the whole city 447 and 22.
+
 ## 2026-11-29 — No reflection of a tunnel bus's ghost (v1222)
 
 - Asked: "fix the ghost reflection in the water". The blue ghost of a bus under the river (v1221) was mirrored in the water.
