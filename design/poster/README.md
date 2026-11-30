@@ -1,0 +1,26 @@
+# "Under New York" poster (24 x 36 in, 1:9000)
+
+Christmas 2026 gift poster from the Bird's-eye ⛏ Underground view, redrawn as vectors for print.
+
+- `under-new-york-24x36.pdf`: vector, 24 x 36 in; send this to the printer
+- `under-new-york-24x36.jpg`: 7200 x 10800 px (300 dpi), for printers that take only JPEG
+- `render_under_new_york.py`: `python3 render_under_new_york.py <repo> osm.json > poster.svg`
+
+osm.json is an Overpass fetch (out geom tags) of highway (motorway..residential, links, pedestrian),
+leisure park/garden/playground, landuse grass/cemetery and natural=water in bbox 40.683,-74.050,40.776,-73.941.
+SVG to PDF: headless Chrome --print-to-pdf with @page size 24in 36in. PDF to JPEG: sips -Z 10800
+(Chrome's own screenshot leaves big SVGs half-drawn).
+
+## Landscape version (36 x 24 in, 1:7800, north up)
+
+Framed like the app's ⛏ Underground map (screenshot 2026-11-30): centre -74.0010, 40.7150; Jersey City to the
+Navy Yard, Greenwich Village to Brooklyn Heights. Grey street-map base, OSM place names.
+`render_under_new_york_landscape.py` → `under-new-york-36x24.pdf` / `.jpg` (10800 x 7200 px).
+
+## Landscape version (36 x 24 in, 1:7800, north up)
+
+Framed like the app's ⛏ Underground map (screenshot 2026-11-30): centre -74.0010, 40.7150; Jersey City to the
+Navy Yard, Greenwich Village to Brooklyn Heights. Grey street-map base, OSM place names.
+`render_under_new_york_landscape.py` → `under-new-york-36x24.pdf` / `.jpg` (10800 x 7200 px).
+Trains: `node snapshot_trains.mjs trains.json` (local server on :8811, headless Chrome on :9611) captures the live
+⛏ Underground markers; pass it as the third argument. The poster uses `trains-2026-11-30T1915Z.json` (2:15 pm EST).
