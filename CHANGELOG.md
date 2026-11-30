@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-30 — 🚶 Walk here and 🚁 Drone here from the Map (v1226)
+
+- Asked how to reach the drone and walking views, then: "add Walk here from the Map and also drone here". Street level used to need your own location inside the region (tap the blue pillar).
+- www/js/map2d.js: 🚶 Walk here and 🚁 Drone here next to ◀ 3D here. They put you on the nearest named street to the red cross, on foot or by drone, anywhere in the region; outside it the Map stays open and says so. The bar now wraps on narrow screens (the zoom buttons move below it).
+- www/js/bay3d.js: meDot's groundAt(lon, lat, mode): the view is moved there first so the area's buildings and streets load, then (once its streets are in, or after 12 s) down to the street.
+- Checked in headless Chrome (design/pending/bus-look/walk-here.mjs): both land "On Park Row" by City Hall with the right mode, Boston's cross from New York is refused with the Map left open, the bar fits one line at 1280 px and wraps at 412 px; no page errors.
+
 ## 2026-11-30 — Underground: trains in the sun, and a clearer city (v1225)
 
 - Asked: "show the elevated trains too in underground view, but distinguish them by adding a soft gleam of sunlight on them". In ⛏ Underground the trains out in the open (els, cuts, embankments) are shown too, each with a warm halo and a highlight on her upper left; the bar counts them (☀ N outside). Buses above ground stay hidden. trains3d.js marks a train `underKnown` once the tunnels are loaded, so none is called "outside" before then.

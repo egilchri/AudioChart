@@ -3210,7 +3210,8 @@ if (liveBtn && !EMPTY) {   // (the relay listens to both bays: relay/ais/core.mj
 // 🗺 Map (v1217, asked: "I'd like to be able to switch to map view, where I see the city in two dimensions, with labelled
 // streets"; map2d.js, loaded on its first use): OpenStreetMap's street map over the scene, centred where the view looks
 // (at street level, where you stand) at about its scale. ◀ 3D here flies the view to the map's middle (up from the
-// street, off a ride, first); ✕ or Esc leaves everything as it was.
+// street, off a ride, first); ✕ or Esc leaves everything as it was. (v1226) 🚶 Walk here / 🚁 Drone here: down to the
+// street at the red cross (meDot's groundAt).
 {
   const mb = document.getElementById('mapbtn');
   if (mb && WANT_AC && !EMPTY) {
@@ -3224,7 +3225,7 @@ if (liveBtn && !EMPTY) {   // (the relay listens to both bays: relay/ais/core.mj
         if (ground) window.__meDot?.up(); leaveRide(); stopFollow(); markCurrent(null);
         const dist = clamp(156543 * Math.cos(lat * DEG) * innerWidth / 2 ** zoom, 250, 60000);
         flyTo({ x: wx(lon), z: wz(lat), dist, tilt: view.tilt, az: view.az }, 2200);
-      } })).catch(err => console.warn('[bay3d] map', err));
+      }, ground: ({ lon, lat, mode }) => window.__meDot?.groundAt(lon, lat, mode) })).catch(err => console.warn('[bay3d] map', err));
     };
     mb.addEventListener('click', () => { mb.blur(); open(false); });
     // (v1224, asked: "add an underground button at the top level") ⛏ Underground, New York's: the Map, opened underground
@@ -4341,12 +4342,12 @@ const meDot = (() => {
   pillar.add(body, thru, cap, ring); pillar.visible = false; pillar.frustumCulled = false; scene.add(pillar);
   const A = new THREE.Vector3(), B = new THREE.Vector3();
   let H = 0, R = 0, base = 0;
-  function goGround() {
-    if (!fix || ground) return;
+  function goGround(at = fix) {   // (at: where to stand, { lon, lat, x, z }; your own fix unless 🗺 Map's Walk/Drone here)
+    if (!at || ground) return;
     if (nest.on) leaveRide(); if (follow) stopFollow(); fly?.pause(); anim = null;
     ground = { prev: { x: view.x, z: view.z, dist: view.dist, az: view.az, tilt: view.tilt }, drag: null, mode: 'walk', speed: { walk: 0, drone: 3 }, droneH: 30, turnTo: null, pending: null, route: null, endRoute, drone: droneMesh, sync: syncGbar };
-    const az0 = ((view.az / DEG) % 360 + 360) % 360, st = nearestStreet(fix.x, fix.z, 400, az0);   // (v1211: down on the nearest named street)
-    eye = st ? { lon: lonOf(st.x), lat: latOf(st.z), az: st.az, pitch: 4, h: 1.7, fov: 62 } : { lon: fix.lon, lat: fix.lat, az: az0, pitch: 4, h: 1.7, fov: 62 };
+    const az0 = ((view.az / DEG) % 360 + 360) % 360, st = nearestStreet(at.x, at.z, 400, az0);   // (v1211: down on the nearest named street)
+    eye = st ? { lon: lonOf(st.x), lat: latOf(st.z), az: st.az, pitch: 4, h: 1.7, fov: 62 } : { lon: at.lon, lat: at.lat, az: az0, pitch: 4, h: 1.7, fov: 62 };
     ground.street = st?.n || null;
     document.getElementById('labels').style.visibility = 'hidden'; document.body.classList.add('atground');
     gbar.hidden = false; syncGbar();
@@ -4457,7 +4458,21 @@ const meDot = (() => {
     if (Math.hypot(cx - (ax + dx * u), cy - (ay + dy * u)) > 18) return false;
     goGround(); return true;
   };
-  window.__meDot = { get fix() { return fix; }, set: (lon, lat) => set(lon, lat, 10), ground: () => { goGround(); return !!ground; }, up: upAgain, get atGround() { return !!ground; }, get state() { return ground; }, walkTo: r => walkTo(r), inB: (x, z) => inBuilding(x, z), get where() { return eye && ground ? { x: wx(eye.lon), z: wz(eye.lat), az: eye.az, inWall: inBuilding(wx(eye.lon), wz(eye.lat)) } : null; } };   // (testing)
+  // (v1226, asked: "add Walk here from the Map and also drone here") down to the street anywhere in the region, not only
+  // where you stand: the view is put there first so the area's buildings and streets load, then (once its streets are in,
+  // or after 12 s) you're stood on the nearest named street, on foot or by drone. false: outside this region.
+  async function groundAt(lon, lat, mode = 'walk') {
+    if (!inRegion(lon, lat)) return false;
+    if (ground) upAgain();
+    if (nest.on) leaveRide(); if (follow) stopFollow(); fly?.pause(); anim = null;
+    const x = wx(lon), z = wz(lat);
+    Object.assign(view, { x, z, dist: 900 }); clampView(); placeCamera();
+    for (let i = 0; i < 48 && !nearestStreet(x, z, 400) && townList.some(t => Math.hypot(t.x - x, t.z - z) < 5000); i++) await new Promise(r => setTimeout(r, 250));
+    goGround({ lon, lat, x, z });
+    if (ground) { ground.mode = mode; if (mode === 'walk') eye.pitch = 4; syncGbar(); }
+    return !!ground;
+  }
+  window.__meDot = { groundAt, get fix() { return fix; }, set: (lon, lat) => set(lon, lat, 10), ground: () => { goGround(); return !!ground; }, up: upAgain, get atGround() { return !!ground; }, get state() { return ground; }, walkTo: r => walkTo(r), inB: (x, z) => inBuilding(x, z), get where() { return eye && ground ? { x: wx(eye.lon), z: wz(eye.lat), az: eye.az, inWall: inBuilding(wx(eye.lon), wz(eye.lat)) } : null; } };   // (testing)
   return function update() {
     if (!fix || ground || (nest.on && nest.mode === 'helm') || subway.active) { pillar.visible = false; return; }
     base = Math.max(0, heightAt(fix.lon, fix.lat) || 0);

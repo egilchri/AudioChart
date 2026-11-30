@@ -3,6 +3,8 @@
 // street, park and station named) in Leaflet (www/js/lib/leaflet.js, as the boaters' chart uses), over the whole scene.
 // Opened centred where the 3D view looks (at street level, where you stand), at about its scale; your blue dot on it.
 // ◀ 3D here takes the 3D view to where the map's been moved; ✕ or Esc just closes it. Loaded by bay3d.js on its first use.
+// (v1226, asked: "add Walk here from the Map and also drone here") 🚶 Walk here / 🚁 Drone here put you down on the
+// nearest named street to the red cross, on foot or by drone (bay3d.js groundAt), anywhere in the region.
 // Needs the internet (the tiles), as the rest of the armchair layer does.
 //
 // (v1218, asked: "add the live buses and trains to the map") With Live on: the trains as dots in their lines' colours
@@ -21,7 +23,7 @@
 // little of its colour, inverted back: the water dark blue, the parks dark green, the land grey, the names easier to read.
 
 let L = null, box = null, map = null, me = null, ctx = null, movers = null, timer = 0, renderer = null, tiles = null;
-let under = false, ug = null, ugData = null, ugLoading = null;
+let under = false, ug = null, ugData = null, ugLoading = null, noteUntil = 0;   // (noteUntil: the bar's title says something else till then)
 
 // the subway's own line colours (MTA), and the other railways'
 const LINE = { '1': '#EE352E', '2': '#EE352E', '3': '#EE352E', '4': '#00933C', '5': '#00933C', '6': '#00933C', '7': '#B933AD',
@@ -61,14 +63,23 @@ function build() {
     #map2d.under .m2cross { opacity: 0.9; }
     #map2d .sun { border-radius: 50%; border: 1.5px solid #fff6d8; box-sizing: border-box; cursor: pointer;
       box-shadow: 0 0 9px 4px rgba(255, 214, 120, 0.6), 0 0 3px 1px rgba(255, 240, 200, 0.85); }
-    #map2d .m2bar > * { white-space: nowrap; }`;
+    #map2d .m2bar > * { white-space: nowrap; }
+    #map2d .m2bar { flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100vw - 20px); box-sizing: border-box; }
+    @media (max-width: 760px) { #map2d .leaflet-top.leaflet-left { top: 130px; } }   /* (the bar wraps there: the zoom buttons below it) */`;
   document.head.appendChild(st);
   box = document.createElement('div'); box.id = 'map2d'; box.hidden = true;
-  box.innerHTML = '<div class="m2map"></div><div class="m2cross" title="Where ◀ 3D here takes you"></div><div class="m2bar"><button type="button" class="here" title="The 3D view, over the middle of the map (the red cross)">◀ 3D here</button><span class="m2title">Map</span><button type="button" class="ug" hidden title="The tunnels under the city: subway, PATH, railroads and roads, and the trains and buses in them now (U)">⛏ Underground</button><button type="button" class="x" title="Back to the 3D view as it was (Esc)">✕</button></div>';
+  box.innerHTML = '<div class="m2map"></div><div class="m2cross" title="Where ◀ 3D here takes you"></div><div class="m2bar"><button type="button" class="here" title="The 3D view, over the middle of the map (the red cross)">◀ 3D here</button><button type="button" class="gw" data-m="walk" hidden title="Down on the street at the red cross, on foot (arrow keys to walk)">🚶 Walk here</button><button type="button" class="gw" data-m="drone" hidden title="Down at the red cross, a drone over the street (arrow keys to fly)">🚁 Drone here</button><span class="m2title">Map</span><button type="button" class="ug" hidden title="The tunnels under the city: subway, PATH, railroads and roads, and the trains and buses in them now (U)">⛏ Underground</button><button type="button" class="x" title="Back to the 3D view as it was (Esc)">✕</button></div>';
   document.body.appendChild(box);
   // (the scene's own keys and drags stay out of it while it's open)
   for (const ev of ['pointerdown', 'wheel', 'touchstart', 'keydown']) box.addEventListener(ev, e => e.stopPropagation());
   box.querySelector('.here').addEventListener('click', () => { const c = map.getCenter(); close(); ctx.back?.({ lon: c.lng, lat: c.lat, zoom: map.getZoom() }); });
+  for (const b of box.querySelectorAll('.gw')) b.addEventListener('click', async () => {   // (v1226) down to the street at the cross
+    const c = map.getCenter(), t = box.querySelector('.m2title');
+    noteUntil = Date.now() + 30000; t.textContent = b.dataset.m === 'drone' ? '🚁 Going down…' : '🚶 Going down to the street…';
+    const ok = await ctx.ground?.({ lon: c.lng, lat: c.lat, mode: b.dataset.m });
+    noteUntil = ok ? 0 : Date.now() + 4000;
+    if (ok) close(); else t.textContent = 'Not in this region’s 3D: move the cross back in';
+  });
   box.querySelector('.x').addEventListener('click', () => close());
   box.querySelector('.ug').addEventListener('click', () => setUnder(!under));
   addEventListener('keydown', e => {
@@ -142,7 +153,7 @@ function drawMovers() {
     L.circleMarker([v.lat, v.lon], { renderer, radius: z >= 14 ? 7 : 5, weight: hollow ? 2.5 : 1.5, color: hollow ? col : '#fff', fillColor: col, fillOpacity: hollow ? 0.25 : 1, t: v.title, l: v.label }).addTo(movers);
   }
   const live = !!(ctx?.movers?.() || []).length;
-  box.querySelector('.m2title').textContent = under ? (live ? `Underground · 🚆 ${nt} · 🚌 ${nb} in tunnels · ☀ ${ns} outside` : 'Underground · Live is off: no trains') : live ? `Map · 🚆 ${nt} · 🚌 ${nb} in view` : 'Map · Live is off: no buses or trains';
+  if (Date.now() >= noteUntil) box.querySelector('.m2title').textContent = under ? (live ? `Underground · 🚆 ${nt} · 🚌 ${nb} in tunnels · ☀ ${ns} outside` : 'Underground · Live is off: no trains') : live ? `Map · 🚆 ${nt} · 🚌 ${nb} in view` : 'Map · Live is off: no buses or trains';
 }
 
 function close() { if (box) box.hidden = true; clearInterval(timer); timer = 0; ctx?.closed?.(); }
@@ -162,6 +173,7 @@ export async function openMap(c) {
   if (c.me) me = L.circleMarker([c.me.lat, c.me.lon], { radius: 8, color: '#fff', weight: 3, fillColor: '#2f7df6', fillOpacity: 1 }).bindTooltip('You').addTo(map);
   me?.bringToFront();
   box.querySelector('.ug').hidden = !c.underground;
+  for (const b of box.querySelectorAll('.gw')) b.hidden = !c.ground;
   let was = false; try { was = localStorage.getItem('audiochart-map2d-under') === '1'; } catch (_) {}
   setUnder(c.underground && (c.under ?? was));
   drawMovers(); clearInterval(timer); timer = setInterval(drawMovers, 2000);
