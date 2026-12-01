@@ -1,5 +1,7 @@
 # A bay's railway tracks for Bird's-eye's live trains (v1116): OpenStreetMap → www/data/rail/<id>.json
-#   python3 build_rail.py osm.json <id> [--elev]   (--elev: the raised pieces' layers, for New York's els: v1155)
+#   python3 build_rail.py osm.json <id> [--elev] [--metro]   (--elev: the raised pieces' layers, for New York's els: v1155;
+#   --metro (v1228, San Francisco's BART and Muni): which lines are subway or light rail, so trains3d.js lays a
+#   metro train only on those and a railroad's only on the others, where they run side by side)
 # osm.json: Overpass `way["railway"="rail"](s,w,n,e); out geom tags;` (send a User-Agent); Boston's (v1138) with
 # `~"^(rail|subway|light_rail)$"` for the T. Kept: the main lines,
 # branches, and their sidings, crossovers and yards (the platform tracks at 4th & King are main); left out:
@@ -24,7 +26,7 @@ def rdp(P, eps, lat0):
         if d > dm: i, dm = k, d
     if dm <= eps: return [P[0], P[-1]]
     return rdp(P[:i + 1], eps, lat0)[:-1] + rdp(P[i:], eps, lat0)
-lines, bridge, tunnel, elev = [], [], [], []
+lines, bridge, tunnel, elev, metro, light = [], [], [], [], [], []
 for e in els:
     t = e.get('tags', {})
     if not keep(t): continue
@@ -40,8 +42,11 @@ for e in els:
         except ValueError: L = 0
         if L >= 1: elev.append([len(lines), min(L, 4)])
     if t.get('tunnel') in ('yes', 'covered'): tunnel.append(len(lines))
+    if t.get('railway') in ('subway', 'light_rail'): metro.append(len(lines))
+    if t.get('railway') == 'light_rail': light.append(len(lines))   # (Muni's, stacked over BART's under Market Street)
     lines.append(rdp(P, 2.0, P[0][1]))
 out = {'id': rid, 'credit': 'Rail © OpenStreetMap contributors', 'lines': lines, 'bridge': bridge, 'tunnel': tunnel}
 if '--elev' in sys.argv: out['elev'] = elev   # (v1155: New York's, with --elev; the others' files as they were)
+if '--metro' in sys.argv: out['metro'], out['light'] = metro, light
 json.dump(out, open(f'../../www/data/rail/{rid}.json', 'w'), separators=(',', ':'))
 print(len(lines), 'lines', sum(len(l) for l in lines), 'points')

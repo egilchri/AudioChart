@@ -147,7 +147,8 @@ export function trimAircraft(j, bbox, now = Date.now()) {
 // the relay). 511 allows 60 requests an hour per key, so each railroad is asked only every `ttl` seconds, whoever
 // is watching: Caltrain every 90 s (40/h), SMART and ACE every 5 and 10 min (12/h and 6/h): 58 an hour at most.
 // 511's Bearing is always 0 (2026-11-02): the app takes her heading from her last two positions.
-export const NYC_BBOX = [-74.35, 40.4, -73.6, 41.0];   // ([w, s, e, n]: www/js/regions3d.js new-york-harbor's overview)
+export const NYC_BBOX = [-74.35, 40.4, -73.6, 41.0];
+export const SF_BBOX = [-122.95, 37.22, -121.8, 38.7];   // (sf-bay's overview, v1228)   // ([w, s, e, n]: www/js/regions3d.js new-york-harbor's overview)
 export const RAIL = [
   { id: 'CT', name: 'Caltrain', ttl: 90 },
   { id: 'SA', name: 'SMART', ttl: 300 },
@@ -174,6 +175,10 @@ export const RAIL = [
   { id: 'MN', name: 'Metro-North', ttl: 30, binary: true, box: NYC_BBOX, url: () => 'https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/mnr%2Fgtfs-mnr',
     trim: async (buf, rail, now) => trimMnr(buf, rail, now, await mnrData()) },
   // PATH: the Port Authority's next trains at each station; her place worked out from them (trimPath)
+  // (v1228, asked: "Let's do the same sort of thing for San Francisco region, and BART") BART: no positions published,
+  // only GTFS-realtime trip updates (no key); each train placed between her stops by when she's due (trimBart)
+  { id: 'BA', name: 'BART', ttl: 30, binary: true, box: SF_BBOX, url: () => 'https://api.bart.gov/gtfsrt/tripupdate.aspx',
+    trim: async (buf, rail, now) => trimBart(buf, rail, now, await bartData()) },
   { id: 'PA', name: 'PATH', ttl: 30, box: NYC_BBOX, url: () => 'https://www.panynj.gov/bin/portauthority/ridepath.json',
     trim: async (text, rail, now) => trimPath(text, rail, now, await pathData()) },
 ];
@@ -416,6 +421,41 @@ export function trimPath(text, rail, now = Date.now(), P) {
         at: now, mph: null, from: '', next: P.stops[nx]?.[2] || nx, nextExp: now + c.t * 1000, atStop: c.t <= 20, col: '#' + col });
     }
     pathKept.set(key, next);
+  }
+  return out;
+}
+
+// BART (v1228): her GTFS-realtime trip updates (each trip's stops still ahead and when she's due: TripUpdate 1 trip
+// (1 trip_id), 2 stop_time_update (2 arrival / 3 departure (2 time), 4 stop_id)) and www/data/rail/bart.json
+// (design/rail/build_bart.py: each trip's pattern, its line and its stops' places along it, and the scheduled run to
+// each). A train is between the stop before her next one and it, as far along as the run there has gone by; due in
+// 20 s, at it; not yet away from her first stop, left out; much later than the run allows, at the stop before.
+export const bartData = once('bart.json', j => {
+  for (const P of j.patterns) { P.cum = [0]; for (let i = 1; i < P.p.length; i++) P.cum.push(P.cum[i - 1] + metres(P.p[i - 1], P.p[i])); }
+  return j;
+});
+export function trimBart(buf, rail, now = Date.now(), B) {
+  if (!(buf instanceof Uint8Array) || !B) return [];
+  const dec = new TextDecoder(), str = r => r ? dec.decode(buf.subarray(r[0], r[1])) : '', out = [];
+  for (const r of pbRead(buf)[2] || []) {
+    const en = pbRead(buf, ...r); if (!en[3]) continue;
+    const u = pbRead(buf, ...en[3][0]), tr = pbRead(buf, ...u[1][0]), trip = str(tr[1]?.[0]), T = B.trips[trip]; if (!T) continue;
+    const P = B.patterns[T[0]], route = B.routes[P.r] || ['', '#888888'];
+    const ups = (u[2] || []).map(x => { const q = pbRead(buf, ...x), a = q[2] && pbRead(buf, ...q[2][0]), d = q[3] && pbRead(buf, ...q[3][0]);
+      return { stop: str(q[4]?.[0]), at: (a?.[2]?.[0] || d?.[2]?.[0] || 0) * 1000 }; });
+    const nx = ups.find(x => x.at && x.at >= now - 15e3); if (!nx) continue;   // (her run done)
+    const i = P.s.findIndex(x => x[0] === nx.stop); if (i < 0) continue;
+    const t = (nx.at - now) / 1000;
+    if (i === 0 && t > 30) continue;   // (not yet away from her first stop: in the yard, or waiting at the end of the line)
+    let d = P.s[i][1];
+    if (t > 20 && i > 0) {
+      const run = P.s[i][2] || 120, prev = P.s[i - 1][1];
+      d = t > run * 1.5 + 60 ? prev : prev + (d - prev) * Math.max(0, Math.min(1, 1 - t / run));
+    }
+    const pt = along(P, d), last = P.s[P.s.length - 1][0];
+    out.push({ id: `${rail.id}:${trip}`, rail: rail.name, line: route[0], trip, dest: T[1] || B.stops[last]?.[2] || '', dir: '',
+      lat: +pt.lat.toFixed(5), lon: +pt.lon.toFixed(5), brg: Math.round(pt.brg), at: now, mph: null, from: '',
+      next: B.stops[nx.stop]?.[2] || '', nextExp: nx.at, atStop: t <= 20, col: route[1] });
   }
   return out;
 }

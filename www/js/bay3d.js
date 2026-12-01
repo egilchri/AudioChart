@@ -3121,7 +3121,7 @@ function buildArmchair() {
   if (REG.rail) LOAD.start('tracks');
   if (REG.rail) getJSON(`./data/rail/${REG.rail}.json`).then(d => {
     LOAD.done('tracks', null, `${d.lines.length.toLocaleString()} pieces`);
-    rail.setTracks(d.lines, d.tunnel); trackNear = rail.nearTrack;   // (v1138: and which are tunnels: the T underground)
+    rail.setTracks(d.lines, d.tunnel, d.metro); trackNear = rail.nearTrack;   // (v1138: and which are tunnels: the T underground)
     // (v1125, requested: "I'd like to show the tracks"): drawn, bridges and all; the trains ride on their heights
     if (!EMPTY) { tracks = AC.makeTracks({ scene, lines: d.lines, bridge: d.bridge, tunnel: d.tunnel, elev: d.elev, wx, wz, heightAt }); rail.setTrackY(tracks.yAt); if (bridges?.railDecks) tracks.setDecks(bridges.railDecks, bridges.roadDecks); }   // (v1155: New York's els, d.elev)
     for (const T of tiles) if (T.state === 'ready' && T.dem?.canopy) { T.spots = treeSpots(T, T.dem); treesDirty = true; }   // (tiles in before the tracks)
@@ -3212,7 +3212,7 @@ if (liveBtn && !EMPTY) {   // (the relay listens to both bays: relay/ais/core.mj
 // (at street level, where you stand) at about its scale. ◀ 3D here flies the view to the map's middle (up from the
 // street, off a ride, first); ✕ or Esc leaves everything as it was. (v1226) 🚶 Walk here / 🚁 Drone here: down to the
 // street at the red cross (meDot's groundAt).
-const UG_REGIONS = ['new-york-harbor', 'boston-harbor'];   // (v1227: ⛏ Underground's, map2d.js UG; Boston's added)
+const UG_REGIONS = ['new-york-harbor', 'boston-harbor', 'sf-bay'];   // (v1227: ⛏ Underground's, map2d.js UG; Boston's added; v1228 San Francisco's)
 {
   const mb = document.getElementById('mapbtn');
   if (mb && WANT_AC && !EMPTY) {
@@ -3222,7 +3222,7 @@ const UG_REGIONS = ['new-york-harbor', 'boston-harbor'];   // (v1227: ⛏ Underg
       const zoom = eye ? 18 : Math.log2(156543 * Math.cos(lat * DEG) * innerWidth / Math.max(150, view.dist));
       const f = window.__meDot?.fix, me = f ? { lon: f.lon, lat: f.lat } : null;
       fly?.pause();
-      import('./map2d.js').then(m => m.openMap({ lon, lat, zoom, me, underground: UG_REGIONS.includes(RID) && RID, under, movers: () => rail.items().map(p => ({ lon: lonOf(p.x), lat: latOf(p.z), bus: !!p.bus, rail: p.a?.rail, title: p.title, label: p.label, under: !!(p.under || p.tunnel), known: !!(p.bus || p.underKnown) })), back: ({ lon, lat, zoom }) => {
+      import('./map2d.js').then(m => m.openMap({ lon, lat, zoom, me, underground: UG_REGIONS.includes(RID) && RID, under, movers: () => rail.items().map(p => ({ lon: lonOf(p.x), lat: latOf(p.z), bus: !!p.bus, rail: p.a?.rail, line: p.a?.line, title: p.title, label: p.label, under: !!(p.under || p.tunnel), known: !!(p.bus || p.underKnown) })), back: ({ lon, lat, zoom }) => {
         if (ground) window.__meDot?.up(); leaveRide(); stopFollow(); markCurrent(null);
         const dist = clamp(156543 * Math.cos(lat * DEG) * innerWidth / 2 ** zoom, 250, 60000);
         flyTo({ x: wx(lon), z: wz(lat), dist, tilt: view.tilt, az: view.az }, 2200);

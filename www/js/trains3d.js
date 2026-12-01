@@ -31,10 +31,11 @@ const LOOK = {
   // (v1160) New York's commuter railroads: the LIRR's, PATH's (her line's colour from her report: a.col)
   LIRR: { cars: 10, len: 26, body: 0xc9cdd2, band: 0x1d4f91 },
   'Metro-North': { cars: 8, len: 26, body: 0xc9cdd2, band: 0xee0034 },   // (v1163)
+  BART: { cars: 10, len: 21.3, body: 0xe9ecef, band: 0x0099cc },   // (v1228: her Fleet of the Future, ten cars at most hours)
   PATH: { cars: 7, len: 16, body: 0xc6cace, band: 0x0d3b70 },
 };
 // each line's top speed, m/s: a speed worked out from two of her reports faster than this is a jump, not a speed (v1147)
-const TOP = { 'Red Line': 25, 'Orange Line': 25, 'Blue Line': 22, 'Green Line': 20, 'Mattapan Trolley': 16, 'Commuter Rail': 36, LIRR: 36, PATH: 25, 'Metro-North': 40 };
+const TOP = { 'Red Line': 25, 'Orange Line': 25, 'Blue Line': 22, 'Green Line': 20, 'Mattapan Trolley': 16, 'Commuter Rail': 36, LIRR: 36, PATH: 25, 'Metro-North': 40, BART: 32 };
 // (v1154) New York's subway: each line's look from afar in her colour (her cars close in: mbta3d.js makeTTrain), at
 // ~25 m/s at most (55 mph, the expresses' best); Staten Island's a little faster
 const lookOf = a => LOOK[a.rail] || (NYC_RAIL.test(a.rail) ? (LOOK[a.rail] = { cars: 10, len: 17, body: 0xc6cace, band: parseInt((NYC_LINES[nycLine(a.rail)] || '#808183').slice(1), 16) }) : LOOK.Caltrain);
@@ -42,7 +43,7 @@ const topOf = rail => TOP[rail] || (rail === 'Staten Island Railway' ? 30 : NYC_
 // a train's name on her label and card: Amtrak's by her route ("Capitol Corridor"), the MBTA's commuter rail by her
 // line ("Worcester Line"), the Green Line by her branch ("Green Line E"), the rest by the railroad's or line's own
 const trainName = a => a.rail === 'Amtrak' && a.line ? a.line : a.rail === 'Commuter Rail' && a.line ? a.line.split('/').pop().replace(/ Line$/, '') + ' Line'
-  : a.rail === 'Green Line' && a.line ? `Green Line ${a.line[0]}` : a.rail === 'LIRR' && a.line ? `LIRR ${a.line.replace(/ Branch$/, '')}` : a.rail === 'Metro-North' && a.line ? `Metro-North ${a.line}` : a.rail;
+  : a.rail === 'BART' && a.line ? `BART ${a.line}` : a.rail === 'Green Line' && a.line ? `Green Line ${a.line[0]}` : a.rail === 'LIRR' && a.line ? `LIRR ${a.line.replace(/ Branch$/, '')}` : a.rail === 'Metro-North' && a.line ? `Metro-North ${a.line}` : a.rail;
 function trainModel(look) {   // the cars in a line along -z (her front), 1 unit = 1 m
   const g = new THREE.Group(), body = new THREE.MeshLambertMaterial({ color: look.body }), band = new THREE.MeshLambertMaterial({ color: look.band });
   const roof = new THREE.MeshLambertMaterial({ color: look.band, emissive: look.band, emissiveIntensity: 0.45 });
@@ -147,15 +148,20 @@ export function makeTrains({ scene, bbox, wx, wz, heightAt, every = 30000, onCou
   // (v1138, Boston) tunnel: the lines' indexes that are in one: a train on one is underground (the T downtown, the Blue
   // Line under the harbor), her cars not drawn, her label and ring where she is
   let segTun = null;
-  function setTracks(lines, tunnel = []) {
-    const S = [], T = []; grid.clear(); const isT = new Set(tunnel);
+  // (v1228, San Francisco) metro: the lines' indexes that are subway or light rail (BART's, Muni's), where a region's
+  // file has them: a BART train is laid only on those, a railroad's only on the others (at Millbrae, Richmond and the
+  // Coliseum they run side by side). Elsewhere (no list) any track.
+  let segKind = null;
+  const kindOf = a => segKind ? (a.rail === 'BART' ? 1 : 0) : undefined;
+  function setTracks(lines, tunnel = [], metro = null) {
+    const S = [], T = [], K = []; grid.clear(); const isT = new Set(tunnel), isM = new Set(metro || []);
     for (const [li, l] of lines.entries()) for (let i = 1; i < l.length; i++) {
-      T.push(isT.has(li) ? 1 : 0);
+      T.push(isT.has(li) ? 1 : 0); K.push(isM.has(li) ? 1 : 0);
       const x1 = wx(l[i - 1][0]), z1 = wz(l[i - 1][1]), x2 = wx(l[i][0]), z2 = wz(l[i][1]), k = S.length / 4; S.push(x1, z1, x2, z2);
       const n = Math.ceil(Math.hypot(x2 - x1, z2 - z1) / (CELL / 2)) + 1;
       for (let j = 0; j <= n; j++) { const key = `${Math.floor((x1 + (x2 - x1) * j / n) / CELL)},${Math.floor((z1 + (z2 - z1) * j / n) / CELL)}`; const c = grid.get(key); if (!c) grid.set(key, [k]); else if (c[c.length - 1] !== k) c.push(k); }
     }
-    segs = new Float64Array(S); segTun = Uint8Array.from(T);
+    segs = new Float64Array(S); segTun = Uint8Array.from(T); segKind = metro ? Uint8Array.from(K) : null;
     for (const p of trains.values()) { p.ft = undefined; p.cur = null; }   // (laid on them afresh)
     // (v1121) where the pieces meet: each end (to 0.5 m) and the pieces that end there, so a train can be walked along
     // her track between reports, through its joins and junctions
@@ -204,11 +210,11 @@ export function makeTrains({ scene, bbox, wx, wz, heightAt, every = 30000, onCou
     return best;
   }
   // the nearest track to (x, z): the point on it, and its two headings' first (°, as p.h: 0 north, 90 east)
-  function onTrack(x, z, reach = 40, skip = -1) {
+  function onTrack(x, z, reach = 40, skip = -1, kind) {
     if (!segs) return null;
     let best = null, bd = reach * reach; const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const k of grid.get(`${cx + i},${cz + j}`) || []) {
-      if (k === skip) continue;
+      if (k === skip || (kind != null && segKind[k] !== kind)) continue;
       const x1 = segs[k * 4], z1 = segs[k * 4 + 1], dx = segs[k * 4 + 2] - x1, dz = segs[k * 4 + 3] - z1, L2 = dx * dx + dz * dz || 1e-9;
       const t = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / L2)), px = x1 + dx * t, pz = z1 + dz * t, d = (px - x) ** 2 + (pz - z) ** 2;
       if (d < bd) { bd = d; best = { x: px, z: pz, h: (Math.atan2(dx, -dz) / DEG + 360) % 360, k, t }; }
@@ -288,7 +294,7 @@ export function makeTrains({ scene, bbox, wx, wz, heightAt, every = 30000, onCou
   }
   // her last report on her track: the piece, where along it, and which way she's going on it
   function fixOnTrack(p) {
-    const tr = onTrack(p.fix.x, p.fix.z); if (!tr) return null;
+    const tr = onTrack(p.fix.x, p.fix.z, 40, -1, kindOf(p.a)); if (!tr) return null;
     const ref = p.moved ? p.h : p.a.dir === 'S' ? 180 : p.a.dir === 'N' ? 0 : p.h;
     return { k: tr.k, t: tr.t, dir: near(segH(tr.k, 1), ref) <= near(segH(tr.k, -1), ref) ? 1 : -1 };
   }
@@ -338,7 +344,7 @@ export function makeTrains({ scene, bbox, wx, wz, heightAt, every = 30000, onCou
       p.x += (tx - p.x) * k; p.z += (tz - p.z) * k;
       // on her track, along it: the way she's going if she's been seen to move, or else her direction's way (a
       // southbound train the end of it nearer south). Off any track (none within 40 m), as before
-      const tr = onTrack(p.x, p.z);
+      const tr = onTrack(p.x, p.z, 40, -1, kindOf(p.a));
       // underground: her cars not drawn; her label and the ride bar say she's in the tunnel (v1147, reported: "supposedly the
       // red line from the side, but I don't see a train"; v1147's see-through ghost of her taken out in v1148: "I don't
       // want the ghosts")

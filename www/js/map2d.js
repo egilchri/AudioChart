@@ -11,6 +11,9 @@
 // (hollow underground), the buses small and MTA blue, those in view drawn again every 2 s; tap one for its name and
 // where it's going. The bar counts them.
 //
+// (v1228, asked: "Let's do the same sort of thing for San Francisco region, and BART") San Francisco's: BART's tunnels
+// (the Transbay Tube, Market Street, Mission Street, Oakland, Berkeley) in her lines' colours, Muni Metro's under them in
+// its lines'; BART's live trains in their lines' colours. (Muni's aren't live: 511's key has no room for them.)
 // (v1227, asked: "produce an underground mode for Boston, just like the one for New York City") Boston's too: the T's
 // tunnels in the MBTA's colours (the Silver Line's Transitway in silver), the Big Dig's and the other road tunnels in tan.
 // (v1223, asked about an underground subway map, then "build something for Bird's-eye") ⛏ Underground (New York;
@@ -32,11 +35,15 @@ const LINE = { '1': '#EE352E', '2': '#EE352E', '3': '#EE352E', '4': '#00933C', '
   A: '#0039A6', C: '#0039A6', E: '#0039A6', B: '#FF6319', D: '#FF6319', F: '#FF6319', M: '#FF6319', G: '#6CBE45', J: '#996633', Z: '#996633',
   L: '#A7A9AC', N: '#FCCC0A', Q: '#FCCC0A', R: '#FCCC0A', W: '#FCCC0A', S: '#808183' };
 const RAIL = { 'Staten Island Railway': '#0039A6', LIRR: '#0F61A9', 'Metro-North': '#C4122F', PATH: '#004D6F', Amtrak: '#1B5FAA',
-  'Red Line': '#DA291C', 'Mattapan Trolley': '#DA291C', 'Orange Line': '#ED8B00', 'Blue Line': '#003DA5', 'Green Line': '#00843D', 'Commuter Rail': '#80276C' };   // (v1227: the MBTA's)
+  'Red Line': '#DA291C', 'Mattapan Trolley': '#DA291C', 'Orange Line': '#ED8B00', 'Blue Line': '#003DA5', 'Green Line': '#00843D', 'Commuter Rail': '#80276C', Caltrain: '#E31837', SMART: '#11AB75', ACE: '#5B2A86' };   // (v1227: the MBTA's; v1228: the Bay's railroads)
 // ⛏ Underground's regions (v1227: Boston as well as New York): their tunnels and stations (design/rail/build_underground.py),
 // their road tunnels (design/buses/build_road_tunnels.py), a tunnel's colour by the first of its lines, and their names
 const MBTA = { Red: '#DA291C', M: '#DA291C', Orange: '#ED8B00', Blue: '#003DA5', B: '#00843D', C: '#00843D', D: '#00843D', E: '#00843D' };
 const nycNames = r => r === 'PATH' ? 'PATH' : r === 'SIR' ? 'Staten Island Railway' : r.split(' ').length > 1 ? `${r.split(' ').join(', ')} trains` : `${r} train`;
+function sfNames(r) {   // (v1228) 'BART Yellow, Red · Muni J K L M N'
+  const t = r.split(' '), b = t.filter(x => BART[x]), m = t.filter(x => MUNI[x]);
+  return [b.length ? `BART ${b.join(', ')}` : '', m.length ? `Muni ${m.join(' ')}` : ''].filter(Boolean).join(' · ');
+}
 function bosNames(r) {
   const t = r.split(' '), out = [], g = t.filter(x => 'BCDE'.includes(x)), sl = t.filter(x => x.startsWith('SL'));
   for (const x of t) if (x === 'Red' || x === 'Orange' || x === 'Blue') out.push(`${x} Line`); else if (x === 'M') out.push('Mattapan Trolley');
@@ -49,9 +56,13 @@ const UG = {
     colour: r0 => r0 === 'PATH' ? '#3d8fc4' : r0 === 'SIR' ? RAIL['Staten Island Railway'] : LINE[r0] },
   'boston-harbor': { rail: 'rail/boston-underground.json', road: 'buses/boston-road-tunnels.json', names: bosNames, other: 'Commuter rail, Amtrak, or a yard track',
     colour: r0 => r0.startsWith('SL') ? '#9aa3ab' : MBTA[r0] },
+  'sf-bay': { rail: 'rail/sf-underground.json', road: 'buses/sf-road-tunnels.json', names: sfNames, other: 'Caltrain, Amtrak, or a yard track',
+    colour: r0 => BART[r0] || MUNI[r0], upper: r0 => !!MUNI[r0] },
 };
 const BUS = '#2A5DB0';
-function colourOf(rail) { const m = /^(\w) train$/.exec(rail || ''); return m ? LINE[m[1]] || '#555' : RAIL[rail] || '#555'; }
+const BART = { Yellow: '#FFE600', Orange: '#FF9933', Green: '#339933', Red: '#ED1C24', Blue: '#0099CC', Grey: '#B0BEC7' };   // (v1228)
+const MUNI = { J: '#A96614', K: '#437C93', L: '#942D83', M: '#008547', N: '#005B95', T: '#BF2B45' };
+function colourOf(rail, line) { if (rail === 'BART') return BART[line] || '#0099CC'; const m = /^(\w) train$/.exec(rail || ''); return m ? LINE[m[1]] || '#555' : RAIL[rail] || '#555'; }
 const esc = t => String(t ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
 function loadLeaflet() {
@@ -144,10 +155,12 @@ function drawUnder() {
     L.polyline(ll, { ...opt, color: '#d9a55b', weight: w + 1.5, opacity: 0.95, t: t.n || 'Road tunnel', l: 'Road tunnel' }).addTo(ug);
   }
   // (the railroads' first, the subway's over them)
-  const tr = [...(ugData.rail?.tracks || [])].sort((a, b) => (a.r ? 1 : 0) - (b.r ? 1 : 0));
+  // (the railroads' first, then the lines; a region's `upper` lines last and thinner: Muni's over BART's on Market Street)
+  const up = t => t.r && U.upper?.(t.r.split(' ')[0]) ? 2 : t.r ? 1 : 0;
+  const tr = [...(ugData.rail?.tracks || [])].sort((a, b) => up(a) - up(b));
   for (const t of tr) {
     const r0 = t.r.split(' ')[0], col = !t.r ? '#8a8f96' : U.colour(r0) || '#808183';
-    L.polyline(t.p.map(([lo, la]) => [la, lo]), { ...opt, color: col, weight: t.r ? w : Math.max(1.2, w - 1), opacity: t.r ? 0.95 : 0.75,
+    L.polyline(t.p.map(([lo, la]) => [la, lo]), { ...opt, color: col, weight: up(t) === 2 ? Math.max(1.2, w * 0.55) : t.r ? w : Math.max(1.2, w - 1), opacity: t.r ? 0.95 : 0.75,
       t: t.r ? `${lineNames(t.r)}, in the tunnel` : 'Railroad tunnel', l: t.r ? '' : U.other }).addTo(ug);
   }
   if (z >= 13) for (const [lo, la, n, r] of ugData.rail?.stations || [])
@@ -162,7 +175,7 @@ function drawMovers() {
   let nb = 0, nt = 0, ns = 0;
   for (const v of all) if (v.bus && b.contains([v.lat, v.lon])) { nb++; L.circleMarker([v.lat, v.lon], { renderer, radius: z >= 15 ? 5 : z >= 13 ? 3.5 : 2.5, weight: 1, color: '#fff', fillColor: BUS, fillOpacity: 0.95, t: v.title, l: v.label }).addTo(movers); }
   for (const v of all) if (!v.bus && b.contains([v.lat, v.lon])) {   // (the trains over the buses)
-    const col = colourOf(v.rail);
+    const col = colourOf(v.rail, v.line);
     if (under && !v.under) {   // (in the sun: a warm glow, and the light on her upper left)
       ns++; const d = z >= 14 ? 14 : 10;
       L.marker([v.lat, v.lon], { icon: L.divIcon({ className: '', iconSize: [d, d], html: `<div class="sun" style="width:${d}px;height:${d}px;background:radial-gradient(circle at 32% 28%, rgba(255,250,225,0.95) 0, rgba(255,236,170,0.5) 22%, transparent 48%), ${col}"></div>` }),

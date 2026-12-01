@@ -11,7 +11,7 @@
 import json, os, sys, time, urllib.parse, urllib.request
 
 REGION = (sys.argv[1] if len(sys.argv) > 1 else 'nyc')
-BBOX = {'nyc': (-74.35, 40.4, -73.6, 41.0), 'boston': (-71.25, 42.17, -70.72, 42.52)}[REGION]   # (regions3d.js overviews)
+BBOX = {'nyc': (-74.35, 40.4, -73.6, 41.0), 'boston': (-71.25, 42.17, -70.72, 42.52), 'sf': (-122.95, 37.22, -121.8, 38.7)}[REGION]   # (regions3d.js overviews)
 UA = {'User-Agent': 'AudioChart road tunnels build (github.com/egilchri/AudioChart)'}
 OUT = os.path.join(os.path.dirname(__file__), f'../../www/data/buses/{REGION}-road-tunnels.json')
 ROADS = 'motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified|residential'

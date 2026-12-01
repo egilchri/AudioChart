@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-30 — BART live, and ⛏ Underground in San Francisco (v1228)
+
+- Asked: "Let's do the same sort of thing for San Francisco region, and BART". Chosen: BART live; Muni Metro's tunnels shown but not its trains (its live data is only through 511, whose key has no room left).
+- BART publishes no positions, only GTFS-realtime trip updates. relay/ais/core.mjs trimBart (feed BA, no key, every 30 s) puts each train between the stop before her next and it, by how soon she's due; www/data/rail/bart.json (design/rail/build_bart.py from BART's static GTFS: 46 patterns, their stops' places and run times, 5,127 trips). 52 trains on all five lines in a live test.
+- www/data/rail/sf-bay.json rebuilt with BART's and Muni's tracks (subway, light_rail; build_rail.py --metro: `metro` and `light` lists). trains3d.js lays a BART train only on metro track and a railroad's only on the others (Millbrae, Richmond, the Coliseum). BART's cars: mbta3d.js (Fleet of the Future, ten cars), labels "BART Yellow".
+- www/data/rail/sf-underground.json (build_underground.py sf): the Tube, Market and Mission Streets, Oakland, Berkeley in BART's colours; Muni's Market Street, Twin Peaks, Sunset and Central Subway tunnels in its lines' (OSM's light rail is Muni's, stacked over BART's), 22 underground stations. sf-road-tunnels.json. map2d.js: Muni drawn thinner over BART, BART's trains in their lines' colours.
+- Checked in headless Chrome with a local relay: 55 BART trains (22 underground), Market Street close in (BART's pairs, Muni between them), the whole Bay, Oakland; BART on its own tracks in 3D at West Oakland; New York's underground data unchanged, Boston's as shipped.
+
 ## 2026-11-30 — ⛏ Underground in Boston (v1227)
 
 - Asked: "track all the subway lines of the MBTA, in the Boston region, just like we track all the subway lines in the New York City region. Then ... produce an underground mode for Boston". Every T line was already tracked live (since v1138: Red, Orange, Blue, the Green Line's B, C, D and E, Mattapan, and the commuter rail); the Silver Line, which the MBTA files as a bus, isn't.
