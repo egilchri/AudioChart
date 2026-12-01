@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-30 — ⛏ Underground in Boston (v1227)
+
+- Asked: "track all the subway lines of the MBTA, in the Boston region, just like we track all the subway lines in the New York City region. Then ... produce an underground mode for Boston". Every T line was already tracked live (since v1138: Red, Orange, Blue, the Green Line's B, C, D and E, Mattapan, and the commuter rail); the Silver Line, which the MBTA files as a bus, isn't.
+- www/data/rail/boston-underground.json (design/rail/build_underground.py boston MBTA_GTFS.zip): OSM's 330 tunnel tracks in Boston, 274 matched to the MBTA's GTFS shapes (one line to a track: the Orange and Green are stacked at Haymarket, not shared), the Silver Line's Transitway from the busways, and 37 underground stations (more tunnel than open track within 100 m, so Wonderland or Reservoir by an underpass aren't). New York's output is unchanged byte for byte.
+- www/data/buses/boston-road-tunnels.json (design/buses/build_road_tunnels.py boston): the Big Dig's and Boston's other road tunnels; bus-only tunnels kept apart as busways.
+- www/js/map2d.js: ⛏ Underground per region (UG): Boston's tunnels in the MBTA's colours (Silver Line silver), its stations named by line ("Red Line · Green Line"), the T's live trains in their colours on the Map (also off Underground); the bus count left out where there are no buses. bay3d.js/.html: ⛏ Underground (button and U) in Boston too.
+- Checked in headless Chrome with Live on: downtown, Back Bay and the whole of Boston (47 trains in the tunnels, 56 in the open), and New York unchanged; no page errors.
+
 ## 2026-11-30 — 🚶 Walk here and 🚁 Drone here from the Map (v1226)
 
 - Asked how to reach the drone and walking views, then: "add Walk here from the Map and also drone here". Street level used to need your own location inside the region (tap the blue pillar).

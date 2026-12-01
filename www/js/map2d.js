@@ -11,6 +11,8 @@
 // (hollow underground), the buses small and MTA blue, those in view drawn again every 2 s; tap one for its name and
 // where it's going. The bar counts them.
 //
+// (v1227, asked: "produce an underground mode for Boston, just like the one for New York City") Boston's too: the T's
+// tunnels in the MBTA's colours (the Silver Line's Transitway in silver), the Big Dig's and the other road tunnels in tan.
 // (v1223, asked about an underground subway map, then "build something for Bird's-eye") ⛏ Underground (New York;
 // U key): the city above greyed and darkened, and under it what OSM has as tunnels, each where it really runs: the
 // subway's in its lines' colours (design/rail/build_underground.py matched them to the GTFS shapes), PATH's, the
@@ -23,13 +25,31 @@
 // little of its colour, inverted back: the water dark blue, the parks dark green, the land grey, the names easier to read.
 
 let L = null, box = null, map = null, me = null, ctx = null, movers = null, timer = 0, renderer = null, tiles = null;
-let under = false, ug = null, ugData = null, ugLoading = null, noteUntil = 0;   // (noteUntil: the bar's title says something else till then)
+let under = false, ug = null, ugData = null, ugLoading = {}, noteUntil = 0;   // (noteUntil: the bar's title says something else till then)
 
 // the subway's own line colours (MTA), and the other railways'
 const LINE = { '1': '#EE352E', '2': '#EE352E', '3': '#EE352E', '4': '#00933C', '5': '#00933C', '6': '#00933C', '7': '#B933AD',
   A: '#0039A6', C: '#0039A6', E: '#0039A6', B: '#FF6319', D: '#FF6319', F: '#FF6319', M: '#FF6319', G: '#6CBE45', J: '#996633', Z: '#996633',
   L: '#A7A9AC', N: '#FCCC0A', Q: '#FCCC0A', R: '#FCCC0A', W: '#FCCC0A', S: '#808183' };
-const RAIL = { 'Staten Island Railway': '#0039A6', LIRR: '#0F61A9', 'Metro-North': '#C4122F', PATH: '#004D6F', Amtrak: '#1B5FAA' };
+const RAIL = { 'Staten Island Railway': '#0039A6', LIRR: '#0F61A9', 'Metro-North': '#C4122F', PATH: '#004D6F', Amtrak: '#1B5FAA',
+  'Red Line': '#DA291C', 'Mattapan Trolley': '#DA291C', 'Orange Line': '#ED8B00', 'Blue Line': '#003DA5', 'Green Line': '#00843D', 'Commuter Rail': '#80276C' };   // (v1227: the MBTA's)
+// ⛏ Underground's regions (v1227: Boston as well as New York): their tunnels and stations (design/rail/build_underground.py),
+// their road tunnels (design/buses/build_road_tunnels.py), a tunnel's colour by the first of its lines, and their names
+const MBTA = { Red: '#DA291C', M: '#DA291C', Orange: '#ED8B00', Blue: '#003DA5', B: '#00843D', C: '#00843D', D: '#00843D', E: '#00843D' };
+const nycNames = r => r === 'PATH' ? 'PATH' : r === 'SIR' ? 'Staten Island Railway' : r.split(' ').length > 1 ? `${r.split(' ').join(', ')} trains` : `${r} train`;
+function bosNames(r) {
+  const t = r.split(' '), out = [], g = t.filter(x => 'BCDE'.includes(x)), sl = t.filter(x => x.startsWith('SL'));
+  for (const x of t) if (x === 'Red' || x === 'Orange' || x === 'Blue') out.push(`${x} Line`); else if (x === 'M') out.push('Mattapan Trolley');
+  if (g.length) out.push(g.length === 4 ? 'Green Line' : `Green Line ${g.join(', ')}`);
+  if (sl.length) out.push(`Silver Line ${sl.join(', ')}`);
+  return out.join(' · ');
+}
+const UG = {
+  'new-york-harbor': { rail: 'rail/nyc-underground.json', road: 'buses/nyc-road-tunnels.json', names: nycNames, other: 'LIRR, Amtrak, Metro-North or NJ Transit, or a yard track',
+    colour: r0 => r0 === 'PATH' ? '#3d8fc4' : r0 === 'SIR' ? RAIL['Staten Island Railway'] : LINE[r0] },
+  'boston-harbor': { rail: 'rail/boston-underground.json', road: 'buses/boston-road-tunnels.json', names: bosNames, other: 'Commuter rail, Amtrak, or a yard track',
+    colour: r0 => r0.startsWith('SL') ? '#9aa3ab' : MBTA[r0] },
+};
 const BUS = '#2A5DB0';
 function colourOf(rail) { const m = /^(\w) train$/.exec(rail || ''); return m ? LINE[m[1]] || '#555' : RAIL[rail] || '#555'; }
 const esc = t => String(t ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -68,7 +88,7 @@ function build() {
     @media (max-width: 760px) { #map2d .leaflet-top.leaflet-left { top: 130px; } }   /* (the bar wraps there: the zoom buttons below it) */`;
   document.head.appendChild(st);
   box = document.createElement('div'); box.id = 'map2d'; box.hidden = true;
-  box.innerHTML = '<div class="m2map"></div><div class="m2cross" title="Where ◀ 3D here takes you"></div><div class="m2bar"><button type="button" class="here" title="The 3D view, over the middle of the map (the red cross)">◀ 3D here</button><button type="button" class="gw" data-m="walk" hidden title="Down on the street at the red cross, on foot (arrow keys to walk)">🚶 Walk here</button><button type="button" class="gw" data-m="drone" hidden title="Down at the red cross, a drone over the street (arrow keys to fly)">🚁 Drone here</button><span class="m2title">Map</span><button type="button" class="ug" hidden title="The tunnels under the city: subway, PATH, railroads and roads, and the trains and buses in them now (U)">⛏ Underground</button><button type="button" class="x" title="Back to the 3D view as it was (Esc)">✕</button></div>';
+  box.innerHTML = '<div class="m2map"></div><div class="m2cross" title="Where ◀ 3D here takes you"></div><div class="m2bar"><button type="button" class="here" title="The 3D view, over the middle of the map (the red cross)">◀ 3D here</button><button type="button" class="gw" data-m="walk" hidden title="Down on the street at the red cross, on foot (arrow keys to walk)">🚶 Walk here</button><button type="button" class="gw" data-m="drone" hidden title="Down at the red cross, a drone over the street (arrow keys to fly)">🚁 Drone here</button><span class="m2title">Map</span><button type="button" class="ug" hidden title="The tunnels under the city: subway, railroads and roads, and the trains in them now (U)">⛏ Underground</button><button type="button" class="x" title="Back to the 3D view as it was (Esc)">✕</button></div>';
   document.body.appendChild(box);
   // (the scene's own keys and drags stay out of it while it's open)
   for (const ev of ['pointerdown', 'wheel', 'touchstart', 'keydown']) box.addEventListener(ev, e => e.stopPropagation());
@@ -103,8 +123,9 @@ function build() {
 
 // ⛏ Underground: its data (once), then the tunnels and stations drawn
 function loadUnder() {
-  return ugLoading ||= Promise.all(['./data/rail/nyc-underground.json', './data/buses/nyc-road-tunnels.json'].map(u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null)))
-    .then(([rail, road]) => { ugData = { rail, road }; });
+  const id = ctx?.underground, U = UG[id]; if (!U) return Promise.resolve();
+  return (ugLoading[id] ||= Promise.all([U.rail, U.road].map(u => fetch(`./data/${u}`).then(r => r.ok ? r.json() : null).catch(() => null)))
+    .then(([rail, road]) => ({ id, rail, road }))).then(d => { ugData = d; });
 }
 function setUnder(on) {
   under = !!on && !!ctx?.underground; try { localStorage.setItem('audiochart-map2d-under', under ? '1' : '0'); } catch (_) {}
@@ -113,9 +134,9 @@ function setUnder(on) {
   loadUnder().then(() => { if (under) { drawUnder(); drawMovers(); } });
   drawMovers();
 }
-const lineNames = r => r === 'PATH' ? 'PATH' : r === 'SIR' ? 'Staten Island Railway' : r.split(' ').length > 1 ? `${r.split(' ').join(', ')} trains` : `${r} train`;
 function drawUnder() {
-  ug.clearLayers(); if (!ugData) return;
+  ug.clearLayers(); if (!ugData || ugData.id !== ctx?.underground) return;
+  const U = UG[ugData.id], lineNames = U.names;
   const z = map.getZoom(), w = z >= 16 ? 5 : z >= 14 ? 3.5 : z >= 12 ? 2.5 : 1.6, opt = { renderer, pane: 'ug', interactive: true };
   for (const t of ugData.road?.ways || []) {
     const ll = t.p.map(([lo, la]) => [la, lo]);
@@ -125,9 +146,9 @@ function drawUnder() {
   // (the railroads' first, the subway's over them)
   const tr = [...(ugData.rail?.tracks || [])].sort((a, b) => (a.r ? 1 : 0) - (b.r ? 1 : 0));
   for (const t of tr) {
-    const r0 = t.r.split(' ')[0], col = !t.r ? '#8a8f96' : t.r === 'PATH' ? '#3d8fc4' : t.r === 'SIR' ? RAIL['Staten Island Railway'] : LINE[r0] || '#808183';
+    const r0 = t.r.split(' ')[0], col = !t.r ? '#8a8f96' : U.colour(r0) || '#808183';
     L.polyline(t.p.map(([lo, la]) => [la, lo]), { ...opt, color: col, weight: t.r ? w : Math.max(1.2, w - 1), opacity: t.r ? 0.95 : 0.75,
-      t: t.r ? `${lineNames(t.r)}, in the tunnel` : 'Railroad tunnel', l: t.r ? '' : 'LIRR, Amtrak, Metro-North or NJ Transit, or a yard track' }).addTo(ug);
+      t: t.r ? `${lineNames(t.r)}, in the tunnel` : 'Railroad tunnel', l: t.r ? '' : U.other }).addTo(ug);
   }
   if (z >= 13) for (const [lo, la, n, r] of ugData.rail?.stations || [])
     L.circleMarker([la, lo], { ...opt, radius: z >= 16 ? 6 : z >= 14 ? 4.5 : 3, color: '#111', weight: 1.5, fillColor: '#fff', fillOpacity: 1, t: n, l: r ? `${lineNames(r)} · underground station` : 'Underground station' }).addTo(ug);
@@ -153,7 +174,7 @@ function drawMovers() {
     L.circleMarker([v.lat, v.lon], { renderer, radius: z >= 14 ? 7 : 5, weight: hollow ? 2.5 : 1.5, color: hollow ? col : '#fff', fillColor: col, fillOpacity: hollow ? 0.25 : 1, t: v.title, l: v.label }).addTo(movers);
   }
   const live = !!(ctx?.movers?.() || []).length;
-  if (Date.now() >= noteUntil) box.querySelector('.m2title').textContent = under ? (live ? `Underground · 🚆 ${nt} · 🚌 ${nb} in tunnels · ☀ ${ns} outside` : 'Underground · Live is off: no trains') : live ? `Map · 🚆 ${nt} · 🚌 ${nb} in view` : 'Map · Live is off: no buses or trains';
+  if (Date.now() >= noteUntil) box.querySelector('.m2title').textContent = under ? (live ? `Underground · 🚆 ${nt}${nb ? ` · 🚌 ${nb}` : ''} in tunnels · ☀ ${ns} outside` : 'Underground · Live is off: no trains') : live ? `Map · 🚆 ${nt}${nb ? ` · 🚌 ${nb}` : ''} in view` : 'Map · Live is off: no buses or trains';
 }
 
 function close() { if (box) box.hidden = true; clearInterval(timer); timer = 0; ctx?.closed?.(); }
@@ -162,7 +183,7 @@ export const isOpen = () => !!box && !box.hidden;
 window.__map2d = () => map;   // (testing)
 
 // c: { lon, lat, zoom, me: { lon, lat } | null, movers: () => [{ lon, lat, bus, rail, title, label, under }], back({ lon, lat, zoom }), closed(),
-//      underground: true where ⛏ Underground has its data (New York), under: open in it }
+//      underground: the region's id where ⛏ Underground has its data (UG: New York, Boston), under: open in it }
 export async function openMap(c) {
   ctx = c; L = await loadLeaflet();
   if (!box) build();
