@@ -137,7 +137,7 @@ for i, (col, lines, name) in enumerate(LEG):
 y = LY + len(LEG) * ROW
 out.append(f'<circle cx="{LX+11}" cy="{y}" r="1.6" fill="#fff" stroke="#111" stroke-width="0.5"/>')
 out.append(f'<text x="{LX+28}" y="{y+2.2}" font-size="5.2" font-weight="700" fill="#e9e6df">Station</text>')
-out.append(f'<text x="{LX}" y="{y+ROW*1.3}" font-size="4" fill="#8d9197" font-style="italic">Each coloured strand is one track, drawn where it really runs.</text>')
+out.append(f'<text x="{LX}" y="{y+ROW*1.3}" font-size="4" fill="#8d9197" font-style="italic">Each colored strand is one track, drawn where it really runs.</text>')
 # scale bar: 1 km
 sy, km = H - 30, 1000 / MPM
 LX = 22

@@ -124,7 +124,7 @@ for i, (col, name) in enumerate(LEG):
 y = ly + 5 * 4.1 + 1.5
 b.append(f'<circle cx="{X+3.5}" cy="{y}" r="0.9" fill="#EE352E" stroke="#fff" stroke-width="0.2"/><text x="{X+9}" y="{y+0.7:.2f}" font-size="1.9" font-weight="600" fill="#1d2024">Train</text>'
          f'<circle cx="{X+29.5}" cy="{y}" r="0.5" fill="#fff" stroke="#1d2024" stroke-width="0.15"/><text x="{X+35}" y="{y+0.7:.2f}" font-size="1.9" font-weight="600" fill="#1d2024">Station</text>')
-b.append(f'<text x="{X:.2f}" y="{y+6:.2f}" font-size="1.55" fill="#55595f" font-style="italic">Each coloured strand is one track, drawn where it really runs.</text>')
+b.append(f'<text x="{X:.2f}" y="{y+6:.2f}" font-size="1.55" fill="#55595f" font-style="italic">Each colored strand is one track, drawn where it really runs.</text>')
 b.append(f'<text x="{X:.2f}" y="{H-SAFE:.2f}" font-size="1.3" fill="#8a8e94">© OpenStreetMap contributors · MTA and PATH GTFS · NOAA</text>')
 # the address side
 mx = W / 2 + 4

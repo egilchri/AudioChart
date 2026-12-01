@@ -72,7 +72,7 @@ def label(lo, la, text, size=4.2, fill='#8e9297', italic=False, spacing=0.6, wei
 PL = [(-71.0797, 42.3507, 'BACK BAY'), (-71.0679, 42.3492, 'BAY VILLAGE'), (-71.0678, 42.3587, 'BEACON HILL'),
       (-71.1067, 42.3596, 'CAMBRIDGEPORT'), (-71.0620, 42.3779, 'CHARLESTOWN'), (-71.0626, 42.3513, 'CHINATOWN'),
       (-71.0556, 42.3558, 'DOWNTOWN'), (-71.0392, 42.3751, 'EAST BOSTON'), (-71.0799, 42.3710, 'EAST CAMBRIDGE'),
-      (-71.0972, 42.3488, 'FENWAY–KENMORE'), (-71.0574, 42.3511, 'LEATHER DISTRICT'), (-71.1072, 42.3389, 'LONGWOOD'),
+      (-71.0972, 42.3488, 'FENWAY–KENMORE'), (-71.0574, 42.3511, 'LEATHER DISTRICT'),
       (-71.0901, 42.3601, 'MIT'), (-71.1053, 42.3727, 'MID-CAMBRIDGE'), (-71.0545, 42.3651, 'NORTH END'),
       (-71.0422, 42.3463, 'SEAPORT'), (-71.0738, 42.3428, 'SOUTH END'),
       (-71.0639, 42.3639, 'WEST END'), (-71.1020, 42.3345, 'MISSION HILL'), (-71.0964, 42.3646, 'THE PORT'),
@@ -152,8 +152,10 @@ LEG = [('#DA291C', 'Red', 'Alewife – Ashmont / Braintree'), ('#ED8B00', 'Orang
        (SILVER, 'Silver', 'SL1  SL2  SL3 Transitway'), ('#8a8f96', 'Rail', 'Commuter rail, Amtrak'),
        ('#d9a55b', 'Road', 'The Big Dig, Ted Williams, Mass Pike')]
 ROW = 7.6
-LX, LY = W - 190, H - 22 - (len(LEG) + 5.6 + (1 if nsun else 0)) * ROW   # (over South Boston and the harbor)
-out.append(f'<g {F}><rect x="{LX-11}" y="{LY-14}" width="158" height="{(len(LEG)+5.6+(1 if nsun else 0))*ROW+14}" rx="3" fill="#16181b" fill-opacity="0.9" stroke="#4a4d52" stroke-width="0.4"/>')
+ABOUT = [('ABOUT THIS MAP', 'h'), ('Each colored strand is one real track, drawn where it runs beneath', ''), ('the streets. The tunnels are as OpenStreetMap’s volunteers mapped them;', ''), ('each is matched to its line using the MBTA’s route data, and the trains', ''), ('are where the MBTA’s live feed placed them at the moment shown above.', ''), ('', ''), ('Author: Edgar Gilchrist', 'b'), ('A byproduct of the Ted’s Birdseye project, built with Claude Code (Anthropic).', ''), ('Data: © OpenStreetMap contributors (ODbL): tunnels, streets, water', 's'), ('and names · MBTA schedules and live train feed', 's')]   # (asked: 'some explanatory text including "Author: Edgar Gilchrist"; built using Claude Code, Open Street Maps')
+EXTRA = 0   # (Boston: the about text in its own panel, bottom left over Longwood, clear of the Seaport's tunnels)
+LX, LY = W - 190, H - 22 - (len(LEG) + 5.6 + (1 if nsun else 0)) * ROW - EXTRA   # (over South Boston and the harbor)
+out.append(f'<g {F}><rect x="{LX-11}" y="{LY-14}" width="158" height="{(len(LEG)+5.6+(1 if nsun else 0))*ROW+14+EXTRA}" rx="3" fill="#16181b" fill-opacity="0.9" stroke="#4a4d52" stroke-width="0.4"/>')
 for i, (col, lines, name) in enumerate(LEG):
     y = LY + i * ROW
     if lines == 'Road':
@@ -170,13 +172,17 @@ out.append(f'<circle cx="{LX+11}" cy="{y}" r="1.7" fill="#fff" stroke="#111" str
 for j, (fn, txt) in enumerate([(lambda x, y: tdot(x, y, '#DA291C', 2), 'Train in a tunnel'), *([(lambda x, y: sun(x, y, '#00843D', 2), 'Train out in the open')] if nsun else [])]):
     y += ROW
     out.append(fn(LX + 11, y) + f'<text x="{LX+28}" y="{y+1.9}" font-size="5.2" font-weight="700" fill="#efece5">{txt}</text>')
-out.append(f'<text x="{LX}" y="{y+ROW*1.25}" font-size="4" fill="#979ba1" font-style="italic">Each coloured strand is one track, drawn where it really runs.</text>')
-sy, km = y + ROW * 3.1, 500 / MPM
+sy, km = y + ROW * 2.0, 500 / MPM
 out.append(f'<rect x="{LX}" y="{sy-1}" width="{km/2:.2f}" height="2" fill="#efece5"/><rect x="{LX+km/2:.2f}" y="{sy-1}" width="{km/2:.2f}" height="2" fill="none" stroke="#efece5" stroke-width="0.4"/>'
            f'<text x="{LX}" y="{sy+6}" font-size="4" fill="#b3b6bb">0</text><text x="{LX+km:.2f}" y="{sy+6}" font-size="4" fill="#b3b6bb" text-anchor="middle">500 m</text>'
            f'<text x="{LX+km+12:.2f}" y="{sy+1.5}" font-size="4" fill="#b3b6bb">Scale 1 : {SCALE:,}</text>')
 out.append(f'<g transform="translate({LX+138},{sy-1})"><path d="M0,-8 L3,4 L0,2 L-3,4Z" fill="#efece5"/><text y="-10" font-size="4.6" fill="#efece5" text-anchor="middle" font-weight="700">N</text></g></g>')
-out.append(f'<text {F} x="{W-10}" y="{H-8}" font-size="3.6" fill="#8a8e94" text-anchor="end">'
-           'Tunnels, streets, water and names © OpenStreetMap contributors (ODbL) · Line assignments from MBTA GTFS · Trains: MBTA</text>')
+LX = 24; AH = len(ABOUT) * 5.2 + 12; ay = H - 22 - AH + 13
+out.append(f'<rect x="{LX-11}" y="{H-22-AH}" width="158" height="{AH+8}" rx="3" fill="#16181b" fill-opacity="0.9" stroke="#4a4d52" stroke-width="0.4"/>')
+for txt, kind in ABOUT:
+    if txt: out.append(f'<text {F} x="{LX}" y="{ay}" font-size="{4.2 if kind == "h" else 3.7}" '
+                      f'font-weight="{700 if kind in "hb" and kind else 400}" letter-spacing="{0.8 if kind == "h" else 0}" '
+                      f'fill="{"#efece5" if kind in "hb" and kind else "#8e9399" if kind == "s" else "#b3b6bb"}">{txt}</text>')
+    ay += 5.2
 out.append('</svg>')
 print('\n'.join(out))
