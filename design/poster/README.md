@@ -34,3 +34,12 @@ The landscape poster's whole area redrawn for postcard size (bold strands, fewer
 `render_under_new_york_postcard.py <repo> osm.json trains.json front.svg back.svg`, then print both SVGs as pages of
 6.25 x 4.25 in (1/8 in bleed). `under-new-york-postcard.pdf`: page 1 front, page 2 back (legend, address, stamp box),
 for postcard printers. `under-new-york-postcard-4x6.jpg`: the front trimmed to 1800 x 1200 (300 dpi), for 4x6 photo prints.
+
+## Under Boston (36 x 24 in, 1:8500, north up)
+
+`under-boston-36x24.pdf` / `.jpg` (10800 x 7200 px): the T's tunnels from Harvard to East Boston and the Seaport, the
+Silver Line's Transitway, the road tunnels (quieter than New York's), 28 underground stations, and the T's trains at
+8:03 pm EST, Monday 30 November 2026 (`trains-boston-2026-12-01T0103Z.json`: `node snapshot_trains.mjs <out> boston-harbor 42.3565 -71.077`).
+Land and water from OpenStreetMap (`build_water.py`, coastline + water areas; the NOAA chart land only knows the harbor):
+`boston-water.geojson`. Streets/parks: an Overpass fetch as for New York, bbox 42.320,-71.140,42.395,-71.015.
+`python3 render_under_boston.py <repo> osm.json boston-water.geojson trains-boston-….json > boston.svg`, then print it at 36 x 24 in.
