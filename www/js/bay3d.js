@@ -590,6 +590,7 @@ async function loadTile(T) {
     const M = 0.0002;
     const photoP = photo(T.w, T.s, T.e, T.n); photoP.catch(() => {});
     const dem = await demFor(T.w - M, T.s - M, T.e + M, T.n + M, true);
+    if (dem.partial) throw new Error('elevation download failed');   // (v1230: tried again shortly, not drawn as sea)
     if (cliffsP) cliffDem(dem, (await cliffsP)?.lines);   // (the Palisades as cliffs, rock-faced: v1191)
     if (T.state !== 'loading' || T.gen !== gen) { photoP.then(ph => ph.img.close?.(), () => {}); return; }
     const rect = { west: T.w, east: T.e, south: T.s, north: T.n };
@@ -613,7 +614,7 @@ async function loadTile(T) {
       T.full.visible = wasNear; T.coarse.visible = !wasNear; scene.add(T.full, T.coarse);
       T.mat = mat; T.img = ph.img; T.photo = 'done'; try { updateCredit(); } catch (_) {}   // (the photos' source, v1117)
     }).catch(err => { console.warn('[bay3d] photo failed', T, err); T.photo = 'failed'; });
-  } catch (err) { if (T.gen !== gen) return; console.warn('[bay3d] tile failed', T, err); T.state = 'failed'; }
+  } catch (err) { if (T.gen !== gen) return; console.warn('[bay3d] tile failed', T, err); T.state = 'failed'; T.t0 = performance.now(); }
 }
 // Empty Bay's depth exaggeration changed: every loaded mesh's heights again from its grid, the sunk
 // overview kept sunk under the loaded tiles
@@ -873,6 +874,7 @@ function updateTiles() {
     // its slot, and once two had, no detail loaded again: Windsor stayed blurred); one stuck 90 s is tried again
     const now = performance.now(); let n = 0;
     for (const T of tiles) if (T.state === 'loading') { if (now - T.t0 > 90000) T.state = 'idle'; else n++; }
+    for (const T of tiles) if (T.state === 'failed' && now - T.t0 > 20000) T.state = 'idle';   // (v1230: a failed one, tried again)
     while (n < 2 && want.length) { loadTile(want.shift()); n++; }
   }
   const near = tiles.filter(T => rectDist(T, view.x, view.z) < 2500);

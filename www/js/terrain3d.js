@@ -15,6 +15,8 @@ export const wx = lon => (lon - LON0) * MX, wz = lat => -(lat - LAT0) * MY;
 // ── Cached fetches (Cache Storage, so a second run, or one offline, needs no network) ──
 const CACHE_NAME = 'audiochart-helm3d-v1';
 export const cacheP = ('caches' in window) ? caches.open(CACHE_NAME).catch(() => null) : Promise.resolve(null);
+// (v1230) the elevation grids cached before v1230's fix (key dem/), any of them maybe sea where a download had failed: let go
+cacheP.then(c => c && c.keys().then(ks => { for (const r of ks) if (r.url.includes('/__helm3d/dem/')) c.delete(r); })).catch(() => {});
 export async function cachedFetch(url, key = url, init) {
   const c = await cacheP;
   if (c) { const hit = await c.match(key); if (hit) return hit; }
@@ -29,7 +31,20 @@ export const tlog = window.__helm3dLog = []; const T0 = performance.now(); expor
 // ── USGS 3DEP elevation: 1/3 arc-second COGs, read by window through geotiff.js ──
 const COG = cell => `https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/${cell}/USGS_13_${cell}.tif`;
 const cogs = new Map();
-const cogFor = cell => { if (!cogs.has(cell)) cogs.set(cell, GeoTIFF.fromUrl(COG(cell), { allowFullFile: false })); return cogs.get(cell); };
+// (v1230: "Why is SF inundated with water in the Marina District?" A failed open was kept for the whole visit and read as
+// "no file, open ocean": every ground tile after one network hiccup came up sea, and was cached so. Now a failed open is
+// forgotten, tried again, and is ocean only when the file plainly isn't there.)
+const cogFor = cell => { if (!cogs.has(cell)) cogs.set(cell, GeoTIFF.fromUrl(COG(cell), { allowFullFile: false }).catch(err => { cogs.delete(cell); throw err; })); return cogs.get(cell); };
+const missing = new Map();   // cell → true when the file plainly isn't there (a 403/404: S3's answer for no such file)
+async function openCell(cell) {
+  for (let k = 0; ; k++) {
+    try { return await cogFor(cell); } catch (_) {}
+    if (!missing.has(cell)) { try { const r = await fetch(COG(cell), { method: 'HEAD' }); if (r.status === 403 || r.status === 404) missing.set(cell, true); } catch (_) {} }
+    if (missing.get(cell)) return null;   // no file = open ocean or outside coverage
+    if (k >= 2) return undefined;   // (still failing: a hiccup, not the sea)
+    await new Promise(r => setTimeout(r, 800 * (k + 1) ** 2));
+  }
+}
 const cellsFor = (w, s, e, n) => {
   const out = [];
   for (let la = Math.floor(s) + 1; la <= Math.floor(n) + 1; la++) for (let lo = Math.ceil(-e); lo <= Math.ceil(-w); lo++) out.push(`n${la}w${String(lo).padStart(3, '0')}`);
@@ -40,15 +55,16 @@ const cellsFor = (w, s, e, n) => {
 // read as just above it, not as water. USGS's water is flattened at its surface (about 0 m in the tidal Bay and Delta), so
 // below -0.3 m is ground, not water.
 export async function readDem(w, s, e, n, level, below = false) {
-  const key = `${SYNTH}dem/${level}${below ? 'b' : ''}/${w.toFixed(5)},${s.toFixed(5)},${e.toFixed(5)},${n.toFixed(5)}`;
+  const key = `${SYNTH}dem2/${level}${below ? 'b' : ''}/${w.toFixed(5)},${s.toFixed(5)},${e.toFixed(5)},${n.toFixed(5)}`;
   const c = await cacheP;
   if (c) {
     const hit = await c.match(key);
     if (hit) { const meta = JSON.parse(hit.headers.get('x-grid')); return { ...meta, elev: new Float32Array(await hit.arrayBuffer()) }; }
   }
   // open every 1°-square file the window touches at once, then read them all in parallel
+  let partial = false;
   const opened = (await Promise.all(cellsFor(w, s, e, n).map(async cell => {
-    let tiff; try { tiff = await cogFor(cell); } catch (_) { return null; }   // no file = open ocean or outside coverage
+    const tiff = await openCell(cell); if (tiff === undefined) partial = true; if (!tiff) return null;
     const img0 = await tiff.getImage(0), img = await tiff.getImage(Math.min(level, (await tiff.getImageCount()) - 1));
     const [ox, oy] = img0.getOrigin(), f = img0.getWidth() / img.getWidth();
     return { img, ox, oy, dx: img0.getResolution()[0] * f, dy: -img0.getResolution()[1] * f };
@@ -77,6 +93,7 @@ export async function readDem(w, s, e, n, level, below = false) {
     const gw = Math.ceil((e - w) / dx), gh = Math.ceil((n - s) / dx);
     grid = { w: gw, h: gh, west: w, north: n, dx, dy: dx, elev: new Float32Array(gw * gh).fill(-3) };
   }
+  if (partial) { grid.partial = true; return grid; }   // (a file that wouldn't open reads as water here: never cached, v1230)
   if (c) {
     const { elev, ...meta } = grid;
     c.put(key, new Response(elev.buffer.slice(0), { headers: { 'x-grid': JSON.stringify(meta) } })).catch(() => {});

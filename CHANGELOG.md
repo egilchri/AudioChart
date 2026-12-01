@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-01 — Bird's-eye: no more sea over the land after a download hiccup (v1230)
+
+- Asked: "Why is SF inundated with water in the Marina District?" (a screenshot: the Marina, Presidio, Richmond and Sunset under water). The ground there had come up as sea level.
+- www/js/terrain3d.js: a USGS elevation file that failed to open was kept failed for the whole visit and read as "no file, so open ocean": every ground tile after one network hiccup was sea, and was cached so (all of San Francisco is in one 1° file). Now a failed open is forgotten and tried three times; a file counts as missing (ocean) only on S3's 403/404; a grid with a file that wouldn't open is marked partial and never cached. The grids cached before (key dem/) are cleared, so the flooded ones go.
+- www/js/bay3d.js: a ground tile whose elevation is partial fails, and a failed tile is tried again after 20 s (it had stayed failed for good).
+
 ## 2026-11-30 — Underground: San Francisco's tracks in pairs close in (v1229)
 
 - Asked: "In San Francisco, I am not seeing parallel rail lines like there are on the NYC subway", then "draw the tunnel lines thinner when zoomed in. Try it on San Francisco first". The tracks were there (BART's ~5 m apart, Muni's 3.5 m, every one with a partner), but a line 5 px wide covers a 5 m gap until zoom 18.
