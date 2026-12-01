@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30 — Underground: San Francisco's tracks in pairs close in (v1229)
+
+- Asked: "In San Francisco, I am not seeing parallel rail lines like there are on the NYC subway", then "draw the tunnel lines thinner when zoomed in. Try it on San Francisco first". The tracks were there (BART's ~5 m apart, Muni's 3.5 m, every one with a partner), but a line 5 px wide covers a 5 m gap until zoom 18.
+- www/js/map2d.js: a region's own tunnel widths by zoom (UG width), San Francisco's 1.6 px at zoom 16, 2.5 at 17, 4 at 18 (3 at 14–15, where a pair can't split anyway); road tunnels as before. New York and Boston unchanged for now.
+- Checked in headless Chrome: Market Street at zooms 15–18 (BART's pair, Muni's between, the Central Subway's two tracks) and Oakland's Broadway subway at 17.
+
 ## 2026-11-30 — BART live, and ⛏ Underground in San Francisco (v1228)
 
 - Asked: "Let's do the same sort of thing for San Francisco region, and BART". Chosen: BART live; Muni Metro's tunnels shown but not its trains (its live data is only through 511, whose key has no room left).

@@ -57,7 +57,10 @@ const UG = {
   'boston-harbor': { rail: 'rail/boston-underground.json', road: 'buses/boston-road-tunnels.json', names: bosNames, other: 'Commuter rail, Amtrak, or a yard track',
     colour: r0 => r0.startsWith('SL') ? '#9aa3ab' : MBTA[r0] },
   'sf-bay': { rail: 'rail/sf-underground.json', road: 'buses/sf-road-tunnels.json', names: sfNames, other: 'Caltrain, Amtrak, or a yard track',
-    colour: r0 => BART[r0] || MUNI[r0], upper: r0 => !!MUNI[r0] },
+    colour: r0 => BART[r0] || MUNI[r0], upper: r0 => !!MUNI[r0],
+    // (v1229, asked: "draw the tunnel lines thinner when zoomed in. Try it on San Francisco first": BART's tracks are
+    // ~5 m apart, 2.6 px at zoom 16, 5.3 at 17, 10.6 at 18; a line narrower than that leaves the gap between the pair)
+    width: z => z >= 18 ? 4 : z >= 17 ? 2.5 : z >= 16 ? 1.6 : z >= 14 ? 3 : z >= 12 ? 2.5 : 1.6 },
 };
 const BUS = '#2A5DB0';
 const BART = { Yellow: '#FFE600', Orange: '#FF9933', Green: '#339933', Red: '#ED1C24', Blue: '#0099CC', Grey: '#B0BEC7' };   // (v1228)
@@ -148,11 +151,13 @@ function setUnder(on) {
 function drawUnder() {
   ug.clearLayers(); if (!ugData || ugData.id !== ctx?.underground) return;
   const U = UG[ugData.id], lineNames = U.names;
-  const z = map.getZoom(), w = z >= 16 ? 5 : z >= 14 ? 3.5 : z >= 12 ? 2.5 : 1.6, opt = { renderer, pane: 'ug', interactive: true };
+  // (a tunnel's line: the region's own widths by zoom where it has them (v1229: thinner close in, so a pair of tracks
+  // 5 m apart draws as two), else these; the road tunnels always these)
+  const z = map.getZoom(), w0 = z >= 16 ? 5 : z >= 14 ? 3.5 : z >= 12 ? 2.5 : 1.6, w = U.width?.(z) ?? w0, opt = { renderer, pane: 'ug', interactive: true };
   for (const t of ugData.road?.ways || []) {
     const ll = t.p.map(([lo, la]) => [la, lo]);
-    L.polyline(ll, { ...opt, color: '#3b2a12', weight: w + 4, opacity: 0.9, interactive: false }).addTo(ug);
-    L.polyline(ll, { ...opt, color: '#d9a55b', weight: w + 1.5, opacity: 0.95, t: t.n || 'Road tunnel', l: 'Road tunnel' }).addTo(ug);
+    L.polyline(ll, { ...opt, color: '#3b2a12', weight: w0 + 4, opacity: 0.9, interactive: false }).addTo(ug);
+    L.polyline(ll, { ...opt, color: '#d9a55b', weight: w0 + 1.5, opacity: 0.95, t: t.n || 'Road tunnel', l: 'Road tunnel' }).addTo(ug);
   }
   // (the railroads' first, the subway's over them)
   // (the railroads' first, then the lines; a region's `upper` lines last and thinner: Muni's over BART's on Market Street)
@@ -160,7 +165,7 @@ function drawUnder() {
   const tr = [...(ugData.rail?.tracks || [])].sort((a, b) => up(a) - up(b));
   for (const t of tr) {
     const r0 = t.r.split(' ')[0], col = !t.r ? '#8a8f96' : U.colour(r0) || '#808183';
-    L.polyline(t.p.map(([lo, la]) => [la, lo]), { ...opt, color: col, weight: up(t) === 2 ? Math.max(1.2, w * 0.55) : t.r ? w : Math.max(1.2, w - 1), opacity: t.r ? 0.95 : 0.75,
+    L.polyline(t.p.map(([lo, la]) => [la, lo]), { ...opt, color: col, weight: up(t) === 2 ? Math.max(U.width ? 1 : 1.2, w * 0.55) : t.r ? w : Math.max(1.2, w - 1), opacity: t.r ? 0.95 : 0.75,
       t: t.r ? `${lineNames(t.r)}, in the tunnel` : 'Railroad tunnel', l: t.r ? '' : U.other }).addTo(ug);
   }
   if (z >= 13) for (const [lo, la, n, r] of ugData.rail?.stations || [])
