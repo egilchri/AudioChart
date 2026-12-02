@@ -1,0 +1,369 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#111}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "../../../www/js/lib/three/three.module.min.js" } }</script>
+<script src="../../../www/js/lib/geotiff.js"></script></head><body>
+<script type="module">
+// Park Street station cut away (asked 2026-12-02: "a cutaway of a busy station, like Park Station"; the cut along the
+// Red Line). One camera on Boston Common, so all to one scale: the ground cut away along the Red Line's line at Park
+// Street ("Park Street Under", 1912: two tracks, a centre island platform and two side platforms under a double
+// vault), the Green Line's level (the Tremont Street subway, 1897: four tracks, two island platforms and a side
+// platform) crossing over it at right angles, cut through; Tremont Street, Park Street Church and the State House
+// behind. The levels' depths and widths drawn approximate (no published figures found).
+//   served from the repo root: /design/poster/cutaway/park-cutaway.html?region=boston-harbor&w=2400
+//   window.__done when drawn; window.shot(tx, ty, n, tw, th) renders one tile → PNG data URL
+import * as THREE from 'three';
+const _fetch = window.fetch; window.fetch = (u, o) => _fetch(typeof u === 'string' && u.startsWith('./data/') ? '../../../www' + u.slice(1) : u, o);
+const { wx, wz, LON0, LAT0, MX, MY, readTopobathy, photo, gridMesh, buildTown } = await import('../../../www/js/terrain3d.js');
+const { makeTTrain } = await import('../../../www/js/mbta3d.js');
+const { buildTownHD, skyEnvMap } = await import('./hdtown.js');
+
+const q = new URLSearchParams(location.search);
+const num = (k, d) => q.has(k) ? +q.get(k) : d;
+const W = num('w', 1800), H = Math.round(W / num('aspect', 1.5));
+
+// ── the frame: along the Red Line's two tracks (OpenStreetMap), centred where the Green Line crosses ──
+const RA = [-71.058746, 42.354177], RB = [-71.068916, 42.360456];          // (a Red Line track's ends, either side of the station)
+const CX = [-71.0624, 42.3564];                                             // the crossing (Park Street)
+const a = new THREE.Vector3(wx(RA[0]), 0, wz(RA[1])), b = new THREE.Vector3(wx(RB[0]), 0, wz(RB[1]));
+const U = a.clone().sub(b).normalize();                                     // along the Red Line, towards Downtown Crossing (south-east)
+let N = new THREE.Vector3(U.z, 0, -U.x); if (N.dot(new THREE.Vector3(-1, 0, 1)) < 0) N.negate();   // across it, towards the Common (south-west): the camera's side
+const c0 = new THREE.Vector3(wx(CX[0]), 0, wz(CX[1]));
+const O = a.clone().addScaledVector(U, c0.clone().sub(a).dot(U));          // the Red Line's middle line, at the crossing
+const P3 = (u, c, y) => O.clone().addScaledVector(U, u).addScaledVector(N, c).setY(y);
+const CUTC = num('cutc', q.get('inset') === 'head' ? 40 : 9.0);   // (the headhouse's close-up moves the cut out of its way)                                              // the cut: c = 9 m towards the camera, through the near side platform
+const cutPlane = new THREE.Plane(N.clone().negate(), N.dot(O) + CUTC);       // (keeps what is behind it)
+
+// ── renderer, scene, light ──
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, logarithmicDepthBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(W, H); renderer.localClippingEnabled = true; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = num('exp', 0.62); renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const SUN = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - num('sunel', 42)), THREE.MathUtils.degToRad(180 - num('sunaz', 200)));
+const sun = new THREE.DirectionalLight(0xffe6c4, 3.2); scene.add(sun); scene.add(sun.target);
+sun.castShadow = true; sun.shadow.mapSize.set(8192, 8192); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.4;
+{ const c = sun.shadow.camera; c.left = -600; c.right = 600; c.top = 600; c.bottom = -600; c.near = 50; c.far = 4000; }
+sun.position.copy(O).addScaledVector(SUN, 1500); sun.target.position.copy(O);
+scene.add(new THREE.HemisphereLight(0xc4d6ea, 0x4a4238, 1.2));
+scene.fog = new THREE.Fog(0xcfd6dc, 1200, 9000);
+
+// the sky (the cutaways' own)
+{ const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sunDir: { value: SUN } },
+    vertexShader: 'varying vec3 vd; void main(){ vd = normalize((modelMatrix*vec4(position,1.0)).xyz - cameraPosition); gl_Position = projectionMatrix*viewMatrix*vec4((modelMatrix*vec4(position,1.0)).xyz,1.0); gl_Position.z = gl_Position.w*0.99999; }',
+    fragmentShader: `varying vec3 vd; uniform vec3 sunDir;
+      void main(){ float h = max(vd.y, 0.0); vec3 zen = vec3(0.17, 0.37, 0.70), hor = vec3(0.83, 0.86, 0.87);
+        vec3 c = mix(hor, zen, smoothstep(0.0, 0.45, pow(h, 0.6))); float s = max(dot(vd, sunDir), 0.0); c += vec3(1.0, 0.75, 0.45) * (0.45 * pow(s, 4.0) * (1.0 - h));
+        gl_FragColor = vec4(c, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(300000, 48, 24), skyMat); sky.frustumCulled = false; scene.add(sky); }
+
+// ── the ground: LiDAR/topobathy elevations, NAIP's photo; cut away on the Common's side of the cut ──
+const near = [-71.075, 42.348, -71.05, 42.366], far = [-71.12, 42.32, -71.0, 42.40];
+const [demN, demF] = await Promise.all([readTopobathy(...near, 0.00005), readTopobathy(...far, 0.0005)]);
+const [phN, phF] = await Promise.all([photo(...near, 4000), photo(...far, 4000)]);
+const groundMat = t => { const tex = new THREE.Texture(t.img); tex.flipY = false; tex.needsUpdate = true; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  return new THREE.MeshLambertMaterial({ map: tex, clippingPlanes: [cutPlane], side: THREE.DoubleSide }); };
+scene.add(gridMesh(demN, phN, 1, groundMat(phN))); scene.add(gridMesh(demF, phF, 1, groundMat(phF), e => e - 0.6));
+const heightAt = (lon, lat) => { const d = lon > near[0] && lon < near[2] && lat > near[1] && lat < near[3] ? demN : demF;
+  const c = (lon - d.west) / d.dx - 0.5, r = (d.north - lat) / d.dy - 0.5, i = Math.max(0, Math.min(d.w - 2, Math.floor(c))), j = Math.max(0, Math.min(d.h - 2, Math.floor(r))), fc = c - i, fr = r - j, E = d.elev;
+  return (E[j * d.w + i] * (1 - fc) + E[j * d.w + i + 1] * fc) * (1 - fr) + (E[(j + 1) * d.w + i] * (1 - fc) + E[(j + 1) * d.w + i + 1] * fc) * fr; };
+const hXZ = (x, z) => heightAt(LON0 + x / MX, LAT0 - z / MY);
+const groundOnCut = u => { const p = P3(u, CUTC, 0); return hXZ(p.x, p.z); };
+const STREET = num('street', hXZ(O.x, O.z));                                // the street's level over the crossing
+
+// ── the station (depths and widths approximate) ──
+const GL_FLOOR = STREET - num('gld', 6.5), GL_CEIL = STREET - 1.3, GL_RAIL = GL_FLOOR + 0.2;   // the Green Line's level, just under Tremont Street
+const RP = STREET - num('rld', 14.5);                                       // the Red Line's platforms
+const R_RAIL = RP - 1.05, SPRING = RP + 3.4, RISE = 2.6;                    // its rails; its vaults spring at 3.4 m and rise 2.6
+const RL = num('rlen', 150);                                                // its platforms' length
+const GW = 17.5;                                                            // the Green Line's box: 35 m across
+const vaultY = c => { const cc = Math.abs(c) - 5.5, half = 5.5; const rr = (half * half + RISE * RISE) / (2 * RISE); return SPRING + Math.sqrt(Math.max(0, rr * rr - cc * cc)) - (rr - RISE); };   // two segmental vaults, c 0..±11
+
+// materials
+const cv = (w, h, draw, rx = 1, ry = 1) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(1 / rx, 1 / ry); t.anisotropy = 8; return t; };
+let sd = 23; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+const tileTex = (base, trim) => cv(256, 256, (c, w, h) => { c.fillStyle = base; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(0,0,0,0.12)'; for (let y = 0; y < h; y += 16) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); } for (let y = 0; y < h; y += 16) for (let x = (y / 16) % 2 ? 16 : 0; x < w; x += 32) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 16); c.stroke(); } if (trim) { c.fillStyle = trim; c.fillRect(0, h * 0.62, w, 14); } }, 2.4, 2.4);
+const clip = m => { m.clippingPlanes = [cutPlane]; m.side = THREE.DoubleSide; return m; };
+const M = {
+  wallR: clip(new THREE.MeshLambertMaterial({ map: tileTex('#e8e4da', '#b8362c') })),        // the Red Line's walls: white tile, a red band
+  wallG: clip(new THREE.MeshLambertMaterial({ map: tileTex('#e6e2d6', '#2f7d4a') })),        // the Green Line's: a green band
+  vault: clip(new THREE.MeshLambertMaterial({ color: 0xd9d4c8 })),
+  floor: clip(new THREE.MeshLambertMaterial({ map: cv(128, 128, (c, w, h) => { c.fillStyle = '#9a9590'; c.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { const v = 120 + rnd() * 60; c.fillStyle = `rgba(${v},${v},${v - 6},0.4)`; c.fillRect(rnd() * w, rnd() * h, 2, 2); } }, 3, 3) })),
+  edge: clip(new THREE.MeshLambertMaterial({ color: 0xe8c73a })),                             // the platforms' yellow edge strips
+  bed: clip(new THREE.MeshLambertMaterial({ color: 0x4a4540 })), rail: clip(new THREE.MeshLambertMaterial({ color: 0x8a8580 })),
+  col: clip(new THREE.MeshLambertMaterial({ color: 0x2d5a3c })),                               // the Green Line's steel columns, painted
+  colR: clip(new THREE.MeshLambertMaterial({ color: 0xb8b2a6 })),
+  lamp: new THREE.MeshBasicMaterial({ color: 0xfff4d6 }),
+};
+const box = (m, w, h, d, u, c, y, rotU = false) => { const g = new THREE.BoxGeometry(w, h, d); const me = new THREE.Mesh(g, m); const bas = new THREE.Matrix4().makeBasis(U, new THREE.Vector3(0, 1, 0), N); me.applyMatrix4(bas); me.position.copy(P3(u, c, y)); me.castShadow = me.receiveShadow = true; scene.add(me); return me; };
+// (box: w along U, h up, d along N)
+
+// the Red Line's level: its far wall, the floor and the trackbeds, the platforms, the double vault on a row of columns
+{
+  const Lh = RL / 2;
+  box(M.wallR, RL, SPRING + 1 - R_RAIL + 1.5, 0.6, 0, -11.3, (SPRING + 1 + R_RAIL - 1.5) / 2);                       // the far wall
+  for (const [c0, c1, top] of [[-11, -7.4, RP], [-7.4, -3.2, R_RAIL - 0.25], [-3.2, 3.2, RP], [3.2, 7.4, R_RAIL - 0.25], [7.4, 11, RP]])
+    box(top === RP ? M.floor : M.bed, RL, top - (R_RAIL - 2), c1 - c0, 0, (c0 + c1) / 2, (top + R_RAIL - 2) / 2);
+  for (const ce of [-7.4, -3.2, 3.2, 7.4]) box(M.edge, RL, 0.02, 0.6, 0, ce + (Math.abs(ce) > 5 ? -Math.sign(ce) * 0.3 : Math.sign(ce) * -0.3), RP + 0.01);
+  for (const tc of [-5.3, 5.3]) for (const s of [-0.72, 0.72]) box(M.rail, RL + 40, 0.16, 0.08, 0, tc + s, R_RAIL + 0.08);
+  for (const tc of [-5.3, 5.3]) box(M.bed, RL + 40, 0.05, 0.6, 0, tc + 1.6, R_RAIL + 0.25);   // (the third rail, under its board)
+  // the vault: two segmental barrels along the platforms, springing from the walls and a row of columns on the island
+  const pos = [], NA = 20;
+  for (const [ca, cb] of [[-11, 0], [0, 11]]) for (let k = 0; k < NA; k++) {
+    const c1 = ca + (cb - ca) * k / NA, c2 = ca + (cb - ca) * (k + 1) / NA;
+    for (const [uu, cc] of [[-Lh, c1], [Lh, c1], [Lh, c2], [-Lh, c1], [Lh, c2], [-Lh, c2]]) { const p = P3(uu, cc, vaultY(cc)); pos.push(p.x, p.y, p.z); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); scene.add(new THREE.Mesh(g, M.vault));
+  for (let u = -Lh + 5; u <= Lh - 5; u += 7.5) { box(M.colR, 0.5, SPRING - RP, 0.5, u, 0, (SPRING + RP) / 2); }
+  for (let u = -Lh + 4; u <= Lh - 4; u += 12) for (const c of [-5.5, 5.5]) { const l = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 0.3), M.lamp); l.applyMatrix4(new THREE.Matrix4().makeBasis(U, new THREE.Vector3(0, 1, 0), N)); l.position.copy(P3(u, c, vaultY(c) - 0.05)); scene.add(l); }
+  // its end walls
+  for (const s of [-1, 1]) box(M.wallR, 0.6, SPRING + RISE + 1 - (R_RAIL - 2), 23, s * (Lh + 0.3), 0, (SPRING + RISE + 1 + R_RAIL - 2) / 2);
+}
+// the Green Line's level, crossing above at right angles: four tracks, two islands and a side platform, steel columns;
+// its tracks run along N (away from the camera); drawn from the cut back 110 m
+{
+  const D0 = -110, D1 = CUTC, Dm = (D0 + D1) / 2, Dl = D1 - D0;
+  box(M.floor, 2 * GW, 0.6, Dl, 0, Dm, GL_FLOOR - 0.3);
+  box(M.vault, 2 * GW, 0.5, Dl, 0, Dm, GL_CEIL + 0.25);
+  for (const s of [-1, 1]) box(M.wallG, 0.6, GL_CEIL - GL_FLOOR, Dl, s * (GW + 0.3), Dm, (GL_CEIL + GL_FLOOR) / 2);
+  box(M.wallG, 2 * GW, GL_CEIL - GL_FLOOR, 0.6, 0, D0 - 0.3, (GL_CEIL + GL_FLOOR) / 2);
+  // the platforms (u): island 1 -12.6..-7.4, island 2 +3.4..+8.6, the side platform +13.8..+17.5; tracks between
+  const PH = 0.35;
+  for (const [u0, u1] of [[-12.6, -7.4], [3.4, 8.6], [13.8, 17.5]]) { box(M.floor, u1 - u0, PH, Dl, (u0 + u1) / 2, Dm, GL_FLOOR + PH / 2); for (const e of [u0, u1]) if (Math.abs(e) < 17) box(M.edge, 0.5, 0.02, Dl, e + (e === u0 ? 0.25 : -0.25), Dm, GL_FLOOR + PH + 0.01); }
+  for (const tu of [-15.1, -4.9, 0.9, 11.2]) for (const s of [-0.72, 0.72]) box(M.rail, 0.08, 0.16, Dl, tu + s, Dm, GL_RAIL);
+  for (const cu of [-15.9 + 0, -10, 6, 15.6]) for (let d = D0 + 4; d < D1 - 1; d += 4.6) box(M.col, 0.3, GL_CEIL - GL_FLOOR - PH, 0.3, cu, d, (GL_CEIL + GL_FLOOR + PH) / 2);
+  for (let d = D0 + 3; d < D1; d += 9) for (const cu of [-10, 6]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 2.4), M.lamp); l.applyMatrix4(new THREE.Matrix4().makeBasis(U, new THREE.Vector3(0, 1, 0), N)); l.position.copy(P3(cu, d, GL_CEIL - 0.05)); scene.add(l); }
+  // the stairs down to Park Street Under from the islands (approximate places)
+  const stair = new THREE.MeshLambertMaterial({ color: 0x8f8a82 }); clip(stair);
+  for (const [u, c] of [[-10, -2], [6, -2]]) { const st = box(stair, 2.2, 0.3, 11, u, c - 5.5, (GL_FLOOR + RP) / 2); st.rotateX(-Math.atan2(GL_FLOOR - RP, 11)); }
+}
+
+// ── the stairs, cut through: down from a headhouse on the Common to the Green Line's level, and from the Green
+// Line's level down to Park Street Under at each side (their places and pitch approximate) ──
+const STAIRFOLK = [];
+const STAIRS = [[12.5, STREET + 0.2, 4.2, GL_FLOOR + 0.35], [-17.6, GL_FLOOR, -28.8, RP], [17.6, GL_FLOOR, 28.8, RP]];
+const stepY = ([u1, y1, u2, y2]) => u => y1 + (y2 - y1) * (u - u1) / (u2 - u1);
+const stairHoles = STAIRS.map(S => [Math.min(S[0], S[2]), Math.max(S[0], S[2]), u => stepY(S)(u) - 0.25, u => Math.min(stepY(S)(u) + 3.1, STREET + 5)]);
+{
+  const tread = clip(new THREE.MeshLambertMaterial({ color: 0x9c968c })), nose = clip(new THREE.MeshLambertMaterial({ color: 0xe8c73a }));
+  for (const S of STAIRS) {
+    const [u1, y1, u2, y2] = S, n = Math.max(2, Math.round(Math.abs(y2 - y1) / 0.18)), du = (u2 - u1) / n, dy = (y2 - y1) / n, WD = 2.6;
+    for (let i = 0; i < n; i++) { const yy = y1 + dy * (i + 1), uu = u1 + du * (i + 0.5); box(tread, Math.abs(du) + 0.01, 0.18, WD, uu, CUTC - WD / 2, yy - 0.09 + (dy > 0 ? 0 : 0)); box(nose, 0.06, 0.02, WD, uu - Math.sign(du) * Math.abs(du) / 2, CUTC - WD / 2, yy + 0.01); }
+    // its far wall and ceiling
+    const pos = [], g = new THREE.BufferGeometry();
+    for (const [a0, a1] of [[-0.3, 3.1]]) for (const [ua, ub] of [[u1, u2]]) { const q = [[ua, stepY(S)(ua) + a0], [ub, stepY(S)(ub) + a0], [ub, stepY(S)(ub) + a1], [ua, stepY(S)(ua) + a0], [ub, stepY(S)(ub) + a1], [ua, stepY(S)(ua) + a1]]; for (const [uu, yy] of q) { const p = P3(uu, CUTC - WD, yy); pos.push(p.x, p.y, p.z); } }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); scene.add(new THREE.Mesh(g, M.wallG));
+    const cg = new THREE.BufferGeometry(), cp = []; for (const [uu, cc] of [[u1, CUTC], [u2, CUTC], [u2, CUTC - WD], [u1, CUTC], [u2, CUTC - WD], [u1, CUTC - WD]]) { const p = P3(uu, cc, stepY(S)(uu) + 3.1); cp.push(p.x, p.y, p.z); }
+    cg.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); cg.computeVertexNormals(); scene.add(new THREE.Mesh(cg, M.vault));
+    for (let i = 0; i < 3; i++) { const f = (i + 0.5 + rnd() * 0.4) / 3.4, uu = u1 + (u2 - u1) * f; STAIRFOLK.push(P3(uu, CUTC - 0.6 - rnd() * 1.4, stepY(S)(uu))); }
+  }
+}
+
+// ── the cut's face: the earth (fill, then clay and till: drawn approximate), the station's walls and slabs cut through ──
+const US = []; for (let u = -400; u <= 400; u += Math.abs(u) < 90 ? 0.25 : 2) US.push(u);
+const faceMat = (hex, glow = 0.5) => { const map = cv(512, 512, (c, w, h) => { c.fillStyle = hex; c.fillRect(0, 0, w, h); const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)); for (let i = 0; i < 5000; i++) { const v = (rnd() - 0.5) * 40; c.fillStyle = `rgba(${r + v | 0},${g + v | 0},${b + v | 0},0.5)`; c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1 + rnd() * 2); } for (let i = 0; i < 60; i++) { c.fillStyle = 'rgba(40,35,30,0.12)'; c.fillRect(0, rnd() * h, w, 1 + rnd() * 3); } }, 12, 12);
+  return new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: glow }); };
+function face(top, bot, mat, holes = [], ur = [-1e9, 1e9]) {   // the band between top(u) and bot(u) on the cut (u within ur), less the holes ([u0, u1, y0(u), y1(u)])
+  const pos = [], uv = [];
+  for (let i = 0; i < US.length - 1; i++) {
+    const u0 = Math.max(US[i], ur[0]), u1 = Math.min(US[i + 1], ur[1]), um = (u0 + u1) / 2; if (u1 <= u0) continue;
+    let spans = [[bot(um), top(um)]];
+    for (const [h0, h1, ya, yb] of holes) if (um > h0 && um < h1) { const lo = ya(um), hi = yb(um); spans = spans.flatMap(([s0, s1]) => [[s0, Math.min(s1, lo)], [Math.max(s0, hi), s1]]).filter(([s0, s1]) => s1 > s0 + 0.01); }
+    for (const [y0, y1] of spans) for (const [uu, yy] of [[u0, y0], [u1, y0], [u1, y1], [u0, y0], [u1, y1], [u0, y1]]) { const p = P3(uu, CUTC + 0.02, yy); pos.push(p.x, p.y, p.z); uv.push(uu, yy); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); scene.add(new THREE.Mesh(g, mat));
+}
+const BOT = STREET - 60, FILL = u => groundOnCut(u) - 2.5;
+const redHole = [-RL / 2, RL / 2, () => R_RAIL - 0.3, () => vaultY(CUTC)], greenHole = [-GW, GW, () => GL_FLOOR, () => GL_CEIL];
+const redShell = [-RL / 2 - 0.8, RL / 2 + 0.8, () => R_RAIL - 2, () => vaultY(CUTC) + 0.8], greenShell = [-GW - 0.7, GW + 0.7, () => GL_FLOOR - 0.6, () => GL_CEIL + 0.6];
+face(u => groundOnCut(u), FILL, faceMat('#5a4634', 0.35), [redShell, greenShell, ...stairHoles]);                         // made ground and fill
+face(FILL, u => BOT, faceMat('#4f4a42', 0.35), [redShell, greenShell, ...stairHoles]);                                     // clay and glacial till
+const conc = faceMat('#a8a49c', 0.55);
+face(u => vaultY(CUTC) + 0.8, u => R_RAIL - 2, conc, [redHole, greenShell, ...stairHoles], [redShell[0], redShell[1]]);                         // the Red Line's shell, cut
+face(u => GL_CEIL + 0.6, u => GL_FLOOR - 0.6, conc, [greenHole, ...stairHoles], [greenShell[0], greenShell[1]]);                                     // the Green Line's
+
+// ── the station's lights: warm, along both levels (the platforms' lamps drawn above) ──
+{
+  for (let u = -RL / 2 + 10; u < RL / 2; u += 18) for (const c of [-5.5, 5.5]) { const l = new THREE.PointLight(0xffd29a, num('lampI', 60), 22, 1.6); l.position.copy(P3(u, c, vaultY(c) - 0.6)); scene.add(l); }
+  for (let d = -100; d < CUTC; d += 16) for (const cu of [-10, 6, 15]) { const l = new THREE.PointLight(0xffd8a6, num('lampI', 60) * 0.8, 18, 1.6); l.position.copy(P3(cu, d, GL_CEIL - 0.6)); scene.add(l); }
+  for (const S of STAIRS) { const l = new THREE.PointLight(0xffd8a6, 30, 10, 1.6); l.position.copy(P3((S[0] + S[2]) / 2, CUTC - 1.3, (S[1] + S[3]) / 2 + 2.6)); scene.add(l); }
+}
+
+// ── the trains: a Red Line train of six cars at the far platform, another arriving on the near track; Green Line
+// trains of two cars on three of the four tracks, standing at the platforms, seen end-on from the cut ──
+const placeTrain = (t, pos, dir, y) => { const g = t.group; g.position.copy(pos).setY(y); g.lookAt(pos.clone().setY(y).sub(dir)); scene.add(g); g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.clippingPlanes = [cutPlane]; }); } }); return g; };
+{
+  const r1 = makeTTrain('Red Line', { cars: 6, glow: 0.8 }); placeTrain(r1, P3(num('ru1', 0), -5.3, 0), U, R_RAIL);
+  const r2 = makeTTrain('Red Line', { cars: 6, glow: 0.8 }); placeTrain(r2, P3(num('ru2', -118), 5.3, 0), U.clone().negate(), R_RAIL);
+  for (const [tu, d] of [[-15.1, -30], [-4.9, -40], [11.2, -32]]) { const g = makeTTrain('Green Line', { cars: 2, glow: 0.8 }); placeTrain(g, P3(tu, d, 0), N, GL_RAIL); }
+}
+
+// ── the people: on the platforms, waiting and walking (figures, not anyone) ──
+{
+  // the figures: three outfits (jacket and trousers, a long coat, a dress), two ways of hair, standing or mid-stride,
+  // some with a backpack; each figure's colours drawn from its own palettes
+  const T3 = THREE, flat = g => { g.scale(1, 1, 0.68); return g; };
+  const lathe = (pts, seg = 14) => new T3.LatheGeometry(pts.map(([r, y]) => new T3.Vector2(r, y)), seg);
+  const at3 = (g, x, y, z, rx = 0, rz = 0) => { if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz); g.translate(x, y, z); return g; };
+  const merge = gs => { const pos = [], nor = []; for (const g of gs) { const ng = g.index ? g.toNonIndexed() : g; ng.computeVertexNormals(); pos.push(...ng.attributes.position.array); nor.push(...ng.attributes.normal.array); } const m = new T3.BufferGeometry(); m.setAttribute('position', new T3.Float32BufferAttribute(pos, 3)); m.setAttribute('normal', new T3.Float32BufferAttribute(nor, 3)); return m; };
+  const leg = (side, swing) => { const g = lathe([[0, 0.08], [0.048, 0.08], [0.058, 0.3], [0.068, 0.48], [0.085, 0.72], [0.09, 0.9], [0, 0.92]], 10); g.translate(0, -0.9, 0); g.rotateX(swing); g.translate(side * 0.095, 0.9, 0); return g; };
+  const shoe = (side, swing) => { const g = new T3.BoxGeometry(0.1, 0.07, 0.26); g.translate(0, 0.035, 0.04); g.translate(0, -0.9, 0); g.rotateX(swing); g.translate(side * 0.095, 0.9, 0); return g; };
+  const arm = (side, swing) => { const g = lathe([[0, 0], [0.04, 0.0], [0.045, 0.28], [0.055, 0.55], [0, 0.58]], 8); g.translate(0, -0.58, 0); g.rotateX(swing); g.rotateZ(side * 0.08); g.translate(side * 0.215, 1.42, 0); return g; };
+  const hand = (side, swing) => { const g = new T3.SphereGeometry(0.045, 8, 6); g.translate(0, -0.62, 0); g.rotateX(swing); g.rotateZ(side * 0.08); g.translate(side * 0.215, 1.42, 0); return g; };
+  const torso = { jacket: [[0, 0.84], [0.165, 0.84], [0.175, 0.95], [0.16, 1.08], [0.19, 1.28], [0.215, 1.4], [0.16, 1.47], [0.06, 1.5], [0, 1.5]],
+    coat: [[0, 0.5], [0.205, 0.5], [0.19, 0.75], [0.17, 0.95], [0.16, 1.08], [0.195, 1.28], [0.22, 1.4], [0.16, 1.47], [0.06, 1.5], [0, 1.5]],
+    dress: [[0, 0.52], [0.24, 0.52], [0.19, 0.78], [0.15, 0.98], [0.14, 1.1], [0.17, 1.28], [0.195, 1.4], [0.15, 1.46], [0.05, 1.49], [0, 1.49]] };
+  const FIG = {};
+  for (const outfit of ['jacket', 'coat', 'dress']) for (const pose of [0, 1]) for (const hairK of [0, 1]) {
+    const sw = pose ? 0.3 : 0.02, aw = pose ? 0.22 : 0.04;
+    const parts = {
+      clothes: merge([flat(lathe(torso[outfit])), arm(-1, -aw), arm(1, aw)]),
+      legs: merge([leg(-1, sw), leg(1, -sw)]),
+      shoes: merge([shoe(-1, sw), shoe(1, -sw)]),
+      skin: merge([at3(new T3.CylinderGeometry(0.048, 0.055, 0.1, 8), 0, 1.53, 0), (() => { const h = new T3.SphereGeometry(0.105, 14, 12); h.scale(0.9, 1.12, 1.0); h.translate(0, 1.645, 0.005); return h; })(), hand(-1, -aw), hand(1, aw)]),
+      hair: merge(hairK ? [at3(new T3.SphereGeometry(0.112, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), 0, 1.66, -0.008), at3(new T3.BoxGeometry(0.2, 0.26, 0.06), 0, 1.55, -0.09)]
+                         : [at3(new T3.SphereGeometry(0.11, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), 0, 1.665, -0.01)]),
+      bag: merge([at3(new T3.BoxGeometry(0.28, 0.36, 0.13), 0, 1.18, -0.16)]),
+    };
+    FIG[outfit + pose + hairK] = parts;
+  }
+  const PAL = { clothes: [0x22252a, 0x3b4a66, 0x6b2f2a, 0x8a8f96, 0x2f5a46, 0xc9b89a, 0x4a3a5a, 0xa04030, 0x1d3557, 0xe0ddd5, 0xb8862e, 0x5e7d9a, 0x7a1f2b, 0x3e4a3a, 0xd8cfc0],
+    legs: [0x1f2329, 0x2d3646, 0x3a4f6e, 0x4a3b2e, 0x23314f, 0x6b6359, 0x111111, 0xb8ab90], shoes: [0x111111, 0x2a1f18, 0xe6e6e2, 0x3a3a3a, 0x5a3a24],
+    skin: [0xf0c9a8, 0xd9a37f, 0xb5805a, 0x8d5a3a, 0x5e3a24, 0xe8b896], hair: [0x1a1410, 0x3a2618, 0x6b4a2a, 0xa07a4a, 0x2a2a2a, 0x9a9a98, 0xc9a86a], bag: [0x22252a, 0x3a4a5e, 0x6b2f2a, 0x2f4a3a] };
+  const spots = STAIRFOLK.map(p => [p, rnd()]);
+  for (let i = 0; i < num('people', 380); i++) {
+    const r = rnd();
+    if (r < 0.5) { const plat = [[-10.6, -7.8], [-2.8, 2.8], [7.8, CUTC - 0.5]][rnd() * 3 | 0]; spots.push([P3(-RL / 2 + 6 + rnd() * (RL - 12), plat[0] + rnd() * (plat[1] - plat[0]), RP), rnd()]); }
+    else { const plat = [[-12.2, -7.8], [3.8, 8.2], [14.2, 17.2]][rnd() * 3 | 0]; spots.push([P3(plat[0] + rnd() * (plat[1] - plat[0]), -60 + Math.pow(rnd(), 0.6) * 68, GL_FLOOR + 0.35), rnd()]); }   // (thicker towards the cut)
+  }
+  const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), sc = new THREE.Vector3(), col = new THREE.Color();
+  let sd2 = 991; const r2 = () => (sd2 = (sd2 * 16807) % 2147483647) / 2147483647;
+  const who = spots.map(([p]) => ({ p, s: 0.9 + r2() * 0.16, a: r2() * 6.28, kind: ['jacket', 'jacket', 'coat', 'dress'][r2() * 4 | 0] + (r2() < 0.3 ? 1 : 0) + (r2() < 0.35 ? 1 : 0), bag: r2() < 0.28, c: Object.fromEntries(Object.entries(PAL).map(([k, v]) => [k, v[r2() * v.length | 0]])) }));
+  for (const [kind, parts] of Object.entries(FIG)) {
+    const mine = who.filter(w => w.kind === kind); if (!mine.length) continue;
+    for (const [k, geo] of Object.entries(parts)) {
+      const list = k === 'bag' ? mine.filter(w => w.bag) : mine; if (!list.length) continue;
+      const im = new THREE.InstancedMesh(geo, clip(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: k === 'skin' ? 0.6 : k === 'hair' ? 0.7 : 0.85 })), list.length);
+      list.forEach((w, i) => { qq.setFromAxisAngle(new THREE.Vector3(0, 1, 0), w.a); m4.compose(w.p, qq, sc.set(w.s, w.s, w.s)); im.setMatrixAt(i, m4); im.setColorAt(i, col.setHex(w.c[k])); });
+      im.castShadow = true; scene.add(im);
+    }
+  }
+}
+
+// ── at the street: the station's headhouses (at OpenStreetMap's entrances behind the cut); the Granary Burying Ground (1660) beside the church,
+// its slate stones, the Franklin family's obelisk, trees, its iron fence (OpenStreetMap's outline) ──
+{
+  // the headhouses on the Common: Wheelwright's of 1897, still standing (photographed 2017): granite, a rectangle with
+  // pilasters at the corners, a frieze and cornice, a hipped roof of dark standing-seam metal, iron grilles high in its
+  // long sides, its doors at the end under the sign band (PARK STREET in the Red and Green Lines' colours, ALL TRAINS);
+  // about 11 x 5.6 m, 4.2 m to the cornice (sizes from the photograph). On Tremont Street's side the 1933 low walls
+  // round the stairs down
+  const granite = new THREE.MeshStandardMaterial({ map: cv(256, 256, (c, w, h) => { c.fillStyle = '#a49d92'; c.fillRect(0, 0, w, h); for (let i = 0; i < 3000; i++) { const v = 130 + rnd() * 70; c.fillStyle = `rgba(${v},${v - 4},${v - 10},0.35)`; c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2); } c.fillStyle = 'rgba(60,55,50,0.25)'; for (let y = 0; y < h; y += 64) c.fillRect(0, y, w, 2); }, 2.5, 2.5), roughness: 0.85 });
+  const roofM = new THREE.MeshStandardMaterial({ map: cv(128, 128, (c, w, h) => { c.fillStyle = '#3d4446'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(150,160,160,0.5)'; for (let x = 0; x < w; x += 16) c.fillRect(x, 0, 3, h); }, 2.5, 2.5), roughness: 0.45, metalness: 0.5 });
+  const grilleM = new THREE.MeshStandardMaterial({ map: cv(64, 64, (c, w, h) => { c.fillStyle = '#1e2224'; c.fillRect(0, 0, w, h); c.strokeStyle = '#6d6a64'; c.lineWidth = 3; c.beginPath(); for (let k = -64; k < 128; k += 16) { c.moveTo(k, 0); c.lineTo(k + 64, 64); c.moveTo(k + 64, 0); c.lineTo(k, 64); } c.stroke(); c.strokeRect(1, 1, w - 2, h - 2); }) });
+  const signM = new THREE.MeshBasicMaterial({ map: cv(512, 96, (c, w, h) => { c.fillStyle = '#da291c'; c.fillRect(0, 0, w / 2, 48); c.fillStyle = '#00843d'; c.fillRect(w / 2, 0, w / 2, 48); c.fillStyle = '#fff'; c.font = 'bold 30px Helvetica'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('PARK STREET', w / 4, 25); c.fillText('PARK STREET', w * 3 / 4, 25); c.fillStyle = '#fff'; c.fillRect(0, 48, w, 48); c.fillStyle = '#111'; c.fillText('ALL TRAINS', w / 2, 73); }) });
+  const doorM = new THREE.MeshStandardMaterial({ roughness: 0.4, map: cv(384, 256, (c, w, h) => { c.fillStyle = '#121416'; c.fillRect(0, 0, w, h);   // three doors, glazed, dark frames
+    for (let k = 0; k < 3; k++) { const x0 = k * 128 + 10; c.fillStyle = '#1b1f22'; c.fillRect(x0, 6, 108, 250); const gr = c.createLinearGradient(0, 30, 0, 200); gr.addColorStop(0, '#6c7a82'); gr.addColorStop(1, '#2a3238'); c.fillStyle = gr; c.fillRect(x0 + 14, 26, 80, 150); c.fillStyle = '#c8c4b8'; c.fillRect(x0 + 84, 130, 6, 30); } }) });
+  const gy = (u, c) => { const p = P3(u, c, 0); return hXZ(p.x, p.z); };
+  for (const [u, c] of [[10, 3.0], [-14.2, 1.3]]) {
+    const hh = new THREE.Group(), y = gy(u, c); hh.position.copy(P3(u, c, y)); hh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(U, new THREE.Vector3(0, 1, 0), N)); scene.add(hh);
+    const add = (geo, m, x, yy, z) => { const me = new THREE.Mesh(geo, m); me.position.set(x, yy, z); me.castShadow = me.receiveShadow = true; hh.add(me); return me; };
+    const L = 11, Wd = 5.6, HT = 4.2;   // (local x along U, z along N: its long sides along N, its doors at the end towards the Common)
+    add(new THREE.BoxGeometry(Wd, HT, L), granite, 0, HT / 2, 0);
+    add(new THREE.BoxGeometry(Wd + 0.3, 0.35, L + 0.3), granite, 0, 0.17, 0);                         // the plinth
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.BoxGeometry(0.6, HT, 0.6), granite, sx * (Wd / 2 + 0.05), HT / 2, sz * (L / 2 + 0.05));   // the pilasters
+    add(new THREE.BoxGeometry(Wd + 0.5, 0.45, L + 0.5), granite, 0, HT + 0.05, 0);                      // the frieze
+    add(new THREE.BoxGeometry(Wd + 0.9, 0.3, L + 0.9), granite, 0, HT + 0.42, 0);                       // the cornice
+    { const rg = new THREE.ConeGeometry(1, 1, 4, 1); rg.rotateY(Math.PI / 4); const roof = add(rg, roofM, 0, HT + 0.57 + 0.8, 0); roof.scale.set((Wd + 0.7) / Math.SQRT2, 1.6, (L + 0.7) / Math.SQRT2); }
+    for (const sx of [-1, 1]) for (let k = 0; k < 6; k++) { const g = add(new THREE.PlaneGeometry(0.85, 0.95), grilleM, sx * (Wd / 2 + 0.01), HT - 1.0, -L / 2 + 1.6 + k * ((L - 3.2) / 5)); g.rotation.y = sx * Math.PI / 2; }
+    const ez = L / 2 + 0.02;   // the doors' end, facing the Common
+    { const d = add(new THREE.PlaneGeometry(Wd - 1.4, 2.6), doorM, 0, 1.35, ez); const sg = add(new THREE.PlaneGeometry(Wd - 1.4, 0.8), signM, 0, 3.15, ez + 0.01); }
+  }
+  for (const [u, c] of [[25.3, -20.4], [24.7, -32.3]]) {   // Tremont Street's: low granite walls round a stair opening, a railing on them
+    const y = gy(u, c); for (const [du, dc, w, d] of [[-1.6, 0, 0.35, 6], [1.6, 0, 0.35, 6], [0, -3, 3.55, 0.35]]) box(granite, w, 0.9, d, u + du, c + dc, y + 0.45);
+    box(new THREE.MeshStandardMaterial({ color: 0x1c1d1e }), 3.5, 0.06, 6, u, c, y + 1.75);
+  }
+  const GR = [[-71.0617897, 42.3568177], [-71.0624356, 42.3574476], [-71.0619698, 42.3578649], [-71.061112, 42.3576387], [-71.0611064, 42.3574662]].map(([lo, la]) => [wx(lo), wz(la)]);
+  const inG = (x, z) => { let c = false; for (let i = 0, j = GR.length - 1; i < GR.length; j = i++) { const [xi, zi] = GR[i], [xj, zj] = GR[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+  const xs = GR.map(p => p[0]), zs = GR.map(p => p[1]), stones = [];
+  for (let t = 0; stones.length < 520 && t < 20000; t++) { const x = Math.min(...xs) + rnd() * (Math.max(...xs) - Math.min(...xs)), z = Math.min(...zs) + rnd() * (Math.max(...zs) - Math.min(...zs)); if (inG(x, z)) stones.push([x, z]); }
+  const slate = new THREE.MeshLambertMaterial({ color: 0x3d4044 }), sg = new THREE.BoxGeometry(0.62, 1, 0.07); sg.translate(0, 0.5, 0);
+  const im = new THREE.InstancedMesh(sg, slate, stones.length), m4 = new THREE.Matrix4(), qn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(U.x, U.z)), sc = new THREE.Vector3();
+  stones.forEach(([x, z], i) => { const h = 0.7 + rnd() * 0.5; im.setMatrixAt(i, m4.compose(new THREE.Vector3(x, hXZ(x, z), z), qn.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (rnd() - 0.5) * 0.25)), sc.set(1, h, 1))); });
+  im.castShadow = true; scene.add(im);
+  { const x = wx(-71.0618018), z = wz(42.3574272), y = hXZ(x, z); const ob = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.9, 6.5, 4), new THREE.MeshLambertMaterial({ color: 0xbdb6a8 })); ob.rotation.y = Math.PI / 4; ob.position.set(x, y + 0.9 + 3.25, z); scene.add(ob); const bs = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.9, 2.2), ob.material); bs.position.set(x, y + 0.45, z); scene.add(bs); }
+  const fence = new THREE.MeshLambertMaterial({ color: 0x1c1d1e });
+  for (let i = 0; i < GR.length; i++) { const [ax, az] = GR[i], [bx, bz] = GR[(i + 1) % GR.length], L = Math.hypot(bx - ax, bz - az), f = new THREE.Mesh(new THREE.BoxGeometry(L, 1.9, 0.06), fence); f.position.set((ax + bx) / 2, hXZ((ax + bx) / 2, (az + bz) / 2) + 0.95, (az + bz) / 2); f.rotation.y = -Math.atan2(bz - az, bx - ax); scene.add(f); }
+  // the trees: American elms and others, as the Common's are: a trunk forking into limbs, a broad crown of many leaf
+  // clusters, each a slightly different green, speckled
+  const leafTex = cv(256, 256, (c, w, h) => { c.fillStyle = '#6f9146'; c.fillRect(0, 0, w, h); for (let i = 0; i < 3000; i++) { const v = rnd(); c.fillStyle = v < 0.25 ? 'rgba(40,62,28,0.35)' : v < 0.7 ? 'rgba(120,152,72,0.5)' : 'rgba(178,196,108,0.45)'; c.beginPath(); c.ellipse(rnd() * w, rnd() * h, 2 + rnd() * 4, 1.5 + rnd() * 3, rnd() * 3, 0, 7); c.fill(); } });
+  const leafM = [0xa9c27a, 0x98b56c, 0xb7cc84, 0x8fae68, 0xa2bd73].map(c => new THREE.MeshLambertMaterial({ map: leafTex, color: c })), bark = new THREE.MeshLambertMaterial({ color: 0x3f352c });
+  let lump = new THREE.SphereGeometry(1, 28, 18); { const pa = lump.attributes.position; for (let i = 0; i < pa.count; i++) { const v = new THREE.Vector3(pa.getX(i), pa.getY(i), pa.getZ(i)), f = 0.9 + 0.12 * Math.sin(v.x * 7.1 + v.y * 5.3) * Math.cos(v.z * 6.7 - v.y * 3.1); pa.setXYZ(i, v.x * f, v.y * f, v.z * f); } lump.computeVertexNormals(); }
+  const treeAt = (x, z, r) => {   // r: the crown's radius
+    const y = hXZ(x, z), H = r * 2.6, t = new THREE.Group(); t.position.set(x, y, z); t.rotation.y = rnd() * 6.28; scene.add(t);
+    const trunkH = H * 0.42, tr = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.07, r * 0.11, trunkH, 9), bark); tr.position.y = trunkH / 2; t.add(tr);
+    const tips = [];
+    for (let k = 0; k < 4; k++) {   // the limbs, rising and spreading (the elm's vase)
+      const a = k * Math.PI / 2 + rnd() * 0.8, len = H * 0.38, tilt = 0.55 + rnd() * 0.25, limb = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.03, r * 0.06, len, 6), bark);
+      const dx = Math.cos(a) * Math.sin(tilt), dz = Math.sin(a) * Math.sin(tilt), dy = Math.cos(tilt);
+      limb.position.set(dx * len / 2, trunkH + dy * len / 2, dz * len / 2); limb.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, dy, dz)); t.add(limb);
+      tips.push([dx * len, trunkH + dy * len, dz * len]);
+    }
+    const n = 9 + (rnd() * 6 | 0);
+    for (let i = 0; i < n; i++) {   // the crown: clusters round the limbs' ends, flatter on top
+      const [tx, ty, tz] = tips[i % tips.length], a = rnd() * 6.28, d = r * (0.2 + rnd() * 0.7), s = r * (0.32 + rnd() * 0.26);
+      const m = new THREE.Mesh(lump, leafM[(rnd() * leafM.length) | 0]); m.position.set(tx * 0.8 + Math.cos(a) * d, ty + (rnd() - 0.3) * r * 0.45, tz * 0.8 + Math.sin(a) * d); m.scale.set(s, s * 0.72, s); m.castShadow = m.receiveShadow = true; t.add(m);
+    }
+  };
+  for (let k = 0; k < 9; k++) { const [x, z] = stones[(k * 57) % stones.length]; treeAt(x + 2, z + 1, 4.5 + rnd() * 2.5); }
+  // the Common's elms behind the cut (along it, between the station's headhouses and Beacon Street)
+  for (let k = 0; k < 26; k++) { const u = -140 + rnd() * 120, c = -8 - rnd() * 60, p = P3(u, c, 0); if (N.dot(p) < N.dot(O) + CUTC - 6) treeAt(p.x, p.z, 4 + rnd() * 3); }
+}
+
+// ── the city behind the cut (the poster's buildings: hdtown.js); none on the camera's side ──
+const ENV = skyEnvMap(renderer);
+for (const f of (q.get('towns') || 'bos-downtown,bos-back-bay,bos-charlestown,bos-south-end,bos-seaport').split(',')) {
+  try { const T = await (await fetch(`./data/buildings/${f}.json`)).json();
+    const HH = [[10, 3.0], [-14.2, 1.3], [25.3, -20.4], [24.7, -32.3]].map(([u, c]) => P3(u, c, 0));   // (the data's own outlines of the headhouses: drawn here by hand instead)
+    T.buildings = T.buildings.filter(bd => { let x = 0, z = 0; for (const [lo, la] of bd.p) { x += wx(lo); z += wz(la); } x /= bd.p.length; z /= bd.p.length;
+      if (HH.some(h => Math.hypot(h.x - x, h.z - z) < 14 && bd.e < 9)) return false;
+      return N.dot(new THREE.Vector3(x, 0, z)) < N.dot(O) + CUTC - 4; });
+    scene.add(buildTownHD(T, { buildTown, wx, wz, envMap: ENV, seed: f.length * 17 })); }
+  catch (e) { console.warn('town', f, e); }
+}
+
+// ── the camera: on the Common, at a person's height, looking across the cut ──
+const INSET = q.get('inset'); let HFOVI = 0;
+const D = num('d', 110), CH = num('ch', 1.7), HFOV = num('fov', 70), PAN = num('pan', 0), SHIFT = INSET ? 0 : num('shift', -0.1), HV = 1 + 2 * Math.abs(SHIFT);
+const camPos = P3(PAN, CUTC + D, 0); camPos.y = STREET + CH;
+const camera = new THREE.PerspectiveCamera(1, W / H, 1, 400000);
+camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(HFOV / 2)) / (W / H) * HV)); camera.position.copy(camPos);
+const YAW = THREE.MathUtils.degToRad(num('yaw', 0)), PITCH = THREE.MathUtils.degToRad(num('pitch', 0));
+const dir = N.clone().negate().applyAxisAngle(new THREE.Vector3(0, 1, 0), -YAW);
+camera.lookAt(camPos.clone().addScaledVector(dir, 1000).setY(camPos.y + Math.tan(PITCH) * 1000));
+// the close-ups (?inset=green|red|head): the Green Line's platform and a train at it; Park Street Under's island under
+// its vault; the 1897 headhouse on the Common
+if (INSET) {
+  const gyy = (u, c) => { const p = P3(u, c, 0); return hXZ(p.x, p.z); };
+  const V = { green: [P3(-1.2, CUTC + 2, GL_FLOOR + 2.0), P3(-8, -26, GL_FLOOR + 2.0), 62],
+              red: [P3(22, CUTC + 7, RP + 2.1), P3(2, -2, RP + 1.5), 52],
+              head: [P3(num('hu', -4), num('hc', 16), gyy(num('hu', -4), num('hc', 16)) + 1.6), P3(-14.2, 1.3, gyy(-14.2, 1.3) + 2.6), num('hf', 40)] }[INSET];
+  camera.position.copy(V[0]); camera.near = 0.3; HFOVI = V[2]; camera.lookAt(V[1]);
+}
+const frame = (n, tw, th, tx, ty) => { if (HFOVI) camera.fov = HFOVI; camera.aspect = (n * tw) / (n * th * HV); camera.setViewOffset(n * tw, n * th * HV, tx * tw, ty * th + (SHIFT < 0 ? 2 * -SHIFT * n * th : 0), tw, th); camera.updateProjectionMatrix(); };
+frame(1, W, H, 0, 0);
+window.info = { STREET, GL_FLOOR, RP, bearingU: THREE.MathUtils.radToDeg(Math.atan2(U.x, -U.z)), bearingLook: THREE.MathUtils.radToDeg(Math.atan2(dir.x, -dir.z)) };
+renderer.render(scene, camera);
+window.shot = (tx, ty, n, tw = W, th = H) => { renderer.setSize(tw, th); frame(n, tw, th, tx, ty); renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png'); };
+window.project = pts => { frame(1, W, H, 0, 0); return pts.map(([x, y, z]) => { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2, (1 - v.y) / 2]; }); };
+window.__S = scene; window.__cam = camera; window.__P3 = P3;
+window.labelPts = () => { const g = (u, c) => { const p = P3(u, c, 0); return hXZ(p.x, p.z); }, W3 = (lo, la, dy) => { const x = wx(lo), z = wz(la); return [x, hXZ(x, z) + dy, z]; };
+  const pr = v => window.project([Array.isArray(v) ? v : v.toArray()])[0];
+  return { redTrain: pr(P3(-75, -5.3, R_RAIL + 2.4)), redLead: pr(P3(64, -5.3, R_RAIL + 2.0)), redVault: pr(P3(-45, 0, RP + 1.0)), island: pr(P3(30, 0, RP + 0.3)),
+    greenLevel: pr(P3(-16.5, -6, GL_CEIL - 0.8)), greenTrain: pr(P3(-15.1, -31, GL_RAIL + 2.2)), greenPlat: pr(P3(6, -6, GL_FLOOR + 0.6)),
+    stairDown: pr(P3(-23, CUTC - 1.3, (GL_FLOOR + RP) / 2 + 1.2)), stairUp: pr(P3(8.5, CUTC - 1.3, (STREET + GL_FLOOR) / 2 + 1.5)),
+    headhouse: pr(P3(-14.2, 1.3, g(-14.2, 1.3) + 3.5)), steeple: pr(W3(-71.06191, 42.35679, 52)), dome: pr(W3(-71.0637, 42.35815, 26)), common: pr(P3(-60, -20, g(-60, -20) + 0.5)),
+    street: STREET, glFloor: GL_FLOOR, rp: RP }; };
+window.__done = true;
+</script></body></html>

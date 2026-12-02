@@ -57,7 +57,7 @@ closeup('bay-cutaway-inset.jpg', RCX, RCY, CR, LB['lead'][0], 7, [('Closer: the 
 
 # ── title, and the notes, in the mud ──
 o.append(f'<rect x="0" y="{H - 92}" width="{W}" height="92" fill="#0b0a08" fill-opacity="0.35"/>')
-text(24, H - 58, 'Over and Under the Bay', 26, weight=700, hw=0, ls=0.6)
+text(24, H - 58, 'Over and Under the San Francisco Bay', 26, weight=700, hw=0, ls=0.6)
 text(25, H - 44, 'The Transbay Tube, a ship bound for Oakland and the Bay Bridge, all to one scale', 7.4, col='#e3cfa0', hw=0)
 o.append(f'<rect x="25" y="{H - 39}" width="70" height="0.8" fill="#d9a55b"/>')
 text(25, H - 28, 'Seen from just above the water, 300 yards north of the tube, looking south-west to San Francisco on a June morning.', 4.6, col='#d8d2c4', hw=0)

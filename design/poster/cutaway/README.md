@@ -1,4 +1,4 @@
-# "Over and Under the Bay" cutaway poster (36 x 24 in)
+# "Over and Under the San Francisco Bay" cutaway poster (36 x 24 in)
 
 A San Francisco Bay cutaway, all to one scale through one camera: a BART train in the Transbay Tube, a container ship
 bound for Oakland over it, Foss's ship-assist tug *Rachael Allen* at the ship's quarter, the Bay Bridge's west spans,
@@ -30,3 +30,24 @@ Chrome `--print-to-pdf` (it sets `@page 36in 24in`); `sips -s format jpeg -Z 108
 Two errors in `www/data/buildings/sf-downtown.json` (they show in the app too), patched in the poster's page:
 Pier 26's shed has a 41.6 m roof on 12 m walls, and a wharf under the bridge has a 58.9 m deck (the lidar's height
 was the bridge's).
+
+# "Over and Under Park Street" cutaway poster (36 x 24 in)
+
+Park Street station, Boston: the ground cut away along the Red Line (Park Street Under, 1912) with the Green Line's
+level (the Tremont Street subway, 1897) crossing above, one camera on Boston Common at eye height; Park Street Church,
+the State House, the 1897 headhouses behind. Three close-ups: Park Street Under's island, a headhouse, the Green Line's
+platforms. The levels' depths and widths are drawn approximate (no published figures found).
+
+- `park-cutaway-36x24.pdf` / `.jpg` (10800 x 7200): the poster; `park-cutaway-render.jpg`, `park-cutaway-inset-*.jpg`,
+  `park-cutaway-labels.json`: its parts
+- `park-cutaway.html?region=boston-harbor`: the scene (`?inset=green|red|head` the close-ups); `hdtown.js` draws the
+  buildings, with Park Street Church's steeple and the State House's front and dome by hand
+
+Rebuilding (Chrome on :9567, the repo root served on :8795):
+
+    Q=$(cat work/park-Q.txt)
+    TILES=6 TW=1800 PAGE='park-cutaway.html?region=boston-harbor' node shoot_cutaway.mjs out/t.png "w=1800&$Q"   # join the 36 tiles → park-cutaway-render.jpg
+    for k in green red head; do TILES=2 TW=800 TH=800 PAGE='park-cutaway.html?region=boston-harbor' node shoot_cutaway.mjs in/$k.png "w=1600&aspect=1&$Q&inset=$k"; done
+    python3 compose_park_cutaway.py park-cutaway-render.jpg park-cutaway-labels.json park-cutaway-inset > park-cutaway-page.html
+
+then print the page with headless Chrome `--print-to-pdf` and `sips -s format jpeg -Z 10800` for the JPEG.

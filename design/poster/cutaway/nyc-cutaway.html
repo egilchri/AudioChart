@@ -1,0 +1,541 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#111}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "../../../www/js/lib/three/three.module.min.js" } }</script>
+<script src="../../../www/js/lib/geotiff.js"></script></head><body>
+<script type="module">
+// The East River cut away (asked 2026-12-02: "a similar scene in New York City ... East River at Joralemon Street,
+// looking north to the Brooklyn Bridge. Maybe the ship should be a ferry"). bay-cutaway.html's way, one camera so all
+// to scale: low over the water south-west of the Joralemon Street Tunnel (the 4 and 5 trains' tubes, 1908), the river
+// cut away along the southern tube's middle to show a Brooklyn-bound 4 train in it; an NYC Ferry boat crossing over it
+// from Brooklyn Bridge Park's Pier 6 to Pier 11; the Brooklyn Bridge behind, Lower Manhattan and Brooklyn Heights each
+// side. The tubes: shield-driven cast-iron rings, 4.7 m across inside, 5.1 outside, their centres 8.5 m apart, at
+// most 3.1 per cent, their lowest about 28-29 m under mean high water; through rock at the Manhattan end, sand at
+// Brooklyn's (Wikipedia, from the IRT's and the ASCE's accounts).
+//   served from the repo root: /design/poster/cutaway/nyc-cutaway.html?region=new-york-harbor&w=2400
+//   window.__done when drawn; window.shot(tx, ty, n, tw, th) renders one tile → PNG data URL
+import * as THREE from 'three';
+const _fetch = window.fetch; window.fetch = (u, o) => _fetch(typeof u === 'string' && u.startsWith('./data/') ? '../../../www' + u.slice(1) : u, o);
+const { wx, wz, LON0, LAT0, MX, MY, readTopobathy, photo, gridMesh, buildTown } = await import('../../../www/js/terrain3d.js');
+const { makeBridges } = await import('../../../www/js/bridges3d.js');
+const { catModel, CAT_LIVERY, siFerryModel } = await import('../../../www/js/harborferries3d.js');
+const { Water } = await import('../../../www/js/lib/three/Water.js');
+
+const q = new URLSearchParams(location.search);
+const num = (k, d) => q.has(k) ? +q.get(k) : d;
+const W = num('w', 1800), H = Math.round(W / num('aspect', 1.5));
+const SC = num('s', 520);           // where along the tube (m from its west end, at the Battery) the picture is centred
+const D = num('d', 400);            // the camera's distance from the cut, m
+const CH = num('ch', 1.2);          // its height over the water, m
+const HFOV = num('fov', 56);        // degrees across
+const PAN = num('pan', 0);          // m along the cut, the camera's offset (+ towards Brooklyn)
+
+// ── the southern tube's line (OpenStreetMap), from the Battery to Joralemon Street, run on 600 m at each end ──
+// (?tunnel=cranberry: the IND's Cranberry Street Tunnel (1933), the A and C under the river 350-450 m south of the
+// Brooklyn Bridge, its southern tube from OpenStreetMap, from Fulton Street to Cranberry Street; its depth drawn from
+// the river's bed (no figure for it found), its tubes' size drawn approximate)
+const TUNNEL = q.get('tunnel') === 'cranberry' ? 'cranberry' : 'joralemon';
+const RAW = TUNNEL === 'cranberry' ? [[-74.009713, 40.71285], [-74.010065, 40.712398], [-74.010193, 40.712076], [-74.01018, 40.711733], [-74.010116, 40.711578], [-74.009965, 40.711374], [-74.009819, 40.711249], [-74.009247, 40.710937], [-74.006562, 40.709572], [-74.005855, 40.709264], [-74.005275, 40.708917], [-74.00489, 40.708533], [-74.003606, 40.706774],
+  [-74.003141, 40.706189], [-73.99952, 40.702269], [-73.99892, 40.701725], [-73.998188, 40.701265], [-73.997419, 40.700917], [-73.996391, 40.700568], [-73.995319, 40.700269],
+  [-73.992935, 40.699599], [-73.992384, 40.699483], [-73.991216, 40.699359], [-73.988971, 40.699245], [-73.988623, 40.699179]]
+  : [[-74.012552, 40.701059], [-74.010974, 40.700143], [-74.004936, 40.695987], [-74.004427, 40.695701], [-74.003936, 40.695474],
+  [-74.002815, 40.695011], [-74.00096, 40.694313], [-74.000448, 40.694152], [-73.999711, 40.693968], [-73.9936, 40.692903], [-73.991896, 40.692642]];;
+const PTS = []; {
+  const xy = RAW.map(([lo, la]) => [wx(lo), wz(la)]);
+  const ext = (a, b, d) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [b[0] + (b[0] - a[0]) / L * d, b[1] + (b[1] - a[1]) / L * d]; };
+  xy.unshift(ext(xy[1], xy[0], 600)); xy.push(ext(xy.at(-2), xy.at(-1), 600));
+  let s = -600; PTS.push([...xy[0], s]);
+  for (let i = 1; i < xy.length; i++) { const [ax, az] = xy[i - 1], [bx, bz] = xy[i], L = Math.hypot(bx - ax, bz - az);
+    for (let d = 5; d <= L; d += 5) PTS.push([ax + (bx - ax) * d / L, az + (bz - az) * d / L, s + d]); s += L; if (PTS.at(-1)[2] < s - 0.01) PTS.push([bx, bz, s]); }
+}
+const atXZ = s => { let lo = 0, hi = PTS.length - 1; s = Math.max(PTS[0][2], Math.min(PTS[hi][2], s));
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (PTS[m][2] <= s) lo = m; else hi = m; }
+  const a = PTS[lo], b = PTS[hi], f = (s - a[2]) / Math.max(1e-6, b[2] - a[2]); return { x: a[0] + (b[0] - a[0]) * f, z: a[1] + (b[1] - a[1]) * f }; };
+const A0 = atXZ(SC - 300), A1 = atXZ(SC + 300), C0 = atXZ(SC);
+const U = new THREE.Vector3(A1.x - A0.x, 0, A1.z - A0.z).normalize();          // along the tube, towards Brooklyn (south-east)
+let N = new THREE.Vector3(U.z, 0, -U.x); if (N.z < 0) N.negate();               // across it, south-west (towards the camera)
+const OD = TUNNEL === 'cranberry' ? 6.1 : 5.1, BORE = TUNNEL === 'cranberry' ? 2.75 : 2.35, IRON = 0.2;   // the rings: Joralemon's 5.1 m outside, 4.7 inside; Cranberry's (approximate) 6.1 and 5.5
+const FLOORD = BORE - 0.5;   // (the trackbed under the bore's middle)
+const CEN = new THREE.Vector3(C0.x, 0, C0.z);
+const Q0 = CEN.clone();                                                           // the cut: the southern tube's middle line
+const cutC = N.dot(Q0);
+const P = (u, y) => Q0.clone().addScaledVector(U, u).setY(y);                    // a point on the cut, u along it from the middle
+const sOf = u => SC + u;
+// (?inset=tower: the close-up of the Brooklyn Bridge's Manhattan tower, the river cut instead across the bridge's line,
+// through the tower, so its caisson shows in the bed)
+const TOWER = q.get('inset') === 'tower' ? await (async () => { const J = await (await fetch('./data/bridges/new-york-harbor.json')).json(), [TM, TB] = J.bridges.find(b => b.name === 'Brooklyn Bridge').towers;
+  const o = new THREE.Vector3(wx(TM.lon), 0, wz(TM.lat)), A = new THREE.Vector3(wx(TB.lon), 0, wz(TB.lat)).sub(o).normalize(); return { o, A, L: new THREE.Vector3(-A.z, 0, A.x) }; })() : null;
+// (?bcut=1: the river's bed also cut away along the bridge's line, everything under the water between the tube's cut
+// and the bridge cleared, so the towers' foundations and caissons show)
+const BCUT = !TOWER && q.get('bcut') === '1' ? await (async () => { const J = await (await fetch('./data/bridges/new-york-harbor.json')).json(), [TM, TB] = J.bridges.find(b => b.name === 'Brooklyn Bridge').towers;
+  const o = new THREE.Vector3(wx(TM.lon), 0, wz(TM.lat)), A = new THREE.Vector3(wx(TB.lon), 0, wz(TB.lat)).sub(o).normalize(); let n = new THREE.Vector3(-A.z, 0, A.x); if (n.dot(N) < 0) n.negate(); return { o, A, n }; })() : null;
+const cutNv = TOWER ? TOWER.A.clone() : N.clone(), cutCv = TOWER ? TOWER.A.dot(TOWER.o) + num('pt', 0) : cutC;
+const cutQ = TOWER ? TOWER.o.clone().addScaledVector(TOWER.A, num('pt', 0)) : Q0, cutL = TOWER ? TOWER.L : U;
+
+// ── renderer, scene, light (a June afternoon: the sun over the harbour behind the camera) ──
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, logarithmicDepthBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(W, H); renderer.localClippingEnabled = true; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = num('exp', 0.62); renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const SUN = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - num('sunel', 28)), THREE.MathUtils.degToRad(180 - num('sunaz', 235)));
+const sun = new THREE.DirectionalLight(0xffe2bc, 3.4); scene.add(sun); scene.add(sun.target);
+sun.castShadow = true; sun.shadow.mapSize.set(8192, 8192); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6;
+{ const c = sun.shadow.camera; c.left = -1100; c.right = 1100; c.top = 1100; c.bottom = -1100; c.near = 100; c.far = 7000; }
+scene.add(new THREE.HemisphereLight(0xc4d6ea, 0x4a4238, 1.15));
+
+// ── haze: in the air by distance; under the water by the ray's path through it (bay-cutaway.html's) ──
+scene.fog = new THREE.Fog(0xffffff, 1, 2);
+const FOGU = { hazeCol: { value: new THREE.Color(0xd6d4cc) }, hazeK: { value: 1 / num('haze', 9000) }, waterCol: { value: new THREE.Color(num('wcol', 0x5f9a8e)) }, waterK: { value: 1 / num('vis', 220) },
+  cutN: { value: cutNv.clone() }, cutC: { value: cutCv },
+  bcOn: { value: BCUT ? 1 : 0 }, bcN: { value: BCUT ? BCUT.n : new THREE.Vector3() }, bcC: { value: BCUT ? BCUT.n.dot(BCUT.o) : 0 }, bcA: { value: BCUT ? BCUT.A : new THREE.Vector3() }, bcT: { value: BCUT ? BCUT.A.dot(BCUT.o) + num('bct0', -60) : 0 } };
+THREE.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\nvarying vec3 vFogW;\n#endif';
+THREE.ShaderChunk.fog_vertex = '#ifdef USE_FOG\nvFogW = (inverse(viewMatrix) * mvPosition).xyz;\n#endif';
+THREE.ShaderChunk.fog_pars_fragment = '#ifdef USE_FOG\nvarying vec3 vFogW; uniform vec3 hazeCol; uniform float hazeK; uniform vec3 waterCol; uniform float waterK; uniform vec3 cutN; uniform float cutC; uniform float bcOn; uniform vec3 bcN; uniform float bcC; uniform vec3 bcA; uniform float bcT;\n#endif';
+THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
+  { vec3 r = vFogW - cameraPosition; float L = length(r);
+    float wet = 0.0;
+    if (vFogW.y < 0.0 && dot(vFogW, cutN) < cutC + 0.01) {
+      float dn = dot(r, cutN), tp = abs(dn) > 1e-6 ? (cutC - dot(cameraPosition, cutN)) / dn : 0.0;
+      float ts = abs(r.y) > 1e-6 ? -cameraPosition.y / r.y : 0.0;
+      float te = clamp(max(tp, ts), 0.0, 1.0);
+      wet = (1.0 - te) * L; }
+    float ka = 1.0 - exp(-L * hazeK * (wet > 0.0 ? 0.0 : 1.0));
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeCol, ka);
+    float kw = 1.0 - exp(-wet * waterK);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, waterCol * (0.55 + 0.45 * exp(vFogW.y / 30.0)), kw); }
+#endif`;
+const fogUniforms = sh => { if (/fog_pars_fragment|hazeCol/.test(sh.fragmentShader)) Object.assign(sh.uniforms, FOGU); };   // (the includes aren't resolved yet when this runs)
+const patch = m => { if (!m || m.userData.fogPatched) return; m.userData.fogPatched = true; const o = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { fogUniforms(sh); o && o.call(m, sh, r); }; };
+const patchAll = g => g.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(patch); });
+
+// ── the sky ──
+const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sunDir: { value: SUN } },
+  vertexShader: 'varying vec3 vd; void main(){ vd = normalize((modelMatrix*vec4(position,1.0)).xyz - cameraPosition); gl_Position = projectionMatrix*viewMatrix*vec4((modelMatrix*vec4(position,1.0)).xyz,1.0); gl_Position.z = gl_Position.w*0.99999; }',
+  fragmentShader: `varying vec3 vd; uniform vec3 sunDir;
+    void main(){ float h = max(vd.y, 0.0);
+      vec3 zen = vec3(0.17, 0.37, 0.70), hor = vec3(0.83, 0.86, 0.87);
+      vec3 c = mix(hor, zen, smoothstep(0.0, 0.45, pow(h, 0.6)));
+      float s = max(dot(vd, sunDir), 0.0); c += vec3(1.0, 0.75, 0.45) * (0.45 * pow(s, 4.0) * (1.0 - h) + 0.8 * pow(s, 300.0));
+      c = mix(c, vec3(0.62, 0.66, 0.70), smoothstep(0.0, -0.05, vd.y));
+      gl_FragColor = vec4(c, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` });
+const sky = new THREE.Mesh(new THREE.SphereGeometry(300000, 48, 24), skyMat); sky.frustumCulled = false; scene.add(sky);
+{
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256; const cx = cv.getContext('2d');
+  let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 40; i++) { const x = 40 + rnd() * 176, y = 110 + rnd() * 50, r = 18 + rnd() * 34, g = cx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,0.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = g; cx.fillRect(0, 0, 256, 256); }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const cm = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, color: 0xf4f1ec });
+  sd = 5;
+  for (let i = 0; i < 14; i++) { const az = THREE.MathUtils.degToRad(-50 + rnd() * 170), d = 14000 + rnd() * 16000; const m = new THREE.Mesh(new THREE.PlaneGeometry(5000 + rnd() * 6000, 1600 + rnd() * 1000), cm);
+    m.position.set(CEN.x + Math.sin(az) * d, 1500 + rnd() * 1600, CEN.z - Math.cos(az) * d); m.lookAt(CEN.x, 1200, CEN.z); scene.add(m); }
+}
+
+// ── the ground and the river bed: NOAA NCEI topobathy, NAIP's photo over the land ──
+const clipFront = [new THREE.Plane(cutNv.clone().negate(), cutCv), new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.25)];
+const near = [-74.03, 40.683, -73.975, 40.716], far = [-74.12, 40.62, -73.88, 40.80];
+const [demN, demF] = await Promise.all([readTopobathy(...near, 0.00009), readTopobathy(...far, 0.0006)]);
+const [phN, phF] = await Promise.all([photo(...near, 4000), photo(...far, 4000)]);
+function groundMat(t) {
+  const tex = new THREE.Texture(t.img); tex.flipY = false; tex.needsUpdate = true; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const m = new THREE.MeshLambertMaterial({ map: tex, clippingPlanes: clipFront, clipIntersection: true, side: THREE.DoubleSide });
+  m.onBeforeCompile = sh => {
+    fogUniforms(sh);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      #ifdef USE_FOG
+      if (bcOn > 0.5 && vFogW.y < -0.25 && dot(vFogW, bcN) > bcC && dot(vFogW, bcA) > bcT && dot(vFogW, cutN) < cutC + 1.0) discard;
+      if (vFogW.y < -0.6) diffuseColor.rgb = mix(vec3(0.31, 0.29, 0.24), vec3(0.22, 0.21, 0.18), clamp(-vFogW.y / 30.0, 0.0, 1.0));
+      #endif`);
+  };
+  m.userData.fogPatched = true;
+  return m;
+}
+const gN = gridMesh(demN, phN, 1, groundMat(phN)); scene.add(gN);
+const gF = gridMesh(demF, phF, 1, groundMat(phF), e => e - 0.6); scene.add(gF);
+const heightAt = (lon, lat) => { const d = lon > near[0] && lon < near[2] && lat > near[1] && lat < near[3] ? demN : demF;
+  const c = (lon - d.west) / d.dx - 0.5, r = (d.north - lat) / d.dy - 0.5, i = Math.max(0, Math.min(d.w - 2, Math.floor(c))), j = Math.max(0, Math.min(d.h - 2, Math.floor(r))), fc = c - i, fr = r - j, E = d.elev;
+  return (E[j * d.w + i] * (1 - fc) + E[j * d.w + i + 1] * fc) * (1 - fr) + (E[(j + 1) * d.w + i] * (1 - fc) + E[(j + 1) * d.w + i + 1] * fc) * fr; };
+const lonOf = x => LON0 + x / MX, latOf = z => LAT0 - z / MY;
+const hAtXZ = (x, z) => heightAt(lonOf(x), latOf(z)); window.__h = heightAt; window.__hxz = hAtXZ;
+
+// ── the tube's depths: its lowest TLOW (28.3 m under NAVD88, about 29 under mean high water) along the river's deep
+// water, climbing at the 3.1 per cent each way; and always under the river bed by COVER at least ──
+const floorAt = u => { const p = P(u, 0); return hAtXZ(p.x, p.z); };   // the river bed on the cut
+const floorS = s => { const p = atXZ(s); return hAtXZ(p.x, p.z); };     // and on the tube's own line
+let TLOW = num('tlow', TUNNEL === 'cranberry' ? NaN : -28.3); const GR = 0.031, COVER = num('cover', 3);
+const DL = num('dl', NaN), DR = num('dr', NaN);   // the deepest stretch (s), from the river's bed if not given
+const PROF = []; {
+  const ss = []; for (let s = -600; s <= PTS.at(-1)[2]; s += 5) ss.push(s);
+  const fl = ss.map(floorS); window.__floor = ss.map((s, i) => [s, +fl[i].toFixed(1)]).filter((_, i) => i % 5 === 0);
+  // where the bed is within 2 m of its deepest
+  const fmin = Math.min(...fl); if (isNaN(TLOW)) TLOW = fmin - num('tcover', 8) - OD; let l = Infinity, r = -Infinity; ss.forEach((s, i) => { if (fl[i] < fmin + 2) { l = Math.min(l, s); r = Math.max(r, s); } });
+  const dl = isNaN(DL) ? l : DL, dr = isNaN(DR) ? r : DR;
+  for (const s of ss) PROF.push([s, Math.max(TLOW, TLOW + GR * (dl - s), TLOW + GR * (s - dr))]);
+  // (then under the bed everywhere)
+  for (let i = 0; i < PROF.length; i++) PROF[i][1] = Math.min(PROF[i][1], fl[i] - COVER - OD);
+  window.__prof = { fmin, dl, dr, low: Math.min(...PROF.map(p => p[1])) };
+}
+const tubeBs = s => { const i = Math.max(0, Math.min(PROF.length - 2, Math.floor((s + 600) / 5))), a = PROF[i], b = PROF[i + 1], f = (s - a[0]) / 5; return a[1] + (b[1] - a[1]) * f; };
+
+// ── the water's top, behind the cut only ──
+function rippleNormals(size = 256) {
+  const data = new Uint8Array(size * size * 4); let sd = 3; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const waves = Array.from({ length: 24 }, () => ({ kx: Math.round((rnd() - 0.5) * 16), ky: Math.round((rnd() - 0.5) * 16), a: 0.3 + rnd(), p: rnd() * 6.283 }));
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    let dx = 0, dy = 0; for (const w of waves) { const ph = 2 * Math.PI * (w.kx * x + w.ky * y) / size + w.p, c = Math.cos(ph) * w.a; dx += c * w.kx; dy += c * w.ky; }
+    const n = new THREE.Vector3(-dx * 0.02, -dy * 0.02, 1).normalize(), i = (y * size + x) * 4;
+    data[i] = (n.x * 0.5 + 0.5) * 255; data[i + 1] = (n.y * 0.5 + 0.5) * 255; data[i + 2] = (n.z * 0.5 + 0.5) * 255; data[i + 3] = 255;
+  }
+  const t = new THREE.DataTexture(data, size, size); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t;
+}
+{
+  const R = 60000, a = cutQ.clone().addScaledVector(cutL, -R), b = cutQ.clone().addScaledVector(cutL, R), c = b.clone().addScaledVector(cutNv, -R), d = a.clone().addScaledVector(cutNv, -R);
+  const g = new THREE.BufferGeometry().setFromPoints([a, b, c, a, c, d]);
+  const pos = g.attributes.position; for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i), -pos.getZ(i), 0);
+  g.computeVertexNormals();
+  const water = new Water(g, { textureWidth: 2048, textureHeight: 2048, waterNormals: rippleNormals(), sunDirection: SUN.clone(), sunColor: 0xfff0dc, waterColor: 0x2c4a46, distortionScale: 1.0, fog: true });
+  water.rotation.x = -Math.PI / 2; water.material.uniforms.size.value = num('ripple', 1.2); water.material.side = THREE.DoubleSide;
+  water.material.fragmentShader = water.material.fragmentShader.replace('float rf0 = 0.3;', 'float rf0 = 0.05;');
+  water.material.onBeforeCompile = fogUniforms;
+  water.material.needsUpdate = true; scene.add(water);
+}
+
+// ── the cut's face: the water (open: what is behind shows through), the river's silt, the sand and gravel under it,
+// Manhattan's rock (its top drawn approximate: high at the Battery, falling away under the river, under the tube by
+// mid-river), the tube's rings cut through, its bore open ──
+const tubeB = u => tubeBs(sOf(u));
+const boreY = u => tubeB(u) + OD / 2;
+const US = []; for (let u = -1400; u <= 1400; u += 4) US.push(u);
+function capMesh(top, bot, mat, lift = 0) {
+  const pos = [], uv = [];
+  for (let i = 0; i < US.length - 1; i++) {
+    const u0 = US[i], u1 = US[i + 1], t0 = top(u0), t1 = top(u1), b0 = Math.min(t0, bot(u0)), b1 = Math.min(t1, bot(u1));
+    if (t0 <= b0 && t1 <= b1) continue;
+    const pts = [[u0, t0], [u1, t1], [u1, b1], [u0, t0], [u1, b1], [u0, b0]];
+    for (const [u, y] of pts) { const p = P(u, y).addScaledVector(N, lift); pos.push(p.x, p.y, p.z); uv.push(u, y); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat); scene.add(m); return m;
+}
+function canvasTex(w, h, draw, rx, ry) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(1 / rx, 1 / ry); t.anisotropy = 8; return t; }
+let sd = 17; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+const siltTex = canvasTex(1024, 1024, (c, w, h) => {   // the river's silt: dark, finely layered, a few shells
+  const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#4a4336'); g.addColorStop(1, '#3c362c'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 160; i++) { const y = rnd() * h; c.strokeStyle = `rgba(${rnd() < 0.5 ? '24,20,16' : '120,108,86'},${0.08 + rnd() * 0.12})`; c.lineWidth = 1 + rnd() * 4; c.beginPath(); c.moveTo(0, y); for (let x = 0; x <= w; x += 32) c.lineTo(x, y + Math.sin(x / 90 + i) * 3 + (rnd() - 0.5) * 2); c.stroke(); }
+  for (let i = 0; i < 2500; i++) { c.fillStyle = `rgba(${rnd() < 0.5 ? '18,14,10' : '150,135,110'},${rnd() * 0.25})`; c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2); }
+  for (let i = 0; i < 26; i++) { c.fillStyle = 'rgba(220,212,195,0.5)'; c.beginPath(); c.ellipse(rnd() * w, rnd() * h, 3 + rnd() * 4, 1.5 + rnd() * 1.5, rnd(), 0, 7); c.fill(); }
+}, 40, 40);
+const sandTex = canvasTex(1024, 1024, (c, w, h) => {   // the glacial sand and gravel: tan, bedded, pebbles in it
+  c.fillStyle = q.get('sandc') || '#847865'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 90; i++) { const y = rnd() * h; c.strokeStyle = `rgba(${rnd() < 0.5 ? '90,74,50' : '178,160,124'},${0.12 + rnd() * 0.15})`; c.lineWidth = 2 + rnd() * 10; c.beginPath(); c.moveTo(0, y); for (let x = 0; x <= w; x += 40) c.lineTo(x, y + Math.sin(x / 140 + i) * 5); c.stroke(); }
+  for (let i = 0; i < 9000; i++) { const v = 110 + rnd() * 90; c.fillStyle = `rgba(${v + 15},${v + 2},${v - 25},0.45)`; c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 1.5, 1 + rnd() * 1.5); }
+  for (let i = 0; i < 160; i++) { const r = 2 + rnd() * 8, v = 80 + rnd() * 80; c.fillStyle = `rgb(${v + 8},${v + 4},${v})`; c.beginPath(); c.ellipse(rnd() * w, rnd() * h, r, r * 0.7, rnd() * 3, 0, 7); c.fill(); c.strokeStyle = 'rgba(0,0,0,0.3)'; c.stroke(); }
+}, 24, 24);
+const rockTex = canvasTex(1024, 1024, (c, w, h) => {   // Manhattan's schist: dark grey, its foliation steep and wavy, mica glinting, quartz veins
+  c.fillStyle = '#4b4d4e'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 220; i++) { const x0 = rnd() * w * 1.4 - w * 0.2; c.strokeStyle = `rgba(${rnd() < 0.5 ? '30,32,34' : '120,122,118'},${0.15 + rnd() * 0.2})`; c.lineWidth = 1 + rnd() * 6; c.beginPath();
+    for (let y = -20; y <= h + 20; y += 16) { const x = x0 + y * 0.35 + Math.sin(y / 60 + i) * 10; y < 0 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke(); }
+  for (let i = 0; i < 4000; i++) { c.fillStyle = `rgba(200,200,190,${rnd() * 0.35})`; c.fillRect(rnd() * w, rnd() * h, 1, 1 + rnd() * 2); }
+  for (let i = 0; i < 9; i++) { c.strokeStyle = 'rgba(225,222,210,0.6)'; c.lineWidth = 2 + rnd() * 5; c.beginPath(); let x = rnd() * w, y = rnd() * h; c.moveTo(x, y); for (let k = 0; k < 8; k++) { x += (rnd() - 0.3) * 60; y += (rnd() - 0.5) * 40; c.lineTo(x, y); } c.stroke(); }
+  for (let i = 0; i < 30; i++) { c.strokeStyle = 'rgba(15,15,15,0.5)'; c.lineWidth = 1.2; c.beginPath(); let x = rnd() * w, y = rnd() * h; c.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (rnd() - 0.5) * 50; y += 10 + rnd() * 30; c.lineTo(x, y); } c.stroke(); }
+}, 14, 14);
+const concTex = canvasTex(512, 512, (c, w, h) => {
+  c.fillStyle = '#8f8d87'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 6000; i++) { const v = 100 + rnd() * 80; c.fillStyle = `rgba(${v},${v},${v - 4},0.5)`; c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1 + rnd() * 3); }
+}, 4, 4);
+const ringTex = canvasTex(256, 256, (c, w, h) => {   // the bore's lining: concrete between the cast-iron rings' flanges, 0.56 m apart, grimy
+  c.fillStyle = '#6f6c66'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 3000; i++) { const v = 80 + rnd() * 70; c.fillStyle = `rgba(${v},${v - 2},${v - 6},0.5)`; c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1 + rnd() * 3); }
+  c.fillStyle = 'rgba(40,34,28,0.75)'; c.fillRect(0, 0, 14, h);   // a ring's flange edge
+  c.fillStyle = 'rgba(30,26,22,0.35)'; for (let y = 0; y < h; y += 64) c.fillRect(0, y, w, 5);   // the plates' joints
+}, 0.56, 2.0);
+const faceMat = (map, color = 0xffffff) => {
+  const m = new THREE.MeshLambertMaterial({ map, color, fog: false, side: THREE.DoubleSide, emissive: color, emissiveMap: map, emissiveIntensity: num('faceglow', 0.55) });
+  m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvY = (modelMatrix * vec4(transformed, 1.0)).y;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vY;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= mix(1.0, 0.5, clamp((-vY - 25.0) / 40.0, 0.0, 1.0));'); };
+  return m; };
+const BOT = -200;
+const bedTop = u => floorAt(u), tubeTop = u => tubeB(u) + OD;
+// the rock's top: RK0 under the bed at the Manhattan shore (u = RKU), falling RKG m a metre eastward to RKMIN
+const RKU = q.has('rks') ? num('rks', 0) - SC : num('rku', -330), RK0 = num('rk0', 6), RKG = num('rkg', 0.11), RKMIN = num('rkmin', -70);
+const rockTop = u => Math.min(bedTop(u) - 1.2, Math.max(RKMIN, Math.min(bedTop(RKU) - RK0, -6) - RKG * Math.max(0, u - RKU)));
+const sedTop = u => bedTop(u) - 0.7;
+// each layer drawn above and below the tube, not over it
+const band = (top, bot, mat, lift = 0) => { capMesh(top, u => Math.max(bot(u), tubeTop(u)), mat, lift); capMesh(u => Math.min(top(u), tubeB(u)), bot, mat, lift); };
+band(bedTop, sedTop, faceMat(siltTex), 0.0);                                        // the river's silt
+band(sedTop, u => Math.max(rockTop(u), BOT), faceMat(sandTex, num('sandt', 0xffffff)), 0.0);                // sand and gravel
+band(u => Math.min(rockTop(u), sedTop(u)), u => BOT, faceMat(rockTex, num('rockt', 0xffffff)), 0.0);       // the rock
+if (BCUT) {   // the bed's cut along the bridge (through the towers' middles): silt, sand and gravel, rock (approximate)
+  const BW = num('bwc', 0x5e9c98);   // (tinted blue-green: it is seen through the water, and the stone shows against it)
+  const at = t => BCUT.o.clone().addScaledVector(BCUT.A, t), bedB = t => { const p = at(t); return hAtXZ(p.x, p.z); };
+  const wallB = (top, bot, mat) => { const pos = [], uv = [];
+    for (let t = -400; t < 900; t += 4) { const t0 = top(t), t1 = top(t + 4), b0 = Math.min(t0, bot(t)), b1 = Math.min(t1, bot(t + 4));
+      for (const [tt, y] of [[t, t0], [t + 4, t1], [t + 4, b1], [t, t0], [t + 4, b1], [t, b0]]) { const p = at(tt).setY(y); pos.push(p.x, p.y, p.z); uv.push(tt, y); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); mat.fog = true; mat.emissive.set(BW); const m = new THREE.Mesh(g, mat); patchAll(m); scene.add(m); };
+  // (no rock drawn here: below the caissons the cut fades into the water's dark, so it can't be read as a layer over the
+  // tunnel's cut in front)
+  const FADE = num('bfade', 26);
+  const fadeMat = map => { const m = faceMat(map, BW), o = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { o(sh, r);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.035, 0.075, 0.07), smoothstep(${FADE.toFixed(1)}, ${(FADE + 18).toFixed(1)}, -vY));`); };
+    return m; };
+  wallB(t => Math.min(bedB(t), 0), t => bedB(t) - 0.7, fadeMat(siltTex));
+  wallB(t => Math.min(bedB(t), 0) - 0.7, t => -150, fadeMat(sandTex));
+  { const T0 = num('bct0', -60), base = at(T0), cmax = (cutC - N.dot(base)) / N.dot(BCUT.n);   // (where its line meets the tube's cut)
+    const pt = c => base.clone().addScaledVector(BCUT.n, c), bedS = c => { const p = pt(c); return hAtXZ(p.x, p.z); };
+    const side = (top, bot, mat) => { const pos = [], uv = [];
+      for (let c = 0; c < cmax; c += 4) { const c1 = Math.min(cmax, c + 4), t0 = top(c), t1 = top(c1), b0 = Math.min(t0, bot(c)), b1 = Math.min(t1, bot(c1));
+        for (const [cc, y] of [[c, t0], [c1, t1], [c1, b1], [c, t0], [c1, b1], [c, b0]]) { const p = pt(cc).setY(y); pos.push(p.x, p.y, p.z); uv.push(cc, y); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); mat.fog = true; mat.emissive.set(BW); const m = new THREE.Mesh(g, mat); patchAll(m); scene.add(m); };
+    side(c => Math.min(bedS(c), -0.25), c => bedS(c) - 0.7, fadeMat(siltTex));
+    side(c => Math.min(bedS(c), -0.25) - 0.7, c => -150, fadeMat(sandTex)); }
+}
+if (TOWER) {   // the close-up's cut, across the river through the tower: silt, sand and gravel, the rock (its depth drawn approximate)
+  const bedW = c => { const p = cutQ.clone().addScaledVector(cutL, c); return hAtXZ(p.x, p.z); };
+  const wall = (top, bot, mat) => { const pos = [], uv = [];
+    for (let c = -500; c < 500; c += 4) { const t0 = top(c), t1 = top(c + 4), b0 = Math.min(t0, bot(c)), b1 = Math.min(t1, bot(c + 4));
+      for (const [cc, y] of [[c, t0], [c + 4, t1], [c + 4, b1], [c, t0], [c + 4, b1], [c, b0]]) { const p = cutQ.clone().addScaledVector(cutL, cc).setY(y); pos.push(p.x, p.y, p.z); uv.push(cc, y); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); scene.add(new THREE.Mesh(g, mat)); };
+  const RKT = num('trock', -30);
+  wall(c => Math.min(bedW(c), 0), c => bedW(c) - 0.7, faceMat(siltTex));
+  wall(c => Math.min(bedW(c), 0) - 0.7, c => RKT - 0.04 * Math.abs(c), faceMat(sandTex));
+  wall(c => Math.min(RKT - 0.04 * Math.abs(c), bedW(c) - 1), c => -150, faceMat(rockTex));
+}
+// the tube cut through: the rings (iron and concrete, 0.2 m), the invert's concrete under the track
+const ironMat = new THREE.MeshLambertMaterial({ color: 0x3a3530, fog: false, side: THREE.DoubleSide, emissive: 0x17130f });
+const boreTop = u => boreY(u) + BORE, boreBot = u => boreY(u) - BORE;
+const floorY = u => boreY(u) - FLOORD;   // the trackbed's top, flat
+capMesh(tubeTop, boreTop, ironMat, 0.03);
+capMesh(boreBot, tubeB, ironMat, 0.03);
+capMesh(floorY, boreBot, faceMat(concTex, 0xcccccc), 0.03);
+// the bore behind the cut: its far half, lined, its trackbed and bench wall, lamps, the rails and the third rail
+{
+  const pos = [], nor = [], NA = 24;
+  for (let i = 0; i < US.length - 1; i++) for (let k = 0; k < NA; k++) {
+    const ring = (u, a) => { const yc = boreY(u); const p = P(u, yc + Math.sin(a) * BORE).addScaledVector(N, -Math.cos(a) * BORE); return [p, new THREE.Vector3(0, -Math.sin(a), 0).addScaledVector(N, Math.cos(a)), u, a]; };
+    const a0 = -Math.PI / 2 + Math.PI * k / NA, a1 = -Math.PI / 2 + Math.PI * (k + 1) / NA;
+    const qd = [ring(US[i], a0), ring(US[i + 1], a0), ring(US[i + 1], a1), ring(US[i], a1)];
+    for (const j of [0, 1, 2, 0, 2, 3]) { pos.push(qd[j][0].x, qd[j][0].y, qd[j][0].z); nor.push(qd[j][1].x, qd[j][1].y, qd[j][1].z); pos.uv ??= []; pos.uv.push(qd[j][2], qd[j][3] * BORE); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(pos.uv, 2));
+  const m = new THREE.MeshLambertMaterial({ color: 0xc8c2b6, map: ringTex, emissive: 0xffffff, emissiveMap: ringTex, emissiveIntensity: 0.5, side: THREE.DoubleSide, fog: false });
+  scene.add(new THREE.Mesh(g, m));
+  const halfW = Math.sqrt(BORE * BORE - FLOORD * FLOORD);
+  capMesh2(floorY, 0, -halfW, new THREE.MeshLambertMaterial({ color: 0x5e5a53, emissive: 0x2e2a24, fog: false, side: THREE.DoubleSide }));
+  // the bench wall along the far side: its top a ledge at the cars' floor
+  const benchY = u => floorY(u) + 0.95, bw = Math.sqrt(BORE * BORE - 0.9 * 0.9);
+  capMesh2(benchY, -1.62, -bw, new THREE.MeshLambertMaterial({ color: 0x8a857b, emissive: 0x45413a, fog: false, side: THREE.DoubleSide }));
+  vWall(floorY, benchY, -1.62, new THREE.MeshLambertMaterial({ color: 0x7a756b, emissive: 0x3a362f, fog: false, side: THREE.DoubleSide }));
+  // lamps: bare bulbs in cages high on the far wall, every 15 m; a signal now and then
+  for (let u = -1400; u < 1400; u += 15) { const p = P(u, boreY(u) + 1.35).addScaledVector(N, -FLOORD); const l = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff1cf, fog: false })); l.position.copy(p); scene.add(l); }
+  for (let u = -1380; u < 1400; u += 240) { const p = P(u, floorY(u) + 2.3).addScaledVector(N, -1.75); const hd = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.8, 0.3), new THREE.MeshLambertMaterial({ color: 0x1a1a1a, fog: false })); hd.position.copy(p); scene.add(hd);
+    for (const [dy, c] of [[0.2, 0x3dff6a], [-0.15, 0xffb030]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: c, fog: false })); b.position.copy(p).addScaledVector(N, 0.16).setY(p.y + dy); scene.add(b); } }
+  // cables racked along the far wall
+  const cabM = new THREE.MeshLambertMaterial({ color: 0x2a2826, emissive: 0x141210, fog: false });
+  for (const [dy, v] of [[0.55, -2.05], [0.7, -2.0], [0.85, -1.93]]) capMesh2(u => boreY(u) + dy, v, v + 0.06, cabM);
+  // the rails, and the third rail on the far side under its wooden cover board
+  for (const v of [-0.7175, 0.7175]) capMesh2(u => floorY(u) + 0.17, v + 0.04, v - 0.04, new THREE.MeshLambertMaterial({ color: 0xb8b8b8, emissive: 0x555555, fog: false }));
+  capMesh2(u => floorY(u) + 0.25, -1.30, -1.48, new THREE.MeshLambertMaterial({ color: 0x5a4a36, emissive: 0x2a2219, fog: false }));
+  { const n = Math.floor(1800 / 0.76), ties = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.08, 2.3), new THREE.MeshLambertMaterial({ color: 0x3a3029, emissive: 0x1a1612, fog: false }), n), o = new THREE.Object3D();   // (the ties, in concrete)
+    for (let i = 0; i < n; i++) { const u = -900 + i * 0.76; o.position.copy(P(u, floorY(u) + 0.04)); o.lookAt(o.position.clone().add(N)); o.updateMatrix(); ties.setMatrixAt(i, o.matrix); } scene.add(ties); }
+}
+function capMesh2(yOf, v0, v1, mat) {   // a flat strip at height yOf(u), from v0 to v1 across (v: towards the camera)
+  const pos = [];
+  for (let i = 0; i < US.length - 1; i++) {
+    const a = US[i], b = US[i + 1];
+    const c = [P(a, yOf(a)).addScaledVector(N, v0), P(b, yOf(b)).addScaledVector(N, v0), P(b, yOf(b)).addScaledVector(N, v1), P(a, yOf(a)).addScaledVector(N, v1)];
+    for (const j of [0, 1, 2, 0, 2, 3]) pos.push(c[j].x, c[j].y, c[j].z);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat); scene.add(m); return m;
+}
+function vWall(y0, y1, v, mat) {   // an upright strip at v across, from y0(u) to y1(u)
+  const pos = [];
+  for (let i = 0; i < US.length - 1; i++) { const a = US[i], b = US[i + 1];
+    const c = [P(a, y0(a)).addScaledVector(N, v), P(b, y0(b)).addScaledVector(N, v), P(b, y1(b)).addScaledVector(N, v), P(a, y1(a)).addScaledVector(N, v)];
+    for (const j of [0, 1, 2, 0, 2, 3]) pos.push(c[j].x, c[j].y, c[j].z); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat); scene.add(m); return m;
+}
+capMesh(u => 0.0, u => -0.35, new THREE.MeshBasicMaterial({ color: 0x9fc0c0, fog: false, transparent: true, opacity: 0.85 }), 0.05);
+capMesh(u => 0, u => Math.max(bedTop(u), -60), q.has('inset') && q.get('inset') !== 'ferry'
+  ? new THREE.MeshBasicMaterial({ color: 0x34483f, fog: false })
+  : new THREE.MeshBasicMaterial({ color: 0x5a9a96, fog: false, transparent: true, opacity: 0.12, depthWrite: false }), 0.06);
+
+// ── a Brooklyn-bound 4 train: ten R142 cars (Bombardier, 2000), 51 ft long, 8 ft 7½ in wide, stainless ──
+const INTERIOR = [0, 1, 2, 3].map(v => {   // what shows through her windows: the lit ceiling, poles, people, the bench seats
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const c = cv.getContext('2d');
+  let sd = 211 + v * 37; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#fbfbf6'); g.addColorStop(0.2, '#eceee9'); g.addColorStop(1, '#b8bab6'); c.fillStyle = g; c.fillRect(0, 0, 256, 128);
+  c.fillStyle = '#ffffff'; c.fillRect(0, 3, 256, 8);
+  for (let x = 0; x < 256; x += 64) { c.fillStyle = '#e6e2d4'; c.fillRect(x + 6, 14, 52, 12); c.fillStyle = '#c94a3a'; c.fillRect(x + 8, 16, 14, 8); }   // the ad cards over the windows
+  for (let x = 14; x < 256; x += 56 + r() * 18) { c.fillStyle = '#d4d7da'; c.fillRect(x, 26, 3, 102); }
+  const people = 1 + Math.floor(r() * 4);
+  for (let i = 0; i < people; i++) {
+    const x = 20 + r() * 215, sit = r() < 0.5, y = sit ? 64 : 40, col = ['#2c3440', '#5a3b2e', '#7a6f62', '#2f4a5c', '#8a2f2f', '#3f5a3a', '#1c1c1c'][Math.floor(r() * 7)];
+    c.fillStyle = col; c.beginPath(); c.ellipse(x, y + 34, 17, 26, 0, 0, 7); c.fill();
+    c.fillStyle = ['#e2b896', '#b9845f', '#7a5034', '#d6a57e', '#5a3a26'][Math.floor(r() * 5)]; c.beginPath(); c.ellipse(x, y + 4, 8.5, 10.5, 0, 0, 7); c.fill();
+    c.fillStyle = ['#1e1a16', '#4a3020', '#8a6a40', '#2a2420'][Math.floor(r() * 4)]; c.beginPath(); c.ellipse(x, y - 2, 9, 6, 0, Math.PI, 2 * Math.PI); c.fill();
+  }
+  c.fillStyle = '#5b7fa6'; c.fillRect(0, 96, 256, 32);   // the benches' backs
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return new THREE.MeshStandardMaterial({ color: 0xffffff, map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.7, roughness: 0.2, fog: false });
+});
+const CAR = TUNNEL === 'cranberry' ? { L: 22.77, W: 3.05, HT: 3.70, doors: 4, cars: 8, bullet: 'A', col: '#0039a6', dest: 'Far Rockaway-Mott Av' }   // an R46: 75 ft, 10 ft wide
+  : { L: 15.65, W: 2.63, HT: 3.70, doors: 3, cars: 10, bullet: '4', col: '#00933c', dest: 'Crown Hts-Utica Av' };                                 // an R142
+function signTex(text) {   // her side sign: the route's bullet, the destination in amber LEDs
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 64; const c = cv.getContext('2d');
+  c.fillStyle = '#0c0c0c'; c.fillRect(0, 0, 512, 64);
+  c.fillStyle = CAR.col; c.beginPath(); c.arc(34, 32, 25, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 38px Helvetica'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(CAR.bullet, 34, 34);
+  c.fillStyle = '#ffb020'; c.font = 'bold 30px Helvetica'; c.textAlign = 'left'; c.fillText(text, 72, 34);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return new THREE.MeshBasicMaterial({ map: t, fog: false });
+}
+const SIGN = signTex(CAR.dest);
+let winN = 0;
+function r142Car(cab) {
+  const L = CAR.L, g = new THREE.Group(), W2 = CAR.W / 2, H0 = 1.0, HT = CAR.HT;
+  const steel = new THREE.MeshStandardMaterial({ color: 0xd2d6da, roughness: 0.32, metalness: 0.55, emissive: 0x5c6064, fog: false });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x1e2124, roughness: 0.7, fog: false });
+  const black = new THREE.MeshStandardMaterial({ color: 0x101214, roughness: 0.3, metalness: 0.2, fog: false });
+  const roofM = new THREE.MeshStandardMaterial({ color: 0x9a9ea2, roughness: 0.55, metalness: 0.4, emissive: 0x3a3c3e, fog: false });
+  // her body: flat sides, the roof's edges rounded, extruded along her length
+  const sh = new THREE.Shape();
+  sh.moveTo(-W2 + 0.1, H0); sh.lineTo(W2 - 0.1, H0); sh.lineTo(W2, H0 + 0.15); sh.lineTo(W2, HT - 0.42); sh.quadraticCurveTo(W2, HT - 0.12, W2 - 0.4, HT - 0.05);
+  sh.lineTo(-W2 + 0.4, HT - 0.05); sh.quadraticCurveTo(-W2, HT - 0.12, -W2, HT - 0.42); sh.lineTo(-W2, H0 + 0.15); sh.closePath();
+  const body = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: L, bevelEnabled: false, curveSegments: 6 }), steel); body.position.z = -L / 2; g.add(body);
+  // the sides: three pairs of doors, windows between with black frames, the belt's ridge, the side signs
+  for (const s of [-1, 1]) {
+    const x = s * (W2 + 0.012);
+    const add = (w, h, y, z, m, out = 0) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(x + s * out, y, z); p.rotation.y = s * Math.PI / 2; g.add(p); return p; };
+    const doors = Array.from({ length: CAR.doors }, (_, k) => (k - (CAR.doors - 1) / 2) * L * (CAR.doors === 3 ? 0.31 : 0.25));
+    for (const dz of doors) { add(1.32, 1.98, H0 + 1.06, dz, new THREE.MeshStandardMaterial({ color: 0xbfc3c7, roughness: 0.3, metalness: 0.6, emissive: 0x505356, fog: false }), 0.006);
+      add(0.025, 1.98, H0 + 1.06, dz, black, 0.01); add(0.42, 0.85, H0 + 1.5, dz - 0.33, INTERIOR[winN % 4], 0.012); add(0.42, 0.85, H0 + 1.5, dz + 0.33, INTERIOR[(winN + 1) % 4], 0.012); }
+    const spans = [[-L / 2 + 0.5, doors[0] - 0.85], ...doors.slice(1).map((dz, k) => [doors[k] + 0.85, dz - 0.85]), [doors.at(-1) + 0.85, L / 2 - 0.5]];
+    for (const [a, b] of spans) { const n = (b - a) > 2.6 ? 2 : 1, w = (b - a) / n; for (let i = 0; i < n; i++) { const zc = a + (i + 0.5) * w;
+      add(w - 0.12, 1.08, H0 + 1.48, zc, black, 0.004); add(w - 0.3, 0.92, H0 + 1.48, zc, INTERIOR[(winN++ * 7 + i) % 4], 0.008); } }
+    add(L - 0.3, 0.05, H0 + 0.78, 0, new THREE.MeshStandardMaterial({ color: 0xeef0f2, roughness: 0.2, metalness: 0.7, fog: false }), 0.02);   // the belt's ridge, catching the light
+    add(1.3, 0.16, H0 + 2.24, -L * 0.155, SIGN, 0.01); add(1.3, 0.16, H0 + 2.24, L * 0.155, SIGN, 0.01);
+  }
+  // the ends: her cab's face (the operator's window, the storm door's, the route sign lit green, headlamps); else the
+  // diaphragm between cars
+  for (const ez of [-L / 2, L / 2]) {
+    const d = Math.sign(ez), face = (w, h, x, y, m, out = 0.01) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(x, y, ez + d * out); if (d > 0) p.rotation.y = 0; else p.rotation.y = Math.PI; g.add(p); return p; };
+    if (cab && d < 0) {
+      face(CAR.W - 0.01, HT - H0 - 0.06, 0, (H0 + HT) / 2 - 0.03, steel, 0.002);
+      face(2.3, 1.15, 0, H0 + 1.6, black, 0.006);   // the black band of the windscreen and door
+      face(0.95, 0.95, -0.66, H0 + 1.6, new THREE.MeshStandardMaterial({ color: 0x18222c, roughness: 0.08, metalness: 0.5, emissive: 0x1a2028, fog: false }), 0.009);
+      face(0.58, 1.0, 0.18, H0 + 1.55, INTERIOR[2], 0.009);
+      const rs = new THREE.CanvasTexture((() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, 64, 64); c.fillStyle = CAR.col; c.beginPath(); c.arc(32, 32, 26, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 40px Helvetica'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(CAR.bullet, 32, 34); return cv; })());
+      rs.colorSpace = THREE.SRGBColorSpace; face(0.42, 0.42, 0.85, H0 + 1.7, new THREE.MeshBasicMaterial({ map: rs, fog: false }), 0.012);
+      for (const sx of [-1, 1]) { face(0.2, 0.12, sx * 0.92, H0 + 0.55, new THREE.MeshBasicMaterial({ color: 0xffffee, fog: false }), 0.012); face(0.1, 0.1, sx * 1.12, H0 + 0.55, new THREE.MeshBasicMaterial({ color: 0xff3020, fog: false }), 0.012); }
+      const ac = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.3, 0.25), dark); ac.position.set(0, H0 - 0.05, ez - 0.1); g.add(ac);   // the anticlimber
+    } else { const gw = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.3, 0.35), dark); gw.position.set(0, H0 + 1.25, ez + d * 0.15); g.add(gw); }
+  }
+  // the roof: its edges' gutters, the air-conditioning at each end
+  for (const rz of [-L * 0.33, L * 0.33]) { const ac = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.26, 2.8), roofM); ac.position.set(0, HT + 0.08, rz); g.add(ac); }
+  // under her: the equipment boxes, her two trucks
+  const ub = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.5, L - 6), dark); ub.position.set(0, H0 - 0.3, 0); g.add(ub);
+  for (const tz of [-L / 2 + 2.6, L / 2 - 2.6]) {
+    const tr = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.45, 2.4), dark); tr.position.set(0, 0.52, tz); g.add(tr);
+    for (const wz_ of [-0.95, 0.95]) for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.13, 18), new THREE.MeshStandardMaterial({ color: 0x55585c, metalness: 0.6, roughness: 0.4, fog: false })); w.rotation.z = Math.PI / 2; w.position.set(s * 0.72, 0.39, tz + wz_); g.add(w); }
+    for (const s of [-1, 1]) { const sh_ = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 0.6), new THREE.MeshStandardMaterial({ color: 0x3a3a3a, fog: false })); sh_.position.set(-1.38, 0.28, tz + s * 0.95); g.add(sh_); }   // the third-rail shoes, on the far side
+  }
+  return g;
+}
+const CARS = num('cars', CAR.cars), CARL = CAR.L, CGAP = 0.75, TLEN = CARS * CARL + (CARS - 1) * CGAP;
+{
+  const train = new THREE.Group(), u0 = num('tu', 0) - TLEN / 2;
+  for (let i = 0; i < CARS; i++) {
+    const front = i === CARS - 1, back = i === 0, car = r142Car(front || back);
+    const uc = u0 + i * (CARL + CGAP) + CARL / 2;
+    const yr = u => floorY(u) + 0.17;
+    car.position.copy(P(uc, yr(uc)));
+    const fwd = U.clone(); car.lookAt(car.position.clone().sub(fwd)); car.rotateX(Math.atan2(yr(uc + 5) - yr(uc - 5), 10));   // (her front, -z, towards Brooklyn)
+    if (back) car.rotateY(Math.PI);
+    train.add(car);
+  }
+  scene.add(train);
+}
+
+// ── an NYC Ferry boat on the South Brooklyn route, from Pier 6 for Pier 11, just behind the cut ──
+{
+  // (?ferry=si: a Staten Island Ferry instead, an Ollis-class boat (320 ft, 2021) out of Whitehall over the tube's
+  // Manhattan end; her hull under the water drawn approximate: 13½ ft down, antifouling red, double-ended)
+  const SI = q.get('ferry') === 'si';
+  const g = SI ? siFerryModel({ length_m: 97.5, vessel: q.get('fname') || 'MICHAEL H. OLLIS' }, []) : catModel({ length_m: num('ferryL', 26), beam_m: 8.5 }, CAT_LIVERY.nycferry, []);
+  if (SI) {
+    const L = 97.5, B = 21.3, T = num('fdraft', 4.1), sh = new THREE.Shape(), r = B / 2;
+    sh.moveTo(-r, -L / 2 + r); sh.lineTo(-r, L / 2 - r); sh.absarc(0, L / 2 - r, r, Math.PI, 0, true); sh.lineTo(r, -L / 2 + r); sh.absarc(0, -L / 2 + r, r, 0, Math.PI, true);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: T - 1.0, bevelEnabled: false, curveSegments: 16 }); geo.rotateX(Math.PI / 2);   // (plan in x-z, extruded downward from y = 0)
+    const pa = geo.attributes.position; for (let i = 0; i < pa.count; i++) { const f = -pa.getY(i) / (T - 1.0); pa.setX(i, pa.getX(i) * (1 - 0.3 * f * f)); pa.setZ(i, pa.getZ(i) * (1 - 0.12 * f * f)); }
+    geo.computeVertexNormals();
+    const hull = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x7b2b22 })); hull.position.y = -1.0; g.add(hull);
+  }
+  patchAll(g);
+  const p = P(num('fu', 120), 0).addScaledVector(N, -num('fv', 40)); g.position.copy(p);
+  g.rotation.y = -THREE.MathUtils.degToRad(num('fhdg', 341));
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); scene.add(g); window.__ferry = g;
+}
+
+// ── the bridges (the Brooklyn Bridge behind, the Manhattan Bridge beyond), the buildings each side ──
+const camPos = CEN.clone().addScaledVector(N, D).addScaledVector(U, PAN).setY(CH);
+{ const sc = TOWER ? TOWER.o : CEN.clone().addScaledVector(N, -500); sun.position.copy(sc).addScaledVector(SUN, 3000); sun.target.position.copy(sc); }
+{
+  // (bridges3d.js draws the rest; the Brooklyn Bridge is brooklynbridge.js's, in detail)
+  const J = await (await fetch('./data/bridges/new-york-harbor.json')).json(), BB = J.bridges.find(b => b.name === 'Brooklyn Bridge');
+  const _f = window.fetch; window.fetch = (u, o) => typeof u === 'string' && u.endsWith('bridges/new-york-harbor.json') ? Promise.resolve(new Response(JSON.stringify({ ...J, bridges: J.bridges.filter(b => b !== BB && !(q.get('mb') === '0' && b.name === 'Manhattan Bridge')) }))) : _f(u, o);
+  const { brooklynBridge } = await import('./brooklynbridge.js');
+  const bb = brooklynBridge(BB, wx, wz, heightAt); patchAll(bb); scene.add(bb); bb.visible = q.get('bridge') !== '0'; window.__bb = bb;
+  const B = await makeBridges('new-york-harbor', heightAt, camPos); window.fetch = _f;
+  if (B) { patchAll(B.group); B.group.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); scene.add(B.group); B.group.visible = q.get('bridge') !== '0'; window.__bridges = B; }
+}
+const towns = (q.get('towns') || 'nyc-lower-manhattan,bk-heights-dumbo,bk-downtown,governors-island,nyc-soho-les,nyc-chelsea-village,nyc-midtown,bk-williamsburg').split(',').filter(Boolean);
+const HD = q.get('hd') !== '0';   // (the poster's buildings, hdtown.js; ?hd=0 for Bird's-eye's own)
+const { buildTownHD, skyEnvMap } = await import('./hdtown.js'), ENV = HD ? skyEnvMap(renderer) : null;
+for (const f of [...towns, ...(HD && q.get('extra') !== '0' ? ['@nyc-extra-towers'] : [])]) {   // (@: the poster's own file, build_extra_towers.py's)
+  try { const T = await (await fetch(f[0] === '@' ? `./${f.slice(1)}.json` : `./data/buildings/${f}.json`)).json();
+    const g = HD ? buildTownHD(T, { buildTown, wx, wz, envMap: ENV, seed: f.length * 31 + f.charCodeAt(3) }) : buildTown(T); patchAll(g); scene.add(g); }
+  catch (e) { console.warn('town', f, e); }
+}
+
+// ── the camera: level, the frame shifted up (a view camera's rising front) ──
+const camera = new THREE.PerspectiveCamera(1, W / H, 2, 400000);
+const INSET = q.has('inset');
+const SHIFT = INSET ? 0 : num('shift', 0.06), HV = 1 + 2 * Math.abs(SHIFT);
+camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(HFOV / 2)) / (W / H) * HV)); camera.position.copy(camPos);
+const YAW = THREE.MathUtils.degToRad(num('yaw', 0));   // (+ to the right, towards Brooklyn)
+const dir = N.clone().negate().applyAxisAngle(new THREE.Vector3(0, 1, 0), -YAW);
+const look = camPos.clone().addScaledVector(dir, 1000); look.y = CH;
+camera.lookAt(look);
+if (TOWER) {
+  const tgt = TOWER.o.clone().setY(num('iy', 25)), cp = TOWER.o.clone().addScaledVector(TOWER.A, num('id', 180)).addScaledVector(TOWER.L, num('ix', -60)); cp.y = num('ih', 4);
+  camera.position.copy(cp); camera.fov = num('ifov', 45); camera.near = 1; camera.lookAt(tgt);
+} else if (INSET && q.get('inset') === 'ferry' && window.__ferry) {
+  const t = window.__ferry, tgt = t.localToWorld(new THREE.Vector3(0, num('iy', 1.0), num('iz', 0)));
+  const cp = t.position.clone().addScaledVector(N, num('id', 45)).addScaledVector(U, num('ix', 0)); cp.y = num('ih', 1.0);
+  camera.position.copy(cp); camera.fov = num('ifov', 40); camera.near = 0.5; camera.lookAt(tgt);
+} else if (INSET) {
+  const uc = num('tu', 0) + TLEN / 2 - num('iu', 12), yc = boreY(uc) + num('iy', 0.2);
+  const tgt = P(uc, yc), cp = tgt.clone().addScaledVector(N, num('id', 12)).addScaledVector(U, num('ix', 0)); cp.y += num('ih', 0.6);
+  camera.position.copy(cp); camera.fov = num('ifov', 50); camera.near = 0.3; camera.lookAt(tgt);
+}
+const frame = (n, tw, th, tx, ty) => { camera.aspect = (n * tw) / (n * th * HV); camera.setViewOffset(n * tw, n * th * HV, tx * tw, ty * th + (SHIFT < 0 ? 2 * -SHIFT * n * th : 0), tw, th); camera.updateProjectionMatrix(); };
+frame(1, W, H, 0, 0);
+patchAll(scene);
+window.info = { s: SC, D, CH, HFOV, bearingU: THREE.MathUtils.radToDeg(Math.atan2(U.x, -U.z)), bearingLook: THREE.MathUtils.radToDeg(Math.atan2(dir.x, -dir.z)), tubeBottom: tubeB(0), floor: floorAt(0), prof: window.__prof,
+  shores: (() => { let m = null, b = null; for (let u = -900; u < 900; u += 5) { const w = floorAt(u) < 0; if (w && m == null) m = u; if (w) b = u; } return [m, b]; })() };
+renderer.render(scene, camera);
+window.shot = (tx, ty, n, tw = W, th = H) => { renderer.setSize(tw, th); frame(n, tw, th, tx, ty); renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png'); };
+window.project = pts => { frame(1, W, H, 0, 0); return pts.map(([x, y, z]) => { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2, (1 - v.y) / 2]; }); };
+const LL = (lon, lat, y) => [wx(lon), y, wz(lat)];
+window.labelPts = () => { const fp = window.__ferry.position, tu = num('tu', 0), lowU = (() => { let best = 0; for (let u = -900; u < 900; u += 5) if (tubeB(u) < tubeB(best)) best = u; return best; })();
+  return { ferry: window.project([[fp.x, 9, fp.z], [fp.x, -1, fp.z]]), train: window.project([P(tu, boreY(tu)).toArray()]), lead: window.project([P(tu + TLEN / 2 - 8, boreY(tu + TLEN / 2 - 8)).toArray()]),
+    tubeTop: window.project([P(lowU, tubeTop(lowU)).toArray()]), lowest: window.project([P(lowU, tubeB(lowU)).toArray()]), lowU,
+    rock: window.project([P(-250, rockTop(-250) - 8).toArray()]), sand: window.project([P(250, sedTop(250) - 4).toArray()]), seabed: window.project([P(0, bedTop(0)).toArray()]), surface: window.project([P(0, 0).toArray()]),
+    tower: window.project([LL(-73.99873, 40.707594, 84), LL(-73.99474, 40.704419, 84)]) }; };
+window.__R = renderer; window.__S = scene; window.__LL = LL; window.__cam = camera;
+window.__done = true;
+</script></body></html>
