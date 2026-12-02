@@ -6,19 +6,63 @@
 import json, sys
 IMG = sys.argv[1] if len(sys.argv) > 1 else 'nyc-cutaway-render.jpg'
 LB = json.load(open(sys.argv[2])) if len(sys.argv) > 2 else None
+INS = sys.argv[3] if len(sys.argv) > 3 else 'nyc-cutaway-inset'   # (the close-ups: <INS>-tower.jpg, -ferry.jpg, -train.jpg)
+import math
 W, H = 914.4, 609.6
 F = "font-family=\"'Avenir Next','Helvetica Neue',Helvetica,Arial,sans-serif\""
 o = []
-def text(x, y, t, size, col='#f4f1ea', weight=400, anchor='start', halo='#0b1016', hw=1.1, ls=0):
-    o.append(f'<text x="{x:.1f}" y="{y:.1f}" {F} font-size="{size}" font-weight="{weight}" fill="{col}" text-anchor="{anchor}" letter-spacing="{ls}" stroke="{halo}" stroke-opacity="0.55" stroke-width="{hw}" paint-order="stroke">{t}</text>')
+def text(x, y, t, size, col='#f4f1ea', weight=400, anchor='start', halo=None, hw=1.1, ls=0):
+    st = f' stroke="{halo}" stroke-opacity="0.6" stroke-width="{hw}" paint-order="stroke"' if halo else ''
+    o.append(f'<text x="{x:.1f}" y="{y:.1f}" {F} font-size="{size}" font-weight="{weight}" fill="{col}" text-anchor="{anchor}" letter-spacing="{ls}"{st}>{t}</text>')
+def at(p): return p[0] * W, p[1] * H
+def label(target, tx, ty, head, sub=(), anchor='start', dot=True):   # (as on the Bay poster: a leader to the heading)
+    x0, y0 = at(target)
+    tw = len(head) * 6.2 * 0.52
+    hx0 = tx - tw if anchor == 'end' else tx
+    ex, ey = (hx0 + tw + 2, ty - 2) if x0 > hx0 + tw else (hx0 - 2, ty - 2) if x0 < hx0 else (tx, ty + (2 if ty > y0 else -8))
+    if dot:
+        o.append(f'<line x1="{x0:.1f}" y1="{y0:.1f}" x2="{ex:.1f}" y2="{ey:.1f}" stroke="#f4f1ea" stroke-width="0.45" stroke-opacity="0.9"/>')
+        o.append(f'<circle cx="{x0:.1f}" cy="{y0:.1f}" r="1.3" fill="#f4f1ea" stroke="#0b1016" stroke-width="0.3"/>')
+    text(tx, ty, head, 6.2, weight=700, anchor=anchor, halo='#0b1016')
+    for i, t in enumerate(sub): text(tx, ty + 6.6 + i * 5.4, t, 4.6, col='#e6dfcf', anchor=anchor, halo='#0b1016')
+def closeup(img, cx, cy, cr, target, lr, cap):   # a circle of a close-up, a ring round its subject, a line between; its caption under it
+    lx, ly = at(target); dx, dy = cx - lx, cy - ly; d = math.hypot(dx, dy); ux, uy = dx / d, dy / d
+    o.append(f'<line x1="{lx + ux * lr:.1f}" y1="{ly + uy * lr:.1f}" x2="{cx - ux * cr:.1f}" y2="{cy - uy * cr:.1f}" stroke="#f4f1ea" stroke-width="0.6" stroke-opacity="0.9"/>')
+    o.append(f'<circle cx="{lx:.1f}" cy="{ly:.1f}" r="{lr}" fill="none" stroke="#f4f1ea" stroke-width="0.8"/>')
+    cid = 'c' + str(len(o))
+    o.append(f'<defs><clipPath id="{cid}"><circle cx="{cx:.1f}" cy="{cy:.1f}" r="{cr:.1f}"/></clipPath></defs>')
+    o.append(f'<image href="{img}" x="{cx - cr:.1f}" y="{cy - cr:.1f}" width="{2 * cr:.1f}" height="{2 * cr:.1f}" clip-path="url(#{cid})" preserveAspectRatio="xMidYMid slice"/>')
+    o.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{cr:.1f}" fill="none" stroke="#f4f1ea" stroke-width="1.6"/><circle cx="{cx:.1f}" cy="{cy:.1f}" r="{cr + 1.6:.1f}" fill="none" stroke="#0b1016" stroke-opacity="0.35" stroke-width="1"/>')
+    bw = max(len(t) * (5.6 if k else 4.4) * 0.5 for t, k in cap) + 6; bh = sum(6.4 if k else 5.4 for _, k in cap) + 4; ty = cy + cr + 11
+    o.append(f'<rect x="{cx - bw / 2:.1f}" y="{ty - 6.5:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="2" fill="#0b1016" fill-opacity="0.45"/>')
+    for i, (t, k) in enumerate(cap): text(cx, ty + i * (6.4 if k else 5.4), t, 5.6 if k else 4.4, col='#f4f1ea' if k else '#e6dfcf', weight=700 if k else 400, anchor='middle')
+
+
+if LB:
+    P = lambda k: LB[k][0]
+    # ── above the water ──
+    label(LB['tower'][1], 905, 238, 'The Brooklyn Bridge, 1883', ['towers 276½ ft over high water; its main span 1,595½ ft'], anchor='end')
+    label([0, 0], 18, 296, 'Lower Manhattan', [], dot=False)
+    label([0, 0], 900, 330, 'DUMBO, Brooklyn', [], anchor='end', dot=False)
+    # ── the water and under it ──
+    label(P('seabed'), 700, 366, 'The East River', ['54 ft (16 m) deep here'])
+    label(P('lowest'), 640, 458, 'The Cranberry Street Tunnel, 1933', ['the A and C trains under the river; its floor about 105 ft down here'])
+    label(P('train'), 250, 458, 'An A train, bound for Far Rockaway', ['eight R46 cars of 75 ft: 600 ft'])
+    label(P('rock'), 24, 492, 'Manhattan schist', ['the bedrock, its top drawn approximate'])
+    # ── the close-ups, in the sky ──
+    CR = 78
+    mt = LB['tower'][0]
+    closeup(f'{INS}-tower.jpg', 230, 112, CR, [mt[0], mt[1] + 0.085], 8, [('Closer: the bridge’s Manhattan tower', 1), ('on its timber caisson, 78½ ft under high water, on sand', 0)])
+    closeup(f'{INS}-ferry.jpg', 430, 112, CR, [LB['ferry'][0][0], (LB['ferry'][0][1] + LB['ferry'][1][1]) / 2], 7, [('Closer: an NYC Ferry boat', 1), ('Pier 11 to DUMBO, over the tunnel', 0)])
+    closeup(f'{INS}-train.jpg', 650, 112, CR, P('lead'), 7, [('Closer: the A train’s leading car', 1), ('an R46, 75 ft, 10 ft wide', 0)])
 
 # ── title, and the notes, in the rock ──
 o.append(f'<rect x="0" y="{H - 92}" width="{W}" height="92" fill="#0b0a08" fill-opacity="0.35"/>')
-text(24, H - 58, 'Over and Under the East River', 26, weight=700, hw=0, ls=0.6)
-text(25, H - 44, 'The A train in the Cranberry Street Tunnel, a ferry and the Brooklyn Bridge, all to one scale', 7.4, col='#e3cfa0', hw=0)
+text(24, H - 58, 'Over and Under the East River', 26, weight=700, ls=0.6)
+text(25, H - 44, 'The A train in the Cranberry Street Tunnel, a ferry and the Brooklyn Bridge, all to one scale', 7.4, col='#e3cfa0')
 o.append(f'<rect x="25" y="{H - 39}" width="70" height="0.8" fill="#d9a55b"/>')
-text(25, H - 28, 'Seen from just above the water, 280 yards south-west of the tunnel, looking north-east to the bridge and DUMBO on a summer midday.', 4.6, col='#d8d2c4', hw=0)
-text(25, H - 22, 'The river is cut away along the tunnel’s line; everything else is where it would be and as big as it would look, through one lens.', 4.6, col='#d8d2c4', hw=0)
+text(25, H - 28, 'Seen from just above the water, 280 yards south-west of the tunnel, looking north-east to the bridge and DUMBO on a summer midday.', 4.6, col='#d8d2c4')
+text(25, H - 22, 'The river is cut away along the tunnel’s line; everything else is where it would be and as big as it would look, through one lens.', 4.6, col='#d8d2c4')
 NX = 560
 NOTES = [('ABOUT THIS PICTURE', 'h'),
          ('True: the river bed and the shores (NOAA NCEI topobathy), the tunnel’s route (OpenStreetMap), the Brooklyn Bridge from its', ''),
@@ -31,7 +75,7 @@ NOTES = [('ABOUT THIS PICTURE', 'h'),
          ('© OpenStreetMap contributors (ODbL) · NOAA NCEI · USGS 3DEP · USDA NAIP', 's')]
 y = H - 70
 for t, k in NOTES:
-    if t: text(NX, y, t, 4.4 if k == 'h' else 3.7 if k == '' else 3.3, col='#f4f1ea' if k == 'h' else '#cfc8b8' if k == '' else '#a59f92', weight=700 if k == 'h' else 400, hw=0, ls=0.7 if k == 'h' else 0)
+    if t: text(NX, y, t, 4.4 if k == 'h' else 3.7 if k == '' else 3.3, col='#f4f1ea' if k == 'h' else '#cfc8b8' if k == '' else '#a59f92', weight=700 if k == 'h' else 400, ls=0.7 if k == 'h' else 0)
     y += 6.2 if k == 'h' else 5.0
 
 print(f'''<!doctype html><html><head><meta charset="utf-8"><style>@page {{ size: 36in 24in; margin: 0 }} html,body {{ margin: 0; padding: 0 }}

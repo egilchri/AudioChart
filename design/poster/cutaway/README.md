@@ -51,3 +51,17 @@ Rebuilding (Chrome on :9567, the repo root served on :8795):
     python3 compose_park_cutaway.py park-cutaway-render.jpg park-cutaway-labels.json park-cutaway-inset > park-cutaway-page.html
 
 then print the page with headless Chrome `--print-to-pdf` and `sips -s format jpeg -Z 10800` for the JPEG.
+
+# "Over and Under the East River" cutaway poster (36 x 24 in)
+
+The East River cut away along the Cranberry Street Tunnel (the A and C, 1933), 350–450 m south of the Brooklyn
+Bridge: an A train of eight R46 cars in its southern tube, an NYC Ferry boat over it, the bridge behind (brooklynbridge.js,
+with its caissons), Lower Manhattan and DUMBO. Three close-ups: the bridge's Manhattan tower on its caisson, the ferry,
+the train's leading car. The tunnel's depth and tubes' size are drawn approximate (no published figures found);
+tall buildings missing from Bird's-eye's data are added from OpenStreetMap (build_extra_towers.py → nyc-extra-towers.json).
+
+- `nyc-cutaway-36x24.pdf` / `.jpg` (10800 x 7200); `nyc-cutaway-render.jpg`, `nyc-cutaway-inset-*.jpg`, `nyc-cutaway-labels.json`
+
+Rebuilding: Q=$(cat work/nyc-Q.txt); render with `PAGE='nyc-cutaway.html?region=new-york-harbor'` as for Park Street
+(close-ups: `inset=1&iu=3&ix=14&id=9&ih=0.8&ifov=48`, `inset=ferry&id=45&ix=12&ih=1.0&ifov=40`,
+`inset=tower&id=170&ix=-80&ih=3&ifov=50`), then `python3 compose_nyc_cutaway.py nyc-cutaway-render.jpg nyc-cutaway-labels.json nyc-cutaway-inset`.
