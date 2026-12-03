@@ -65,3 +65,13 @@ tall buildings missing from Bird's-eye's data are added from OpenStreetMap (buil
 Rebuilding: Q=$(cat work/nyc-Q.txt); render with `PAGE='nyc-cutaway.html?region=new-york-harbor'` as for Park Street
 (close-ups: `inset=1&iu=3&ix=14&id=9&ih=0.8&ifov=48`, `inset=ferry&id=45&ix=12&ih=1.0&ifov=40`,
 `inset=tower&id=170&ix=-80&ih=3&ifov=50`), then `python3 compose_nyc_cutaway.py nyc-cutaway-render.jpg nyc-cutaway-labels.json nyc-cutaway-inset`.
+
+# 24 x 16 in versions (all the posters)
+
+- The cutaways: `SIZE=24x16 python3 compose_<bay|nyc|park>_cutaway.py ...` writes the page at 24 x 16 in, its small
+  text (notes, credits, label and caption sub-lines) 30% larger and the notes reflowed; print as above
+  (`<k>-cutaway-24x16.pdf/.jpg`, 7200 x 4800).
+- Under New York (`../under-new-york-24x16.pdf`, `../under-new-york-16x24.pdf`): the 36 x 24 PDF scaled by 2/3 with
+  pypdf, and over it its small-text panels drawn again 1.3 times and opaque, with the scale's figure for the smaller
+  print (1 : 11,700; 1 : 13,500): `PANELS=1.3 PRINTSCALE=1.5 python3 ../render_under_new_york[_landscape].py <repo>
+  empty-osm.json [trains.json]` → SVG → PDF (headless Chrome) → `merge_page` onto the scaled page.

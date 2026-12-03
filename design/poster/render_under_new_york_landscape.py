@@ -5,6 +5,9 @@ import json, math, sys
 REPO, OSM = sys.argv[1], sys.argv[2]
 W, H = 914.4, 609.6                     # mm
 SCALE = 7800
+import os
+PANELS = float(os.environ.get('PANELS', 0))       # (PANELS=1.3: only the legend's panel, its text 1.3 times, opaque: to lay over a smaller print)
+PRINT = float(os.environ.get('PRINTSCALE', 1))    # (the print's reduction: 1.5 for 24 x 16; the scale's figure follows it)
 MPM = SCALE / 1000                      # metres per mm
 cx, cy = -74.0010, 40.7150              # as the app's view in the screenshot
 KX, KY = math.cos(math.radians(cy)) * 111320, 110540
@@ -158,6 +161,7 @@ ROW = 7.6
 ABOUT = [('ABOUT THIS MAP', 'h'), ('Each colored strand is one real track, drawn where it runs beneath', ''), ('the streets. The tunnels are as OpenStreetMap’s volunteers mapped them;', ''), ('each is matched to its line using the MTA’s route data, and the trains', ''), ('are where the MTA’s live feeds placed them at the moment shown above.', ''), ('', ''), ('Author: Edgar Gilchrist', 'b'), ('A byproduct of the Ted’s Birdseye project, built with Claude Code (Anthropic).', ''), ('Map data © OpenStreetMap contributors, shared under the Open', 's'), ('Database License · MTA and PATH schedules and live train feeds ·', 's'), ('NOAA nautical charts (shoreline)', 's')]   # (asked: 'some explanatory text including "Author: Edgar Gilchrist"; built using Claude Code, Open Street Maps')
 EXTRA = len(ABOUT) * 5.2 + 8
 LX, LY = 132, H - 22 - (len(LEG) + 6.6 + (1 if nsun else 0)) * ROW - EXTRA
+iLEG = len(out)
 out.append(f'<g {F}><rect x="{LX-11}" y="{LY-14}" width="158" height="{(len(LEG)+6.6+(1 if nsun else 0))*ROW+14+EXTRA}" rx="3" fill="#16181b" fill-opacity="0.9" stroke="#4a4d52" stroke-width="0.4"/>')
 for i, (col, lines, name) in enumerate(LEG):
     y = LY + i * ROW
@@ -175,10 +179,10 @@ out.append(f'<circle cx="{LX+11}" cy="{y}" r="1.7" fill="#fff" stroke="#111" str
 for j, (fn, txt) in enumerate([(lambda x, y: tdot(x, y, '#EE352E', 2), 'Train in a tunnel'), *([(lambda x, y: sun(x, y, '#FCCC0A', 2), 'Train out in the open')] if nsun else []), (lambda x, y: bdot(x, y, 1.4), 'Bus in a road tunnel')]):
     y += ROW
     out.append(fn(LX + 11, y) + f'<text x="{LX+28}" y="{y+1.9}" font-size="5.2" font-weight="700" fill="#efece5">{txt}</text>')
-sy, km = y + ROW * 2.0, 500 / MPM
+sy, km = y + ROW * 2.0, 500 / MPM / (PANELS or 1)
 out.append(f'<rect x="{LX}" y="{sy-1}" width="{km/2:.2f}" height="2" fill="#efece5"/><rect x="{LX+km/2:.2f}" y="{sy-1}" width="{km/2:.2f}" height="2" fill="none" stroke="#efece5" stroke-width="0.4"/>'
            f'<text x="{LX}" y="{sy+6}" font-size="4" fill="#b3b6bb">0</text><text x="{LX+km:.2f}" y="{sy+6}" font-size="4" fill="#b3b6bb" text-anchor="middle">500 m</text>'
-           f'<text x="{LX+km+12:.2f}" y="{sy+1.5}" font-size="4" fill="#b3b6bb">Scale 1 : {SCALE:,}</text>')
+           f'<text x="{LX+km+12:.2f}" y="{sy+1.5}" font-size="4" fill="#b3b6bb">Scale 1 : {round(SCALE * PRINT):,}</text>')
 out.append(f'<g transform="translate({LX+138},{sy-1})"><path d="M0,-8 L3,4 L0,2 L-3,4Z" fill="#efece5"/><text y="-10" font-size="4.6" fill="#efece5" text-anchor="middle" font-weight="700">N</text></g></g>')
 ay = sy + 16
 out.append(f'<line x1="{LX}" y1="{ay-7}" x2="{LX+136}" y2="{ay-7}" stroke="#4a4d52" stroke-width="0.3"/>')
@@ -188,4 +192,8 @@ for txt, kind in ABOUT:
                       f'fill="{"#efece5" if kind in "hb" and kind else "#8e9399" if kind == "s" else "#b3b6bb"}">{txt}</text>')
     ay += 5.2
 out.append('</svg>')
+if PANELS:   # (the legend's panel alone, grown about its bottom-left corner, made opaque)
+    ax, ay = LX - 11, LY - 14 + (len(LEG) + 6.6 + (1 if nsun else 0)) * ROW + 14 + EXTRA
+    body = '\n'.join(out[iLEG:-1]).replace('fill-opacity="0.9"', 'fill-opacity="1"')
+    out = [out[0], f'<g transform="translate({ax},{ay}) scale({PANELS}) translate({-ax},{-ay})">', body, '</g>', '</svg>']
 print('\n'.join(out))

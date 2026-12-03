@@ -4,6 +4,9 @@ import json, math, sys
 REPO, OSM = sys.argv[1], sys.argv[2]
 W, H = 609.6, 914.4                     # mm
 SCALE = 9000
+import os
+PANELS = float(os.environ.get('PANELS', 0))       # (PANELS=1.3: only the legend, scale and credit, their text 1.3 times, opaque: to lay over a smaller print)
+PRINT = float(os.environ.get('PRINTSCALE', 1))    # (the print's reduction: 1.5 for 16 x 24; the scale's figure follows it)
 MPM = SCALE / 1000                      # metres per mm
 ROT = math.radians(29)                  # Manhattan grid bearing
 BAT = (-74.0153, 40.7016)               # the Battery
@@ -123,6 +126,8 @@ LEG = [('#EE352E', '1  2  3', 'Broadway–Seventh Avenue'), ('#00933C', '4  5  6
 LEG = [l for l in LEG if l[1] not in ('G', 'S') or l[1] in seen]
 LX, LY, ROW = 459, 238, 7.8
 out.append(f'<g {F}>')
+iLEG = len(out)
+LEGXY = (LX - 12 + 150, LY - 16)   # (its top-right corner: it grows leftwards, inside the page)
 out.append(f'<rect x="{LX-12}" y="{LY-16}" width="150" height="{(len(LEG)+2.4)*ROW+14}" rx="3" fill="#0b0f14" fill-opacity="0.82" stroke="#2c3138" stroke-width="0.4"/>')
 for i, (col, lines, name) in enumerate(LEG):
     y = LY + i * ROW
@@ -139,18 +144,26 @@ out.append(f'<circle cx="{LX+11}" cy="{y}" r="1.6" fill="#fff" stroke="#111" str
 out.append(f'<text x="{LX+28}" y="{y+2.2}" font-size="5.2" font-weight="700" fill="#e9e6df">Station</text>')
 out.append(f'<text x="{LX}" y="{y+ROW*1.3}" font-size="4" fill="#8d9197" font-style="italic">Each colored strand is one track, drawn where it really runs.</text>')
 # scale bar: 1 km
-sy, km = H - 30, 1000 / MPM
+sy, km = H - 30, 1000 / MPM / (PANELS or 1)
 LX = 22
+iSC = len(out)
 out.append(f'<rect x="{LX-8}" y="{sy-20}" width="{km+60:.1f}" height="34" rx="3" fill="#0b0f14" fill-opacity="0.82" stroke="#2c3138" stroke-width="0.4"/>')
 out.append(f'<rect x="{LX}" y="{sy-1}" width="{km/2:.2f}" height="2" fill="#e9e6df"/><rect x="{LX+km/2:.2f}" y="{sy-1}" width="{km/2:.2f}" height="2" fill="none" stroke="#e9e6df" stroke-width="0.4"/>')
 out.append(f'<text x="{LX}" y="{sy+6.5}" font-size="4.4" fill="#a9adb3">0</text><text x="{LX+km:.2f}" y="{sy+6.5}" font-size="4.4" fill="#a9adb3" text-anchor="middle">1 km</text>')
-out.append(f'<text x="{LX}" y="{sy-9}" font-size="4.4" fill="#a9adb3">Scale 1 : {SCALE:,}</text>')
+out.append(f'<text x="{LX}" y="{sy-9}" font-size="4.4" fill="#a9adb3">Scale 1 : {round(SCALE * PRINT):,}</text>')
 # north arrow (true north is rotated 29° left of up)
 nx, ny = LX + km + 40, sy - 2
 out.append(f'<g transform="translate({nx},{ny}) rotate({-math.degrees(ROT):.1f})"><path d="M0,-9 L3.2,4 L0,1.8 L-3.2,4Z" fill="#e9e6df"/>'
            f'<text y="-11" font-size="5" fill="#e9e6df" text-anchor="middle" font-weight="700">N</text></g>')
 out.append('</g>')
+iCR = len(out)
 out.append(f'<text {F} x="{W-12}" y="{H-10}" font-size="3.8" fill="#6c7076" text-anchor="end">'
            'Tunnels and streets © OpenStreetMap contributors (ODbL) · Line assignments from MTA and PATH GTFS · Shoreline: NOAA charts</text>')
 out.append('</svg>')
+if PANELS:   # (the legend, the scale's panel and the credit alone, each grown about its own corner, made opaque)
+    op = lambda xs: '\n'.join(xs).replace('fill-opacity="0.82"', 'fill-opacity="1"')
+    g = lambda ax, ay, body: f'<g {F} transform="translate({ax},{ay}) scale({PANELS}) translate({-ax},{-ay})">{body}</g>'
+    cw = 250   # (the credit's width, near enough: a dark strip behind it to hide the smaller one under it)
+    out = [out[0], g(*LEGXY, op(out[iLEG:iSC])), g(14, H - 16, op(out[iSC:iCR - 1])),
+           g(W - 12, H - 6, f'<rect x="{W - 12 - cw}" y="{H - 16}" width="{cw + 4}" height="9" fill="#0b0f14"/>' + out[iCR]), '</svg>']
 print('\n'.join(out))
