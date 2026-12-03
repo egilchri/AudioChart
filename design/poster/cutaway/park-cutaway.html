@@ -73,7 +73,8 @@ const groundOnCut = u => { const p = P3(u, CUTC, 0); return hXZ(p.x, p.z); };
 const STREET = num('street', hXZ(O.x, O.z));                                // the street's level over the crossing
 
 // ── the station (depths and widths approximate) ──
-const GL_FLOOR = STREET - num('gld', 6.5), GL_CEIL = STREET - 1.3, GL_RAIL = GL_FLOOR + 0.2;   // the Green Line's level, just under Tremont Street
+const GL_FLOOR = STREET - num('gld', 6.5), GL_CEIL = STREET - 1.3, GL_RAIL = GL_FLOOR + 0.2;
+const GL_PH = 0.28 + 0.203;   // (the Green Line's platforms 8 in over the top of the rail, the MBTA's standard; the rails' tops 0.28 m over the floor)   // the Green Line's level, just under Tremont Street
 const RP = STREET - num('rld', 14.5);                                       // the Red Line's platforms
 const R_RAIL = RP - 1.05, SPRING = RP + 3.4, RISE = 2.6;                    // its rails; its vaults spring at 3.4 m and rise 2.6
 const RL = num('rlen', 150);                                                // its platforms' length
@@ -129,10 +130,14 @@ const box = (m, w, h, d, u, c, y, rotU = false) => { const g = new THREE.BoxGeom
   for (const s of [-1, 1]) box(M.wallG, 0.6, GL_CEIL - GL_FLOOR, Dl, s * (GW + 0.3), Dm, (GL_CEIL + GL_FLOOR) / 2);
   box(M.wallG, 2 * GW, GL_CEIL - GL_FLOOR, 0.6, 0, D0 - 0.3, (GL_CEIL + GL_FLOOR) / 2);
   // the platforms (u): island 1 -12.6..-7.4, island 2 +3.4..+8.6, the side platform +13.8..+17.5; tracks between
-  const PH = 0.35;
+  const PH = GL_PH;
   for (const [u0, u1] of [[-12.6, -7.4], [3.4, 8.6], [13.8, 17.5]]) { box(M.floor, u1 - u0, PH, Dl, (u0 + u1) / 2, Dm, GL_FLOOR + PH / 2); for (const e of [u0, u1]) if (Math.abs(e) < 17) box(M.edge, 0.5, 0.02, Dl, e + (e === u0 ? 0.25 : -0.25), Dm, GL_FLOOR + PH + 0.01); }
   for (const tu of [-15.1, -4.9, 0.9, 11.2]) for (const s of [-0.72, 0.72]) box(M.rail, 0.08, 0.16, Dl, tu + s, Dm, GL_RAIL);
-  for (const cu of [-15.9 + 0, -10, 6, 15.6]) for (let d = D0 + 4; d < D1 - 1; d += 4.6) box(M.col, 0.3, GL_CEIL - GL_FLOOR - PH, 0.3, cu, d, (GL_CEIL + GL_FLOOR + PH) / 2);
+  // the overhead wire the streetcars run under (its height approximate: 4.6 m over the rails), hung from the ceiling
+  const wireM = clip(new THREE.MeshLambertMaterial({ color: 0x2a2826 }));
+  for (const tu of [-15.1, -4.9, 0.9, 11.2]) { box(wireM, 0.03, 0.03, Dl, tu, Dm, GL_RAIL + 4.6); box(wireM, 0.02, 0.02, Dl, tu, Dm, GL_RAIL + 4.85);
+    for (let d = D0 + 3; d < D1; d += 6) box(wireM, 0.04, GL_CEIL - (GL_RAIL + 4.6), 0.04, tu, d, (GL_CEIL + GL_RAIL + 4.6) / 2); }
+  for (const cu of [-15.9 + 0, -10, 6, 15.6]) for (let d = D0 + 4; d < D1 - 1; d += 4.6) if (!(cu === 6 && d > -5 && d < 6)) box(M.col, 0.3, GL_CEIL - GL_FLOOR - PH, 0.3, cu, d, (GL_CEIL + GL_FLOOR + PH) / 2);
   for (let d = D0 + 3; d < D1; d += 9) for (const cu of [-10, 6]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 2.4), M.lamp); l.applyMatrix4(new THREE.Matrix4().makeBasis(U, new THREE.Vector3(0, 1, 0), N)); l.position.copy(P3(cu, d, GL_CEIL - 0.05)); scene.add(l); }
   // the stairs down to Park Street Under from the islands (approximate places)
   const stair = new THREE.MeshLambertMaterial({ color: 0x8f8a82 }); clip(stair);
@@ -142,7 +147,17 @@ const box = (m, w, h, d, u, c, y, rotU = false) => { const g = new THREE.BoxGeom
 // ── the stairs, cut through: down from a headhouse on the Common to the Green Line's level, and from the Green
 // Line's level down to Park Street Under at each side (their places and pitch approximate) ──
 const STAIRFOLK = [];
-const STAIRS = [[12.5, STREET + 0.2, 4.2, GL_FLOOR + 0.35], [-17.6, GL_FLOOR, -28.8, RP], [17.6, GL_FLOOR, 28.8, RP]];
+const STAIRS = [[-17.6, GL_FLOOR, -28.8, RP], [17.6, GL_FLOOR, 28.8, RP]];   // (from the Green Line's level down to the Red Line's, at each side, cut through)
+// the stair from the headhouse on the Common (at OpenStreetMap's entrance) down to the Green Line's eastern island,
+// along the tracks as the station's are: behind the cut, seen in the level's opening
+{
+  const SU = 6.0, C1 = -4.0, Y1 = STREET + 0.1, Y2 = GL_FLOOR + GL_PH, n = Math.round((Y1 - Y2) / 0.18), run = (Y1 - Y2) / Math.tan(THREE.MathUtils.degToRad(34)), C2 = C1 + run, WD = 2.4;   // (from the headhouse's back, down towards the cut)
+  const tread = clip(new THREE.MeshLambertMaterial({ color: 0x9c968c })), nose = clip(new THREE.MeshLambertMaterial({ color: 0xe8c73a })), rail = clip(new THREE.MeshLambertMaterial({ color: 0x3a3a38 }));
+  for (let i = 0; i < n; i++) { const c = C1 - (C1 - C2) * (i + 0.5) / n, y = Y1 - (Y1 - Y2) * (i + 1) / n; box(tread, WD, 0.18, Math.abs(C1 - C2) / n + 0.01, SU, c, y - 0.09); box(nose, WD, 0.02, 0.05, SU, c + (C2 - C1) / n / 2, y + 0.01); }
+  for (const s of [-1, 1]) for (let i = 0; i <= 6; i++) { const f = i / 6, c = C1 - (C1 - C2) * f, y = Y1 - (Y1 - Y2) * f; box(rail, 0.05, 0.95, 0.05, SU + s * WD / 2, c, y + 0.47); }
+  for (const s of [-1, 1]) { const len = Math.hypot(C1 - C2, Y1 - Y2), r = box(rail, 0.06, 0.06, len, SU + s * WD / 2, (C1 + C2) / 2, (Y1 + Y2) / 2 + 0.95); r.rotateX(Math.atan2(Y1 - Y2, C1 - C2)); }
+  window.__streetStair = [SU, C1, C2, Y1, Y2];
+}
 const stepY = ([u1, y1, u2, y2]) => u => y1 + (y2 - y1) * (u - u1) / (u2 - u1);
 const stairHoles = STAIRS.map(S => [Math.min(S[0], S[2]), Math.max(S[0], S[2]), u => stepY(S)(u) - 0.25, u => Math.min(stepY(S)(u) + 3.1, STREET + 5)]);
 {
@@ -235,7 +250,7 @@ const placeTrain = (t, pos, dir, y) => { const g = t.group; g.position.copy(pos)
   for (let i = 0; i < num('people', 380); i++) {
     const r = rnd();
     if (r < 0.5) { const plat = [[-10.6, -7.8], [-2.8, 2.8], [7.8, CUTC - 0.5]][rnd() * 3 | 0]; spots.push([P3(-RL / 2 + 6 + rnd() * (RL - 12), plat[0] + rnd() * (plat[1] - plat[0]), RP), rnd()]); }
-    else { const plat = [[-12.2, -7.8], [3.8, 8.2], [14.2, 17.2]][rnd() * 3 | 0]; spots.push([P3(plat[0] + rnd() * (plat[1] - plat[0]), -60 + Math.pow(rnd(), 0.6) * 68, GL_FLOOR + 0.35), rnd()]); }   // (thicker towards the cut)
+    else { const plat = [[-12.2, -7.8], [3.8, 8.2], [14.2, 17.2]][rnd() * 3 | 0]; spots.push([P3(plat[0] + rnd() * (plat[1] - plat[0]), -60 + Math.pow(rnd(), 0.6) * 68, GL_FLOOR + GL_PH), rnd()]); }   // (thicker towards the cut)
   }
   const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), sc = new THREE.Vector3(), col = new THREE.Color();
   let sd2 = 991; const r2 = () => (sd2 = (sd2 * 16807) % 2147483647) / 2147483647;
@@ -266,7 +281,7 @@ const placeTrain = (t, pos, dir, y) => { const g = t.group; g.position.copy(pos)
   const doorM = new THREE.MeshStandardMaterial({ roughness: 0.4, map: cv(384, 256, (c, w, h) => { c.fillStyle = '#121416'; c.fillRect(0, 0, w, h);   // three doors, glazed, dark frames
     for (let k = 0; k < 3; k++) { const x0 = k * 128 + 10; c.fillStyle = '#1b1f22'; c.fillRect(x0, 6, 108, 250); const gr = c.createLinearGradient(0, 30, 0, 200); gr.addColorStop(0, '#6c7a82'); gr.addColorStop(1, '#2a3238'); c.fillStyle = gr; c.fillRect(x0 + 14, 26, 80, 150); c.fillStyle = '#c8c4b8'; c.fillRect(x0 + 84, 130, 6, 30); } }) });
   const gy = (u, c) => { const p = P3(u, c, 0); return hXZ(p.x, p.z); };
-  for (const [u, c] of [[10, 3.0], [-14.2, 1.3]]) {
+  for (const [u, c] of [[6.0, 1.5], [-14.2, 1.3]]) {   // (the first over the stair to the eastern island, at OpenStreetMap's entrance)
     const hh = new THREE.Group(), y = gy(u, c); hh.position.copy(P3(u, c, y)); hh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(U, new THREE.Vector3(0, 1, 0), N)); scene.add(hh);
     const add = (geo, m, x, yy, z) => { const me = new THREE.Mesh(geo, m); me.position.set(x, yy, z); me.castShadow = me.receiveShadow = true; hh.add(me); return me; };
     const L = 11, Wd = 5.6, HT = 4.2;   // (local x along U, z along N: its long sides along N, its doors at the end towards the Common)
@@ -325,7 +340,7 @@ const placeTrain = (t, pos, dir, y) => { const g = t.group; g.position.copy(pos)
 const ENV = skyEnvMap(renderer);
 for (const f of (q.get('towns') || 'bos-downtown,bos-back-bay,bos-charlestown,bos-south-end,bos-seaport').split(',')) {
   try { const T = await (await fetch(`./data/buildings/${f}.json`)).json();
-    const HH = [[10, 3.0], [-14.2, 1.3], [25.3, -20.4], [24.7, -32.3]].map(([u, c]) => P3(u, c, 0));   // (the data's own outlines of the headhouses: drawn here by hand instead)
+    const HH = [[6.0, 1.5], [10, 3.0], [-14.2, 1.3], [25.3, -20.4], [24.7, -32.3]].map(([u, c]) => P3(u, c, 0));   // (the data's own outlines of the headhouses: drawn here by hand instead)
     T.buildings = T.buildings.filter(bd => { let x = 0, z = 0; for (const [lo, la] of bd.p) { x += wx(lo); z += wz(la); } x /= bd.p.length; z /= bd.p.length;
       if (HH.some(h => Math.hypot(h.x - x, h.z - z) < 14 && bd.e < 9)) return false;
       return N.dot(new THREE.Vector3(x, 0, z)) < N.dot(O) + CUTC - 4; });
