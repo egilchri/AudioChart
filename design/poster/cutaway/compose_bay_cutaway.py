@@ -4,19 +4,24 @@
 # then headless Chrome --print-to-pdf (the page sets @page 36in 24in).
 import json, sys
 LB = json.load(open(sys.argv[1]))
-W, H = 914.4, 609.6
+import os
+SIZEK = os.environ.get('SIZE', '36x24')   # (36x24; 24x16: the same shape, smaller; 24x18: a taller render, the scene shifted down by DY)
+H0 = 609.6
+W, H = 914.4, (685.8 if SIZEK == '24x18' else H0)
+IMG = os.environ.get('IMG', 'bay-cutaway-render.jpg')
+DY = (H - H0) * float(os.environ.get('HV', 1.12)) / 2   # (the lens's rising front HV = 1 + 2 * shift: where the scene sits in a taller frame)
 F = "font-family=\"'Avenir Next','Helvetica Neue',Helvetica,Arial,sans-serif\""
 def at(p): return p[0] * W, p[1] * H
 o = []
 import os, textwrap
-SMALL = os.environ.get('SIZE') == '24x16'   # (SIZE=24x16: the 24 x 16 in print, its small text 30% larger, the notes reflowed)
+SMALL = SIZEK in ('24x16', '24x18')   # (SIZE=24x16: the 24 x 16 in print, its small text 30% larger, the notes reflowed)
 ST = 1.3 if SMALL else 1.0
-PW, PH = ('24in', '16in') if SMALL else ('36in', '24in')
+PW, PH = {'24x16': ('24in', '16in'), '24x18': ('24in', '18in')}.get(SIZEK, ('36in', '24in'))
 def text(x, y, t, size, col='#f4f1ea', weight=400, anchor='start', halo='#0b1016', hw=1.1, ls=0):
     size = round(size * ST, 2) if size < 6 else size
     o.append(f'<text x="{x:.1f}" y="{y:.1f}" {F} font-size="{size}" font-weight="{weight}" fill="{col}" text-anchor="{anchor}" letter-spacing="{ls}" stroke="{halo}" stroke-opacity="0.55" stroke-width="{hw}" paint-order="stroke">{t}</text>')
 def label(target, tx, ty, head, sub=(), anchor='start', dot=True):
-    x0, y0 = at(target)
+    x0, y0 = at(target); ty += DY
     tw = len(head) * 6.2 * 0.52   # (the heading's width, near enough)
     ex, ey = (tx + tw + 2, ty - 2) if x0 > tx + tw else (tx, ty + (2 if ty > y0 else -8))   # (the leader meets the heading's end when its target is off to the right)
     o.append(f'<line x1="{x0:.1f}" y1="{y0:.1f}" x2="{ex:.1f}" y2="{ey:.1f}" stroke="#f4f1ea" stroke-width="0.45" stroke-opacity="0.9"/>')
@@ -54,10 +59,10 @@ def closeup(img, cx, cy, cr, target, lr, cap, cap_at):
     bx = tx - bw + 3 if anchor == 'end' else tx - bw / 2 if anchor == 'middle' else tx - 3
     o.append(f'<rect x="{bx:.1f}" y="{ty - 6.5:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="2" fill="#0b1016" fill-opacity="0.42"/>')
     for i, (t, k) in enumerate(cap): text(tx, ty + i * (6.4 if k else 5.4 * ST), t, 5.6 if k else 4.4, col='#f4f1ea' if k else '#e6dfcf', weight=700 if k else 400, anchor=anchor)
-CR = H * 0.155
-TCX, TCY = W * 0.615, H * 0.215
+CR = H0 * 0.155
+TCX, TCY = W * 0.615, H0 * 0.215 + DY
 closeup('bay-cutaway-inset-tug.jpg', TCX, TCY, CR, LB['tug'][0], 6, [('Closer: Rachael Allen', 1), ('at the ship’s quarter, over and under', 1), ('the water: her skeg forward, her two', 0), ('Z-drives aft, 19½ ft down', 0)], (TCX - CR - 8, TCY - CR * 0.45, 'end'))
-RCX, RCY = W * 0.855, H * 0.215
+RCX, RCY = W * 0.855, H0 * 0.215 + DY
 closeup('bay-cutaway-inset.jpg', RCX, RCY, CR, LB['lead'][0], 7, [('Closer: the train’s leading cars,', 1), ('in the tube’s northern bore', 1), ('BART’s Fleet of the Future: ten cars of 70 ft', 0)], (RCX, RCY + CR + 10, 'middle'))
 
 # ── title, and the notes, in the mud ──
@@ -87,4 +92,4 @@ for t, k in NOTES:
 
 print(f'''<!doctype html><html><head><meta charset="utf-8"><style>@page {{ size: {PW} {PH}; margin: 0 }} html,body {{ margin: 0; padding: 0 }}
 .p {{ position: relative; width: {PW}; height: {PH}; overflow: hidden }} .p img, .p svg {{ position: absolute; left: 0; top: 0; width: {PW}; height: {PH} }}</style></head>
-<body><div class="p"><img src="bay-cutaway-render.jpg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}">{''.join(o)}</svg></div></body></html>''')
+<body><div class="p"><img src="{IMG}"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}">{''.join(o)}</svg></div></body></html>''')

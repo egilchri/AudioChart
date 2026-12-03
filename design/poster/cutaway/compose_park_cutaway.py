@@ -6,20 +6,24 @@ IMG = sys.argv[1] if len(sys.argv) > 1 else 'park-cutaway-render.jpg'
 import json, math
 LB = json.load(open(sys.argv[2])) if len(sys.argv) > 2 else None   # (window.labelPts() from park-cutaway.html)
 INS = sys.argv[3] if len(sys.argv) > 3 else 'park-cutaway-inset'   # (the close-ups: <INS>-green.jpg, -red.jpg, -head.jpg)
-W, H = 914.4, 609.6
+import os
+SIZEK = os.environ.get('SIZE', '36x24')   # (36x24; 24x16: the same shape, smaller; 24x18: a taller render, the scene shifted down by DY)
+H0 = 609.6
+W, H = 914.4, (685.8 if SIZEK == '24x18' else H0)
+DY = (H - H0) * float(os.environ.get('HV', 1.12)) / 2   # (the lens's rising front HV = 1 + 2 * shift: where the scene sits in a taller frame)
 F = "font-family=\"'Avenir Next','Helvetica Neue',Helvetica,Arial,sans-serif\""
 o = []
 import os, textwrap
-SMALL = os.environ.get('SIZE') == '24x16'   # (SIZE=24x16: the 24 x 16 in print, its small text 30% larger, the notes reflowed)
+SMALL = SIZEK in ('24x16', '24x18')   # (SIZE=24x16: the 24 x 16 in print, its small text 30% larger, the notes reflowed)
 ST = 1.3 if SMALL else 1.0
-PW, PH = ('24in', '16in') if SMALL else ('36in', '24in')
+PW, PH = {'24x16': ('24in', '16in'), '24x18': ('24in', '18in')}.get(SIZEK, ('36in', '24in'))
 def text(x, y, t, size, col='#f4f1ea', weight=400, anchor='start', ls=0, halo=None, hw=1.1):
     size = round(size * ST, 2) if size < 6 else size
     st = f' stroke="{halo}" stroke-opacity="0.6" stroke-width="{hw}" paint-order="stroke"' if halo else ''
     o.append(f'<text x="{x:.1f}" y="{y:.1f}" {F} font-size="{size}" font-weight="{weight}" fill="{col}" text-anchor="{anchor}" letter-spacing="{ls}"{st}>{t}</text>')
 def at(p): return p[0] * W, p[1] * H
 def label(target, tx, ty, head, sub=(), anchor='start', dot=True):   # (as on the Bay poster: a leader to the heading)
-    x0, y0 = at(target)
+    x0, y0 = at(target); ty += DY
     tw = len(head) * 6.2 * 0.52
     hx0 = tx - tw if anchor == 'end' else tx
     ex, ey = (hx0 + tw + 2, ty - 2) if x0 > hx0 + tw else (hx0 - 2, ty - 2) if x0 < hx0 else (tx, ty + (2 if ty > y0 else -8))
@@ -29,6 +33,7 @@ def label(target, tx, ty, head, sub=(), anchor='start', dot=True):   # (as on th
     text(tx, ty, head, 6.2, weight=700, anchor=anchor, halo='#0b1016')
     for i, t in enumerate(sub): text(tx, ty + 6.6 * (1 + (ST - 1) * 0.6) + i * 5.4 * ST, t, 4.6, col='#e6dfcf', anchor=anchor, halo='#0b1016')
 def closeup(img, cx, cy, cr, target, lr, cap):   # a circle of a close-up, a ring round its subject, a line between; its caption under it
+    cy += DY
     lx, ly = at(target); dx, dy = cx - lx, cy - ly; d = math.hypot(dx, dy); ux, uy = dx / d, dy / d
     o.append(f'<line x1="{lx + ux * lr:.1f}" y1="{ly + uy * lr:.1f}" x2="{cx - ux * cr:.1f}" y2="{cy - uy * cr:.1f}" stroke="#f4f1ea" stroke-width="0.6" stroke-opacity="0.9"/>')
     o.append(f'<circle cx="{lx:.1f}" cy="{ly:.1f}" r="{lr}" fill="none" stroke="#f4f1ea" stroke-width="0.8"/>')

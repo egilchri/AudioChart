@@ -75,3 +75,7 @@ Rebuilding: Q=$(cat work/nyc-Q.txt); render with `PAGE='nyc-cutaway.html?region=
   pypdf, and over it its small-text panels drawn again 1.3 times and opaque, with the scale's figure for the smaller
   print (1 : 11,700; 1 : 13,500): `PANELS=1.3 PRINTSCALE=1.5 python3 ../render_under_new_york[_landscape].py <repo>
   empty-osm.json [trains.json]` → SVG → PDF (headless Chrome) → `merge_page` onto the scaled page.
+- 24 x 18 in (true, not cropped): each scene rendered taller (`aspect=1.33333`, 4 x 4 tiles of 1800 x 1350 → 7200 x 5400:
+  `<k>-cutaway-render-24x18.jpg`, its labels `<k>-cutaway-labels-24x18.json`), then `SIZE=24x18 HV=<1 + 2 x shift>
+  [IMG=...] python3 compose_<k>_cutaway.py ...`: the hand-placed labels and circles move down by DY, the scene's shift
+  in the taller frame (HV 1.12 for the Bay and the East River, 1.04 for Park Street) → `<k>-cutaway-24x18.pdf/.jpg`.
