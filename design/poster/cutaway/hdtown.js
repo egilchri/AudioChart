@@ -16,7 +16,7 @@ const MASONRY = [
   ['buff brick', '#b39a76', 'punched'], ['limestone', '#c4b9a2', 'punched'], ['white brick', '#d2ccbf', 'punched'],
   ['grey concrete', '#9a978f', 'band'], ['dark brick', '#4e3a33', 'punched'],
   // (only by name or place, never by colour:)
-  ['warehouse brick', '#7a3f2f', 'arched'], ['church brick', '#8b4a35', 'church'], ['white grid', '#e6e3dc', 'grid'], ['deco limestone', '#cdc4b0', 'deco'],
+  ['warehouse brick', '#7a3f2f', 'arched'], ['church brick', '#8b4a35', 'church'], ['white grid', '#e6e3dc', 'grid'], ['deco limestone', '#cdc4b0', 'deco'], ['pier shed', '#dcd3bf', 'shed'], ['screen', '#e4e4df', 'screen'],
 ];
 const NEAR_N = 8;   // (the palettes chosen by wall colour)
 const GLASS = [['blue-grey glass', '#5a7384'], ['green-grey glass', '#5d756f'], ['dark glass', '#46586a'], ['silver glass', '#8b98a2']];
@@ -49,6 +49,10 @@ const SHAPED = {
   // (the State House: its later white marble wings as the footprint's walls; Bulfinch's red brick front, its arcade,
   // colonnade and pediment, the dome on its drum, the lantern, by statehouse() below)
   'Massachusetts State House': { fac: 'limestone', tiers: [[0, 17, 1]], at: [-71.0637, 42.35815], statehouse: 155 },
+  // San Francisco (the Bay poster): heights from published figures; the tapers' and crowns' plan sizes approximate
+  'Salesforce Tower': { fac: 'silver glass', taper: [0, 296, 1, 0.84, 12], crown: [296, 326, 0.83, 'screen'] },   // 1,070 ft, its open crown over the roof
+  '181 Fremont Tower': { fac: 'silver glass', taper: [0, 213, 1, 0.78, 8], spikes: [[213, 245, 1.2, 0.2, 'steel']] },   // 802 ft with its spire
+  'San Francisco Ferry Building': { fac: 'limestone', tiers: [[0, 17, 1]], at: [-122.39388, 37.79540], clock: [17, 52, 13], spikes: [[52, 60, 5.6, 5.6, 'white4'], [60, 67, 3.9, 3.9, 'white4'], [67, 74.7, 3.3, 0.3, 'white4']] },   // 1898; its tower 245 ft
   'Clocktower Building': { fac: 'limestone', tiers: [[0, 45, 1]], clock: [45, 59, 11] },   // 1 Main St: the block, its clock tower on top
 };
 export const SEEN = new Set();   // (buildings already drawn, by their first corner: some are in two towns' files)
@@ -87,6 +91,16 @@ function masonryTex(hex, style, seed) {
         if (R() < 0.3) { c.fillStyle = 'rgba(40,46,44,0.95)'; c.fillRect(gx - 16, gy, 12, wh); c.fillRect(gx + ww + 4, gy, 12, wh); }
         continue;
       }
+      if (style === 'screen') {   // Salesforce Tower's crown: a white open lattice, the sky and its frame seen through it
+        c.fillStyle = 'rgba(150,165,180,0.55)'; c.fillRect(x0 + 6, y0 + 6, cw - 12, ch - 12);
+        c.fillStyle = 'rgba(240,240,236,0.95)'; for (let m = 0; m < 6; m++) c.fillRect(x0 + m * cw / 6, y0, 4, ch); for (let m = 0; m < 4; m++) c.fillRect(x0, y0 + m * ch / 4, cw, 4);
+        continue;
+      }
+      if (style === 'shed') {   // San Francisco's pier sheds: cream-painted walls, pilasters every bay, a band of clerestory windows high up
+        c.fillStyle = 'rgba(170,160,140,0.5)'; c.fillRect(x0, y0, 5, ch);
+        if (j % 3 === 0) { glass(c, x0 + 16, y0 + 30, cw - 32, ch * 0.35, R); c.fillStyle = 'rgba(240,236,226,0.9)'; for (let m = 1; m < 4; m++) c.fillRect(x0 + 16 + (cw - 32) * m / 4 - 1, y0 + 30, 3, ch * 0.35); }
+        continue;
+      }
       if (style === 'grid') {   // 432 Park's: a white concrete frame round square windows, 10 ft each way
         const ww = cw * 0.8, wh = ch * 0.72; glass(c, x0 + (cw - ww) / 2, y0 + (ch - wh) / 2, ww, wh, R); continue;
       }
@@ -121,14 +135,14 @@ function glass(c, x, y, w, h, R) {
   else if (blind < 0.42) { c.fillStyle = 'rgba(190,170,140,0.6)'; c.fillRect(x, y, w * 0.3, h); c.fillRect(x + w * 0.7, y, w * 0.3, h); }
 }
 // a curtain wall: panes 1.5 m wide on each storey, spandrels at the floors, mullions; the panes' tone varying a little
-function glassTex(hex, seed) {
+function glassTex(hex, seed, calm = false) {   // (calm: the panes' tones nearly even, few blinds: glass seen from miles off)
   const R = rng(seed), [r, g, b] = hexRgb(hex), cw = 128, ch = 145;
   return cv(cw * CELLS, ch * CELLS, (c, w, h) => {
     c.fillStyle = hex; c.fillRect(0, 0, w, h);
     for (let j = 0; j < CELLS; j++) for (let i = 0; i < CELLS * 2; i++) {
-      const v = (R() - 0.5) * 26, x0 = i * cw / 2, y0 = j * ch;
+      const v = (R() - 0.5) * (calm ? 7 : 26), x0 = i * cw / 2, y0 = j * ch;
       c.fillStyle = `rgb(${r + v | 0},${g + v | 0},${b + v | 0})`; c.fillRect(x0 + 2, y0 + 2, cw / 2 - 4, ch - 28);
-      if (R() < 0.15) { c.fillStyle = 'rgba(210,205,195,0.35)'; c.fillRect(x0 + 2, y0 + 2, cw / 2 - 4, (ch - 28) * R()); }   // (blinds inside)
+      if (R() < (calm ? 0.03 : 0.15)) { c.fillStyle = 'rgba(210,205,195,0.35)'; c.fillRect(x0 + 2, y0 + 2, cw / 2 - 4, (ch - 28) * R()); }   // (blinds inside)
     }
     c.fillStyle = `rgba(${r * 0.6 | 0},${g * 0.6 | 0},${b * 0.6 | 0},1)`; for (let j = 0; j < CELLS; j++) c.fillRect(0, j * ch + ch - 26, w, 24);   // the spandrels
     c.fillStyle = 'rgba(200,205,210,0.35)'; for (let i = 0; i <= CELLS * 2; i++) c.fillRect(i * cw / 2 - 1, 0, 2, h);           // the mullions
@@ -149,14 +163,14 @@ function shopTex(seed) {
   });
 }
 
-export function buildTownHD(T, { buildTown, wx, wz, envMap = null, seed = 1 }) {
+export function buildTownHD(T, { buildTown, wx, wz, envMap = null, seed = 1, tanks: tanksOn = true, glassOver = Infinity, calm = false }) {   // (tanks: New York's water tanks; glassOver: towers this tall glass where the data says nothing)
   const group = new THREE.Group(); group.name = T.name + ' (HD)';
   const R = rng(seed * 7919 + 13);
   const fresh = T.buildings.filter(b => { const key = b.p[0][0].toFixed(6) + ',' + b.p[0][1].toFixed(6); if (SEEN.has(key)) return false; SEEN.add(key); return true; });
   const rest = fresh.filter(b => b.lm || b.s === 'gable'), hd = fresh.filter(b => !b.lm && b.s !== 'gable');
   group.add(buildTown({ ...T, buildings: rest }));   // (landmarks, gabled houses, piers: as the app draws them)
   // one geometry per facade palette
-  const kinds = [...MASONRY.map(([n, hex, st], i) => ({ n, tex: masonryTex(hex, st, 100 + i), glass: false })), ...GLASS.map(([n, hex], i) => ({ n, tex: glassTex(hex, 200 + i), glass: true })),
+  const kinds = [...MASONRY.map(([n, hex, st], i) => ({ n, tex: masonryTex(hex, st, 100 + i), glass: false })), ...GLASS.map(([n, hex], i) => ({ n, tex: glassTex(hex, 200 + i, calm), glass: true })),
     { n: 'gold', tex: cv(64, 64, (c, w, h) => { c.fillStyle = '#c9a23a'; c.fillRect(0, 0, w, h); }), glass: true }];   // (gilding: the Municipal Building's top)
   const G = kinds.map(() => ({ pos: [], uv: [], col: [] })), shop = { pos: [], uv: [], col: [] }, trim = { pos: [], uv: [], col: [] }, roof = { pos: [], uv: [], col: [] };
   const quad = (A, a, b, c, d, ua, ub, uc, ud, col = [1, 1, 1]) => { for (const [p, u] of [[a, ua], [b, ub], [c, uc], [a, ua], [c, uc], [d, ud]]) { A.pos.push(...p); A.uv.push(...u); A.col.push(...col); } };
@@ -173,12 +187,13 @@ export function buildTownHD(T, { buildTown, wx, wz, envMap = null, seed = 1 }) {
       quad(G[k], [ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], [ua, va], [ub, va], [ub, vb], [ua, vb], col); } };
     let tiers = S.tiers;
     if (S.taper) { const [y0, y1, f0, f1, n] = S.taper; tiers = Array.from({ length: n }, (_, i) => [y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n, f0 + (f1 - f0) * i / (n - 1)]); }
+    if (S.crown) tiers = [...tiers, S.crown];   // (a top in another facade over a taper)
     for (const [y0, y1, f, fac] of tiers) walls(sc(f), g + y0 - (y0 ? 0 : 3), g + y1, KI(fac || S.fac));
-    const sx = S.at ? wx(S.at[0]) : cx, sz = S.at ? wz(S.at[1]) : cz;
+    const sx = S.at ? wx(S.at[0]) : cx, sz = S.at ? wz(S.at[1]) : cz, cx0_ = cx, cz0_ = cz;
     for (const [y0, y1, r0, r1, kind] of S.spikes || []) spikes.push([sx, g + y0, sz, y1 - y0, r0, r1, kind]);
     if (S.steeple) steeples.push([sx, g, sz, P]);
     if (S.statehouse) statehouses.push([sx, g, sz, S.statehouse]);
-    if (S.clock) { const [y0, y1, w] = S.clock; const sq = [[cx - w / 2, cz - w / 2], [cx + w / 2, cz - w / 2], [cx + w / 2, cz + w / 2], [cx - w / 2, cz + w / 2]]; walls(sq.slice().reverse(), g + y0, g + y1, KI(S.fac)); spikes.push([cx, g + y1 - w * 0.55, cz, w * 0.5, w / 2 + 0.05, w / 2 + 0.05, 'clock']); }
+    if (S.clock) { const [y0, y1, w] = S.clock, cx = S.at ? sx : cx0_, cz = S.at ? sz : cz0_; const sq = [[cx - w / 2, cz - w / 2], [cx + w / 2, cz - w / 2], [cx + w / 2, cz + w / 2], [cx - w / 2, cz + w / 2]]; walls(sq.slice().reverse(), g + y0, g + y1, KI(S.fac)); spikes.push([cx, g + y1 - w * 0.55, cz, w * 0.5, w / 2 + 0.05, w / 2 + 0.05, 'clock']); }
   }
   for (let b of hd) {
     const g = b.g ?? 2.5, foot = g - 3;
@@ -200,7 +215,7 @@ export function buildTownHD(T, { buildTown, wx, wz, envMap = null, seed = 1 }) {
     const named = FACED[b.n];
     if (b.fac) k = KI(b.fac);
     else if (named) k = KI(named);
-    else if (b.cw) k = MASONRY.length + (R() * GLASS.length | 0);
+    else if (b.cw || H >= glassOver) k = MASONRY.length + (R() * GLASS.length | 0);
     else { k = near(toHex(b.wc || [150, 120, 100])); if (k === 6 && R() < 0.5) k = 4; }   // (the grey ones: half concrete, half stone)
     // DUMBO's warehouses (Water, Front, Plymouth, John Streets): brick, big arched openings
     if (!named && !b.cw && H < 70 && area > 600 && cx0 > -73.9935 && cx0 < -73.982 && cz0 > 40.7005 && cz0 < 40.7056 && k !== 4 && k !== 5) k = MASONRY.findIndex(([n]) => n === 'warehouse brick');
@@ -236,7 +251,7 @@ export function buildTownHD(T, { buildTown, wx, wz, envMap = null, seed = 1 }) {
     // the roofline
     let cx = 0, cz = 0; for (const [x, z] of P) { cx += x; cz += z; } cx /= P.length; cz /= P.length;
     const inside = (x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
-    if (!MH && !pyr && !isGlass && H > 14 && H < 95 && area > 150 && R() < 0.55) {   // a water tank, toward a corner
+    if (tanksOn && !MH && !pyr && !isGlass && H > 14 && H < 95 && area > 150 && R() < 0.55) {   // a water tank, toward a corner
       for (let t = 0; t < 6; t++) { const [px, pz] = P[R() * P.length | 0], f = 0.25 + R() * 0.25, x = px + (cx - px) * f, z = pz + (cz - pz) * f; if (inside(x, z)) { tanks.push([x, ry, z, 3.4 + R() * 1.6]); break; } }
     }
     if (!MH && !pyr && !b.fac && H > 45 && area > 300 && inside(cx, cz)) {   // a mechanical penthouse, set back (where the footprint's middle is inside it)
@@ -275,6 +290,7 @@ export function buildTownHD(T, { buildTown, wx, wz, envMap = null, seed = 1 }) {
     const segs = +(kind.match(/\d+$/) || [kind === 'deco' ? 8 : 12])[0], base = kind.replace(/\d+$/, '');
     let geo = kind === 'clock' ? new THREE.BoxGeometry(r0 * 2, h, r0 * 2) : kind === 'dome' ? new THREE.SphereGeometry(r0, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2) : new THREE.CylinderGeometry(r1, r0, h, segs);
     if (kind === 'dome') { geo.scale(1, h / r0, 1); geo.translate(0, -h / 2, 0); }
+    if (segs <= 6 && kind !== 'clock') { geo = geo.toNonIndexed(); geo.computeVertexNormals(); }   // (few-sided: flat faces, not a cone's smooth shading)
     if (segs === 4) geo.rotateY(Math.PI / 4);
     const m = new THREE.Mesh(geo, kind === 'clock' ? clockM : kind === 'deco' ? decoM : base === 'brick' ? brickM : base === 'white' ? whiteM : base === 'gold' || kind === 'dome' ? goldM : steelM); m.position.set(x, y + h / 2, z); m.castShadow = true; group.add(m);
   }

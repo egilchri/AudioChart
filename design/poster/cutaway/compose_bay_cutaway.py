@@ -40,6 +40,8 @@ label(LB['tower'][0], 40, 118, 'The Bay Bridge’s west spans, 1936', ['steel to
 sx, sy = LB['ship'][0]
 label([sx - 0.12, LB['ship'][1][1] - 0.01], 30, 405, 'A container ship bound for Oakland', ['860 ft (262 m) long, her keel 38 ft (11.5 m) down'])
 label([0.70, LB['surface'][0][1] + 0.05], 700, 432, 'San Francisco Bay', ['89 ft (27 m) deep here'], 'start', dot=False)
+if LB.get('salesforce') and 0 < LB['salesforce'][0][0] < 1: label(LB['salesforce'][0], W * 0.80, 0.405 * H - DY, 'Salesforce Tower, 2018', ['1,070 ft (326 m), the city’s tallest'])
+if LB.get('ferry') and 0 < LB['ferry'][0][0] < 1: label(LB['ferry'][0], W * 0.97, 0.62 * H - DY, 'The Ferry Building, 1898', ['its clock tower 245 ft (75 m)'], 'end')
 if LB.get('tug'): label(LB['tug'][0], 300, 372, 'Rachael Allen, a Foss Maritime ship-assist tug', ['104 ft (31.6 m), two Z-drives under her stern, at the ship’s quarter'])
 # ── the tube ──
 label(LB['train'][0], 440, 498, 'A ten-car BART train, bound for Embarcadero', ['about 700 ft (213 m) long, in the Transbay Tube’s northern bore'], 'start')
@@ -68,7 +70,7 @@ CR = H0 * 0.155
 TCX, TCY = W * 0.615, H0 * 0.215 + DY
 closeup('bay-cutaway-inset-tug.jpg', TCX, TCY, CR, LB['tug'][0], 6, [('Closer: Rachael Allen', 1), ('at the ship’s quarter, over and under', 1), ('the water: her skeg forward, her two', 0), ('Z-drives aft, 19½ ft down', 0)], (TCX - CR - 8, TCY - CR * 0.45, 'end'))
 RCX, RCY = W * 0.855, H0 * 0.215 + DY
-closeup('bay-cutaway-inset.jpg', RCX, RCY, CR, LB['lead'][0], 7, [('Closer: the train’s leading cars,', 1), ('in the tube’s northern bore', 1), ('BART’s Fleet of the Future: ten cars of 70 ft', 0)], (RCX, RCY + CR + 10, 'middle'))
+closeup('bay-cutaway-inset.jpg', RCX, RCY, CR, LB['lead'][0], 7, [('Closer: the train’s leading cars,', 1), ('in the tube’s northern bore', 1), ('BART’s Fleet of the Future: ten cars of 70 ft', 0)], (RCX, RCY - CR - 21, 'middle'))   # (its caption over it: under it is Salesforce Tower)
 
 # ── title, and the notes, in the mud ──
 o.append(f'<rect x="0" y="{H - 92}" width="{W}" height="92" fill="#0b0a08" fill-opacity="0.35"/>'.replace(f'y="{H - 92}" width="{W}" height="92"', f'y="{H - (112 if SMALL else 92)}" width="{W}" height="{112 if SMALL else 92}"'))
@@ -80,8 +82,9 @@ text(25, H - 22, 'The bay is cut away along the tube’s line; everything else i
 NX = 560
 NOTES = [('ABOUT THIS PICTURE', 'h'),
          ('True: the bay floor and the shores (NOAA NCEI topobathy), the tube’s route and length (OpenStreetMap), the bridge’s line,', ''),
-         ('towers and cables (OpenStreetMap, NOAA charts), the city’s buildings and their heights (OpenStreetMap; USGS lidar).', ''),
-         ('Drawn approximate: the tube’s depth between BART’s figures (57 sections, 135 ft down at its deepest, east of here), the', ''),
+         ('towers and cables (OpenStreetMap, NOAA charts), the city’s buildings and their heights (OpenStreetMap; USGS lidar), the', ''),
+         ('named towers’ glass and frames and the pier sheds’ stucco (photographs).', ''),
+         ('Drawn approximate: the other buildings’ faces (by kind, not each one’s own), the tube’s depth between BART’s figures (57 sections, 135 ft down at its deepest, east of here), the', ''),
          ('water far clearer than the bay’s. The ship, the train’s cars and the jet are models, not particular ones; the tug is', ''),
          ('Foss’s Rachael Allen (ASD-90, 2021), from her published figures and photographs.', ''),
          ('', ''),

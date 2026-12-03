@@ -25,6 +25,12 @@ Write `window.labelPts()` from the loaded page to `bay-cutaway-labels.json`, the
 `python3 compose_bay_cutaway.py bay-cutaway-labels.json > bay-cutaway-page.html` and print that page with headless
 Chrome `--print-to-pdf` (it sets `@page 36in 24in`); `sips -s format jpeg -Z 10800` for the JPEG.
 
+The 24 x 18 version (December 2026) is swung north to take in Salesforce Tower and the Ferry Building: its query is
+`work/bay-Q.txt` (`yaw=53&fov=63`, the ship, tug and train moved along; `uw=1900` stops the cut at the Embarcadero's
+seawall with an end face there, `bot=3000` deepens the section). Its buildings are `hdtown.js`'s (glass over 50 m, no
+water tanks, the glass calm at this distance; `SF_FACED` in the page from photographs; Salesforce Tower, 181 Fremont and
+the Ferry Building shaped in `hdtown.js`). `?hd=0` draws the old ones. The 36 x 24 and 24 x 16 are still the earlier view.
+
 ## Data fixes made here only
 
 Two errors in `www/data/buildings/sf-downtown.json` (they show in the app too), patched in the poster's page:
