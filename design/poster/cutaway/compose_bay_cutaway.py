@@ -10,6 +10,7 @@ H0 = 609.6
 W, H = 914.4, (685.8 if SIZEK == '24x18' else H0)
 IMG = os.environ.get('IMG', 'bay-cutaway-render.jpg')
 DY = (H - H0) * float(os.environ.get('HV', 1.12)) / 2   # (the lens's rising front HV = 1 + 2 * shift: where the scene sits in a taller frame)
+SAFE = 19.05 if SIZEK == '24x18' else 0   # (½ in kept clear on every side for a frame's lip: the labels, captions and notes inside it)
 F = "font-family=\"'Avenir Next','Helvetica Neue',Helvetica,Arial,sans-serif\""
 def at(p): return p[0] * W, p[1] * H
 o = []
@@ -22,6 +23,9 @@ def text(x, y, t, size, col='#f4f1ea', weight=400, anchor='start', halo='#0b1016
     o.append(f'<text x="{x:.1f}" y="{y:.1f}" {F} font-size="{size}" font-weight="{weight}" fill="{col}" text-anchor="{anchor}" letter-spacing="{ls}" stroke="{halo}" stroke-opacity="0.55" stroke-width="{hw}" paint-order="stroke">{t}</text>')
 def label(target, tx, ty, head, sub=(), anchor='start', dot=True):
     x0, y0 = at(target); ty += DY
+    if SAFE:   # (inside the frame's lip)
+        wm = max([len(head) * 6.2 * 0.52] + [len(t) * 4.6 * ST * 0.5 for t in sub])
+        tx = max(min(tx, W - SAFE), SAFE + wm) if anchor == 'end' else max(SAFE, min(tx, W - SAFE - wm))
     tw = len(head) * 6.2 * 0.52   # (the heading's width, near enough)
     ex, ey = (tx + tw + 2, ty - 2) if x0 > tx + tw else (tx, ty + (2 if ty > y0 else -8))   # (the leader meets the heading's end when its target is off to the right)
     o.append(f'<line x1="{x0:.1f}" y1="{y0:.1f}" x2="{ex:.1f}" y2="{ey:.1f}" stroke="#f4f1ea" stroke-width="0.45" stroke-opacity="0.9"/>')
@@ -56,6 +60,7 @@ def closeup(img, cx, cy, cr, target, lr, cap, cap_at):
     o.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{cr:.1f}" fill="none" stroke="#f4f1ea" stroke-width="1.6"/><circle cx="{cx:.1f}" cy="{cy:.1f}" r="{cr + 1.6:.1f}" fill="none" stroke="#0b1016" stroke-opacity="0.35" stroke-width="1"/>')
     (tx, ty, anchor) = cap_at
     bw = max(len(t) * (5.6 if k else 4.4 * ST) * 0.5 for t, k in cap) + 6; bh = sum(6.4 if k else 5.4 * ST for _, k in cap) + 4
+    ccx = min(max(cx, SAFE + bw / 2), W - SAFE - bw / 2) if SAFE else cx   # (the caption kept inside the frame's lip)
     bx = tx - bw + 3 if anchor == 'end' else tx - bw / 2 if anchor == 'middle' else tx - 3
     o.append(f'<rect x="{bx:.1f}" y="{ty - 6.5:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="2" fill="#0b1016" fill-opacity="0.42"/>')
     for i, (t, k) in enumerate(cap): text(tx, ty + i * (6.4 if k else 5.4 * ST), t, 5.6 if k else 4.4, col='#f4f1ea' if k else '#e6dfcf', weight=700 if k else 400, anchor=anchor)
@@ -84,8 +89,8 @@ NOTES = [('ABOUT THIS PICTURE', 'h'),
          ('© OpenStreetMap contributors (ODbL) · NOAA NCEI · USGS 3DEP · USDA NAIP', 's')]
 if SMALL:   # (the notes' body reflowed to the column at the larger size)
     body = ' '.join(t for t, k in NOTES if k == '' and t); cred = [(t, k) for t, k in NOTES if k == 's']
-    NOTES = [NOTES[0]] + [(l, '') for l in textwrap.wrap(body, int((W - NX - 8) / (3.7 * ST * 0.47)))] + [('', '')] + cred
-y = (H - 6 - 6.2 - 5.0 * ST * (len(NOTES) - 2)) if SMALL else H - 70
+    NOTES = [NOTES[0]] + [(l, '') for l in textwrap.wrap(body, int((W - NX - 8 - SAFE) / (3.7 * ST * 0.47)))] + [('', '')] + cred
+y = (H - max(6, SAFE) - 6.2 - 5.0 * ST * (len(NOTES) - 2)) if SMALL else H - 70
 for t, k in NOTES:
     if t: text(NX, y, t, 4.4 if k == 'h' else 3.7 if k == '' else 3.3, col='#f4f1ea' if k == 'h' else '#cfc8b8' if k == '' else '#a59f92', weight=700 if k == 'h' else 400, hw=0, ls=0.7 if k == 'h' else 0)
     y += 6.2 if k == 'h' else 5.0 * ST

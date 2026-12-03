@@ -11,6 +11,7 @@ SIZEK = os.environ.get('SIZE', '36x24')   # (36x24; 24x16: the same shape, small
 H0 = 609.6
 W, H = 914.4, (685.8 if SIZEK == '24x18' else H0)
 DY = (H - H0) * float(os.environ.get('HV', 1.12)) / 2   # (the lens's rising front HV = 1 + 2 * shift: where the scene sits in a taller frame)
+SAFE = 19.05 if SIZEK == '24x18' else 0   # (½ in kept clear on every side for a frame's lip: the labels, captions and notes inside it)
 F = "font-family=\"'Avenir Next','Helvetica Neue',Helvetica,Arial,sans-serif\""
 o = []
 import os, textwrap
@@ -24,6 +25,9 @@ def text(x, y, t, size, col='#f4f1ea', weight=400, anchor='start', ls=0, halo=No
 def at(p): return p[0] * W, p[1] * H
 def label(target, tx, ty, head, sub=(), anchor='start', dot=True):   # (as on the Bay poster: a leader to the heading)
     x0, y0 = at(target); ty += DY
+    if SAFE:   # (inside the frame's lip)
+        wm = max([len(head) * 6.2 * 0.52] + [len(t) * 4.6 * ST * 0.5 for t in sub])
+        tx = max(min(tx, W - SAFE), SAFE + wm) if anchor == 'end' else max(SAFE, min(tx, W - SAFE - wm))
     tw = len(head) * 6.2 * 0.52
     hx0 = tx - tw if anchor == 'end' else tx
     ex, ey = (hx0 + tw + 2, ty - 2) if x0 > hx0 + tw else (hx0 - 2, ty - 2) if x0 < hx0 else (tx, ty + (2 if ty > y0 else -8))
@@ -42,8 +46,9 @@ def closeup(img, cx, cy, cr, target, lr, cap):   # a circle of a close-up, a rin
     o.append(f'<image href="{img}" x="{cx - cr:.1f}" y="{cy - cr:.1f}" width="{2 * cr:.1f}" height="{2 * cr:.1f}" clip-path="url(#{cid})" preserveAspectRatio="xMidYMid slice"/>')
     o.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{cr:.1f}" fill="none" stroke="#f4f1ea" stroke-width="1.6"/><circle cx="{cx:.1f}" cy="{cy:.1f}" r="{cr + 1.6:.1f}" fill="none" stroke="#0b1016" stroke-opacity="0.35" stroke-width="1"/>')
     bw = max(len(t) * (5.6 if k else 4.4 * ST) * 0.5 for t, k in cap) + 6; bh = sum(6.4 if k else 5.4 * ST for _, k in cap) + 4; ty = cy + cr + 11
-    o.append(f'<rect x="{cx - bw / 2:.1f}" y="{ty - 6.5:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="2" fill="#0b1016" fill-opacity="0.45"/>')
-    for i, (t, k) in enumerate(cap): text(cx, ty + i * (6.4 if k else 5.4 * ST), t, 5.6 if k else 4.4, col='#f4f1ea' if k else '#e6dfcf', weight=700 if k else 400, anchor='middle')
+    ccx = min(max(cx, SAFE + bw / 2), W - SAFE - bw / 2) if SAFE else cx   # (the caption kept inside the frame's lip)
+    o.append(f'<rect x="{ccx - bw / 2:.1f}" y="{ty - 6.5:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="2" fill="#0b1016" fill-opacity="0.45"/>')
+    for i, (t, k) in enumerate(cap): text(ccx, ty + i * (6.4 if k else 5.4 * ST), t, 5.6 if k else 4.4, col='#f4f1ea' if k else '#e6dfcf', weight=700 if k else 400, anchor='middle')
 
 if LB:
     # ── above ground ──
@@ -56,9 +61,10 @@ if LB:
     label(LB['stairDown'], 330, 494, 'Stairs between the levels', ['and up to the headhouses on the Common'])
     # ── the close-ups, in the sky ──
     CR = 62
-    closeup(f'{INS}-red.jpg', 75, 73, CR, LB['redTrain'], 7, [('Closer: Park Street Under', 1), ('its island under the vault, a Red Line train', 0)])
-    closeup(f'{INS}-head.jpg', 215, 73, CR, LB['headhouse'], 7, [('Closer: a headhouse of 1897', 1), ('Edmund Wheelwright’s granite, on the Common', 0)])
-    closeup(f'{INS}-green.jpg', 355, 73, CR, LB['greenTrain'], 7, [('Closer: the Green Line’s platforms', 1), ('two-car trains at the islands', 0)])
+    CX = 12 if SAFE else 0   # (the three circles moved right together, their captions then clear of the frame's lip)
+    closeup(f'{INS}-red.jpg', 75 + CX, 73, CR, LB['redTrain'], 7, [('Closer: Park Street Under', 1), ('its island under the vault, a Red Line train', 0)])
+    closeup(f'{INS}-head.jpg', 215 + CX, 73, CR, LB['headhouse'], 7, [('Closer: a headhouse of 1897', 1), ('Edmund Wheelwright’s granite, on the Common', 0)])
+    closeup(f'{INS}-green.jpg', 355 + CX, 73, CR, LB['greenTrain'], 7, [('Closer: the Green Line’s platforms', 1), ('two-car trains at the islands', 0)])
 
 
 o.append(f'<rect x="0" y="{H - 92}" width="{W}" height="92" fill="#0b0a08" fill-opacity="0.35"/>'.replace(f'y="{H - 92}" width="{W}" height="92"', f'y="{H - (112 if SMALL else 92)}" width="{W}" height="{112 if SMALL else 92}"'))
@@ -71,17 +77,17 @@ NX = 560
 NOTES = [('ABOUT THIS PICTURE', 'h'),
          ('True: the station’s plan (above, the Tremont Street subway’s four tracks, two island platforms and a side platform;', ''),
          ('below, Park Street Under’s two tracks, centre island and side platforms under a double vault); the lines’ routes and the', ''),
-         ('entrances’ places (OpenStreetMap); the headhouses on the Common (Wheelwright’s granite, 1897); the ground and the', ''),
-         ('buildings (USGS lidar; OpenStreetMap); Park Street Church’s steeple, 217 ft; the State House’s dome, 53 ft across.', ''),
+         ('entrances’ places (OpenStreetMap); the headhouses on the Common (Wheelwright’s granite, 1897, their roofs and signs as photographed); the streets,', ''),
+         ('curbs and crosswalks (OpenStreetMap), the paving’s kinds (photographs); the ground and the buildings (USGS lidar; OpenStreetMap); Park Street Church’s steeple, 217 ft; the State House’s dome, 53 ft across.', ''),
          ('Drawn approximate: the two levels’ depths and widths (no published figures found), the stairs’ places, the steeple’s', ''),
-         ('stages, the buildings’ faces. The trains are models of the Red Line’s and the Green Line’s cars; the people are figures.', ''),
+         ('stages, the buildings’ faces, the plaza’s edges and its lamps’, bollards’ and planter’s places, the far sidewalk’s brick. The trains are models of the Red Line’s and the Green Line’s cars; the people are figures.', ''),
          ('', ''),
          ('Edgar Gilchrist · a byproduct of the Ted’s Birdseye project, built with Claude Code (Anthropic)', 's'),
          ('© OpenStreetMap contributors (ODbL) · USGS 3DEP · USDA NAIP', 's')]
 if SMALL:   # (the notes' body reflowed to the column at the larger size)
     body = ' '.join(t for t, k in NOTES if k == '' and t); cred = [(t, k) for t, k in NOTES if k == 's']
-    NOTES = [NOTES[0]] + [(l, '') for l in textwrap.wrap(body, int((W - NX - 8) / (3.7 * ST * 0.47)))] + [('', '')] + cred
-y = (H - 6 - 6.2 - 5.0 * ST * (len(NOTES) - 2)) if SMALL else H - 72
+    NOTES = [NOTES[0]] + [(l, '') for l in textwrap.wrap(body, int((W - NX - 8 - SAFE) / (3.7 * ST * 0.47)))] + [('', '')] + cred
+y = (H - max(6, SAFE) - 6.2 - 5.0 * ST * (len(NOTES) - 2)) if SMALL else H - 72
 for t, k in NOTES:
     if t: text(NX, y, t, 4.4 if k == 'h' else 3.7 if k == '' else 3.3, col='#f4f1ea' if k == 'h' else '#cfc8b8' if k == '' else '#a59f92', weight=700 if k == 'h' else 400, ls=0.7 if k == 'h' else 0)
     y += 6.2 if k == 'h' else 5.0 * ST

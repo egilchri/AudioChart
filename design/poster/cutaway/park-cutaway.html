@@ -270,14 +270,17 @@ const placeTrain = (t, pos, dir, y) => { const g = t.group; g.position.copy(pos)
 // its slate stones, the Franklin family's obelisk, trees, its iron fence (OpenStreetMap's outline) ──
 {
   // the headhouses on the Common: Wheelwright's of 1897, still standing (photographed 2017): granite, a rectangle with
-  // pilasters at the corners, a frieze and cornice, a hipped roof of dark standing-seam metal, iron grilles high in its
-  // long sides, its doors at the end under the sign band (PARK STREET in the Red and Green Lines' colours, ALL TRAINS);
+  // pilasters at the corners, a frieze and cornice, a hipped roof of green copper and glass, iron grilles high in its
+  // long sides, its doors at the end under the sign band (PARK STREET on white; under it the Green Line's way in green, RED LINE - ALL TRAINS in red: the photographs of 2019);
   // about 11 x 5.6 m, 4.2 m to the cornice (sizes from the photograph). On Tremont Street's side the 1933 low walls
   // round the stairs down
   const granite = new THREE.MeshStandardMaterial({ map: cv(256, 256, (c, w, h) => { c.fillStyle = '#a49d92'; c.fillRect(0, 0, w, h); for (let i = 0; i < 3000; i++) { const v = 130 + rnd() * 70; c.fillStyle = `rgba(${v},${v - 4},${v - 10},0.35)`; c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2); } c.fillStyle = 'rgba(60,55,50,0.25)'; for (let y = 0; y < h; y += 64) c.fillRect(0, y, w, 2); }, 2.5, 2.5), roughness: 0.85 });
-  const roofM = new THREE.MeshStandardMaterial({ map: cv(128, 128, (c, w, h) => { c.fillStyle = '#3d4446'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(150,160,160,0.5)'; for (let x = 0; x < w; x += 16) c.fillRect(x, 0, 3, h); }, 2.5, 2.5), roughness: 0.45, metalness: 0.5 });
+  const roofM = new THREE.MeshStandardMaterial({ map: cv(128, 128, (c, w, h) => { c.fillStyle = '#5e8c7a'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(150,175,170,0.55)'; for (let x = 0; x < w; x += 32) c.fillRect(x + 6, 8, 20, h - 16); c.fillStyle = 'rgba(40,70,60,0.6)'; for (let x = 0; x < w; x += 32) c.fillRect(x, 0, 4, h); }, 2.5, 2.5), roughness: 0.5, metalness: 0.15 });   // (green copper ribs, glazed panels between: the photographs, 2008-2019)
   const grilleM = new THREE.MeshStandardMaterial({ map: cv(64, 64, (c, w, h) => { c.fillStyle = '#1e2224'; c.fillRect(0, 0, w, h); c.strokeStyle = '#6d6a64'; c.lineWidth = 3; c.beginPath(); for (let k = -64; k < 128; k += 16) { c.moveTo(k, 0); c.lineTo(k + 64, 64); c.moveTo(k + 64, 0); c.lineTo(k, 64); } c.stroke(); c.strokeRect(1, 1, w - 2, h - 2); }) });
-  const signM = new THREE.MeshBasicMaterial({ map: cv(512, 96, (c, w, h) => { c.fillStyle = '#da291c'; c.fillRect(0, 0, w / 2, 48); c.fillStyle = '#00843d'; c.fillRect(w / 2, 0, w / 2, 48); c.fillStyle = '#fff'; c.font = 'bold 30px Helvetica'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('PARK STREET', w / 4, 25); c.fillText('PARK STREET', w * 3 / 4, 25); c.fillStyle = '#fff'; c.fillRect(0, 48, w, 48); c.fillStyle = '#111'; c.fillText('ALL TRAINS', w / 2, 73); }) });
+  const signOf = gl => new THREE.MeshBasicMaterial({ map: cv(768, 128, (c, w, h) => { c.fillStyle = '#f4f4f0'; c.fillRect(0, 0, w, h); c.fillStyle = '#111'; c.font = 'bold 44px Helvetica'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('PARK STREET', w / 2, 36);
+    const half = (x, col, t) => { c.fillStyle = col; c.beginPath(); c.roundRect(x + 8, 72, w / 2 - 16, 44, 22); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 22px Helvetica'; c.fillText(t, x + w / 4, 95); };
+    half(0, '#00843d', gl); half(w / 2, '#da291c', 'RED LINE - ALL TRAINS'); }) });
+  const SIGNS = { '6': signOf('GREEN LINE - GOV CTR & NORTH'), '-14.2': signOf('GREEN LINE - COPLEY & WEST') };   // (OSM's eastbound and westbound entrances)
   const doorM = new THREE.MeshStandardMaterial({ roughness: 0.4, map: cv(384, 256, (c, w, h) => { c.fillStyle = '#121416'; c.fillRect(0, 0, w, h);   // three doors, glazed, dark frames
     for (let k = 0; k < 3; k++) { const x0 = k * 128 + 10; c.fillStyle = '#1b1f22'; c.fillRect(x0, 6, 108, 250); const gr = c.createLinearGradient(0, 30, 0, 200); gr.addColorStop(0, '#6c7a82'); gr.addColorStop(1, '#2a3238'); c.fillStyle = gr; c.fillRect(x0 + 14, 26, 80, 150); c.fillStyle = '#c8c4b8'; c.fillRect(x0 + 84, 130, 6, 30); } }) });
   const gy = (u, c) => { const p = P3(u, c, 0); return hXZ(p.x, p.z); };
@@ -293,7 +296,7 @@ const placeTrain = (t, pos, dir, y) => { const g = t.group; g.position.copy(pos)
     { const rg = new THREE.ConeGeometry(1, 1, 4, 1); rg.rotateY(Math.PI / 4); const roof = add(rg, roofM, 0, HT + 0.57 + 0.8, 0); roof.scale.set((Wd + 0.7) / Math.SQRT2, 1.6, (L + 0.7) / Math.SQRT2); }
     for (const sx of [-1, 1]) for (let k = 0; k < 6; k++) { const g = add(new THREE.PlaneGeometry(0.85, 0.95), grilleM, sx * (Wd / 2 + 0.01), HT - 1.0, -L / 2 + 1.6 + k * ((L - 3.2) / 5)); g.rotation.y = sx * Math.PI / 2; }
     const ez = L / 2 + 0.02;   // the doors' end, facing the Common
-    { const d = add(new THREE.PlaneGeometry(Wd - 1.4, 2.6), doorM, 0, 1.35, ez); const sg = add(new THREE.PlaneGeometry(Wd - 1.4, 0.8), signM, 0, 3.15, ez + 0.01); }
+    { const d = add(new THREE.PlaneGeometry(Wd - 1.4, 2.6), doorM, 0, 1.35, ez); const sg = add(new THREE.PlaneGeometry(Wd - 1.4, 0.75), SIGNS[String(u)], 0, 3.15, ez + 0.01); }
   }
   for (const [u, c] of [[25.3, -20.4], [24.7, -32.3]]) {   // Tremont Street's: low granite walls round a stair opening, a railing on them
     const y = gy(u, c); for (const [du, dc, w, d] of [[-1.6, 0, 0.35, 6], [1.6, 0, 0.35, 6], [0, -3, 3.55, 0.35]]) box(granite, w, 0.9, d, u + du, c + dc, y + 0.45);
@@ -334,6 +337,71 @@ const placeTrain = (t, pos, dir, y) => { const g = t.group; g.position.copy(pos)
   for (let k = 0; k < 9; k++) { const [x, z] = stones[(k * 57) % stones.length]; treeAt(x + 2, z + 1, 4.5 + rnd() * 2.5); }
   // the Common's elms behind the cut (along it, between the station's headhouses and Beacon Street)
   for (let k = 0; k < 26; k++) { const u = -140 + rnd() * 120, c = -8 - rnd() * 60, p = P3(u, c, 0); if (N.dot(p) < N.dot(O) + CUTC - 6) treeAt(p.x, p.z, 4 + rnd() * 3); }
+}
+
+// ── the streets and paths at the station's corner, built (the aerial photo, seen edge-on, only smears there): from
+// OpenStreetMap's lines (work/park-streets.json: Tremont, Park, Winter Streets; the sidewalks, crosswalks, the Common's
+// paths): asphalt with its lanes' dashed lines, granite curbs, brick sidewalks and plaza, striped crosswalks. The
+// paving's materials are drawn as is usual downtown (approximate); the plaza round the headhouses approximate
+{
+  const SW = await (await fetch('./work/park-streets.json')).json();
+  const LIFT = num('lift', 0.3);   // (over the ground's own surface, which between its 5 m samples rises above a line drawn on it)
+  const ptex = (draw, rx, ry) => cv(256, 256, draw, rx, ry);
+  const asphalt = clip(new THREE.MeshLambertMaterial({ map: ptex((c, w, h) => { c.fillStyle = '#4b4c4e'; c.fillRect(0, 0, w, h); for (let i = 0; i < 6000; i++) { const v = 60 + rnd() * 40; c.fillStyle = `rgba(${v},${v},${v + 2},0.5)`; c.fillRect(rnd() * w, rnd() * h, 1, 1); } for (let i = 0; i < 12; i++) { c.fillStyle = 'rgba(30,30,32,0.18)'; c.fillRect(rnd() * w, 0, 3 + rnd() * 8, h); } }, 6, 6), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  const brick = clip(new THREE.MeshLambertMaterial({ map: ptex((c, w, h) => { c.fillStyle = '#8a5540'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 8) for (let x = (y / 8) % 2 ? -8 : 0; x < w; x += 16) { const v = (rnd() - 0.5) * 30; c.fillStyle = `rgb(${150 + v | 0},${88 + v | 0},${66 + v | 0})`; c.fillRect(x + 1, y + 1, 14, 6); } }, 1.6, 1.6), polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+  const pathM = clip(new THREE.MeshLambertMaterial({ map: ptex((c, w, h) => { c.fillStyle = '#9b958a'; c.fillRect(0, 0, w, h); for (let i = 0; i < 5000; i++) { const v = 130 + rnd() * 50; c.fillStyle = `rgba(${v},${v - 4},${v - 12},0.45)`; c.fillRect(rnd() * w, rnd() * h, 1, 1); } }, 4, 4), polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+  const concrete = clip(new THREE.MeshLambertMaterial({ map: ptex((c, w, h) => { c.fillStyle = '#b9b5ac'; c.fillRect(0, 0, w, h); for (let i = 0; i < 5000; i++) { const v = 165 + rnd() * 40; c.fillStyle = `rgba(${v},${v - 3},${v - 9},0.4)`; c.fillRect(rnd() * w, rnd() * h, 1, 1); } c.fillStyle = 'rgba(90,88,82,0.55)'; for (let k = 0; k < w; k += 128) { c.fillRect(k, 0, 2, h); c.fillRect(0, k, w, 2); } }, 3, 3), polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));   // (pale scored slabs, about 1.5 m)
+  const granite = clip(new THREE.MeshLambertMaterial({ color: 0xb8b4aa })), paint = clip(new THREE.MeshLambertMaterial({ color: 0xeeeeea, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 }));
+  const LL = ([lo, la]) => [wx(lo), wz(la)];
+  const behind = (x, z) => N.dot(new THREE.Vector3(x, 0, z)) < N.dot(O) + CUTC + 1;
+  // a ribbon along a line, w wide, offset sideways by off, lifted dy over the ground; uv in metres
+  function ribbon(pts, w, mat, dy = 0.08, off = 0, step = 2.5) { dy += LIFT;
+    const P = []; for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / step)); for (let k = 0; k < n; k++) P.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]); }
+    P.push(pts.at(-1)); if (P.length < 2) return;
+    const pos = [], uv = []; let run = 0;
+    const side = i => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]; };
+    for (let i = 0; i < P.length - 1; i++) {
+      const [ax, az] = P[i], [bx, bz] = P[i + 1], [nax, naz] = side(i), [nbx, nbz] = side(i + 1), L = Math.hypot(bx - ax, bz - az);
+      if (!behind(ax, az) && !behind(bx, bz)) { run += L; continue; }
+      const q = (x, z, nx, nz, s) => { const X = x + nx * (off + s * w / 2), Z = z + nz * (off + s * w / 2); return [X, hXZ(X, Z) + dy, Z]; };
+      const A = q(ax, az, nax, naz, -1), B = q(ax, az, nax, naz, 1), C = q(bx, bz, nbx, nbz, 1), D = q(bx, bz, nbx, nbz, -1);
+      for (const [p, u] of [[A, [run, 0]], [B, [run, w]], [C, [run + L, w]], [A, [run, 0]], [C, [run + L, w]], [D, [run + L, 0]]]) { pos.push(...p); uv.push(u[1], u[0]); }
+      run += L;
+    }
+    if (!pos.length) return;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat); m.receiveShadow = true; scene.add(m); return m;
+  }
+  // the plaza round the headhouses, on the Common's corner (approximate)
+  { const corners = [[-26, -12], [18, -12], [18, CUTC], [-26, CUTC]].map(([u, c]) => P3(u, c, 0)), pts = corners.map(p => [p.x, p.z]);
+    for (let c = -12; c < CUTC; c += 3) { const a = P3(-26, c + 1.5, 0), b = P3(18, c + 1.5, 0); ribbon([[a.x, a.z], [b.x, b.z]], 3.05, c === -12 ? brick : concrete, 0.06, 0, 2); } }   // (concrete, a band of brick along Tremont Street: the photographs)
+  // the plaza's furniture, as in the photographs (their places approximate): Boston's black acorn lamp posts, black
+  // bollards with chains along the grass's edge, a low brick planter with flowers by the eastbound headhouse
+  { const blk = clip(new THREE.MeshLambertMaterial({ color: 0x1a1b1c })), glow = new THREE.MeshBasicMaterial({ color: 0xfff1d0 }), gy2 = (u, c) => { const p = P3(u, c, 0); return hXZ(p.x, p.z) + LIFT; };
+    for (const [u, c] of [[-22, -10.5], [-4, -10.5], [16, -10.5], [-22, 6.5], [-4, 6.8], [16, 6.5]]) { const y = gy2(u, c);
+      box(blk, 0.3, 0.5, 0.3, u, c, y + 0.25); box(blk, 0.12, 3.6, 0.12, u, c, y + 2.0); box(blk, 0.32, 0.12, 0.32, u, c, y + 3.85);
+      const gl = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), glow); gl.scale.y = 1.4; gl.position.copy(P3(u, c, y + 4.2)); scene.add(gl); box(blk, 0.1, 0.25, 0.1, u, c, y + 4.6); }
+    for (let c = -11; c < CUTC - 1.5; c += 1.8) { const y = gy2(-26, c); box(blk, 0.12, 0.9, 0.12, -26, c, y + 0.45); if (c + 1.8 < CUTC - 1.5) box(blk, 0.025, 0.025, 1.8, -26, c + 0.9, y + 0.65); }
+    { const u = 12.6, c = -1.5, y = gy2(u, c); box(brick, 1.8, 0.6, 6, u, c, y + 0.3); const fl = clip(new THREE.MeshLambertMaterial({ color: 0xe8e2c8 })), lv = clip(new THREE.MeshLambertMaterial({ color: 0x3f6b2e }));
+      for (let k = 0; k < 40; k++) { const s = 0.18 + rnd() * 0.15, m = new THREE.Mesh(new THREE.SphereGeometry(s, 8, 6), rnd() < 0.6 ? fl : lv); m.position.copy(P3(u - 0.7 + rnd() * 1.4, c - 2.8 + rnd() * 5.6, y + 0.62 + rnd() * 0.12)); scene.add(m); } } }
+  for (const W_ of SW.ways) {
+    const pts = W_.p.map(LL), lanes = +(W_.lanes || 0);
+    if (W_.hw === 'footway') {
+      if (W_.fw === 'crossing') { ribbon(pts, 3.0, asphalt, 0.1); for (let k = -1.2; k <= 1.21; k += 0.6) ribbon(pts, 0.32, paint, 0.12, k, 1); }
+      else ribbon(pts, +(W_.width || 0) || (W_.fw === 'sidewalk' ? 3.2 : 3.0), W_.fw === 'sidewalk' ? concrete : pathM, 0.09);
+      continue;
+    }
+    if (W_.hw === 'pedestrian') { ribbon(pts, Math.min(+(W_.width || 0) || 8, 14), brick, 0.09); continue; }
+    const cw = lanes ? lanes * 3.4 + 1 : Math.min(+(W_.width || 0) || 8, 14);
+    ribbon(pts, cw, asphalt, 0.08);
+    const CM = LL([-71.0655, 42.3550]), mid = pts[pts.length >> 1], nxt = pts[Math.min(pts.length - 1, (pts.length >> 1) + 1)], prv = pts[Math.max(0, (pts.length >> 1) - 1)];
+    const sideOf = sd => { const dx = nxt[0] - prv[0], dz = nxt[1] - prv[1], L = Math.hypot(dx, dz) || 1, X = mid[0] - dz / L * sd * 5, Z = mid[1] + dx / L * sd * 5; return Math.hypot(X - CM[0], Z - CM[1]); };
+    const commonSd = sideOf(-1) < sideOf(1) ? -1 : 1;   // (the Common's side: concrete, as photographed; the other side brick, as is usual downtown: approximate)
+    for (const sd of [-1, 1]) { ribbon(pts, 0.35, granite, 0.2, sd * (cw / 2 + 0.17)); ribbon(pts, 3.2, sd === commonSd ? concrete : brick, 0.2, sd * (cw / 2 + 1.95)); }
+    for (let k = 1; k < lanes; k++) { const off = -cw / 2 + 0.5 + k * 3.4, seg = [];   // the lanes' dashed lines: 3 m of line, 6 m of gap
+      for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az); for (let d = 0; d < L - 3; d += 9) seg.push([[ax + (bx - ax) * d / L, az + (bz - az) * d / L], [ax + (bx - ax) * (d + 3) / L, az + (bz - az) * (d + 3) / L]]); }
+      for (const sgm of seg) ribbon(sgm, 0.12, paint, 0.11, off, 3); }
+  }
 }
 
 // ── the city behind the cut (the poster's buildings: hdtown.js); none on the camera's side ──
