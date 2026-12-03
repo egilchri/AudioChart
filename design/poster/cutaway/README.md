@@ -85,3 +85,19 @@ Rebuilding: Q=$(cat work/nyc-Q.txt); render with `PAGE='nyc-cutaway.html?region=
   `<k>-cutaway-render-24x18.jpg`, its labels `<k>-cutaway-labels-24x18.json`), then `SIZE=24x18 HV=<1 + 2 x shift>
   [IMG=...] python3 compose_<k>_cutaway.py ...`: the hand-placed labels and circles move down by DY, the scene's shift
   in the taller frame (HV 1.12 for the Bay and the East River, 1.04 for Park Street) → `<k>-cutaway-24x18.pdf/.jpg`.
+
+# "Over and Under the Piscataqua" cutaway poster (24 x 18 in)
+
+Portsmouth NH's waterfront from just off Badger's Island's west end, looking south on a June evening: the river cut
+away across its channel (33-76 ft deep along the cut, NOAA NCEI topobathy), Memorial Bridge (2013) on the left,
+downtown with North Church's steeple, three of Moran's tugs at their Ceres Street pier. Close-ups: the bridge side on
+(its piers to the bed) and the tugs over and under the water.
+
+- `portsmouth-cutaway.html` (the scene; its query in `work/pm-Q.txt`, the close-ups' in `work/pm-insets.txt`),
+  `memorialbridge.js` (the lift bridge: three 300 ft gusset-less Warren spans on the 1923 piers, two lift towers;
+  the towers' 62 m height drawn from its 150 ft clearance), `morantug.js` (Moran's livery from photographs: olive-green
+  hull, red deckhouses, black stack with the white M), `compose_pm_cutaway.py` (`SIZE=24x18 HV=1.24`).
+- Rendered as the others' 24 x 18 (`PAGE='portsmouth-cutaway.html?region=piscataqua'`, 4 x 4 tiles of 1800 x 1350).
+- Made here only: the waterfront buildings' walls carried down the bank to the water (`b.foot` in hdtown.js); the
+  banks' and the water's edge's aerial photo eased to grass and stone; the water's reflectance capped (it mirrored the
+  evening sky in a white band along the far shore).

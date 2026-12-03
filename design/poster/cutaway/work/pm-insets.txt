@@ -1,0 +1,2 @@
+bridge: d=90&fov=100&yaw=-2&shift=0.12&sunaz=288&sunel=16&clon=-70.75292&clat=43.07950&cb=15&inset=bridge&id=190&ix=45&iy=10&ih=0.6&ifov=64
+tug: d=90&fov=100&yaw=-2&shift=0.12&sunaz=288&sunel=16&clon=-70.7571&clat=43.07950&cb=100&inset=tug&id=32&ix=4&iy=-0.5&ih=0.2&ifov=55

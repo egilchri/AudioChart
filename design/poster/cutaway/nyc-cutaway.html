@@ -492,13 +492,72 @@ const camPos = CEN.clone().addScaledVector(N, D).addScaledVector(U, PAN).setY(CH
   const B = await makeBridges('new-york-harbor', heightAt, camPos); window.fetch = _f;
   if (B) { patchAll(B.group); B.group.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); scene.add(B.group); B.group.visible = q.get('bridge') !== '0'; window.__bridges = B; }
 }
+// the Manhattan waterfront's housing, faced as photographed (Wikimedia Commons, 2012-2022): the data's wall colours are
+// a few stock tones, most of them pale. [complex, lon from, to, lat from, to, eave from, to (m), facade]
+const WATERFRONT = [
+  ['Southbridge Towers', -74.0040, -73.9995, 40.7085, 40.7115, 35, 60, 'buff brick'],
+  ['Smith Houses, Knickerbocker Village', -74.0000, -73.9950, 40.7085, 40.7125, 30, 60, 'red brick'],
+  ['Rutgers Houses', -73.9935, -73.9905, 40.7110, 40.7140, 30, 60, 'red brick'],
+  ['LaGuardia Houses', -73.9905, -73.9860, 40.7110, 40.7140, 30, 60, 'buff brick'],
+  ['Two Bridges, Lands End', -73.9915, -73.9855, 40.7095, 40.7112, 50, 85, 'brown brick'] ];
+const FACED_NAMES = new Set(['Chatham Green', 'Two Bridges Tower', '375 Pearl', 'One Manhattan Square']);
 const towns = (q.get('towns') || 'nyc-lower-manhattan,bk-heights-dumbo,bk-downtown,governors-island,nyc-soho-les,nyc-chelsea-village,nyc-midtown,bk-williamsburg').split(',').filter(Boolean);
 const HD = q.get('hd') !== '0';   // (the poster's buildings, hdtown.js; ?hd=0 for Bird's-eye's own)
 const { buildTownHD, skyEnvMap } = await import('./hdtown.js'), ENV = HD ? skyEnvMap(renderer) : null;
 for (const f of [...towns, ...(HD && q.get('extra') !== '0' ? ['@nyc-extra-towers'] : [])]) {   // (@: the poster's own file, build_extra_towers.py's)
   try { const T = await (await fetch(f[0] === '@' ? `./${f.slice(1)}.json` : `./data/buildings/${f}.json`)).json();
+    for (const b of T.buildings) { if (b.fac || b.lm) continue; let lo = 0, la = 0; for (const [x, y] of b.p) { lo += x; la += y; } lo /= b.p.length; la /= b.p.length;
+      const hit = WATERFRONT.find(([n, l0, l1, a0, a1, e0, e1]) => lo > l0 && lo < l1 && la > a0 && la < a1 && b.e >= e0 && b.e <= e1 && !(b.n && FACED_NAMES.has(b.n))); if (hit) b.fac = hit[7]; }
     const g = HD ? buildTownHD(T, { buildTown, wx, wz, envMap: ENV, seed: f.length * 31 + f.charCodeAt(3) }) : buildTown(T); patchAll(g); scene.add(g); }
   catch (e) { console.warn('town', f, e); }
+}
+
+// Pier 17's deck (the elevation data has it flat at about 2.1 m, then slopes it into the river over a cell or two, which
+// drew as a pale jagged bank): a slab with a vertical edge, each side carried out until the data is under the water, on piles
+if (q.get('pier17') !== '0') {
+  const T = await (await fetch('./data/buildings/nyc-lower-manhattan.json')).json(), b = T.buildings.find(b => b.n === 'Pier 17');
+  if (b) {
+    const P = b.p.map(([lo, la]) => [wx(lo), wz(la)]); let best = 0, ang = 0;
+    for (let i = 0; i < P.length - 1; i++) { const L = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]); if (L > best) { best = L; ang = Math.atan2(P[i + 1][1] - P[i][1], P[i + 1][0] - P[i][0]); } }
+    const ax = [Math.cos(ang), Math.sin(ang)], bx = [-ax[1], ax[0]], pr = (p, d) => p[0] * d[0] + p[1] * d[1];
+    let a0 = Math.min(...P.map(p => pr(p, ax))), a1 = Math.max(...P.map(p => pr(p, ax))), b0 = Math.min(...P.map(p => pr(p, bx))), b1 = Math.max(...P.map(p => pr(p, bx)));
+    const at = (a, bb) => [ax[0] * a + bx[0] * bb, ax[1] * a + bx[1] * bb], hh = (a, bb) => { const [x, z] = at(a, bb); return hAtXZ(x, z); };
+    const out = (f) => { for (let d = 0; d < 45; d += 1) if (f(d) < -1) return d + 1; return 45; };
+    const am = (a0 + a1) / 2, bm = (b0 + b1) / 2;
+    const ea0 = out(d => Math.min(hh(a0 - d, bm), hh(a0 - d, b0), hh(a0 - d, b1))), ea1 = out(d => Math.min(hh(a1 + d, bm), hh(a1 + d, b0), hh(a1 + d, b1)));
+    const eb0 = out(d => Math.min(hh(am, b0 - d), hh(a0, b0 - d), hh(a1, b0 - d))), eb1 = out(d => Math.min(hh(am, b1 + d), hh(a0, b1 + d), hh(a1, b1 + d)));
+    a0 -= ea0; a1 += ea1; b0 -= eb0; b1 += eb1;
+    const grp = new THREE.Group(), TOP = 2.35, deck = new THREE.MeshStandardMaterial({ color: 0x9a968c, roughness: 0.9 }), edge = new THREE.MeshStandardMaterial({ color: 0x4a463f, roughness: 0.95 });
+    const [cx, cz] = at((a0 + a1) / 2, (b0 + b1) / 2);
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(a1 - a0, 1.3, b1 - b0), [edge, edge, deck, edge, edge, edge]); slab.position.set(cx, TOP - 0.65, cz); slab.rotation.y = -ang; slab.castShadow = slab.receiveShadow = true; grp.add(slab);
+    for (let a = a0 + 1; a < a1; a += 4) for (const bb of [b0 + 0.6, b1 - 0.6]) { const [x, z] = at(a, bb), bed = Math.min(-1, hAtXZ(x, z)), len = TOP - 1.3 - bed, pl = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, len, 8), edge); pl.position.set(x, bed + len / 2, z); grp.add(pl); }   // (down to the river bed)
+    for (let bb = b0 + 1; bb < b1; bb += 4) for (const a of [a0 + 0.6, a1 - 0.6]) { const [x, z] = at(a, bb), bed = Math.min(-1, hAtXZ(x, z)), len = TOP - 1.3 - bed, pl = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, len, 8), edge); pl.position.set(x, bed + len / 2, z); grp.add(pl); }   // (down to the river bed)
+    patchAll(grp); scene.add(grp); window.__pier17 = [ea0, ea1, eb0, eb1];
+  }
+}
+
+// the FDR Drive's viaduct along Manhattan's shore (OpenStreetMap's elevated carriageways, work/nyc-fdr.json): a steel
+// deck about 7 m up over South Street, its parapets, steel bents every 24 m (heights and spacing approximate)
+if (q.get('fdr') !== '0') {
+  const F = await (await _fetch('./work/nyc-fdr.json')).json(), grp = new THREE.Group();
+  const steel = new THREE.MeshStandardMaterial({ color: 0x5b625e, roughness: 0.75, metalness: 0.3 }), deckM = new THREE.MeshStandardMaterial({ color: 0x6d706c, roughness: 0.85 }), under = new THREE.MeshStandardMaterial({ color: 0x3a3e3c, roughness: 0.9 });
+  const DECK = num('fdrh', 7.2);
+  for (const w of F.ways) {
+    const pts = w.p.map(([lo, la]) => [wx(lo), wz(la), heightAt(lo, la)]), wd = w.lanes * 3.6 + 1.6; let run = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, az, ag] = pts[i], [bx, bz, bg] = pts[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < 0.5) continue;
+      const g0 = Math.max(0, (ag + bg) / 2), ang = Math.atan2(bx - ax, bz - az), mx = (ax + bx) / 2, mz = (az + bz) / 2;
+      const seg = (w_, h, y, m, off = 0) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w_, h, L + 0.3), m); me.position.set(mx + Math.cos(ang) * off, g0 + y, mz - Math.sin(ang) * off); me.rotation.y = ang; me.castShadow = me.receiveShadow = true; grp.add(me); };
+      seg(wd, 0.35, DECK, deckM);                          // the roadway
+      seg(wd - 1, 1.4, DECK - 0.9, under);                 // the girders under it
+      for (const sd of [-1, 1]) { seg(0.35, 1.05, DECK + 0.65, steel, sd * wd / 2); seg(0.12, 1.6, DECK - 0.6, steel, sd * (wd / 2 - 0.1)); }   // parapets, fascia
+      for (let d = (24 - run % 24) % 24; d < L; d += 24) { const t = d / L, x = ax + (bx - ax) * t, z = az + (bz - az) * t;   // a bent: two columns and a cap
+        for (const sd of [-0.32, 0.32]) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.8, DECK - 1.6, 0.8), steel); c.position.set(x + Math.cos(ang) * sd * wd, g0 + (DECK - 1.6) / 2, z - Math.sin(ang) * sd * wd); c.castShadow = true; grp.add(c); }
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(wd * 0.8, 0.9, 1.0), steel); cap.position.set(x, g0 + DECK - 1.9, z); cap.rotation.y = ang; grp.add(cap); }
+      run += L;
+    }
+  }
+  patchAll(grp); scene.add(grp); window.__fdr = grp;
 }
 
 // ── the camera: level, the frame shifted up (a view camera's rising front) ──

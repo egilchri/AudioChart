@@ -82,7 +82,7 @@ NX = 560
 NOTES = [('ABOUT THIS PICTURE', 'h'),
          ('True: the river bed and the shores (NOAA NCEI topobathy), the tunnel’s route (OpenStreetMap), the Brooklyn Bridge from its', ''),
          ('published figures (towers 276½ ft over high water, main span 1,595½ ft), its caissons’ size and depth, the buildings’ places and', ''),
-         ('heights (OpenStreetMap; USGS lidar). The A train: eight R46 cars of 75 ft; the ferry an NYC Ferry boat, Pier 11 to DUMBO.', ''),
+         ('heights (OpenStreetMap; USGS lidar), the FDR Drive’s viaduct (OpenStreetMap), the waterfront housing’s brick (photographs). The A train: eight R46 cars of 75 ft; the ferry an NYC Ferry boat, Pier 11 to DUMBO.', ''),
          ('Drawn approximate: the tunnel’s depth (no published figure found: drawn under the deepest bed, its floor about 105 ft down)', ''),
          ('and its tubes’ size; where the rock begins; the buildings’ faces (by kind, not each one’s own); the water far clearer than the river’s.', ''),
          ('', ''),

@@ -26,7 +26,7 @@ const GLASS = [['blue-grey glass', '#5a7384'], ['green-grey glass', '#5d756f'], 
 const FACED = { 'Daniel Patrick Moynihan United States Courthouse': 'limestone', 'Confucius Plaza': 'buff brick', 'Clocktower Building': 'limestone',
   'Gair Building': 'buff brick', 'Olympia Dumbo': 'silver glass', 'J Condos': 'blue-grey glass', 'Two Bridges Tower': 'red brick', 'Chatham Green': 'buff brick',
   'Brooklyn Property Clerk': 'red brick', 'Bridgeview Dumbo': 'grey concrete', 'Manhattan Municipal Building': 'limestone', 'Woolworth Building': 'limestone',
-  'One Manhattan Square': 'dark glass', '8 Spruce Street': 'silver glass', 'Beekman Tower': 'silver glass', '375 Pearl': 'limestone', 'Pier 17': 'silver glass' };
+  'One Manhattan Square': 'silver glass', '8 Spruce Street': 'silver glass', 'Beekman Tower': 'silver glass', '375 Pearl': 'limestone', 'Pier 17': 'silver glass' };
 // the towers drawn in tiers (heights in m from published figures; the setbacks' plan sizes approximate):
 //   tiers [from, to, scale of the footprint]; taper [from, to, scale at foot, at top, steps]; spikes [from, to, radius
 //   at foot, at top, kind]
@@ -41,13 +41,16 @@ const SHAPED = {
   '432 Park Avenue': { fac: 'white grid', tiers: [[0, 426, 1]] },   // 426 m, the white grid
   'Bank of America Tower': { fac: 'blue-grey glass', taper: [0, 288, 1, 0.7, 10], spikes: [[288, 366, 1.8, 0.3, 'steel']] },   // roof 288 m, spire 366
   'One World Trade Center': { fac: 'silver glass', taper: [0, 417, 1, 0.71, 12], spikes: [[417, 541, 2.2, 0.4, 'steel']] },   // 1,776 ft with the spire
-  'One Manhattan Square': { fac: 'blue-grey glass', tiers: [[0, 236, 1], [236, 258, 0.88]] },   // 847 ft (258 m), 2019
+  'One Manhattan Square': { fac: 'silver glass', tiers: [[0, 236, 1], [236, 258, 0.88]] },   // 847 ft (258 m), 2019
   // Boston: Park Street Church (1809; its steeple 217 ft, 66 m: brick to the roof, then white wooden stages, a spire),
   // the State House (Bulfinch, 1798; its dome 53 ft across, gilded, about 155 ft up with the lantern): the stages'
   // sizes drawn approximate
   'Park Street Church': { fac: 'church brick', tiers: [[0, 17, 1]], at: [-71.06191, 42.35679], steeple: true },
   // (the State House: its later white marble wings as the footprint's walls; Bulfinch's red brick front, its arcade,
   // colonnade and pediment, the dome on its drum, the lantern, by statehouse() below)
+  // Portsmouth NH: North Church (Towle & Foster, 1854-55), brick, its steeple 175 ft (53 m) over the street (the 2006-07
+  // restoration's contractor; one source): drawn in Park Street Church's form at 0.8 (its stages approximate)
+  'North Church of Portsmouth': { fac: 'church brick', tiers: [[0, 14, 1]], steeple: 0.8 },
   'Massachusetts State House': { fac: 'limestone', tiers: [[0, 17, 1]], at: [-71.0637, 42.35815], statehouse: 155 },
   // San Francisco (the Bay poster): heights from published figures; the tapers' and crowns' plan sizes approximate
   'Salesforce Tower': { fac: 'silver glass', taper: [0, 296, 1, 0.84, 12], crown: [296, 326, 0.83, 'screen'] },   // 1,070 ft, its open crown over the roof
@@ -191,7 +194,7 @@ export function buildTownHD(T, { buildTown, wx, wz, envMap = null, seed = 1, tan
     for (const [y0, y1, f, fac] of tiers) walls(sc(f), g + y0 - (y0 ? 0 : 3), g + y1, KI(fac || S.fac));
     const sx = S.at ? wx(S.at[0]) : cx, sz = S.at ? wz(S.at[1]) : cz, cx0_ = cx, cz0_ = cz;
     for (const [y0, y1, r0, r1, kind] of S.spikes || []) spikes.push([sx, g + y0, sz, y1 - y0, r0, r1, kind]);
-    if (S.steeple) steeples.push([sx, g, sz, P]);
+    if (S.steeple) steeples.push([sx, g, sz, P, S.steeple === true ? 1 : S.steeple]);
     if (S.statehouse) statehouses.push([sx, g, sz, S.statehouse]);
     if (S.clock) { const [y0, y1, w] = S.clock, cx = S.at ? sx : cx0_, cz = S.at ? sz : cz0_; const sq = [[cx - w / 2, cz - w / 2], [cx + w / 2, cz - w / 2], [cx + w / 2, cz + w / 2], [cx - w / 2, cz + w / 2]]; walls(sq.slice().reverse(), g + y0, g + y1, KI(S.fac)); spikes.push([cx, g + y1 - w * 0.55, cz, w * 0.5, w / 2 + 0.05, w / 2 + 0.05, 'clock']); }
   }
@@ -233,6 +236,7 @@ export function buildTownHD(T, { buildTown, wx, wz, envMap = null, seed = 1, tan
       if (MH) continue;
       if (shopH) quad(shop, [ax, foot, az], [bx, foot, bz], [bx, wall0, bz], [ax, wall0, az], [ua * CELLS / CELLS, -3 / (GF + 0.5)], [ub, -3 / (GF + 0.5)], [ub, 1], [ua, 1]);
       else quad(G[k], [ax, foot, az], [bx, foot, bz], [bx, wall0, bz], [ax, wall0, az], [ua, va - 3 / (STOREY * CELLS)], [ub, va - 3 / (STOREY * CELLS)], [ub, va], [ua, va], col);
+      if (b.foot != null && b.foot < foot) quad(G[k], [ax, b.foot, az], [bx, b.foot, bz], [bx, foot, bz], [ax, foot, az], [ua, va - (g - b.foot) / (STOREY * CELLS)], [ub, va - (g - b.foot) / (STOREY * CELLS)], [ub, va - 3 / (STOREY * CELLS)], [ua, va - 3 / (STOREY * CELLS)], col);   // (b.foot: walls carried down a bank to the water)
       // the cornice (masonry, not too tall): a band standing out 0.45 m at the top, its underside shadowed
       if (!isGlass && H < 75 && k !== 6) {
         const nx = -(bz - az) / L, nz = (bx - ax) / L, o = 0.45, e0 = eave - 0.9;
@@ -297,9 +301,9 @@ export function buildTownHD(T, { buildTown, wx, wz, envMap = null, seed = 1, tan
   // Park Street Church's steeple (217 ft): the brick tower to 23 m; a white belfry stage with arched openings, corner
   // columns, a cornice and urns; a smaller square stage; an octagonal colonnaded stage; the spire to 66 m (the stages'
   // sizes drawn approximate from photographs)
-  for (const [x, g0, z, P] of steeples) {
+  for (const [x, g0, z, P, scl] of steeples) {
     let ang = 0, Lb = 0; for (let i = 0; i < P.length; i++) { const [ax, az] = P[i], [bx, bz] = P[(i + 1) % P.length], L = Math.hypot(bx - ax, bz - az); if (L > Lb) { Lb = L; ang = Math.atan2(bz - az, bx - ax); } }
-    const st = new THREE.Group(); st.position.set(x, g0, z); st.rotation.y = -ang; group.add(st);
+    const st = new THREE.Group(); st.position.set(x, g0, z); st.rotation.y = -ang; st.scale.setScalar(scl); group.add(st);   // (scl: another church's steeple of the same form, smaller)
     const W = new THREE.MeshStandardMaterial({ color: 0xf2efe8, roughness: 0.75 }), Dk = new THREE.MeshStandardMaterial({ color: 0x2a2c2e, roughness: 0.9 }), Br = new THREE.MeshStandardMaterial({ map: kinds[KI('church brick')].tex, roughness: 0.9 });
     const add = (geo, m, x0, y0, z0, ry = 0) => { const me = new THREE.Mesh(geo, m); me.position.set(x0, y0, z0); me.rotation.y = ry; me.castShadow = me.receiveShadow = true; st.add(me); return me; };
     const arch = (w, h) => { const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(w / 2, h - w / 2); sh.absarc(0, h - w / 2, w / 2, 0, Math.PI, false); sh.lineTo(-w / 2, 0); return new THREE.ShapeGeometry(sh, 8); };

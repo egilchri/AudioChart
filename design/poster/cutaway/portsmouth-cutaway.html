@@ -1,0 +1,282 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#111}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "../../../www/js/lib/three/three.module.min.js" } }</script>
+<script src="../../../www/js/lib/geotiff.js"></script></head><body>
+<script type="module">
+// The Piscataqua cut away at Portsmouth (asked 2026-12-03: "the Portsmouth NH waterfront, looking across from Badger's
+// Island. I want to see the downtown and the Memorial Bridge"; a cutaway, "with the tugs at Ceres Street"). The other
+// cutaways' way, one camera so all to scale: just over the water at Badger's Island's south shore, looking south across
+// the river to downtown; the river cut away along a line east-west down its channel, so its bed (the channel 20-24 m
+// deep here, NOAA NCEI's topobathy), the bridge's piers and the tugs' hulls show; Memorial Bridge (memorialbridge.js),
+// Moran's tugs at their Ceres Street pier (morantug.js), downtown behind.
+//   served from the repo root: /design/poster/cutaway/portsmouth-cutaway.html?region=piscataqua&w=2400
+//   window.__done when drawn; window.shot(tx, ty, n, tw, th) renders one tile → PNG data URL
+import * as THREE from 'three';
+const _fetch = window.fetch; window.fetch = (u, o) => _fetch(typeof u === 'string' && u.startsWith('./data/') ? '../../../www' + u.slice(1) : u, o);
+const { wx, wz, LON0, LAT0, MX, MY, readTopobathy, photo, gridMesh, buildTown } = await import('../../../www/js/terrain3d.js');
+const { makeBridges } = await import('../../../www/js/bridges3d.js');
+const { Water } = await import('../../../www/js/lib/three/Water.js');
+const { memorialBridge } = await import('./memorialbridge.js');
+const { moranTug } = await import('./morantug.js');
+
+const q = new URLSearchParams(location.search);
+const num = (k, d) => q.has(k) ? +q.get(k) : d;
+const W = num('w', 1800), H = Math.round(W / num('aspect', 1.5));
+const D = num('d', 145);            // the camera's distance from the cut, m (north of it, at Badger's Island)
+const CH = num('ch', 1.5);          // its height over the water, m
+const HFOV = num('fov', 84);        // degrees across
+const PAN = num('pan', 0);          // m along the cut, the camera's offset (+ east)
+// the cut: a straight line through (clon, clat), bearing cb (east-north-east down the channel)
+const CLON = num('clon', -70.7545), CLAT = num('clat', 43.0802), CB = THREE.MathUtils.degToRad(num('cb', 90));
+const U = new THREE.Vector3(Math.sin(CB), 0, -Math.cos(CB)).normalize();        // along the cut, eastward (x east, z south)
+let N = new THREE.Vector3(U.z, 0, -U.x); if (N.z > 0) N.negate();               // across it, northward (towards the camera)
+const CEN = new THREE.Vector3(wx(CLON), 0, wz(CLAT)), Q0 = CEN.clone(), cutC = N.dot(Q0);
+const P = (u, y) => Q0.clone().addScaledVector(U, u).setY(y);
+const cutNv = N.clone(), cutCv = cutC, cutQ = Q0, cutL = U, BCUT = null, TOWER = null;
+// ── renderer, scene, light (a June afternoon: the sun over the harbour behind the camera) ──
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, logarithmicDepthBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(W, H); renderer.localClippingEnabled = true; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = num('exp', 0.62); renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const SUN = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - num('sunel', 28)), THREE.MathUtils.degToRad(180 - num('sunaz', 235)));
+const sun = new THREE.DirectionalLight(0xffe2bc, 3.4); scene.add(sun); scene.add(sun.target);
+sun.castShadow = true; sun.shadow.mapSize.set(8192, 8192); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6;
+{ const c = sun.shadow.camera; c.left = -1100; c.right = 1100; c.top = 1100; c.bottom = -1100; c.near = 100; c.far = 7000; }
+scene.add(new THREE.HemisphereLight(0xc4d6ea, 0x4a4238, 1.15));
+
+// ── haze: in the air by distance; under the water by the ray's path through it (bay-cutaway.html's) ──
+scene.fog = new THREE.Fog(0xffffff, 1, 2);
+const FOGU = { hazeCol: { value: new THREE.Color(0xd6d4cc) }, hazeK: { value: 1 / num('haze', 9000) }, waterCol: { value: new THREE.Color(num('wcol', 0x5f9a8e)) }, waterK: { value: 1 / num('vis', 220) },
+  cutN: { value: cutNv.clone() }, cutC: { value: cutCv },
+  bcOn: { value: BCUT ? 1 : 0 }, bcN: { value: BCUT ? BCUT.n : new THREE.Vector3() }, bcC: { value: BCUT ? BCUT.n.dot(BCUT.o) : 0 }, bcA: { value: BCUT ? BCUT.A : new THREE.Vector3() }, bcT: { value: BCUT ? BCUT.A.dot(BCUT.o) + num('bct0', -60) : 0 } };
+THREE.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\nvarying vec3 vFogW;\n#endif';
+THREE.ShaderChunk.fog_vertex = '#ifdef USE_FOG\nvFogW = (inverse(viewMatrix) * mvPosition).xyz;\n#endif';
+THREE.ShaderChunk.fog_pars_fragment = '#ifdef USE_FOG\nvarying vec3 vFogW; uniform vec3 hazeCol; uniform float hazeK; uniform vec3 waterCol; uniform float waterK; uniform vec3 cutN; uniform float cutC; uniform float bcOn; uniform vec3 bcN; uniform float bcC; uniform vec3 bcA; uniform float bcT;\n#endif';
+THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
+  { vec3 r = vFogW - cameraPosition; float L = length(r);
+    float wet = 0.0;
+    if (vFogW.y < 0.0 && dot(vFogW, cutN) < cutC + 0.01) {
+      float dn = dot(r, cutN), tp = abs(dn) > 1e-6 ? (cutC - dot(cameraPosition, cutN)) / dn : 0.0;
+      float ts = abs(r.y) > 1e-6 ? -cameraPosition.y / r.y : 0.0;
+      float te = clamp(max(tp, ts), 0.0, 1.0);
+      wet = (1.0 - te) * L; }
+    float ka = 1.0 - exp(-L * hazeK * (wet > 0.0 ? 0.0 : 1.0));
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeCol, ka);
+    float kw = 1.0 - exp(-wet * waterK);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, waterCol * (0.55 + 0.45 * exp(vFogW.y / 30.0)), kw); }
+#endif`;
+const fogUniforms = sh => { if (/fog_pars_fragment|hazeCol/.test(sh.fragmentShader)) Object.assign(sh.uniforms, FOGU); };   // (the includes aren't resolved yet when this runs)
+const patch = m => { if (!m || m.userData.fogPatched) return; m.userData.fogPatched = true; const o = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { fogUniforms(sh); o && o.call(m, sh, r); }; };
+const patchAll = g => g.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(patch); });
+// ── the sky ──
+const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sunDir: { value: SUN } },
+  vertexShader: 'varying vec3 vd; void main(){ vd = normalize((modelMatrix*vec4(position,1.0)).xyz - cameraPosition); gl_Position = projectionMatrix*viewMatrix*vec4((modelMatrix*vec4(position,1.0)).xyz,1.0); gl_Position.z = gl_Position.w*0.99999; }',
+  fragmentShader: `varying vec3 vd; uniform vec3 sunDir;
+    void main(){ float h = max(vd.y, 0.0);
+      vec3 zen = vec3(0.17, 0.37, 0.70), hor = vec3(0.83, 0.86, 0.87);
+      vec3 c = mix(hor, zen, smoothstep(0.0, 0.45, pow(h, 0.6)));
+      float s = max(dot(vd, sunDir), 0.0); c += vec3(1.0, 0.75, 0.45) * (0.45 * pow(s, 4.0) * (1.0 - h) + 0.8 * pow(s, 300.0));
+      c = mix(c, vec3(0.62, 0.66, 0.70), smoothstep(0.0, -0.05, vd.y));
+      gl_FragColor = vec4(c, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` });
+const sky = new THREE.Mesh(new THREE.SphereGeometry(300000, 48, 24), skyMat); sky.frustumCulled = false; scene.add(sky);
+{
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256; const cx = cv.getContext('2d');
+  let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 40; i++) { const x = 40 + rnd() * 176, y = 110 + rnd() * 50, r = 18 + rnd() * 34, g = cx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,0.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = g; cx.fillRect(0, 0, 256, 256); }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const cm = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, color: 0xf4f1ec });
+  sd = 5;
+  for (let i = 0; i < 14; i++) { const az = THREE.MathUtils.degToRad(num('cloudaz', 105) + rnd() * 140)   /* (the clouds over the river to the south, where the camera looks) */, d = 14000 + rnd() * 16000; const m = new THREE.Mesh(new THREE.PlaneGeometry(5000 + rnd() * 6000, 1600 + rnd() * 1000), cm);
+    m.position.set(CEN.x + Math.sin(az) * d, 1500 + rnd() * 1600, CEN.z - Math.cos(az) * d); m.lookAt(CEN.x, 1200, CEN.z); scene.add(m); }
+}
+// ── the ground and the river bed: NOAA NCEI topobathy, NAIP's photo over the land ──
+const clipFront = [new THREE.Plane(cutNv.clone().negate(), cutCv), new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.25)];
+const near = [-70.772, 43.071, -70.738, 43.091], far = [-70.88, 42.99, -70.62, 43.17];
+const [demN, demF] = await Promise.all([readTopobathy(...near, 0.00006), readTopobathy(...far, 0.0006)]);
+const [phN, phF] = await Promise.all([photo(...near, 4000), photo(...far, 4000)]);
+function groundMat(t) {
+  const tex = new THREE.Texture(t.img); tex.flipY = false; tex.needsUpdate = true; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const m = new THREE.MeshLambertMaterial({ map: tex, clippingPlanes: clipFront, clipIntersection: true, side: THREE.DoubleSide });
+  m.onBeforeCompile = sh => {
+    fogUniforms(sh);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      #ifdef USE_FOG
+      if (bcOn > 0.5 && vFogW.y < -0.25 && dot(vFogW, bcN) > bcC && dot(vFogW, bcA) > bcT && dot(vFogW, cutN) < cutC + 1.0) discard;
+      if (vFogW.y < -0.6) diffuseColor.rgb = mix(vec3(0.31, 0.29, 0.24), vec3(0.22, 0.21, 0.18), clamp(-vFogW.y / 30.0, 0.0, 1.0));
+      if (vFogW.y > 0.4) diffuseColor.rgb = mix(diffuseColor.rgb * 1.3, vec3(0.47, 0.49, 0.40), 0.55);
+      else if (vFogW.y > -0.6) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.29, 0.25), 0.8);   // (the shore at the water's edge: wet stone and weed, not the photo's white floats smeared flat)   // (the banks: the aerial photo, roofs and shadows smeared down the slopes, eased toward grass and stone)
+      #endif`);
+  };
+  m.userData.fogPatched = true;
+  return m;
+}
+const gN = gridMesh(demN, phN, 1, groundMat(phN)); scene.add(gN);
+const gF = gridMesh(demF, phF, 1, groundMat(phF), e => e - 0.6); scene.add(gF);
+const heightAt = (lon, lat) => { const d = lon > near[0] && lon < near[2] && lat > near[1] && lat < near[3] ? demN : demF;
+  const c = (lon - d.west) / d.dx - 0.5, r = (d.north - lat) / d.dy - 0.5, i = Math.max(0, Math.min(d.w - 2, Math.floor(c))), j = Math.max(0, Math.min(d.h - 2, Math.floor(r))), fc = c - i, fr = r - j, E = d.elev;
+  return (E[j * d.w + i] * (1 - fc) + E[j * d.w + i + 1] * fc) * (1 - fr) + (E[(j + 1) * d.w + i] * (1 - fc) + E[(j + 1) * d.w + i + 1] * fc) * fr; };
+const lonOf = x => LON0 + x / MX, latOf = z => LAT0 - z / MY;
+const hAtXZ = (x, z) => heightAt(lonOf(x), latOf(z)); window.__h = heightAt; window.__hxz = hAtXZ;
+// ── the water's top, behind the cut only ──
+function rippleNormals(size = 256) {
+  const data = new Uint8Array(size * size * 4); let sd = 3; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const waves = Array.from({ length: 24 }, () => ({ kx: Math.round((rnd() - 0.5) * 16), ky: Math.round((rnd() - 0.5) * 16), a: 0.3 + rnd(), p: rnd() * 6.283 }));
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    let dx = 0, dy = 0; for (const w of waves) { const ph = 2 * Math.PI * (w.kx * x + w.ky * y) / size + w.p, c = Math.cos(ph) * w.a; dx += c * w.kx; dy += c * w.ky; }
+    const n = new THREE.Vector3(-dx * 0.02, -dy * 0.02, 1).normalize(), i = (y * size + x) * 4;
+    data[i] = (n.x * 0.5 + 0.5) * 255; data[i + 1] = (n.y * 0.5 + 0.5) * 255; data[i + 2] = (n.z * 0.5 + 0.5) * 255; data[i + 3] = 255;
+  }
+  const t = new THREE.DataTexture(data, size, size); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t;
+}
+{
+  const R = 60000, a = cutQ.clone().addScaledVector(cutL, -R), b = cutQ.clone().addScaledVector(cutL, R), c = b.clone().addScaledVector(cutNv, -R), d = a.clone().addScaledVector(cutNv, -R);
+  const g = new THREE.BufferGeometry().setFromPoints([a, b, c, a, c, d]);
+  const pos = g.attributes.position; for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i), -pos.getZ(i), 0);
+  g.computeVertexNormals();
+  const water = new Water(g, { textureWidth: 2048, textureHeight: 2048, waterNormals: rippleNormals(), sunDirection: SUN.clone(), sunColor: num('wsun', 0xfff0dc), waterColor: 0x2c4a46, distortionScale: 1.0, fog: true });
+  water.rotation.x = -Math.PI / 2; water.material.uniforms.size.value = num('ripple', 1.2); water.material.side = THREE.DoubleSide;
+  water.material.fragmentShader = water.material.fragmentShader.replace('float rf0 = 0.3;', 'float rf0 = 0.05;');
+  { const fs = water.material.fragmentShader, m = fs.match(/float reflectance = [^;]*;/); if (m) water.material.fragmentShader = fs.replace(m[0], m[0] + ' reflectance = min(reflectance, ' + num('wrefl', 0.3).toFixed(2) + ');'); }   // (capped: at grazing angles it mirrored the bright evening sky in a white band along the far shore)
+  water.material.onBeforeCompile = fogUniforms;
+  water.material.needsUpdate = true; scene.add(water);
+}
+
+// ── the cut's face: the water (open: what is behind shows through), the bed's cobble and gravel skin (the current
+// scours it: little mud), glacial till under it, the bedrock (the Kittery Formation's grey metasandstone and phyllite,
+// its beds steep); the rock's top drawn approximate: near the bed in the scoured channel, under thicker till at the banks ──
+const US = []; for (let u = -900; u <= 900; u += 3) US.push(u);
+function capMesh(top, bot, mat, lift = 0) {
+  const pos = [], uv = [];
+  for (let i = 0; i < US.length - 1; i++) {
+    const u0 = US[i], u1 = US[i + 1], t0 = top(u0), t1 = top(u1), b0 = Math.min(t0, bot(u0)), b1 = Math.min(t1, bot(u1));
+    if (t0 <= b0 && t1 <= b1) continue;
+    const pts = [[u0, t0], [u1, t1], [u1, b1], [u0, t0], [u1, b1], [u0, b0]];
+    for (const [u, y] of pts) { const p = P(u, y).addScaledVector(N, lift); pos.push(p.x, p.y, p.z); uv.push(u, y); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat); scene.add(m); return m;
+}
+function canvasTex(w, h, draw, rx, ry) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(1 / rx, 1 / ry); t.anisotropy = 8; return t; }
+let sd = 17; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+const concTex = canvasTex(512, 512, (c, w, h) => {
+  c.fillStyle = '#8f8d87'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 6000; i++) { const v = 100 + rnd() * 80; c.fillStyle = `rgba(${v},${v},${v - 4},0.5)`; c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1 + rnd() * 3); }
+}, 4, 4);
+const ringTex = canvasTex(256, 256, (c, w, h) => {   // the bore's lining: concrete between the cast-iron rings' flanges, 0.56 m apart, grimy
+  c.fillStyle = '#6f6c66'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 3000; i++) { const v = 80 + rnd() * 70; c.fillStyle = `rgba(${v},${v - 2},${v - 6},0.5)`; c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1 + rnd() * 3); }
+  c.fillStyle = 'rgba(40,34,28,0.75)'; c.fillRect(0, 0, 14, h);   // a ring's flange edge
+  c.fillStyle = 'rgba(30,26,22,0.35)'; for (let y = 0; y < h; y += 64) c.fillRect(0, y, w, 5);   // the plates' joints
+}, 0.56, 2.0);
+const faceMat = (map, color = 0xffffff) => {
+  const m = new THREE.MeshLambertMaterial({ map, color, fog: false, side: THREE.DoubleSide, emissive: color, emissiveMap: map, emissiveIntensity: num('faceglow', 0.55) });
+  m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvY = (modelMatrix * vec4(transformed, 1.0)).y;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vY;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= mix(1.0, 0.5, clamp((-vY - 25.0) / 40.0, 0.0, 1.0));'); };
+  return m; };const floorAt = u => { const p = P(u, 0); return hAtXZ(p.x, p.z); };   // the river's bed on the cut
+const cobbleTex = canvasTex(1024, 1024, (c, w, h) => {   // the bed's skin: cobbles and gravel, grey-brown, a few shells
+  c.fillStyle = '#5b5549'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 1400; i++) { const r = 3 + rnd() * 14, v = 70 + rnd() * 80; c.fillStyle = `rgb(${v + 6},${v + 2},${v - 6})`; c.beginPath(); c.ellipse(rnd() * w, rnd() * h, r, r * (0.55 + rnd() * 0.4), rnd() * 3, 0, 7); c.fill(); c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 1.5; c.stroke(); }
+  for (let i = 0; i < 30; i++) { c.fillStyle = 'rgba(225,218,200,0.6)'; c.beginPath(); c.ellipse(rnd() * w, rnd() * h, 4 + rnd() * 4, 2 + rnd() * 2, rnd(), 0, 7); c.fill(); }
+}, 6, 6);
+const tillTex = canvasTex(1024, 1024, (c, w, h) => {   // glacial till: grey-brown clay and sand, stones of every size in it
+  c.fillStyle = '#6b6352'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 9000; i++) { const v = 90 + rnd() * 70; c.fillStyle = `rgba(${v + 8},${v + 2},${v - 14},0.4)`; c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2); }
+  for (let i = 0; i < 260; i++) { const r = 2 + rnd() * rnd() * 30, v = 70 + rnd() * 90; c.fillStyle = `rgb(${v},${v - 2},${v - 6})`; c.beginPath(); c.ellipse(rnd() * w, rnd() * h, r, r * 0.75, rnd() * 3, 0, 7); c.fill(); c.strokeStyle = 'rgba(0,0,0,0.3)'; c.stroke(); }
+}, 16, 16);
+const rockTex = canvasTex(1024, 1024, (c, w, h) => {   // the Kittery Formation: grey-green metasandstone and phyllite, its beds near upright, quartz veins (seamless both ways)
+  c.fillStyle = '#4f5853'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 46; i++) { const x0 = rnd() * w, a = 8 + rnd() * 20, k = 1 + (rnd() * 2 | 0), ph = rnd() * 6.283; c.strokeStyle = `rgba(${rnd() < 0.5 ? '36,42,40' : '112,122,116'},${0.08 + rnd() * 0.12})`; c.lineWidth = 10 + rnd() * 40;
+    for (const ox of [-w, 0, w]) { c.beginPath(); for (let y = 0; y <= h; y += 8) { const x = ox + x0 + a * Math.sin(2 * Math.PI * k * y / h + ph); y ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); } }
+  for (let i = 0; i < 70; i++) { c.strokeStyle = 'rgba(20,24,22,0.35)'; c.lineWidth = 1.5; const x0 = rnd() * w, y0 = rnd() * h; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + 40 + rnd() * 80, y0 + (rnd() - 0.5) * 30); c.stroke(); }   // (joints, across the beds)
+  for (let i = 0; i < 10; i++) { c.strokeStyle = 'rgba(226,224,212,0.55)'; c.lineWidth = 2 + rnd() * 4; const x0 = 60 + rnd() * (w - 120), y0 = 60 + rnd() * (h - 120); c.beginPath(); let x = x0, y = y0; c.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (rnd() - 0.5) * 50; y += (rnd() - 0.3) * 30; c.lineTo(x, y); } c.stroke(); }
+  for (let i = 0; i < 30; i++) { c.strokeStyle = 'rgba(12,15,14,0.45)'; c.lineWidth = 1.2; const x0 = 40 + rnd() * (w - 80), y0 = 40 + rnd() * (h - 120); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + (rnd() - 0.5) * 30, y0 + 30 + rnd() * 50); c.stroke(); }
+}, 14, 14);
+const BOT = -num('bot', 200);
+const bedTop = u => floorAt(u), skinBot = u => bedTop(u) - 1.0;
+const rockTop = u => Math.min(bedTop(u) - num('rkskin', 1.6), Math.max(num('rkbank', -18), bedTop(u) - num('rktill', 12)));   // (approximate)
+capMesh(bedTop, skinBot, faceMat(cobbleTex), 0.0);
+capMesh(skinBot, u => Math.max(rockTop(u), BOT), faceMat(tillTex), 0.0);
+capMesh(u => Math.min(rockTop(u), skinBot(u)), u => BOT, faceMat(rockTex, num('rockt', 0xffffff)), 0.0);
+capMesh(u => 0.0, u => -0.35, new THREE.MeshBasicMaterial({ color: 0x9fc0c0, fog: false, transparent: true, opacity: 0.85 }), 0.05);
+capMesh(u => 0, u => Math.max(bedTop(u), -60), false
+  ? new THREE.MeshBasicMaterial({ color: 0x34483f, fog: false })
+  : new THREE.MeshBasicMaterial({ color: 0x5a9a96, fog: false, transparent: true, opacity: 0.12, depthWrite: false }), 0.06);
+
+// ── Moran's tugs at their Ceres Street pier, nested, bows east, parallel to the shore ──
+const tugs = [];
+{
+  const names = (q.get('tugs') || 'EUGENIA MORAN,MARY M. COPPEDGE,').split(',');
+  const p0 = new THREE.Vector3(wx(num('tlon', -70.7571)), 0, wz(num('tlat', 43.07935))), hd = THREE.MathUtils.degToRad(num('thdg', 100));
+  const fw = new THREE.Vector3(Math.sin(hd), 0, -Math.cos(hd)), out = new THREE.Vector3(-fw.z, 0, fw.x); if (out.dot(N) < 0) out.negate();   // (out from the pier: north, into the river)
+  names.forEach((nm, i) => { const t = moranTug({ name: nm || ' ' }); t.position.copy(p0).addScaledVector(out, -i * 9.7).addScaledVector(fw, (i % 2) * 2.5); t.rotation.y = -hd + Math.PI;
+    t.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); patchAll(t); scene.add(t); tugs.push(t); });
+}
+
+// ── the bridges: Memorial Bridge (memorialbridge.js, in detail), bridges3d.js the rest (the Sarah Mildred Long beyond) ──
+const camPos = CEN.clone().addScaledVector(N, D).addScaledVector(U, PAN).setY(CH);
+{ const sc = CEN.clone().addScaledVector(N, -250); sun.position.copy(sc).addScaledVector(SUN, 3000); sun.target.position.copy(sc); }
+{
+  const J = await (await fetch('./data/bridges/piscataqua.json')).json(), MB = J.bridges.filter(b => b.name === 'Memorial Bridge');
+  // (OSM's four pieces, Portsmouth to Badger's Island: sorted south to north)
+  MB.sort((a, b) => a.pts[0][1] - b.pts[0][1]);
+  const mb = memorialBridge(MB, wx, wz, p => hAtXZ(p.x, p.z), { lift: num('lift', 0) }); patchAll(mb); scene.add(mb); window.__mb = mb;
+  const _f = window.fetch; window.fetch = (u, o) => typeof u === 'string' && u.endsWith('bridges/piscataqua.json') ? Promise.resolve(new Response(JSON.stringify({ ...J, bridges: J.bridges.filter(b => b.name !== 'Memorial Bridge') }))) : _f(u, o);
+  const B = await makeBridges('piscataqua', heightAt, camPos); window.fetch = _f;
+  if (B) { patchAll(B.group); B.group.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); scene.add(B.group); }
+}
+
+// ── the buildings (hdtown.js), none on the camera's side of the cut ──
+const { buildTownHD, skyEnvMap } = await import('./hdtown.js'), ENV = skyEnvMap(renderer);
+for (const f of (q.get('towns') || 'portsmouth,kittery').split(',')) {
+  try { const T = await (await fetch(`./data/buildings/${f}.json`)).json();
+    T.buildings = T.buildings.filter(bd => { let x = 0, z = 0; for (const [lo, la] of bd.p) { x += wx(lo); z += wz(la); } x /= bd.p.length; z /= bd.p.length; return N.dot(new THREE.Vector3(x, 0, z)) < cutC - 3; });
+    const behind = pts => { let x = 0, z = 0; for (const [lo, la] of pts) { x += wx(lo); z += wz(la); } x /= pts.length; z /= pts.length; return N.dot(new THREE.Vector3(x, 0, z)) < cutC - 3; };
+    T.piers = (T.piers || []).filter(pr => behind(pr.p));
+    // the waterfront's buildings stand on the bank (Bow and Ceres Streets 8-13 m up, the river at their backs): their
+    // walls carried down to the lowest ground under them, not left at the street's level over a bare bank
+    for (const b of T.buildings) { const hs = b.p.map(([lo, la]) => heightAt(lo, la)), lo = Math.min(...hs); if ((b.g ?? 2.5) - lo > 2.5) b.foot = Math.max(-0.5, lo - 0.5); }
+    // downtown's flat-roofed blocks and the Ceres and Bow Street warehouses: red brick (photographs; the data's wall
+    // colours are stock tones); the gabled clapboard houses keep their painted colours
+    for (const b of T.buildings) { if (b.fac || b.lm || b.s === 'gable' || b.e < 7) continue; let lo = 0, la = 0; for (const [x, y] of b.p) { lo += x; la += y; } lo /= b.p.length; la /= b.p.length;
+      if (lo > -70.7640 && lo < -70.7515 && la > 43.0730 && la < 43.0800) b.fac = 'red brick'; }   // (the island's docks, in front of the camera: left out)
+    const g = buildTownHD(T, { buildTown, wx, wz, envMap: ENV, seed: f.length * 13, tanks: false });
+    patchAll(g); scene.add(g); }
+  catch (e) { console.warn('town', f, e); }
+}
+
+// ── the camera: level, the frame shifted up (a view camera's rising front) ──
+const camera = new THREE.PerspectiveCamera(1, W / H, 1, 400000);
+const INSET = q.has('inset');
+const SHIFT = INSET ? 0 : num('shift', 0.06), HV = 1 + 2 * Math.abs(SHIFT);
+camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(HFOV / 2)) / (W / H) * HV)); camera.position.copy(camPos);
+const YAW = THREE.MathUtils.degToRad(num('yaw', 0));   // (+ to the right, westward)
+const dir = N.clone().negate().applyAxisAngle(new THREE.Vector3(0, 1, 0), -YAW);
+const look = camPos.clone().addScaledVector(dir, 1000); look.y = CH;
+camera.lookAt(look);
+if (INSET && q.get('inset') === 'tug' && tugs[0]) {
+  const t = tugs[0], tgt = t.localToWorld(new THREE.Vector3(0, num('iy', 0.5), num('iz', 0)));
+  const cp = t.position.clone().addScaledVector(N, num('id', 40)).addScaledVector(U, num('ix', 0)); cp.y = num('ih', 0.6);
+  camera.position.copy(cp); camera.fov = num('ifov', 40); camera.near = 0.5; camera.lookAt(tgt);
+} else if (INSET && q.get('inset') === 'bridge' && window.__mb) {
+  const tw = window.__mb.userData.towers[0], tgt = tw.clone().setY(num('iy', 25)), cp = tw.clone().addScaledVector(N, num('id', 160)).addScaledVector(U, num('ix', -60)); cp.y = num('ih', 3);
+  camera.position.copy(cp); camera.fov = num('ifov', 45); camera.near = 1; camera.lookAt(tgt);
+}
+const frame = (n, tw, th, tx, ty) => { camera.aspect = (n * tw) / (n * th * HV); camera.setViewOffset(n * tw, n * th * HV, tx * tw, ty * th + (SHIFT < 0 ? 2 * -SHIFT * n * th : 0), tw, th); camera.updateProjectionMatrix(); };
+frame(1, W, H, 0, 0);
+patchAll(scene);
+window.info = { D, CH, HFOV, bearingU: THREE.MathUtils.radToDeg(Math.atan2(U.x, -U.z)), bearingLook: THREE.MathUtils.radToDeg(Math.atan2(dir.x, -dir.z)), floor: floorAt(0),
+  deepest: (() => { let b = 0; for (let u = -600; u < 600; u += 5) if (floorAt(u) < floorAt(b)) b = u; return [b, +floorAt(b).toFixed(1)]; })() };
+renderer.render(scene, camera);
+window.shot = (tx, ty, n, tw = W, th = H) => { renderer.setSize(tw, th); frame(n, tw, th, tx, ty); renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png'); };
+window.project = pts => { frame(1, W, H, 0, 0); return pts.map(([x, y, z]) => { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2, (1 - v.y) / 2]; }); };
+const LL = (lon, lat, y) => [wx(lon), y, wz(lat)];
+window.labelPts = () => { const deep = window.info.deepest[0];
+  return { tugs: tugs.map(t => window.project([[t.position.x, 8, t.position.z], [t.position.x, -3, t.position.z]])), towers: window.__mb ? window.project(window.__mb.userData.towers.map(v => v.toArray())) : null,
+    deepest: window.project([P(deep, floorAt(deep)).toArray()]), surface: window.project([P(0, 0).toArray()]), rock: window.project([P(deep, rockTop(deep) - 6).toArray()]), till: window.project([P(-250, (floorAt(-250) + rockTop(-250)) / 2).toArray()]),
+    church: window.project([LL(-70.75755, 43.07710, 50)]) }; };
+window.__R = renderer; window.__S = scene; window.__LL = LL; window.__cam = camera;
+window.__done = true;
+</script></body></html>
