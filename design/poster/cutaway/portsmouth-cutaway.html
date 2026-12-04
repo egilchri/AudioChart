@@ -108,10 +108,30 @@ function groundMat(t) {
       if (vFogW.y < -0.6) diffuseColor.rgb = mix(vec3(0.31, 0.29, 0.24), vec3(0.22, 0.21, 0.18), clamp(-vFogW.y / 30.0, 0.0, 1.0));
       if (vFogW.y > 0.4) diffuseColor.rgb = mix(diffuseColor.rgb * 1.3, vec3(0.40, 0.47, 0.31), 0.6);
       else if (vFogW.y > -0.6) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.29, 0.25), 0.8);   // (the shore at the water's edge: wet stone and weed, not the photo's white floats smeared flat)   // (the banks: the aerial photo, roofs and shadows smeared down the slopes, eased toward grass and stone)
+      { vec3 fn = normalize(cross(dFdx(vFogW), dFdy(vFogW))); if (vFogW.y > 0.4 && abs(fn.y) < 0.6) diffuseColor.rgb = vec3(0.36, 0.34, 0.31); }   // (the wharves' faces: granite and timber in shadow)
       #endif`);
   };
   m.userData.fogPatched = true;
   return m;
+}
+// the waterfront as photographed from Badger's Island (Wikimedia Commons, 2016-2025, and two photographs by others): between the river and Bow and Ceres
+// Streets no earth bank: the brick blocks stand at the water on wharves about 2.6 m up, timber decks on pilings with
+// floats below, their walls carried down to them (the lidar's ground smooths the wharves and the buildings' lower
+// storeys into a slope): within 50 m of the water, off the buildings, the ground brought down to the wharves' level
+if (q.get('wharf') !== '0') {
+  const box = [-70.7625, 43.0768, -70.7500, 43.0800], d = demN, E = d.elev, idx = (i, j) => j * d.w + i;
+  const ci = lo => Math.round((lo - d.west) / d.dx - 0.5), cj = la => Math.round((d.north - la) / d.dy - 0.5);
+  const i0 = ci(box[0]), i1 = ci(box[2]), j0 = cj(box[3]), j1 = cj(box[1]);
+  const TB = await (await fetch('./data/buildings/portsmouth.json')).json(), mlat = 111000, mlon = 111000 * Math.cos(43.08 * Math.PI / 180);
+  const near0 = TB.buildings.filter(b => b.p.some(([lo, la]) => lo > box[0] - 0.001 && lo < box[2] + 0.001 && la > box[1] - 0.001 && la < box[3] + 0.001));
+  const inPoly = (P, lo, la) => { let c = false; for (let a = 0, b = P.length - 1; a < P.length; b = a++) { const [xa, ya] = P[a], [xb, yb] = P[b]; if ((ya > la) !== (yb > la) && lo < (xb - xa) * (la - ya) / (yb - ya) + xa) c = !c; } return c; };
+  const onB = (lo, la) => [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]].some(([dx, dy]) => near0.some(b => inPoly(b.p, lo + dx / mlon, la + dy / mlat)));
+  const rW = 9, WH = 2.6, out = Float32Array.from(E); let n = 0;
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const e = E[idx(i, j)]; if (e < 0.4) continue;
+    let wet = false; for (let b = -rW; b <= rW && !wet; b++) for (let a = -rW; a <= rW; a++) if (E[idx(i + a, j + b)] < 0) { wet = true; break; } if (!wet) continue;
+    const lo = d.west + (i + 0.5) * d.dx, la = d.north - (j + 0.5) * d.dy; if (onB(lo, la)) continue;
+    if (e > WH) { out[idx(i, j)] = WH; n++; } }
+  E.set(out); window.__wharf = n;
 }
 const gN = gridMesh(demN, phN, 1, groundMat(phN)); scene.add(gN);
 const gF = gridMesh(demF, phF, 1, groundMat(phF), e => e - 0.6); scene.add(gF);
@@ -373,7 +393,7 @@ const LL = (lon, lat, y) => [wx(lon), y, wz(lat)];
 window.labelPts = () => { const deep = window.info.deepest[0];
   return { tugs: tugs.map(t => window.project([[t.position.x, 8, t.position.z], [t.position.x, -3, t.position.z]])), towers: window.__mb ? window.project(window.__mb.userData.towers.map(v => v.toArray())) : null,
     deepest: window.project([P(deep, floorAt(deep)).toArray()]), surface: window.project([P(0, 0).toArray()]), rock: window.project([P(deep, rockTop(deep) - 6).toArray()]), till: window.project([P(-250, (floorAt(-250) + rockTop(-250)) / 2).toArray()]),
-    church: window.project([LL(-70.75755, 43.07710, 50)]) }; };
+    church: window.project([LL(-70.75755, 43.07710, 50)]), stjohn: window.project([LL(-70.755379, 43.078599, 38.4)]) }; };
 window.__R = renderer; window.__S = scene; window.__LL = LL; window.__cam = camera;
 window.__done = true;
 </script></body></html>

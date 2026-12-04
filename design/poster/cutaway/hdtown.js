@@ -51,6 +51,10 @@ const SHAPED = {
   // Portsmouth NH: North Church (Towle & Foster, 1854-55), brick, its steeple 175 ft (53 m) over the street (the 2006-07
   // restoration's contractor; one source): drawn in Park Street Church's form at 0.8 (its stages approximate)
   'North Church of Portsmouth': { fac: 'church brick', tiers: [[0, 14, 1]], steeple: 0.8 },
+  // Portsmouth NH: St John's Church (1807, attributed to Alexander Parris), brick over the river on Chapel Street: its
+  // square tower carrying a white belfry, a green dome and a gilt finial (photographs from Badger's Island); the
+  // stages' heights drawn approximate, about 28 m (no published figure found)
+  "Saint John's Episcopal Church": { fac: 'church brick', tiers: [[0, 11.2, 1]], spikes: [[11.2, 19, 3.2, 3.2, 'brick4'], [19, 24, 2.5, 2.3, 'white8'], [24, 26.6, 2.3, 2.3, 'vdome'], [26.6, 28.2, 0.35, 0.08, 'gold']] },
   'Massachusetts State House': { fac: 'limestone', tiers: [[0, 17, 1]], at: [-71.0637, 42.35815], statehouse: 155 },
   // San Francisco (the Bay poster): heights from published figures; the tapers' and crowns' plan sizes approximate
   'Salesforce Tower': { fac: 'silver glass', taper: [0, 296, 1, 0.84, 12], crown: [296, 326, 0.83, 'screen'] },   // 1,070 ft, its open crown over the roof
@@ -293,13 +297,14 @@ export function buildTownHD(T, { buildTown, wx, wz, envMap = null, seed = 1, tan
   const brickM = new THREE.MeshStandardMaterial({ map: kinds[0].tex, roughness: 0.9 }), whiteM = new THREE.MeshStandardMaterial({ color: 0xf0ede6, roughness: 0.7 }), goldM = new THREE.MeshStandardMaterial({ color: 0xd4a93a, roughness: 0.3, metalness: 0.9, envMap, envMapIntensity: 1.4 });
   const steelM = new THREE.MeshStandardMaterial({ color: 0xd9dde0, roughness: 0.25, metalness: 0.8, envMap, envMapIntensity: 1.2 }), decoM = new THREE.MeshStandardMaterial({ color: 0xcdc4b0, roughness: 0.8, envMap, envMapIntensity: 0.3 });
   const clockM = new THREE.MeshStandardMaterial({ map: cv(256, 256, (c, w, h) => { c.fillStyle = '#cfc7b4'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2efe6'; c.beginPath(); c.arc(128, 128, 100, 0, 7); c.fill(); c.strokeStyle = '#222'; c.lineWidth = 6; c.stroke(); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; c.fillStyle = '#222'; c.fillRect(128 + Math.cos(a) * 82 - 3, 128 + Math.sin(a) * 82 - 3, 6, 6); } c.lineWidth = 8; c.beginPath(); c.moveTo(128, 128); c.lineTo(128, 60); c.moveTo(128, 128); c.lineTo(170, 150); c.stroke(); }), roughness: 0.7 });
+  const vdomeM = new THREE.MeshStandardMaterial({ color: 0x5f8f78, roughness: 0.6 });   // (a copper dome, green with age)
   for (const [x, y, z, h, r0, r1, kind] of spikes) {
     const segs = +(kind.match(/\d+$/) || [kind === 'deco' ? 8 : 12])[0], base = kind.replace(/\d+$/, '');
-    let geo = kind === 'clock' ? new THREE.BoxGeometry(r0 * 2, h, r0 * 2) : kind === 'dome' ? new THREE.SphereGeometry(r0, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2) : new THREE.CylinderGeometry(r1, r0, h, segs);
-    if (kind === 'dome') { geo.scale(1, h / r0, 1); geo.translate(0, -h / 2, 0); }
+    let geo = kind === 'clock' ? new THREE.BoxGeometry(r0 * 2, h, r0 * 2) : (kind === 'dome' || kind === 'vdome') ? new THREE.SphereGeometry(r0, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2) : new THREE.CylinderGeometry(r1, r0, h, segs);
+    if (kind === 'dome' || kind === 'vdome') { geo.scale(1, h / r0, 1); geo.translate(0, -h / 2, 0); }
     if (segs <= 6 && kind !== 'clock') { geo = geo.toNonIndexed(); geo.computeVertexNormals(); }   // (few-sided: flat faces, not a cone's smooth shading)
     if (segs === 4) geo.rotateY(Math.PI / 4);
-    const m = new THREE.Mesh(geo, kind === 'clock' ? clockM : kind === 'deco' ? decoM : base === 'brick' ? brickM : base === 'white' ? whiteM : base === 'gold' || kind === 'dome' ? goldM : steelM); m.position.set(x, y + h / 2, z); m.castShadow = true; group.add(m);
+    const m = new THREE.Mesh(geo, kind === 'clock' ? clockM : kind === 'deco' ? decoM : base === 'brick' ? brickM : base === 'white' ? whiteM : kind === 'vdome' ? vdomeM : base === 'gold' || kind === 'dome' ? goldM : steelM); m.position.set(x, y + h / 2, z); m.castShadow = true; group.add(m);
   }
   // Park Street Church's steeple (217 ft): the brick tower to 23 m; a white belfry stage with arched openings, corner
   // columns, a cornice and urns; a smaller square stage; an octagonal colonnaded stage; the spire to 66 m (the stages'

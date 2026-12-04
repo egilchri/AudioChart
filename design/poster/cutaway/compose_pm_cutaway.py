@@ -59,6 +59,7 @@ if LB:
     label(LB['towers'][0], 100, 259, 'Memorial Bridge, 2013', ['a lift bridge: three 300 ft spans on the piers of 1923;', 'the middle one rises to give ships 150 ft'])
     label(LB['church'][0], 520, 259, 'North Church, 1855', ['its steeple 175 ft over Market Square'])
     label([0, 0], 330, 289, 'Downtown Portsmouth', [], dot=False)
+    if LB.get('stjohn'): label(LB['stjohn'][0], 330, 232, 'St John’s Church, 1807', ['brick over the river, its belfry and dome'])
     # ── the water and under it ──
     label(LB['tugs'][0][0], 900, 359, 'Moran’s tugs at Ceres Street', ['Eugenia Moran, Mary M. Coppedge and a third: about 100 ft'], anchor='end')
     label([0.80, 0.600], 520, 384, 'The Piscataqua', ['42 ft deep at the left, 59 ft (18 m) at the right,', 'its channel scoured to cobbles by the tide'])
@@ -81,8 +82,8 @@ NOTES = [('ABOUT THIS PICTURE', 'h'),
          ('True: the river’s bed and the shores (NOAA NCEI topobathy); Memorial Bridge’s line, spans and piers (OpenStreetMap; NHDOT:', ''),
          ('three 300 ft spans on the 1923 piers, 150 ft of clearance raised, 19 ft down); the buildings’ places and heights (OpenStreetMap;', ''),
          ('USGS lidar), downtown’s brick and the tugs’ colours (photographs); North Church’s steeple, 175 ft (its restorer’s figure); the trees and', ''),
-         ('car parks (OpenStreetMap); the bedrock as the USGS and NH Geological Survey describe it.', ''),
-         ('Drawn approximate: the bridge’s truss depth, its towers’ height (62 m, enough for its 150 ft lift) and the piers’ footings; the', ''),
+         ('car parks (OpenStreetMap); the wharves along the water at about 2.6 m, the buildings standing on them (photographs from Badger’s Island); the bedrock as the USGS and NH Geological Survey describe it.', ''),
+         ('Drawn approximate: the bridge’s truss depth, its towers’ height (62 m, enough for its 150 ft lift) and the piers’ footings; St John’s tower; the', ''),
          ('tugs’ hull lines; the rock’s top and the till; the buildings’ faces (by kind, not each one’s own); the water far clearer than the river’s.', ''),
          ('', ''),
          ('Edgar Gilchrist · a byproduct of the Ted’s Birdseye project, built with Claude Code (Anthropic)', 's'),
