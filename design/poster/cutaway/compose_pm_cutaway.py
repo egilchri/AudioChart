@@ -56,14 +56,14 @@ def closeup(img, cx, cy, cr, target, lr, cap):   # a circle of a close-up, a rin
 if LB:
     P = lambda k: LB[k][0]
     # ── above the water ──
-    label(LB['towers'][0], 70, 258, 'Memorial Bridge, 2013', ['a lift bridge: three 300 ft spans on the piers of 1923;', 'the middle one rises to give ships 150 ft'])
-    label(LB['church'][0], 430, 300, 'North Church, 1855', ['its steeple 175 ft over Market Square'])
-    label(LB['tugs'][0][0], 905, 300, 'Moran’s tugs at Ceres Street', ['Eugenia Moran, Mary M. Coppedge and a third: about 100 ft'], anchor='end')
-    label([0, 0], 330, 345, 'Downtown Portsmouth', [], dot=False)
+    label(LB['towers'][0], 100, 259, 'Memorial Bridge, 2013', ['a lift bridge: three 300 ft spans on the piers of 1923;', 'the middle one rises to give ships 150 ft'])
+    label(LB['church'][0], 520, 259, 'North Church, 1855', ['its steeple 175 ft over Market Square'])
+    label([0, 0], 330, 289, 'Downtown Portsmouth', [], dot=False)
     # ── the water and under it ──
-    label([0.955, 0.665], 840, 432, 'The Piscataqua', ['76 ft (23 m) deep here, its channel', 'scoured to cobbles by the tide'], anchor='end')
-    label([0.30, 0.735], 210, 460, 'Glacial till', ['clay, sand and stones under the river’s cobbles'])
-    label([0.44, 0.80], 470, 495, 'The Kittery Formation', ['the bedrock: grey metasandstone and phyllite;', 'its top drawn approximate'])
+    label(LB['tugs'][0][0], 900, 359, 'Moran’s tugs at Ceres Street', ['Eugenia Moran, Mary M. Coppedge and a third: about 100 ft'], anchor='end')
+    label([0.80, 0.665], 520, 384, 'The Piscataqua', ['42 ft deep at the left, 59 ft (18 m) at the right,', 'its channel scoured to cobbles by the tide'])
+    label([0.25, 0.70], 60, 479, 'Glacial till', ['clay, sand and stones under the river’s cobbles'])
+    label([0.42, 0.80], 470, 504, 'The Kittery Formation', ['the bedrock: grey metasandstone and phyllite;', 'its top drawn approximate'])
     # ── the close-ups, in the sky ──
     CR = 82
     closeup(f'{INS}-bridge.jpg', 250, 112, CR, LB['towers'][0], 8, [('Closer: Memorial Bridge, side on', 1), ('the lift span between its towers, the piers to the bed', 0)])

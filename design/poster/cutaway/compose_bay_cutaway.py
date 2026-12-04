@@ -22,6 +22,7 @@ def text(x, y, t, size, col='#f4f1ea', weight=400, anchor='start', halo='#0b1016
     size = round(size * ST, 2) if size < 6 else size
     o.append(f'<text x="{x:.1f}" y="{y:.1f}" {F} font-size="{size}" font-weight="{weight}" fill="{col}" text-anchor="{anchor}" letter-spacing="{ls}" stroke="{halo}" stroke-opacity="0.55" stroke-width="{hw}" paint-order="stroke">{t}</text>')
 def label(target, tx, ty, head, sub=(), anchor='start', dot=True):
+    if os.environ.get('NOLABELS'): return   # (NOLABELS=1: the picture with its close-ups, title and notes, no labels)
     x0, y0 = at(target); ty += DY
     if SAFE:   # (inside the frame's lip)
         wm = max([len(head) * 6.2 * 0.52] + [len(t) * 4.6 * ST * 0.5 for t in sub])
@@ -39,12 +40,18 @@ label(LB['tower'][0], 40, 118, 'The Bay Bridge’s west spans, 1936', ['steel to
 # ── the water ──
 sx, sy = LB['ship'][0]
 label([sx - 0.12, LB['ship'][1][1] - 0.01], 30, 405, 'A container ship bound for Oakland', ['860 ft (262 m) long, her keel 38 ft (11.5 m) down'])
-label([0.70, LB['surface'][0][1] + 0.05], 700, 432, 'San Francisco Bay', ['89 ft (27 m) deep here'], 'start', dot=False)
+label([0.70, LB['surface'][0][1] + 0.05], 700, 420, 'San Francisco Bay', ['89 ft (27 m) deep here'], 'start', dot=False)
 if LB.get('salesforce') and 0 < LB['salesforce'][0][0] < 1: label(LB['salesforce'][0], W * 0.80, 0.405 * H - DY, 'Salesforce Tower, 2018', ['1,070 ft (326 m), the city’s tallest'])
 if LB.get('ferry') and 0 < LB['ferry'][0][0] < 1: label(LB['ferry'][0], W * 0.97, 0.62 * H - DY, 'The Ferry Building, 1898', ['its clock tower 245 ft (75 m)'], 'end')
 if LB.get('tug'): label(LB['tug'][0], 300, 372, 'Rachael Allen, a Foss Maritime ship-assist tug', ['104 ft (31.6 m), two Z-drives under her stern, at the ship’s quarter'])
 # ── the tube ──
 label(LB['train'][0], 440, 498, 'A ten-car BART train, bound for Embarcadero', ['about 700 ft (213 m) long, in the Transbay Tube’s northern bore'], 'start')
+if LB.get('layers'):   # (the bay's deposits and the bedrock under the tube)
+    L4 = LB['layers']
+    label(L4[0], 30, 450, 'Young Bay Mud', ['soft, under 10,000 years old: the tube’s trench was dug in it'])
+    label(L4[1], 30, 470, 'Old Bay Clay', ['stiff: an earlier, deeper bay’s, about 100,000 years old'])
+    label(L4[2], 30, 490, 'The Alameda Formation', ['sands and clays'])
+    label(L4[3], 700, 505, 'The Franciscan Complex', ['the bedrock, a mélange: blocks of sandstone, greenstone,', 'chert and serpentinite in sheared shale; its depth approximate'])
 label(LB['tubeTop'][0], 760, 480, 'The Transbay Tube', ['its floor 126 ft (38 m) under the surface here'], 'start')
 
 # ── the close-ups, side by side in the open sky (bay-cutaway.html?inset=1 the train's leading cars from 13 m off the
@@ -52,6 +59,7 @@ label(LB['tubeTop'][0], 760, 480, 'The Transbay Tube', ['its floor 126 ft (38 m)
 # picture and a line between ──
 import math
 def closeup(img, cx, cy, cr, target, lr, cap, cap_at):
+    if os.environ.get('NOCIRCLES'): return   # (NOCIRCLES=1: without the close-ups)
     lx, ly = at(target)
     dx, dy = cx - lx, cy - ly; d = math.hypot(dx, dy); ux, uy = dx / d, dy / d
     o.append(f'<line x1="{lx + ux * lr:.1f}" y1="{ly + uy * lr:.1f}" x2="{cx - ux * cr:.1f}" y2="{cy - uy * cr:.1f}" stroke="#f4f1ea" stroke-width="0.6" stroke-opacity="0.9"/>')
@@ -73,7 +81,9 @@ RCX, RCY = W * 0.855, H0 * 0.215 + DY
 closeup('bay-cutaway-inset.jpg', RCX, RCY, CR, LB['lead'][0], 7, [('Closer: the train’s leading cars,', 1), ('in the tube’s northern bore', 1), ('BART’s Fleet of the Future: ten cars of 70 ft', 0)], (RCX, RCY - CR - 21, 'middle'))   # (its caption over it: under it is Salesforce Tower)
 
 # ── title, and the notes, in the mud ──
-o.append(f'<rect x="0" y="{H - 92}" width="{W}" height="92" fill="#0b0a08" fill-opacity="0.35"/>'.replace(f'y="{H - 92}" width="{W}" height="92"', f'y="{H - (112 if SMALL else 92)}" width="{W}" height="{112 if SMALL else 92}"'))
+o.append(f'<rect x="0" y="{H - 92}" width="{W}" height="92" fill="#0b0a08" fill-opacity="{1 if os.environ.get("PANEL") else 0.35}"/>'.replace(f'y="{H - 92}" width="{W}" height="92"', f'y="{H - (112 if SMALL else 92)}" width="{W}" height="{112 if SMALL else 92}"'))
+if os.environ.get('PANEL'):   # (PANEL=1: the section squared off over a solid base for the title and notes, a rule along its top)
+    BT = H - (112 if SMALL else 92); o.append(f'<rect x="0" y="{BT - 1.2:.1f}" width="{W}" height="1.2" fill="#d9a55b" fill-opacity="0.85"/>')
 text(24, H - 58, 'Over and Under the San Francisco Bay', 26, weight=700, hw=0, ls=0.6)
 text(25, H - 44, 'The Transbay Tube, a ship bound for Oakland and the Bay Bridge, all to one scale', 7.4, col='#e3cfa0', hw=0)
 o.append(f'<rect x="25" y="{H - 39}" width="70" height="0.8" fill="#d9a55b"/>')
@@ -84,7 +94,7 @@ NOTES = [('ABOUT THIS PICTURE', 'h'),
          ('True: the bay floor and the shores (NOAA NCEI topobathy), the tube’s route and length (OpenStreetMap), the bridge’s line,', ''),
          ('towers and cables (OpenStreetMap, NOAA charts), the city’s buildings and their heights (OpenStreetMap; USGS lidar), the', ''),
          ('named towers’ glass and frames and the pier sheds’ stucco (photographs).', ''),
-         ('Drawn approximate: the other buildings’ faces (by kind, not each one’s own), the tube’s depth between BART’s figures (57 sections, 135 ft down at its deepest, east of here), the', ''),
+         ('The layers under the bay as the USGS describes them. Drawn approximate: their thicknesses and the bedrock’s depth, the other buildings’ faces (by kind, not each one’s own), the tube’s depth between BART’s figures (57 sections, 135 ft down at its deepest, east of here), the', ''),
          ('water far clearer than the bay’s. The ship, the train’s cars and the jet are models, not particular ones; the tug is', ''),
          ('Foss’s Rachael Allen (ASD-90, 2021), from her published figures and photographs.', ''),
          ('', ''),

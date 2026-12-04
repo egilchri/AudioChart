@@ -31,6 +31,14 @@ seawall with an end face there, `bot=3000` deepens the section). Its buildings a
 water tanks, the glass calm at this distance; `SF_FACED` in the page from photographs; Salesforce Tower, 181 Fremont and
 the Ferry Building shaped in `hdtown.js`). `?hd=0` draws the old ones. The 36 x 24 and 24 x 16 are still the earlier view.
 
+Under the tube (24 x 18): the bay's deposits as the USGS describes them (Young Bay Mud, the Old Bay Clay, the Alameda
+Formation's sands and clays) on the Franciscan Complex, drawn as the mélange it is under the city (blocks of
+greywacke, greenstone, chert, serpentinite and blueschist in a sheared shale matrix, not layered), its top an eroded
+surface; the layers' thicknesses and the rock's depth approximate (`ybm`, `obc`, `rk0`, `rkd`). `PANEL=1` squares the
+section off over a solid base for the title and notes. `NOLABELS=1` / `NOCIRCLES=1` compose without the labels or the
+close-ups (`bay-cutaway-24x18-nolabels`, `-picture`: these two from the earlier render, before the rock was drawn;
+the picture's tighter view in `work/bay-Q-picture.txt`).
+
 ## Data fixes made here only
 
 Two errors in `www/data/buildings/sf-downtown.json` (they show in the app too), patched in the poster's page:
@@ -89,14 +97,14 @@ Rebuilding: Q=$(cat work/nyc-Q.txt); render with `PAGE='nyc-cutaway.html?region=
 # "Over and Under the Piscataqua" cutaway poster (24 x 18 in)
 
 Portsmouth NH's waterfront from just off Badger's Island's west end, looking south on a June evening: the river cut
-away across its channel (33-76 ft deep along the cut, NOAA NCEI topobathy), Memorial Bridge (2013) on the left,
+away across its channel (42-59 ft deep along the cut in view, NOAA NCEI topobathy), Memorial Bridge (2013) on the left,
 downtown with North Church's steeple, three of Moran's tugs at their Ceres Street pier. Close-ups: the bridge side on
 (its piers to the bed) and the tugs over and under the water.
 
 - `portsmouth-cutaway.html` (the scene; its query in `work/pm-Q.txt`, the close-ups' in `work/pm-insets.txt`),
   `memorialbridge.js` (the lift bridge: three 300 ft gusset-less Warren spans on the 1923 piers, two lift towers;
   the towers' 62 m height drawn from its 150 ft clearance), `morantug.js` (Moran's livery from photographs: olive-green
-  hull, red deckhouses, black stack with the white M), `compose_pm_cutaway.py` (`SIZE=24x18 HV=1.24`).
+  hull, red deckhouses, black stack with the white M), `compose_pm_cutaway.py` (`SIZE=24x18 HV=1.08`; a 75° lens, the lift tower at the left edge).
 - Rendered as the others' 24 x 18 (`PAGE='portsmouth-cutaway.html?region=piscataqua'`, 4 x 4 tiles of 1800 x 1350).
 - Made here only: the waterfront buildings' walls carried down the bank to the water (`b.foot` in hdtown.js); the
   banks' and the water's edge's aerial photo eased to grass and stone; the water's reflectance capped (it mirrored the

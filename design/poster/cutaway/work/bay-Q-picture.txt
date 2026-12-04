@@ -1,0 +1,1 @@
+s=1900&pan=200&d=280&ch=1.2&shipv=95&shiphdg=74&tugv=14&tughdg=74&uw=1900&bot=3000&fov=56&yaw=54&shift=0.17&shipu=-185&tugu=-262&tu=-120
