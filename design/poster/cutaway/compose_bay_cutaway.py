@@ -70,14 +70,14 @@ def closeup(img, cx, cy, cr, target, lr, cap, cap_at):
     o.append(f'<image href="{img}" x="{cx - cr:.1f}" y="{cy - cr:.1f}" width="{2 * cr:.1f}" height="{2 * cr:.1f}" clip-path="url(#{cid})" preserveAspectRatio="xMidYMid slice"/>')
     o.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{cr:.1f}" fill="none" stroke="#f4f1ea" stroke-width="1.6"/><circle cx="{cx:.1f}" cy="{cy:.1f}" r="{cr + 1.6:.1f}" fill="none" stroke="#0b1016" stroke-opacity="0.35" stroke-width="1"/>')
     (tx, ty, anchor) = cap_at
-    bw = max(len(t) * (5.6 if k else 4.4 * ST) * 0.5 for t, k in cap) + 6; bh = sum(6.4 if k else 5.4 * ST for _, k in cap) + 4
+    bw = max(len(t) * (5.6 * 0.58 if k else 4.4 * ST * 0.5) for t, k in cap) + 6; bh = sum(6.4 if k else 5.4 * ST for _, k in cap) + 4   # (bold runs wider)
     ccx = min(max(cx, SAFE + bw / 2), W - SAFE - bw / 2) if SAFE else cx   # (the caption kept inside the frame's lip)
     bx = tx - bw + 3 if anchor == 'end' else tx - bw / 2 if anchor == 'middle' else tx - 3
     o.append(f'<rect x="{bx:.1f}" y="{ty - 6.5:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="2" fill="#0b1016" fill-opacity="0.42"/>')
     for i, (t, k) in enumerate(cap): text(tx, ty + i * (6.4 if k else 5.4 * ST), t, 5.6 if k else 4.4, col='#f4f1ea' if k else '#e6dfcf', weight=700 if k else 400, anchor=anchor)
 CR = H0 * 0.155
 TCX, TCY = W * 0.615, H0 * 0.215 + DY
-closeup('bay-cutaway-inset-tug.jpg', TCX, TCY, CR, LB['tug'][0], 6, [('Closer: Rachael Allen', 1), ('at the ship’s quarter, over and under', 1), ('the water: her skeg forward, her two', 0), ('Z-drives aft, 19½ ft down', 0)], (TCX - CR - 8, TCY - CR * 0.45, 'end'))
+closeup('bay-cutaway-inset-tug.jpg', TCX, TCY, CR, LB['tug'][0], 6, [('Closer: Rachael Allen', 1), ('at the ship’s quarter, over and under the water:', 0), ('her skeg forward, her two Z-drives aft, 19½ ft down', 0)], (TCX - CR - 8, TCY - CR * 0.45, 'end'))
 RCX, RCY = W * 0.855, H0 * 0.215 + DY
 closeup('bay-cutaway-inset.jpg', RCX, RCY, CR, LB['lead'][0], 7, [('Closer: the train’s leading cars,', 1), ('in the tube’s northern bore', 1), ('BART’s Fleet of the Future: ten cars of 70 ft', 0)], (RCX, RCY - CR - 21, 'middle'))   # (its caption over it: under it is Salesforce Tower)
 
