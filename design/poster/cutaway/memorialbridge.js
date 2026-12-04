@@ -52,7 +52,7 @@ export function memorialBridge(spans, wx, wz, heightAt, { lift = 0 } = {}) {
   // ── the piers (1923, reused): concrete, cutwaters pointed up- and downstream, to the bed ──
   const bedAt = s => { const p = at(s); return heightAt ? heightAt(p) : -15; };
   for (let k = 1; k <= 3; k++) {
-    const s = ends[k], big = k === 1 || k === 2, len = big ? 22 : 16, wid = big ? 9 : 7, top = 3.2, bed = Math.min(-1, bedAt(s) - 1.5);
+    const s = ends[k], big = k === 1 || k === 2, len = big ? 22 : 16, wid = big ? 9 : 7, top = BOT - 0.35 /* (up to the bearings under the steel) */, bed = Math.min(-1, bedAt(s) - 1.5);
     const sh = new THREE.Shape(), hl = len / 2, hw = wid / 2;   // (plan: across the bridge len, along it wid; pointed ends across)
     sh.moveTo(-hl, 0); sh.lineTo(-hl + hw, -hw); sh.lineTo(hl - hw, -hw); sh.lineTo(hl, 0); sh.lineTo(hl - hw, hw); sh.lineTo(-hl + hw, hw); sh.closePath();
     const geo = new THREE.ExtrudeGeometry(sh, { depth: top - bed, bevelEnabled: false }); geo.rotateX(-Math.PI / 2);
@@ -65,8 +65,8 @@ export function memorialBridge(spans, wx, wz, heightAt, { lift = 0 } = {}) {
   for (const k of [1, 2]) {
     const s = ends[k], legs = [];
     for (const sd of [-1, 1]) for (const da of [-1, 1]) legs.push([s + da * TL / 2, sd * (TW / 2 + 0.2)]);
-    for (const [ls, lo] of legs) bar(at(ls, lo, 3.2), at(ls, lo, TT), LW);
-    const lv = [3.2, 16, 27, 38, 49, TT - 4];
+    for (const [ls, lo] of legs) bar(at(ls, lo, BOT - 0.35), at(ls, lo, TT), LW);
+    const lv = [BOT - 0.35, 16, 27, 38, 49, TT - 4];
     for (let i = 0; i < lv.length - 1; i++) { const y0 = lv[i], y1 = lv[i + 1];
       for (const sd of [-1, 1]) { const o = sd * (TW / 2 + 0.2); bar(at(s - TL / 2, o, y0), at(s + TL / 2, o, y1), 0.45); bar(at(s + TL / 2, o, y0), at(s - TL / 2, o, y1), 0.45); }   // along the bridge, each side
       for (const da of [-1, 1]) { const ss = s + da * TL / 2; bar(at(ss, -TW / 2, y0), at(ss, TW / 2, y1), 0.45); bar(at(ss, TW / 2, y0), at(ss, -TW / 2, y1), 0.45); }   // across it

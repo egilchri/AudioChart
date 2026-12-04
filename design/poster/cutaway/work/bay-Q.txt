@@ -1,1 +1,1 @@
-s=1900&pan=200&d=280&yaw=53&shift=0.06&fov=63&ch=1.2&shipu=-120&shipv=150&shiphdg=74&tu=-50&tugu=-200&tugv=14&tughdg=74&uw=1900&bot=3000
+s=1900&pan=200&d=280&yaw=61&shift=0.06&fov=74&ch=1.2&shipu=-240&shipv=150&shiphdg=74&tu=-50&tugu=-320&tugv=14&tughdg=74&uw=1900&bot=3000

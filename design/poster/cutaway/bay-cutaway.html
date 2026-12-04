@@ -528,6 +528,7 @@ window.labelPts = () => { const sp = window.__ship.position, tr = P(num('tu', -4
     seabed: window.project([P(-150, bedTop(-150)).toArray()]), surface: window.project([P(-150, 0).toArray()]),
     tower: window.project([LL(-122.3806, 37.795602, 158), LL(-122.386, 37.79056, 158)]), anchorage: window.project([LL(-122.3778, 37.798217, 79)]),
     salesforce: window.project([LL(-122.3969, 37.7897, 326)]),
+    pyramid: window.project([LL(-122.40278, 37.79518, 230)]),   // (the Transamerica Pyramid, its spire)
     layers: (() => { const lu = num('lu', 0), lr = num('lr', -400), ty = Math.min(bedTop(lu), tubeB(lu) - 0.6); return window.project([P(lu, (ty + ybmBot(lu)) / 2).toArray(), P(lu, (ybmBot(lu) + obcBot(lu)) / 2).toArray(), P(lu, (obcBot(lu) + rockTop(lu)) / 2).toArray(), P(lr, rockTop(lr) - 12).toArray()]); })(), ferry: window.project([LL(-122.39388, 37.79540, 74.7)]), tug: window.__tug ? window.project([window.__tug.localToWorld(new THREE.Vector3(0, 9, 3)).toArray(), window.__tug.localToWorld(new THREE.Vector3(0, -4.5, 12)).toArray()]) : null, jet: tPos ? window.project([tPos.toArray()]) : null, deepest: window.project([[deep.x, deep.b, deep.z]]) }; };
 window.__sec = { P, bedTop, tubeB, ybmBot, obcBot, rockTop };
 window.__done = true;

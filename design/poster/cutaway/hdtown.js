@@ -56,6 +56,9 @@ const SHAPED = {
   'Salesforce Tower': { fac: 'silver glass', taper: [0, 296, 1, 0.84, 12], crown: [296, 326, 0.83, 'screen'] },   // 1,070 ft, its open crown over the roof
   '181 Fremont Tower': { fac: 'silver glass', taper: [0, 213, 1, 0.78, 8], spikes: [[213, 245, 1.2, 0.2, 'steel']] },   // 802 ft with its spire
   'San Francisco Ferry Building': { fac: 'limestone', tiers: [[0, 17, 1]], at: [-122.39388, 37.79540], clock: [17, 52, 13], spikes: [[52, 60, 5.6, 5.6, 'white4'], [60, 67, 3.9, 3.9, 'white4'], [67, 74.7, 3.3, 0.3, 'white4']] },   // 1898; its tower 245 ft
+  // the Transamerica Pyramid (William Pereira, 1972): 48 floors tapering from about 53 m square to about 14 m, its
+  // aluminium-clad spire to 853 ft (260 m); white precast quartz (the data's footprint is its plaza: the base drawn smaller)
+  'Transamerica Pyramid': { fac: 'white grid', taper: [0, 212, 0.86, 0.22, 24], spikes: [[212, 260, 5.5, 0.3, 'white4']] },
   'Clocktower Building': { fac: 'limestone', tiers: [[0, 45, 1]], clock: [45, 59, 11] },   // 1 Main St: the block, its clock tower on top
 };
 export const SEEN = new Set();   // (buildings already drawn, by their first corner: some are in two towns' files)

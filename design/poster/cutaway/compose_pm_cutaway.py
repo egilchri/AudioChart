@@ -61,9 +61,9 @@ if LB:
     label([0, 0], 330, 289, 'Downtown Portsmouth', [], dot=False)
     # ── the water and under it ──
     label(LB['tugs'][0][0], 900, 359, 'Moran’s tugs at Ceres Street', ['Eugenia Moran, Mary M. Coppedge and a third: about 100 ft'], anchor='end')
-    label([0.80, 0.665], 520, 384, 'The Piscataqua', ['42 ft deep at the left, 59 ft (18 m) at the right,', 'its channel scoured to cobbles by the tide'])
+    label([0.80, 0.600], 520, 384, 'The Piscataqua', ['42 ft deep at the left, 59 ft (18 m) at the right,', 'its channel scoured to cobbles by the tide'])
     label([0.25, 0.70], 60, 479, 'Glacial till', ['clay, sand and stones under the river’s cobbles'])
-    label([0.42, 0.80], 470, 504, 'The Kittery Formation', ['the bedrock: grey metasandstone and phyllite;', 'its top drawn approximate'])
+    label([0.42, 0.80], 470, 504, 'The Kittery Formation', ['the bedrock: tan metasandstone and green phyllite, steep and folded,', 'cut by a dark diabase dike; its top drawn approximate'])
     # ── the close-ups, in the sky ──
     CR = 82
     closeup(f'{INS}-bridge.jpg', 250, 112, CR, LB['towers'][0], 8, [('Closer: Memorial Bridge, side on', 1), ('the lift span between its towers, the piers to the bed', 0)])
@@ -80,7 +80,8 @@ NX = 560
 NOTES = [('ABOUT THIS PICTURE', 'h'),
          ('True: the river’s bed and the shores (NOAA NCEI topobathy); Memorial Bridge’s line, spans and piers (OpenStreetMap; NHDOT:', ''),
          ('three 300 ft spans on the 1923 piers, 150 ft of clearance raised, 19 ft down); the buildings’ places and heights (OpenStreetMap;', ''),
-         ('USGS lidar), downtown’s brick and the tugs’ colours (photographs); North Church’s steeple, 175 ft (its restorer’s figure).', ''),
+         ('USGS lidar), downtown’s brick and the tugs’ colours (photographs); North Church’s steeple, 175 ft (its restorer’s figure); the trees and', ''),
+         ('car parks (OpenStreetMap); the bedrock as the USGS and NH Geological Survey describe it.', ''),
          ('Drawn approximate: the bridge’s truss depth, its towers’ height (62 m, enough for its 150 ft lift) and the piers’ footings; the', ''),
          ('tugs’ hull lines; the rock’s top and the till; the buildings’ faces (by kind, not each one’s own); the water far clearer than the river’s.', ''),
          ('', ''),

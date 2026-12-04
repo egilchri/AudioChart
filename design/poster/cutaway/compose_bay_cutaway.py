@@ -41,7 +41,8 @@ label(LB['tower'][0], 40, 118, 'The Bay Bridge’s west spans, 1936', ['steel to
 sx, sy = LB['ship'][0]
 label([sx - 0.12, LB['ship'][1][1] - 0.01], 30, 405, 'A container ship bound for Oakland', ['860 ft (262 m) long, her keel 38 ft (11.5 m) down'])
 label([0.70, LB['surface'][0][1] + 0.05], 700, 420, 'San Francisco Bay', ['89 ft (27 m) deep here'], 'start', dot=False)
-if LB.get('salesforce') and 0 < LB['salesforce'][0][0] < 1: label(LB['salesforce'][0], W * 0.80, 0.405 * H - DY, 'Salesforce Tower, 2018', ['1,070 ft (326 m), the city’s tallest'])
+if LB.get('salesforce') and 0 < LB['salesforce'][0][0] < 1: label(LB['salesforce'][0], W * 0.585, 0.405 * H - DY, 'Salesforce Tower, 2018', ['1,070 ft (326 m), the city’s tallest'], 'end')
+if LB.get('pyramid') and 0 < LB['pyramid'][0][0] < 1: label(LB['pyramid'][0], W * 0.895, 0.415 * H - DY, 'The Transamerica Pyramid, 1972', ['853 ft (260 m), by William Pereira'], 'end')
 if LB.get('ferry') and 0 < LB['ferry'][0][0] < 1: label(LB['ferry'][0], W * 0.97, 0.62 * H - DY, 'The Ferry Building, 1898', ['its clock tower 245 ft (75 m)'], 'end')
 if LB.get('tug'): label(LB['tug'][0], 300, 372, 'Rachael Allen, a Foss Maritime ship-assist tug', ['104 ft (31.6 m), two Z-drives under her stern, at the ship’s quarter'])
 # ── the tube ──

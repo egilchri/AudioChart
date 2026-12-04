@@ -26,7 +26,9 @@ Write `window.labelPts()` from the loaded page to `bay-cutaway-labels.json`, the
 Chrome `--print-to-pdf` (it sets `@page 36in 24in`); `sips -s format jpeg -Z 10800` for the JPEG.
 
 The 24 x 18 version (December 2026) is swung north to take in Salesforce Tower and the Ferry Building: its query is
-`work/bay-Q.txt` (`yaw=53&fov=63`, the ship, tug and train moved along; `uw=1900` stops the cut at the Embarcadero's
+`work/bay-Q.txt` (`yaw=61&fov=74`, swung further to take in the Transamerica Pyramid, shaped in `hdtown.js`; the
+ship and tug moved along to stay in frame; the earlier `yaw=53&fov=63` view kept as `bay-cutaway-24x18-before-pyramid` and
+`work/bay-Q-before-pyramid.txt`; `uw=1900` stops the cut at the Embarcadero's
 seawall with an end face there, `bot=3000` deepens the section). Its buildings are `hdtown.js`'s (glass over 50 m, no
 water tanks, the glass calm at this distance; `SF_FACED` in the page from photographs; Salesforce Tower, 181 Fremont and
 the Ferry Building shaped in `hdtown.js`). `?hd=0` draws the old ones. The 36 x 24 and 24 x 16 are still the earlier view.
