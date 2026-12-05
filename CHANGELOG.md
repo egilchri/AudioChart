@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-05 — Helm view: Sea Nymph's cabin to the 25D's sail plan (v1232)
+
+- Asked: "yes, fix the helm view cabin too; sail cover navy" (the cover was already navy in both views).
+- www/js/helm3d.js: the cabin trunk now runs from 27% to 69% of her length (it ended at the old cockpit bulkhead, 1.1 m further forward), the mast moved aft to 42% (J 3.1 m), the cockpit is the short one aft of the trunk; the three ports at 34, 47 and 61%; handrails and companionway hatch moved with it. Below: the bridge-deck bulkhead at the new trunk end, longer settees, the galley and chart table aft by the ladder, the table on the mast's compression post; the sea mask carried aft under the longer cabin. Hull breadth/sheer now read from either half (HB/SH) so the trunk can cross the halves' join.
+
 ## 2026-12-05 — Sea Nymph drawn as a Cape Dory 25D (v1231)
 
 - Asked: "recursively improve the appearance of this boat, to make her look more like a Cape Dory 25D", with a photo of a 25D and the factory sail plan. Iterated against renders from a new harness, design/pending/cd25-look/ (look.html + shoot.sh + sheet.sh; profile is orthographic at the drawing's scale).

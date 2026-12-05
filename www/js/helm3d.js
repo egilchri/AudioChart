@@ -392,6 +392,15 @@ const bow = new THREE.Group();
   const half = z => 1.2 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.min(1, tOf(z)), 2.4))) * fineB(tOf(z));
   const sheer = z => 0.85 + 0.22 * Math.pow(Math.max(0, tOf(z)), 1.6);
   const deckY = (z, x) => { const b = half(z) || 1e-3; return sheer(z) + 0.06 * (1 - Math.min(1, (x / b) ** 2)); };
+  // the aft half's breadth and sheer (seen from the raised views). LOA 25 ft puts the transom ~2.6 m aft of Z0.
+  const ZT = 2.6, tA = z => (z - Z0) / (ZT - Z0);
+  const halfA = z => 1.2 - 0.27 * Math.pow(Math.max(0, tA(z)), 1.5), sheerA = z => 0.85 + 0.08 * tA(z) ** 2;
+  // either half (v1231: the cabin trunk now runs aft past Z0, as on the 25D's sail plan)
+  const HB = z => z <= Z0 ? half(z) : halfA(z), SH = z => z <= Z0 ? sheer(z) : sheerA(z);
+  const deckU = (z, x) => z <= Z0 ? deckY(z, x) : sheerA(z) + 0.04 * (1 - Math.min(1, (x / (halfA(z) || 1e-3)) ** 2));
+  // the 25D's sail plan (v1231): the trunk from 27% to 69% of her length from the stem, the mast at 42%, the
+  // cockpit from the trunk's after end (CZ) to 93%
+  const CZ = 0.24;
   // lofted surface helper: rows along z, columns across x
   function loft(nz, nx, f, mat) {
     const pos = [], idx = [];
@@ -428,15 +437,15 @@ const bow = new THREE.Group();
   const shF = u => sheer(zAt(u));
   band(fwdPt, shF, u => shF(u) - 0.1, shF, STRIPE);   // boot-top, 4" above the water
   // cabin trunk: rounded-front plan, sides leaning in slightly, cambered top
-  const TZ0 = Z0, TZ1 = -3.0, TL = TZ1 - TZ0;
-  const thw = z => { const t = (z - TZ0) / TL; return Math.min(half(z) - 0.3, 0.86) * Math.pow(Math.max(0, 1 - Math.pow(t, 6)), 0.5); };
-  const trunkBase = z => sheer(z) + 0.04, trunkTop = (z, x) => sheer(z) + 0.46 - 0.06 * ((z - TZ0) / TL) + 0.05 * (1 - Math.min(1, (x / (thw(z) || 1e-3)) ** 2));
+  const TZ0 = CZ, TZ1 = -2.95, TL = TZ1 - TZ0;
+  const thw = z => { const t = (z - TZ0) / TL; return Math.min(HB(z) - 0.3, 0.86) * Math.pow(Math.max(0, 1 - Math.pow(t, 8)), 0.5); };
+  const trunkBase = z => SH(z) + 0.04, trunkTop = (z, x) => SH(z) + 0.46 - 0.06 * ((z - TZ0) / TL) + 0.05 * (1 - Math.min(1, (x / (thw(z) || 1e-3)) ** 2));
   // trunk stations crowd toward its rounded front, where the width falls away fast; the deck's inner
   // edge uses the very same stations, so no sliver of open hull shows between deck and trunk (v905,
   // reported from the Drone view: dark holes either side of the trunk's forward end)
   const tz = u => TZ0 + (1 - Math.pow(1 - u, 3)) * TL;
   // deck (buff non-skid), open under the trunk (v903: it ran across inside the cabin as a false ceiling)
-  const deckRow = (z, sd, v) => { const b = half(z), w = Math.min(thw(z), b), x = sd * (w + v * (b - w)); return [x, deckY(z, x), z]; };
+  const deckRow = (z, sd, v) => { const b = HB(z), w = Math.min(thw(z), b), x = sd * (w + v * (b - w)); return [x, deckU(z, x), z]; };
   for (const sd of [-1, 1]) {
     bow.add(loft(48, 8, (u, v) => deckRow(tz(u), sd, v), BUFF));                        // beside the trunk
     bow.add(loft(32, 8, (u, v) => deckRow(TZ1 + u * (ZS - TZ1), sd, v), BUFF));         // foredeck
@@ -446,7 +455,7 @@ const bow = new THREE.Group();
     const z = tz(u), w = thw(z); return [s * (w - 0.04 * v), trunkBase(z) + v * (trunkTop(z, s * (w - 0.04)) - trunkBase(z)), z];
   }, WHITE));
   // bronze oval portlights, three each side
-  for (const s of [-1, 1]) for (const z of [-1.25, -1.85, -2.45]) {   // three a side (v1231, her sail plan and photos)
+  for (const s of [-1, 1]) for (const z of [-0.36, -1.43, -2.42]) {   // three a side (v1231): at 34, 47 and 61% of her length, as drawn
     const w = thw(z), y = (trunkBase(z) + trunkTop(z, s * w)) / 2;
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.018, 6, 20), BRONZE); rim.scale.set(1, 0.5, 1);
     rim.position.set(s * (w + 0.005), y, z); rim.rotation.y = Math.PI / 2; bow.add(rim);
@@ -455,13 +464,13 @@ const bow = new THREE.Group();
   }
   // teak handrails along the cabin top
   for (const s of [-1, 1]) {
-    const z0 = -1.15, z1 = -2.65, x = s * 0.58, y = trunkTop(-1.9, x) + 0.07;
+    const z0 = -0.1, z1 = -2.55, x = s * 0.58, y = trunkTop(-1.3, x) + 0.07;
     const rail = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.035, Math.abs(z1 - z0)), TEAK); rail.position.set(x, y, (z0 + z1) / 2); bow.add(rail);
     for (let k = 0; k <= 4; k++) { const z = z0 + (z1 - z0) * k / 4, p = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.07, 0.05), TEAK); p.position.set(x, y - 0.04, z); bow.add(p); }
   }
   // companionway sliding hatch and its teak garage
-  const hatch = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.07, 0.6), WHITE); hatch.position.set(0, trunkTop(-1.2, 0) + 0.035, -1.2); bow.add(hatch);
-  for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 0.75), TEAK); r.position.set(s * 0.38, trunkTop(-1.25, 0) + 0.03, -1.25); bow.add(r); }
+  const hatch = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.07, 0.6), WHITE); hatch.position.set(0, trunkTop(CZ - 0.42, 0) + 0.035, CZ - 0.42); bow.add(hatch);
+  for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 0.75), TEAK); r.position.set(s * 0.38, trunkTop(CZ - 0.47, 0) + 0.03, CZ - 0.47); bow.add(r); }
   // forward hatch on the foredeck
   const fh = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.5), WHITE); fh.position.set(0, deckY(-3.55, 0) + 0.05, -3.55); bow.add(fh);
   const fhr = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.06, 0.56), TEAK); fhr.position.set(0, deckY(-3.55, 0) + 0.02, -3.55); bow.add(fhr);
@@ -474,7 +483,7 @@ const bow = new THREE.Group();
   for (const s of [-1, 1]) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.18), BRONZE); c.position.set(s * (half(-4.6) - 0.06), sheer(-4.6) + 0.07, -4.6); bow.add(c); }
   const cleat = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.22), BRONZE); cleat.position.set(0, deckY(-4.2, 0) + 0.04, -4.2); bow.add(cleat);
   // spars: deck-stepped mast on the cabin top, boom with a navy sail cover over the cockpit
-  const MZ = -2.75, MTOP = 10.5, mastFoot = trunkTop(MZ, 0);
+  const MZ = -1.85, MTOP = 10.5, mastFoot = trunkTop(MZ, 0);
   const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, MTOP - mastFoot, 12), SPAR); mast.position.set(0, (MTOP + mastFoot) / 2, MZ); bow.add(mast);
   const BY = mastFoot + 1.2;
   // the boom swings from the gooseneck: its group pivots at the mast
@@ -510,12 +519,9 @@ const bow = new THREE.Group();
     }
     for (let k = 1; k < tops.length; k++) { wire(tops[k - 1], tops[k], 0.005); wire([tops[k - 1][0], tops[k - 1][1] - 0.3, tops[k - 1][2]], [tops[k][0], tops[k][1] - 0.3, tops[k][2]], 0.005); }
   }
-  // aft half (seen from the raised views): side decks round a recessed cockpit, transom, tiller,
-  // backstay, stern pulpit. LOA 25 ft puts the transom ~2.6 m aft of the cockpit bulkhead.
-  const ZT = 2.6, tA = z => (z - Z0) / (ZT - Z0);
-  const halfA = z => 1.2 - 0.27 * Math.pow(Math.max(0, tA(z)), 1.5), sheerA = z => 0.85 + 0.08 * tA(z) ** 2;
+  // aft half: side decks round a recessed cockpit, transom, tiller, backstay, stern pulpit
   const CW2 = 0.725, CZ1d = 1.95;   // half-width and aft end of the cockpit opening
-  for (const sd of [-1, 1]) bow.add(loft(16, 3, (u, v) => { const z = Z0 + u * (CZ1d - Z0), b = halfA(z), x = sd * (CW2 + v * (b - CW2)); return [x, sheerA(z) + 0.04 * (1 - (x / b) ** 2), z]; }, BUFF));   // side decks
+  for (const sd of [-1, 1]) bow.add(loft(16, 3, (u, v) => { const z = CZ + u * (CZ1d - CZ), b = halfA(z), x = sd * (CW2 + v * (b - CW2)); return [x, sheerA(z) + 0.04 * (1 - (x / b) ** 2), z]; }, BUFF));   // side decks
   bow.add(loft(6, 12, (u, v) => { const z = CZ1d + u * (ZT - CZ1d), b = halfA(z), x = (v * 2 - 1) * b; return [x, sheerA(z) + 0.04 * (1 - (x / b) ** 2), z]; }, BUFF));   // aft deck
   // aft topsides (v902): a short counter, the raked transom meeting the water OVS forward of its top
   const OVS = 0.55, aftPt = (s, u, v, out = 0) => {
@@ -559,7 +565,7 @@ const bow = new THREE.Group();
     side(rs, 0.07);
   }
   { // cockpit well and coamings
-    const CZ0 = Z0 + 0.05, CZ1 = 1.95, CW = 1.45, sole = 0.45;
+    const CZ0 = CZ + 0.05, CZ1 = 1.95, CW = 1.45, sole = 0.45;
     const well = new THREE.Mesh(new THREE.BoxGeometry(CW, 0.02, CZ1 - CZ0), M(0x8d8676)); well.position.set(0, sole, (CZ0 + CZ1) / 2); bow.add(well);
     for (const sd of [-1, 1]) {
       const seat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, CZ1 - CZ0 - 0.1), BUFF); seat.position.set(sd * (CW / 2 - 0.21), 0.78, (CZ0 + CZ1) / 2); bow.add(seat);
@@ -580,32 +586,33 @@ const bow = new THREE.Group();
     const SOLE = -0.22, IN = M(0xf0ebe0), CUSH = M(0x2f4a6b), STAIN = M(0xb9c0c4), BLACK = M(0x26292c), HOLLY = M(0xc9a978);
     const box = (w, h, d, x, y, z, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); bow.add(b); return b; };
     // bridge-deck bulkhead at the trunk's after end, the companionway cut out of it
-    const BZ = Z0 + 0.01, tw0 = thw(Z0), sh = new THREE.Shape();
-    sh.moveTo(-0.725, 0.45); sh.lineTo(0.725, 0.45); sh.lineTo(0.725, trunkBase(Z0)); sh.lineTo(tw0, trunkBase(Z0));
-    for (let k = 0; k <= 12; k++) { const x = tw0 - 2 * tw0 * k / 12; sh.lineTo(x, trunkTop(Z0, x) - 0.01); }
-    sh.lineTo(-tw0, trunkBase(Z0)); sh.lineTo(-0.725, trunkBase(Z0)); sh.closePath();
-    const door = new THREE.Path(), dy0 = 0.86, dy1 = trunkTop(Z0, 0) - 0.07;
+    const BZ = CZ + 0.01, tw0 = thw(CZ), sh = new THREE.Shape();
+    sh.moveTo(-0.725, 0.45); sh.lineTo(0.725, 0.45); sh.lineTo(0.725, trunkBase(CZ)); sh.lineTo(tw0, trunkBase(CZ));
+    for (let k = 0; k <= 12; k++) { const x = tw0 - 2 * tw0 * k / 12; sh.lineTo(x, trunkTop(CZ, x) - 0.01); }
+    sh.lineTo(-tw0, trunkBase(CZ)); sh.lineTo(-0.725, trunkBase(CZ)); sh.closePath();
+    const door = new THREE.Path(), dy0 = 0.86, dy1 = trunkTop(CZ, 0) - 0.07;
     door.moveTo(-0.27, dy0); door.lineTo(-0.24, dy1); door.lineTo(0.24, dy1); door.lineTo(0.27, dy0); door.closePath(); sh.holes.push(door);
     const bh = new THREE.Mesh(new THREE.ShapeGeometry(sh, 4), WHITE); bh.position.z = BZ; bow.add(bh);
     for (const s of [-1, 1]) box(0.05, dy1 - dy0, 0.05, s * 0.28, (dy0 + dy1) / 2, BZ + 0.02, TEAK);   // companionway trim
     box(0.6, 0.04, 0.06, 0, dy0 - 0.02, BZ + 0.02, TEAK);                                               // sill
     // sole and ladder
-    box(0.7, 0.03, 2.2, 0, SOLE, -2.0, HOLLY);
+    const MBZ = -3.02, GZ = BZ - 0.75, STZ = (MBZ + GZ - 0.4) / 2, STL = GZ - 0.45 - MBZ;   // (v1231) galley, settees: the longer cabin
+    box(0.7, 0.03, BZ - MBZ, 0, SOLE, (MBZ + BZ) / 2, HOLLY);
     box(0.66, 0.97, 0.3, 0, SOLE + 0.485, BZ - 0.16, IN);                                              // the diesel's box, under the bridge deck
     for (let k = 0; k < 3; k++) box(0.42, 0.035, 0.16, 0, SOLE + 0.24 * (k + 1), BZ - 0.38 - 0.16 * (2 - k), TEAK);
     for (const s of [-1, 1]) { const rail = box(0.035, 1.05, 0.06, s * 0.23, SOLE + 0.42, BZ - 0.55, TEAK); rail.rotation.x = -0.45; }
     // galley to port: counter, sink with a pump faucet, two-burner stove; icebox to starboard
-    box(0.55, 0.62, 0.7, -0.68, SOLE + 0.31, -1.3, IN);
-    box(0.58, 0.04, 0.73, -0.68, SOLE + 0.64, -1.3, TEAK);
-    box(0.3, 0.02, 0.26, -0.7, SOLE + 0.665, -1.12, STAIN); box(0.24, 0.025, 0.2, -0.7, SOLE + 0.668, -1.12, BLACK);   // sink, its basin
-    const tap = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.22, 6), STAIN); tap.position.set(-0.86, SOLE + 0.76, -1.12); bow.add(tap);
-    const spout = box(0.02, 0.02, 0.12, -0.86, SOLE + 0.86, -1.07, STAIN);
-    box(0.34, 0.08, 0.3, -0.68, SOLE + 0.7, -1.47, STAIN);                                              // stove
-    for (const dz of [-0.07, 0.07]) { const b = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.01, 4, 12), BLACK); b.rotation.x = Math.PI / 2; b.position.set(-0.68, SOLE + 0.75, -1.47 + dz); bow.add(b); }
+    box(0.55, 0.62, 0.7, -0.68, SOLE + 0.31, GZ, IN);
+    box(0.58, 0.04, 0.73, -0.68, SOLE + 0.64, GZ, TEAK);
+    box(0.3, 0.02, 0.26, -0.7, SOLE + 0.665, GZ + 0.18, STAIN); box(0.24, 0.025, 0.2, -0.7, SOLE + 0.668, GZ + 0.18, BLACK);   // sink, its basin
+    const tap = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.22, 6), STAIN); tap.position.set(-0.86, SOLE + 0.76, GZ + 0.18); bow.add(tap);
+    const spout = box(0.02, 0.02, 0.12, -0.86, SOLE + 0.86, GZ + 0.23, STAIN);
+    box(0.34, 0.08, 0.3, -0.68, SOLE + 0.7, GZ - 0.17, STAIN);                                              // stove
+    for (const dz of [-0.07, 0.07]) { const b = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.01, 4, 12), BLACK); b.rotation.x = Math.PI / 2; b.position.set(-0.68, SOLE + 0.75, GZ - 0.17 + dz); bow.add(b); }
     // chart table to starboard (v905, requested: "galley sink, chart table, and berths"), over the
     // icebox: a chart of the bay on it with parallel rules, the VHF and depth sounder on the bulkhead above
-    box(0.55, 0.62, 0.7, 0.68, SOLE + 0.31, -1.3, IN); box(0.58, 0.04, 0.73, 0.68, SOLE + 0.64, -1.3, TEAK);
-    for (const dz of [-0.36, 0.36]) box(0.58, 0.03, 0.02, 0.68, SOLE + 0.675, -1.3 + dz, TEAK);        // fiddles
+    box(0.55, 0.62, 0.7, 0.68, SOLE + 0.31, GZ, IN); box(0.58, 0.04, 0.73, 0.68, SOLE + 0.64, GZ, TEAK);
+    for (const dz of [-0.36, 0.36]) box(0.58, 0.03, 0.02, 0.68, SOLE + 0.675, GZ + dz, TEAK);        // fiddles
     {
       const c = document.createElement('canvas'); c.width = 128; c.height = 160; const g = c.getContext('2d');
       g.fillStyle = '#dfeaf0'; g.fillRect(0, 0, 128, 160);                                             // water
@@ -616,8 +623,8 @@ const bow = new THREE.Group();
       g.strokeStyle = '#7a4b9a'; g.beginPath(); g.arc(92, 30, 16, 0, 7); g.stroke();                   // compass rose
       g.strokeStyle = '#333'; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(40, 150); g.lineTo(60, 96); g.lineTo(88, 60); g.stroke();   // pencilled course
       const chart = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.56), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) }));
-      chart.rotation.x = -Math.PI / 2; chart.rotation.z = 0.08; chart.position.set(0.67, SOLE + 0.663, -1.3); bow.add(chart);
-      const rule = box(0.05, 0.012, 0.36, 0.6, SOLE + 0.67, -1.28, M(0x9fb6c0)); rule.rotation.y = 0.5;   // parallel rules
+      chart.rotation.x = -Math.PI / 2; chart.rotation.z = 0.08; chart.position.set(0.67, SOLE + 0.663, GZ); bow.add(chart);
+      const rule = box(0.05, 0.012, 0.36, 0.6, SOLE + 0.67, GZ + 0.02, M(0x9fb6c0)); rule.rotation.y = 0.5;   // parallel rules
     }
     box(0.26, 0.09, 0.05, 0.55, SOLE + 1.0, BZ - 0.04, BLACK);                                          // VHF
     box(0.05, 0.04, 0.012, 0.6, SOLE + 1.0, BZ - 0.068, M(0x6fd08a));                                   // its display
@@ -625,16 +632,16 @@ const bow = new THREE.Group();
     box(0.08, 0.06, 0.012, 0.82, SOLE + 1.01, BZ - 0.063, M(0xd8e8a0));
     // settee berths with backrests, port and starboard
     for (const s of [-1, 1]) {
-      box(0.5, 0.36, 1.3, s * 0.62, SOLE + 0.18, -2.3, IN);
-      box(0.52, 0.11, 1.3, s * 0.62, SOLE + 0.42, -2.3, CUSH);
-      const back = box(0.1, 0.4, 1.3, s * 0.9, SOLE + 0.7, -2.3, CUSH); back.rotation.z = s * 0.18;
-      for (const y of [0.98, 1.12]) box(0.02, 0.04, 1.3, s * 0.97, SOLE + y, -2.3, TEAK);             // ceiling strips above
+      box(0.5, 0.36, STL, s * 0.62, SOLE + 0.18, STZ, IN);
+      box(0.52, 0.11, STL, s * 0.62, SOLE + 0.42, STZ, CUSH);
+      const back = box(0.1, 0.4, STL, s * 0.9, SOLE + 0.7, STZ, CUSH); back.rotation.z = s * 0.18;
+      for (const y of [0.98, 1.12]) box(0.02, 0.04, STL, s * 0.97, SOLE + y, STZ, TEAK);             // ceiling strips above
     }
     // drop-leaf table on the compression post under the mast
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.5, 8), TEAK); post.position.set(0, SOLE + 0.75, -2.72); bow.add(post);
-    box(0.5, 0.03, 0.75, 0, SOLE + 0.68, -2.35, TEAK);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.5, 8), TEAK); post.position.set(0, SOLE + 0.75, MZ); bow.add(post);
+    box(0.5, 0.03, 0.75, 0, SOLE + 0.68, MZ + 0.3, TEAK);
     // main bulkhead with its doorway, the V-berth forward
-    const mb = new THREE.Shape(), MBZ = -3.02;
+    const mb = new THREE.Shape();
     // cut to the hull and under the deck's crown (v905: it stood 1.25 m tall, through the foredeck either side of the trunk)
     const mt = half(MBZ) - 0.05, mbTop = x => deckY(MBZ, x) - 0.02;
     mb.moveTo(-0.7, SOLE); mb.lineTo(0.7, SOLE); mb.lineTo(mt, 0.55);
@@ -650,11 +657,14 @@ const bow = new THREE.Group();
     const y = 0.42, fwd = (s, u) => fwdPt(s, u, 1 - y / sheer(zAt(u)), -0.01);   // the hull's own section there, a hair inside
     const mask = loft(48, 1, (u, a) => { const p = fwd(-1, u), q = fwd(1, u); return [p[0] + (q[0] - p[0]) * a, y, p[2]]; }, cap);
     mask.renderOrder = 1; bow.add(mask);
+    const uC = (CZ + 0.02 - Z0) / (ZT - Z0), aft = (sd, u) => aftPt(sd, u, 1 - y / sheerA(Z0 + u * (ZT - Z0)), -0.01);   // and aft of Z0 under the trunk (v1231)
+    const maskA = loft(8, 1, (u, a) => { const p = aft(-1, u * uC), q = aft(1, u * uC); return [p[0] + (q[0] - p[0]) * a, y, p[2]]; }, cap);
+    maskA.renderOrder = 1; bow.add(maskA);
   }
   // the tiller (v1231): from the rudder head, up through the cockpit sole near its after end, forward and up
   // past the helmsman
   const rhead = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.22, 10), BRONZE); rhead.position.set(0, 0.56, 1.5); bow.add(rhead);
-  const tillerG = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0.66, 1.5], [0, 0.78, 1.0], [0, 0.92, 0.2]].map(p => new THREE.Vector3(...p))), 10, 0.032, 8), TEAK);
+  const tillerG = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0.66, 1.5], [0, 0.78, 1.0], [0, 0.9, 0.45]].map(p => new THREE.Vector3(...p))), 10, 0.032, 8), TEAK);
   bow.add(tillerG);
   // backstay and stern pulpit
   wire([0, MTOP, MZ], [0, sheerA(ZT) + 0.1, ZT - 0.05]);
