@@ -41,6 +41,11 @@ section off over a solid base for the title and notes. `NOLABELS=1` / `NOCIRCLES
 close-ups (`bay-cutaway-24x18-nolabels`, `-picture`: these two from the earlier render, before the rock was drawn;
 the picture's tighter view in `work/bay-Q-picture.txt`).
 
+The 16 x 9 landscape (`bay-cutaway-16x9.pdf` / `.jpg`, 4800 x 2700): the 24 x 18's view with the frame lowered a
+little (`work/bay-Q-16x9.txt`, `shift=0`), rendered `TILES=3 TW=1600 TH=900` with `w=1600&aspect=1.77778`; its labels'
+points with `&lu=-250&lr=-650` (`bay-cutaway-labels-16x9.json`). `compose_bay_cutaway_16x9.py` keeps the 24 x 18's
+text sizes (a unit 2/3 mm): the close-ups in the sky, the title and notes on a base at the foot.
+
 ## Data fixes made here only
 
 Two errors in `www/data/buildings/sf-downtown.json` (they show in the app too), patched in the poster's page:
