@@ -116,3 +116,10 @@ downtown with North Church's steeple, three of Moran's tugs at their Ceres Stree
 - Made here only: the waterfront buildings' walls carried down the bank to the water (`b.foot` in hdtown.js); the
   banks' and the water's edge's aerial photo eased to grass and stone; the water's reflectance capped (it mirrored the
   evening sky in a white band along the far shore).
+- From the user's photographs off Badger's Island (2026-12-05, 16 shots from the bridge to Ceres Street): the waterline
+  dark timber pile wharves (a pile and cap timber at each wharf cell's edge, `?wharfpix=0` for the old granite quay),
+  dark boulder riprap below St John's; the bluff's ground dark brush, not grass; One Harbour Place (OSM's 'parking',
+  the L beside the bridge) drawn as photographed (arch-headed two-storey bays with green spandrels, a top floor of
+  round-arched windows, the white penthouse); the mansard condo row on the wharf east of it, missing from OSM, its
+  footprint traced off an aerial and shifted onto OSM's frame (white stone arcade, three brick floors, seven white
+  arched dormer gables). `?pix=0` leaves both buildings to the stock town.

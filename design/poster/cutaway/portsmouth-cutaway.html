@@ -97,6 +97,7 @@ const clipFront = [new THREE.Plane(cutNv.clone().negate(), cutCv), new THREE.Pla
 const near = [-70.772, 43.071, -70.738, 43.091], far = [-70.88, 42.99, -70.62, 43.17];
 const [demN, demF] = await Promise.all([readTopobathy(...near, 0.00006), readTopobathy(...far, 0.0006)]);
 const [phN, phF] = await Promise.all([photo(...near, 4000), photo(...far, 4000)]);
+const WH_BANK = 2.6, BANKW = (() => { const xs = [wx(-70.7625), wx(-70.7500)], zs = [wz(43.0768), wz(43.0800)]; return [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]; })();   // (the waterfront box, world x and z)
 function groundMat(t) {
   const tex = new THREE.Texture(t.img); tex.flipY = false; tex.needsUpdate = true; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const m = new THREE.MeshLambertMaterial({ map: tex, clippingPlanes: clipFront, clipIntersection: true, side: THREE.DoubleSide });
@@ -109,6 +110,12 @@ function groundMat(t) {
       if (vFogW.y > 0.4) diffuseColor.rgb = mix(diffuseColor.rgb * 1.3, vec3(0.40, 0.47, 0.31), 0.6);
       else if (vFogW.y > -0.6) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.29, 0.25), 0.8);   // (the shore at the water's edge: wet stone and weed, not the photo's white floats smeared flat)   // (the banks: the aerial photo, roofs and shadows smeared down the slopes, eased toward grass and stone)
       { vec3 fn = normalize(cross(dFdx(vFogW), dFdy(vFogW))); if (vFogW.y > 0.4 && abs(fn.y) < 0.6) diffuseColor.rgb = vec3(0.36, 0.34, 0.31); }   // (the wharves' faces: granite and timber in shadow)
+      if (vFogW.y > 0.4 && vFogW.x > ${BANKW[0].toFixed(1)} && vFogW.x < ${BANKW[1].toFixed(1)} && vFogW.z > ${BANKW[2].toFixed(1)} && vFogW.z < ${BANKW[3].toFixed(1)}) {
+        float nz = fract(sin(dot(floor(vFogW.xz / 2.0), vec2(12.9898, 78.233))) * 43758.5453);
+        // (the user's photographs, 2026-12-05) along the water: dark wet stone and timber between the wharves; up the
+        // bluff, dark brush and rock among the shrubs, never the photo's pale smear or bare lawn
+        diffuseColor.rgb = vFogW.y < ${(WH_BANK + 0.6).toFixed(1)} ? mix(vec3(0.075, 0.068, 0.058), vec3(0.10, 0.092, 0.078), nz) : mix(vec3(0.065, 0.075, 0.045), vec3(0.10, 0.10, 0.065), nz);   // (dark: the low June sun lights this north-facing bluff square on)
+      }   // (the waterfront's bluff: under its shrubs, dark planting, not the photo's pale smear)
       #endif`);
   };
   m.userData.fogPatched = true;
@@ -133,6 +140,11 @@ if (q.get('wharf') !== '0') {
     if (e > WH) { out[idx(i, j)] = WH; n++; } }
   E.set(out); window.__wharf = n;
 }
+// the far ground (50 m cells) kept under the near: inside the near box its land let down to the water, or its big
+// smooth facets, carrying the hill's height over the wharves the near grid brings down, show through as pale mounds
+if (q.get('farlow') !== '0') { const d = demF, m = 0.0012;
+  for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) { const lo = d.west + (i + 0.5) * d.dx, la = d.north - (j + 0.5) * d.dy;
+    if (lo > near[0] + m && lo < near[2] - m && la > near[1] + m && la < near[3] - m && d.elev[j * d.w + i] > 0) d.elev[j * d.w + i] = Math.min(d.elev[j * d.w + i], 0.5); } }
 const gN = gridMesh(demN, phN, 1, groundMat(phN)); scene.add(gN);
 const gF = gridMesh(demF, phF, 1, groundMat(phF), e => e - 0.6); scene.add(gF);
 const heightAt = (lon, lat) => { const d = lon > near[0] && lon < near[2] && lat > near[1] && lat < near[3] ? demN : demF;
@@ -272,6 +284,16 @@ const camPos = CEN.clone().addScaledVector(N, D).addScaledVector(U, PAN).setY(CH
 }
 
 // ── the buildings (hdtown.js), none on the camera's side of the cut ──
+// (the user's photographs from Badger's Island, 2026-12-05) two waterfront buildings drawn as photographed, not from
+// the stock facades: One Harbour Place (OSM's 'parking', the L-shaped block beside the bridge) and the mansard condo row
+// on the wharf between it and St John's, which OpenStreetMap doesn't map (its footprint traced off an aerial, shifted
+// by the 9 m the aerial sits off OSM's outline of Harbour Place). ?pix=0: neither.
+const PIX = q.get('pix') !== '0', HP_AT = [-70.75382, 43.07842];
+const CONDO = [[-70.754504, 43.078998], [-70.753927, 43.078796], [-70.754008, 43.078708], [-70.754592, 43.078904]];   // (the river side first)
+let HP_FOOT = null;
+const inLL = (P, lo, la, pad = 0) => { const mlo = 81100, mla = 111000; for (const [dx, dy] of [[0, 0], [pad, 0], [-pad, 0], [0, pad], [0, -pad]]) { const x = lo + dx / mlo, y = la + dy / mla; let c = false;
+  for (let a = 0, b = P.length - 1; a < P.length; b = a++) { const [xa, ya] = P[a], [xb, yb] = P[b]; if ((ya > y) !== (yb > y) && x < (xb - xa) * (y - ya) / (yb - ya) + xa) c = !c; } if (c) return true; } return false; };
+const offPix = (lo, la, pad = 2) => !PIX || !(inLL(CONDO, lo, la, pad) || (HP_FOOT && inLL(HP_FOOT, lo, la, pad)));
 const { buildTownHD, skyEnvMap } = await import('./hdtown.js'), ENV = skyEnvMap(renderer);
 if (window.__waterPlain) { window.__waterPlain.material.envMap = ENV; window.__waterPlain.material.envMapIntensity = num('wenv', 1.0); window.__waterPlain.material.needsUpdate = true; }
 for (const f of (q.get('towns') || 'portsmouth,kittery').split(',')) {
@@ -279,6 +301,8 @@ for (const f of (q.get('towns') || 'portsmouth,kittery').split(',')) {
     T.buildings = T.buildings.filter(bd => { let x = 0, z = 0; for (const [lo, la] of bd.p) { x += wx(lo); z += wz(la); } x /= bd.p.length; z /= bd.p.length; return N.dot(new THREE.Vector3(x, 0, z)) < cutC - 3; });
     const behind = pts => { let x = 0, z = 0; for (const [lo, la] of pts) { x += wx(lo); z += wz(la); } x /= pts.length; z /= pts.length; return N.dot(new THREE.Vector3(x, 0, z)) < cutC - 3; };
     T.piers = (T.piers || []).filter(pr => behind(pr.p));
+    if (f === 'portsmouth' && PIX) T.buildings = T.buildings.filter(bd => { const c = bd.p.reduce((a, [lo, la]) => [a[0] + lo / bd.p.length, a[1] + la / bd.p.length], [0, 0]);
+      if (Math.abs(c[0] - HP_AT[0]) < 0.00004 && Math.abs(c[1] - HP_AT[1]) < 0.00003) { HP_FOOT = bd.p; return false; } return true; });
     // the waterfront's buildings stand on the bank (Bow and Ceres Streets 8-13 m up, the river at their backs): their
     // walls carried down to the lowest ground under them, not left at the street's level over a bare bank
     for (const b of T.buildings) { const hs = b.p.map(([lo, la]) => heightAt(lo, la)), lo = Math.min(...hs); if ((b.g ?? 2.5) - lo > 2.5) b.foot = Math.max(-0.5, lo - 0.5); }
@@ -291,6 +315,86 @@ for (const f of (q.get('towns') || 'portsmouth,kittery').split(',')) {
   catch (e) { console.warn('town', f, e); }
 }
 
+if (PIX) {
+  const g = new THREE.Group(), PX = 32;   // (canvas px a metre)
+  const tex = (wm, hm, draw) => { const cv = document.createElement('canvas'); cv.width = Math.round(wm * PX); cv.height = Math.round(hm * PX); const c = cv.getContext('2d');
+    c.save(); c.translate(0, cv.height); c.scale(PX, -PX); draw(c); c.restore();   // (drawn in metres, y up from the foot)
+    const t = new THREE.CanvasTexture(cv); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const mat = (o) => new THREE.MeshStandardMaterial({ roughness: 0.9, envMap: ENV, envMapIntensity: 0.25, side: THREE.DoubleSide, ...o });
+  const brick = (c, hex, w, h) => { c.fillStyle = hex; c.fillRect(0, 0, w, h); let sd = 5; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < w * h * 6; i++) { c.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,235,220'},${0.05 + r() * 0.06})`; c.fillRect(r() * w, r() * h, 0.15 + r() * 0.3, 0.07); }
+    c.fillStyle = 'rgba(0,0,0,0.07)'; for (let y = 0; y < h; y += 0.2) c.fillRect(0, y, w, 0.025); };
+  const glass = (c, x, y, w, h, tint = ['#56706f', '#24363a']) => { const gr = c.createLinearGradient(0, y + h, 0, y); gr.addColorStop(0, tint[1]); gr.addColorStop(1, tint[0]); c.fillStyle = gr; c.fillRect(x, y, w, h); };
+  const arch = (c, x, y, w, h) => { c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w, y + h - w / 2); c.arc(x + w / 2, y + h - w / 2, w / 2, 0, Math.PI); c.closePath(); };
+  // walls round a footprint (world [x, z]), the texture a bay wide and the wall's height
+  const walls = (P, y0, y1, m, bay) => { const pos = [], uv = []; let run = 0;
+    for (let i = 0; i < P.length; i++) { const [ax, az] = P[i], [bx, bz] = P[(i + 1) % P.length], L = Math.hypot(bx - ax, bz - az), u0 = run / bay, u1 = (run + L) / bay; run += L;
+      pos.push(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y0, az, bx, y1, bz, ax, y1, az); uv.push(u0, 0, u1, 0, u1, 1, u0, 0, u1, 1, u0, 1); }
+    const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); ge.computeVertexNormals();
+    const me = new THREE.Mesh(ge, m); me.castShadow = me.receiveShadow = true; g.add(me); return me; };
+  const lid = (P, y, m) => { const sh = new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z))), ge = new THREE.ShapeGeometry(sh); ge.rotateX(-Math.PI / 2); ge.translate(0, y, 0); const me = new THREE.Mesh(ge, m); me.receiveShadow = true; g.add(me); };
+  const inset = (P, d) => { const n = P.length, cx = P.reduce((a, p) => a + p[0], 0) / n, cz = P.reduce((a, p) => a + p[1], 0) / n, L = [];
+    for (let i = 0; i < n; i++) { const [ax, az] = P[i], [bx, bz] = P[(i + 1) % n], l = Math.hypot(bx - ax, bz - az); let nx = -(bz - az) / l, nz = (bx - ax) / l;
+      if ((cx - ax) * nx + (cz - az) * nz < 0) { nx = -nx; nz = -nz; } L.push([ax + nx * d, az + nz * d, (bx - ax) / l, (bz - az) / l]); }
+    return L.map((a, i) => { const b = L[(i + n - 1) % n], den = a[2] * b[3] - a[3] * b[2], t = ((a[0] - b[0]) * b[3] - (a[1] - b[1]) * b[2]) / den; return [a[0] - a[2] * t, a[1] - a[3] * t]; }); };
+  const W = P => P.map(([lo, la]) => [wx(lo), wz(la)]), DECK = 2.8, under = mat({ color: 0x2a2520 });
+
+  // One Harbour Place: orange-red brick; the ground floor's windows over the wharf; two tiers of two-storey bays (glass,
+  // a green spandrel between), the lower arch-headed; a top floor of round-arched windows; a dark cornice; the white
+  // penthouse with its green trim set back
+  if (HP_FOOT) { const P = W(HP_FOOT), H = 22.6, bay = 4.2, lo = Math.min(...HP_FOOT.map(([a, b]) => heightAt(a, b))) - 0.5;
+    const t = tex(bay, H, c => { brick(c, '#97452f', bay, H); const st = '#cdbfa9', gr = '#2f5a4a';
+      glass(c, 1.35, 1.0, 1.5, 2.3); c.fillStyle = st; c.fillRect(0, 4.1, bay, 0.3);
+      c.save(); arch(c, 0.7, 4.8, 2.8, 6.3); c.clip(); glass(c, 0.7, 4.8, 2.8, 6.3); c.fillStyle = gr; c.fillRect(0.7, 7.3, 2.8, 0.8); c.fillStyle = '#e9e4da'; c.fillRect(2.07, 4.8, 0.06, 6.3); c.restore();
+      c.fillStyle = st; c.fillRect(0, 11.4, bay, 0.45);
+      glass(c, 0.7, 12.3, 2.8, 6.0); c.fillStyle = gr; c.fillRect(0.7, 14.8, 2.8, 0.8); c.fillStyle = '#e9e4da'; c.fillRect(2.07, 12.3, 0.06, 6.0);
+      c.fillStyle = st; c.fillRect(0, 18.6, bay, 0.3);
+      c.fillStyle = st; arch(c, 1.35, 19.25, 1.5, 2.45); c.fill(); c.save(); arch(c, 1.45, 19.35, 1.3, 2.25); c.clip(); glass(c, 1.45, 19.35, 1.3, 2.25, ['#8fa9a6', '#34494b']); c.restore();
+      c.fillStyle = '#3a3633'; c.fillRect(0, 22.0, bay, 0.6); });
+    walls(P, lo, DECK, under); walls(P, DECK, DECK + H, mat({ map: t }), bay); lid(P, DECK + H, mat({ color: 0x5d5a55 }));
+    // the penthouse: along the longest wall, set back
+    let li = 0, ll = 0; P.forEach((a, i) => { const b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > ll) { ll = l; li = i; } });
+    const a = P[li], b = P[(li + 1) % P.length], ang = Math.atan2(b[1] - a[1], b[0] - a[0]), cx = P.reduce((s, p) => s + p[0], 0) / P.length, cz = P.reduce((s, p) => s + p[1], 0) / P.length;
+    const ph = new THREE.Mesh(new THREE.BoxGeometry(17, 3.2, 8), mat({ color: 0xdedbd3 })); ph.position.set(cx, DECK + H + 1.6, cz); ph.rotation.y = -ang; ph.castShadow = true; g.add(ph);
+    const tr = new THREE.Mesh(new THREE.BoxGeometry(17.6, 0.35, 8.6), mat({ color: 0x2f5a4a })); tr.position.set(cx, DECK + H + 3.0, cz); tr.rotation.y = -ang; g.add(tr); }
+
+  // the condo row: on the wharf, an arcade of pale stone piers with white panels under segmental arches; three brick
+  // floors of white-framed windows, every other one a recessed balcony with a white rail, stone bands between; a white
+  // cornice; a slate mansard with a pair of dormers under one white arched gable to each of its seven houses
+  { const P = W(CONDO), unit = 7.4, Hw = 13.9, lo = Math.min(...CONDO.map(([a, b]) => heightAt(a, b))) - 0.5;
+    const t = tex(unit, Hw, c => { brick(c, '#7a3a2b', unit, Hw); const st = '#c9c3b6';
+      c.fillStyle = st; c.fillRect(0, 0, unit, 4.4);
+      for (const x0 of [0.8, 4.5]) { c.fillStyle = '#e6e3dc'; c.beginPath(); c.moveTo(x0, 0); c.lineTo(x0 + 2.9, 0); c.lineTo(x0 + 2.9, 3.0); c.quadraticCurveTo(x0 + 1.45, 3.9, x0, 3.0); c.closePath(); c.fill();
+        c.fillStyle = 'rgba(0,0,0,0.08)'; for (let y = 0.5; y < 3.2; y += 0.5) c.fillRect(x0, y, 2.9, 0.04); }
+      c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(0, 4.1, unit, 0.06);
+      [4.4, 7.5, 10.6].forEach((y, f) => { if (f) { c.fillStyle = st; c.fillRect(0.3, y - 0.12, unit - 0.6, 0.24); }
+        [0.6, 2.3, 4.1, 5.8].forEach((x, k) => { const bal = (k + f) % 2 === 0;
+          if (bal) { c.fillStyle = '#1e1b1a'; c.fillRect(x - 0.1, y + 0.45, 1.3, 2.25); glass(c, x + 0.1, y + 0.6, 0.9, 1.9, ['#6f8086', '#2a3135']);
+            c.fillStyle = '#f1efea'; c.fillRect(x - 0.1, y + 1.45, 1.3, 0.07); for (let i = 0; i < 9; i++) c.fillRect(x - 0.1 + i * 0.16, y + 0.45, 0.035, 1.0); }
+          else { c.fillStyle = '#f1efea'; c.fillRect(x - 0.05, y + 0.75, 1.2, 1.85); glass(c, x + 0.07, y + 0.87, 0.96, 1.61, ['#7d8f94', '#2c3539']); c.fillStyle = '#f1efea'; c.fillRect(x + 0.52, y + 0.87, 0.06, 1.61); c.fillRect(x + 0.07, y + 1.65, 0.96, 0.05); } }); });
+      c.fillStyle = '#f1efea'; c.fillRect(0, 13.4, unit, 0.5); });
+    walls(P, lo, DECK, under); walls(P, DECK, DECK + Hw, mat({ map: t }), unit);
+    // the mansard
+    const top = DECK + Hw, rise = 3.0, Q = inset(P, 1.3), slate = mat({ color: 0x474c52 }), pos = [];
+    for (let i = 0; i < P.length; i++) { const j = (i + 1) % P.length; pos.push(P[i][0], top, P[i][1], P[j][0], top, P[j][1], Q[j][0], top + rise, Q[j][1], P[i][0], top, P[i][1], Q[j][0], top + rise, Q[j][1], Q[i][0], top + rise, Q[i][1]); }
+    const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); mg.computeVertexNormals(); const mm = new THREE.Mesh(mg, slate); mm.castShadow = mm.receiveShadow = true; g.add(mm);
+    lid(Q, top + rise, mat({ color: 0x4d4f52 }));
+    // the dormers along the river side (P[0] to P[1]): an arched white gable, five lights across
+    const [ax, az] = P[0], [bx, bz] = P[1], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L;
+    let nx = -uz, nz = ux; const cx = P.reduce((s, p) => s + p[0], 0) / 4, cz = P.reduce((s, p) => s + p[1], 0) / 4; if ((cx - ax) * nx + (cz - az) * nz < 0) { nx = -nx; nz = -nz; }   // (inward)
+    const dw = 6.0, dh = 3.4, sh = new THREE.Shape(); sh.moveTo(-dw / 2, 0); sh.lineTo(dw / 2, 0); sh.lineTo(dw / 2, 2.4); sh.quadraticCurveTo(0, 4.4, -dw / 2, 2.4); sh.closePath();
+    const dg = new THREE.ExtrudeGeometry(sh, { depth: 1.6, bevelEnabled: false }), white = mat({ color: 0xf0eee8 });
+    const ft = tex(dw, dh, c => { c.fillStyle = '#f0eee8'; c.fillRect(0, 0, dw, dh); for (let k = 0; k < 5; k++) { const x = 0.58 + k * 0.99; glass(c, x, 0.45, 0.86, 1.6, ['#9aaab0', '#2c3539']); c.fillStyle = '#f0eee8'; c.fillRect(x + 0.4, 0.45, 0.06, 1.6); c.fillRect(x, 1.2, 0.86, 0.05); }
+      c.strokeStyle = 'rgba(0,0,0,0.25)'; c.lineWidth = 0.08; c.beginPath(); c.moveTo(-dw / 2 + dw / 2 + 0.35, 2.4); c.quadraticCurveTo(dw / 2, 4.1, dw - 0.35, 2.4); c.stroke(); });
+    const fg = new THREE.ShapeGeometry(sh), fu = fg.attributes.uv, fp = fg.attributes.position; for (let i = 0; i < fu.count; i++) fu.setXY(i, (fp.getX(i) + dw / 2) / dw, fp.getY(i) / dh);
+    const fm = mat({ map: ft }), yaw = Math.atan2(-nx, -nz);   // (the shape's +z toward the river)
+    for (let k = 0; k < 7; k++) { const s0 = (k + 0.5) * L / 7, px = ax + ux * s0 + nx * 0.5, pz = az + uz * s0 + nz * 0.5;
+      const d = new THREE.Mesh(dg, white); d.rotation.y = yaw; d.castShadow = true;
+      d.position.set(px + nx * 1.6, top, pz + nz * 1.6); g.add(d);   // (ExtrudeGeometry runs 0 to 1.6 along its +z: set back so its front is at px, pz)
+      const f = new THREE.Mesh(fg, fm); f.position.set(px - nx * 0.02, top, pz - nz * 0.02); f.rotation.y = yaw; g.add(f); } }
+  patchAll(g); scene.add(g); window.__pix = { hp: !!HP_FOOT };
+}
+
 // ── the shore as photographed (Wikimedia Commons, 2011-2025): Prescott Park's shade trees and the churchyard's, the
 // car parks flat on paved terraces behind low walls, a granite quay along the water (OpenStreetMap's 176 mapped trees
 // and the car parks' outlines, work/pm-shore.json; the quay where the ground meets the river, from the topobathy) ──
@@ -300,7 +404,7 @@ if (q.get('shore') !== '0') {
   // the trees: a trunk and a crown of a few lobes, each tree its own size and green
   const trunkM = new THREE.MeshLambertMaterial({ color: 0x4a3c30 }), crownMs = [0x3f5a2e, 0x4a6634, 0x35502a, 0x56703c].map(c => new THREE.MeshLambertMaterial({ color: c }));
   const lobe = new THREE.IcosahedronGeometry(1, 2);
-  for (const [lo, la] of SH.trees) { const x = wx(lo), z = wz(la); if (!behind(x, z)) continue; const g0 = heightAt(lo, la), H = 9 + rnd() * 8, R = 3 + rnd() * 2.5;
+  for (const [lo, la] of SH.trees) { const x = wx(lo), z = wz(la); if (!behind(x, z) || !offPix(lo, la, 4)) continue; const g0 = heightAt(lo, la), H = 9 + rnd() * 8, R = 3 + rnd() * 2.5;
     const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.4, H * 0.55, 6), trunkM); tr.position.set(x, g0 + H * 0.27, z); tr.castShadow = true; grp.add(tr);
     const m = crownMs[rnd() * 4 | 0], n = 4 + (rnd() * 3 | 0);
     for (let k = 0; k < n; k++) { const l = new THREE.Mesh(lobe, m), rr = R * (0.55 + rnd() * 0.35), a = rnd() * 6.283, dd = R * 0.45 * rnd(); l.scale.set(rr, rr * 0.8, rr); l.position.set(x + Math.cos(a) * dd, g0 + H * 0.62 + rnd() * H * 0.3, z + Math.sin(a) * dd); l.castShadow = true; l.receiveShadow = true; grp.add(l); } }
@@ -309,7 +413,7 @@ if (q.get('shore') !== '0') {
   { const inP = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
     for (const gr of SH.greens) { if (!['park', 'garden', 'cemetery', 'grave_yard', 'grass'].includes(gr.k)) continue; const P = gr.p.map(([lo, la]) => [wx(lo), wz(la)]);
       let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (const [x, z] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
-      for (let x = x0; x < x1; x += 16) for (let z = z0; z < z1; z += 16) { const tx = x + (rnd() - 0.5) * 12, tz = z + (rnd() - 0.5) * 12; if (!inP(P, tx, tz) || !behind(tx, tz) || rnd() < 0.35) continue;
+      for (let x = x0; x < x1; x += 16) for (let z = z0; z < z1; z += 16) { const tx = x + (rnd() - 0.5) * 12, tz = z + (rnd() - 0.5) * 12; if (!inP(P, tx, tz) || !behind(tx, tz) || rnd() < 0.35 || !offPix(lonOf(tx), latOf(tz), 4)) continue;
         const g0 = hAtXZ(tx, tz); if (g0 < 0.8) continue; const H = 10 + rnd() * 9, Rr = 3.5 + rnd() * 3;
         const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.45, H * 0.55, 6), trunkM); tr.position.set(tx, g0 + H * 0.27, tz); tr.castShadow = true; grp.add(tr);
         const m = crownMs[rnd() * 4 | 0], n = 4 + (rnd() * 3 | 0);
@@ -326,11 +430,65 @@ if (q.get('shore') !== '0') {
   for (let la = 43.0770; la < 43.0800; la += 0.000027) for (let lo = -70.7625; lo < -70.7505; lo += 0.000037) {
     const h0 = heightAt(lo, la); if (h0 < 0.4 || h0 > 6) continue;
     if (Math.min(heightAt(lo, la + 0.000027), heightAt(lo + 0.000037, la), heightAt(lo - 0.000037, la), heightAt(lo, la - 0.000027)) > -0.3) continue;
-    const x = wx(lo), z = wz(la); if (!behind(x, z)) continue; qs.push([x, z, h0]); }
+    const x = wx(lo), z = wz(la); if (!behind(x, z)) continue; qs.push([x, z, h0, lo, la]); }
   if (q.get('quay') === '0') qs.length = 0;   // (?quay=0: none; seen from above they read as scattered blocks)
   const qi = new THREE.InstancedMesh(qgeo, qm, qs.length), o = new THREE.Object3D();
   qs.forEach(([x, z, h0], i) => { const top = Math.max(h0, 2.6) + 0.2, bot = -2.5; o.position.set(x, (top + bot) / 2, z); o.scale.set(1, top - bot, 1); o.updateMatrix(); qi.setMatrixAt(i, o.matrix); });
   qi.castShadow = qi.receiveShadow = true; grp.add(qi);
+  // (from the user's photographs off Badger's Island, 2026-12-05) the waterfront isn't a pale granite quay: it's dark
+  // timber pile wharves (Harbour Place, the condos, Bow Street, the tugs' pier), and below St John's dark boulder riprap
+  // with a condo on concrete columns over it. So: the wharves' faces weathered timber, a row of piles out in front of
+  // each with the dark under its deck between them; the riprap a heap of dark boulders down into the water.
+  if (q.get('wharfpix') !== '0') {
+    qm.color.setHex(0x3f362d);
+    const RIP = [-70.7561, -70.7547], isRip = lo => lo > RIP[0] && lo < RIP[1];
+    const mlat = 111000, mlon = 111000 * Math.cos(43.08 * Math.PI / 180);
+    const out = (lo, la) => { let best = null, bh = Infinity;   // the way to the water from a quay cell (world x, z unit)
+      for (let a = 0; a < 8; a++) { const t = a * Math.PI / 4, h = heightAt(lo + 4 * Math.cos(t) / mlon, la + 4 * Math.sin(t) / mlat); if (h < bh) { bh = h; best = t; } }
+      const dx = wx(lo + Math.cos(best) / mlon) - wx(lo), dz = wz(la + Math.sin(best) / mlat) - wz(la), n = Math.hypot(dx, dz) || 1; return [dx / n, dz / n]; };
+    const pileM = new THREE.MeshLambertMaterial({ color: 0x2e2620 }), capM = new THREE.MeshLambertMaterial({ color: 0x4d4237 });
+    const rockMs = [0x37342f, 0x2c2a27, 0x44403a, 0x3a3631].map(c => new THREE.MeshLambertMaterial({ color: c })), rock = new THREE.IcosahedronGeometry(1, 0);
+    const piles = [], caps = [];
+    for (const [x, z, h0, lo, la] of qs) {
+      const [ox, oz] = out(lo, la), top = Math.max(h0, 2.6) + 0.2;
+      if (isRip(lo)) {   // boulders from the quay's foot out and down under the water
+        for (let k = 0; k < 4; k++) { const t = rnd(), r = 0.55 + rnd() * 0.7, along = (rnd() - 0.5) * 3;
+          const m = new THREE.Mesh(rock, rockMs[rnd() * 4 | 0]); m.scale.set(r * (0.8 + rnd() * 0.5), r * 0.7, r * (0.8 + rnd() * 0.5)); m.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
+          m.position.set(x + ox * (1.2 + t * 3.2) - oz * along, top - 0.4 - t * (top + 1.2), z + oz * (1.2 + t * 3.2) + ox * along); m.castShadow = m.receiveShadow = true; grp.add(m); }
+      } else {   // a pile at the deck's edge, its cap timber across the face
+        piles.push([x + ox * 1.75, z + oz * 1.75, top - 0.15]); caps.push([x + ox * 1.62, z + oz * 1.62, top, Math.atan2(ox, oz)]);
+      }
+    }
+    const pg = new THREE.CylinderGeometry(0.17, 0.2, 1, 6), pi = new THREE.InstancedMesh(pg, pileM, piles.length);
+    piles.forEach(([x, z, t], i) => { o.position.set(x, (t - 2.5) / 2, z); o.rotation.set(0, 0, 0); o.scale.set(1, t + 2.5, 1); o.updateMatrix(); pi.setMatrixAt(i, o.matrix); });
+    const cg = new THREE.BoxGeometry(3.2, 0.32, 0.3), ci = new THREE.InstancedMesh(cg, capM, caps.length);
+    caps.forEach(([x, z, t, a], i) => { o.position.set(x, t - 0.16, z); o.rotation.set(0, a, 0); o.scale.set(1, 1, 1); o.updateMatrix(); ci.setMatrixAt(i, o.matrix); });
+    pi.castShadow = ci.castShadow = true; grp.add(pi, ci); window.__wharfpix = { piles: piles.length };
+  }
+  // the bluff between the wharves and Bow Street's level (St John's churchyard, the bank beside the hotel): in the
+  // topobathy a bare slope 3 to 13 m up, which drew as pale mounds; planted, as the waterfront's banks are, with
+  // shrubs and small trees over it, off the buildings (the shrubs' places and sizes made up)
+  if (q.get('bank') !== '0') {
+    const box = [-70.7625, 43.0768, -70.7500, 43.0800], WH = 2.6, d = demN;
+    const TB = await (await fetch('./data/buildings/portsmouth.json')).json(), mlat = 111000, mlon = 111000 * Math.cos(43.08 * Math.PI / 180);
+    const nb = TB.buildings.filter(b => b.p.some(([lo, la]) => lo > box[0] - 0.001 && lo < box[2] + 0.001 && la > box[1] - 0.001 && la < box[3] + 0.001));
+    const inPoly = (P, lo, la) => { let c = false; for (let a = 0, b = P.length - 1; a < P.length; b = a++) { const [xa, ya] = P[a], [xb, yb] = P[b]; if ((ya > la) !== (yb > la) && lo < (xb - xa) * (la - ya) / (yb - ya) + xa) c = !c; } return c; };
+    const onB = (lo, la) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => nb.some(b => inPoly(b.p, lo + dx / mlon, la + dy / mlat)));
+    const shrubMs = [0x34492a, 0x3d5530, 0x2f4226, 0x46603a, 0x3a4a2c].map(c => new THREE.MeshLambertMaterial({ color: c }));
+    const SP = num('bankstep', 3.2) / mlat; let nS = 0;
+    for (let la = box[1]; la < box[3]; la += SP) for (let lo = box[0]; lo < box[2]; lo += SP * mlat / mlon) {
+      const jl = lo + (rnd() - 0.5) * SP * 0.8 * mlat / mlon, ja = la + (rnd() - 0.5) * SP * 0.8, e = heightAt(jl, ja); if (e < WH + 0.6 || e > 14) continue;
+      const gx = (heightAt(jl + 3 / mlon, ja) - heightAt(jl - 3 / mlon, ja)) / 6, gz = (heightAt(jl, ja + 3 / mlat) - heightAt(jl, ja - 3 / mlat)) / 6;
+      if (Math.hypot(gx, gz) < 0.08) continue;   // (the slopes only: the level ground is streets and yards)
+      const x = wx(jl), z = wz(ja); if (!behind(x, z) || onB(jl, ja) || !offPix(jl, ja, 3)) continue;
+      const tree = rnd() < 0.18, R = tree ? 2.6 + rnd() * 1.6 : 2.0 + rnd() * 1.6, H = tree ? 6 + rnd() * 4 : 0;
+      if (tree) { const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.3, H * 0.6, 6), trunkM); tr.position.set(x, e + H * 0.3, z); tr.castShadow = true; grp.add(tr); }
+      const m = shrubMs[rnd() * shrubMs.length | 0], n = 3 + (rnd() * 3 | 0);
+      for (let k = 0; k < n; k++) { const l = new THREE.Mesh(lobe, m), rr = R * (0.55 + rnd() * 0.4), a = rnd() * 6.283, dd = R * 0.5 * rnd();
+        l.scale.set(rr, rr * 0.75, rr); l.position.set(x + Math.cos(a) * dd, e + (tree ? H * 0.7 : rr * 0.45) + rnd() * R * 0.4, z + Math.sin(a) * dd); l.castShadow = true; grp.add(l); }
+      nS++; }
+    window.__bank = nS;
+  }
   patchAll(grp); scene.add(grp); window.__shore = { trees: SH.trees.length, lots: SH.lots.length, quay: qs.length };
 }
 
@@ -388,6 +546,7 @@ window.info = { D, CH, HFOV, bearingU: THREE.MathUtils.radToDeg(Math.atan2(U.x, 
   deepest: (() => { let b = 0; for (let u = -600; u < 600; u += 5) if (floorAt(u) < floorAt(b)) b = u; return [b, +floorAt(b).toFixed(1)]; })() };
 renderer.render(scene, camera);
 window.shot = (tx, ty, n, tw = W, th = H) => { renderer.setSize(tw, th); frame(n, tw, th, tx, ty); renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png'); };
+window.__pick = (u, v) => { frame(1, W, H, 0, 0); const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(u * 2 - 1, 1 - v * 2), camera); const h = rc.intersectObjects(scene.children, true).find(h => h.object.visible); return h ? { lon: lonOf(h.point.x), lat: latOf(h.point.z), y: h.point.y, ground: h.object === gN || h.object === gF, what: h.object === gN ? 'gN' : h.object === gF ? 'gF' : [h.object.type, [].concat(h.object.material).map(m => m?.color?.getHexString?.()).join('/')].join(' ') } : null; };   // (debug: what is at a point of the frame)
 window.project = pts => { frame(1, W, H, 0, 0); return pts.map(([x, y, z]) => { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2, (1 - v.y) / 2]; }); };
 const LL = (lon, lat, y) => [wx(lon), y, wz(lat)];
 window.labelPts = () => { const deep = window.info.deepest[0];
