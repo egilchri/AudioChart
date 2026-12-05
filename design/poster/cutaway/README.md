@@ -127,3 +127,6 @@ downtown with North Church's steeple, three of Moran's tugs at their Ceres Stree
   (`work/pm-Q-16x9.txt`, `shift=0`), rendered `TILES=3 TW=1600 TH=900` with `w=1600&aspect=1.77778`; its labels' points
   `pm-cutaway-labels-16x9.json` (North Church's dot moved onto the steeple). `compose_pm_cutaway_16x9.py`, laid out as
   the Bay's 16 x 9: the close-ups in the sky (the tugs' straight over them), the title and notes on a base at the foot.
+- Postcards (`postcards/<k>-postcard-6x4.jpg`, 6 x 4 in landscape at 300 dpi, 1800 x 1200, no labels or close-ups):
+  each scene's 24 x 18 render cut to 3 : 2 from the top down (the sky kept, the rock trimmed); San Francisco's cut 90%
+  wide as well (`crop=6480:4320:300:0`), from the bridge's tower to the Pyramid, its rock otherwise a third of the card.
