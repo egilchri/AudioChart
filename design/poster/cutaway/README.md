@@ -123,3 +123,7 @@ downtown with North Church's steeple, three of Moran's tugs at their Ceres Stree
   round-arched windows, the white penthouse); the mansard condo row on the wharf east of it, missing from OSM, its
   footprint traced off an aerial and shifted onto OSM's frame (white stone arcade, three brick floors, seven white
   arched dormer gables). `?pix=0` leaves both buildings to the stock town.
+- The 16 x 9 landscape (`pm-cutaway-16x9.pdf` / `.jpg`, 4800 x 2700): the 24 x 18's view with the lens unshifted
+  (`work/pm-Q-16x9.txt`, `shift=0`), rendered `TILES=3 TW=1600 TH=900` with `w=1600&aspect=1.77778`; its labels' points
+  `pm-cutaway-labels-16x9.json` (North Church's dot moved onto the steeple). `compose_pm_cutaway_16x9.py`, laid out as
+  the Bay's 16 x 9: the close-ups in the sky (the tugs' straight over them), the title and notes on a base at the foot.

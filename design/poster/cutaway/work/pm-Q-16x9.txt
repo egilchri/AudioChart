@@ -1,0 +1,1 @@
+clon=-70.755865&clat=43.080796&cb=83&d=90&fov=75&yaw=-4&shift=0&sunaz=288&sunel=16
