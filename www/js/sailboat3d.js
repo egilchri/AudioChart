@@ -8,7 +8,7 @@
 // shared; materials are cached by colour, so a fleet of forty stays cheap.
 //
 //   daysailer  17 ft open-cockpit sloop with a cuddy (Herreshoff / Bullseye-like)
-//   cd25       Cape Dory 25D, your own boat: transom-hung rudder, navy stripes
+//   cd25       Cape Dory 25D, your own boat: long keel, keel-hung rudder, blue stripe at the waterline
 //   pocket     25-28 ft classic cruisers in assorted colours (the Cape Dory's cousins)
 //   cruiser    34 ft modern sloop: near-plumb bow, wide transom, taller fractional rig
 //   yacht      a 57 ft modern cruising sloop (v1025), built to a live boat's own length: plumb bow, sugar-scoop
@@ -80,7 +80,8 @@ function merge(geos) {   // one geometry per material slot: positions, normals, 
     const ng = g.index ? g : g;   // all ours are indexed
     if (!ng.attributes.normal) ng.computeVertexNormals();
     pos.push(...ng.attributes.position.array); nor.push(...ng.attributes.normal.array);
-    for (const i of ng.index.array) idx.push(i + off);
+    if (ng.index) for (const i of ng.index.array) idx.push(i + off);
+    else for (let i = 0; i < ng.attributes.position.count; i++) idx.push(i + off);   // (an extruded shape: unindexed)
     off += ng.attributes.position.count;
   }
   const m = new THREE.BufferGeometry();
@@ -91,7 +92,8 @@ function loftGeo(nz, nx, f) {
   const pos = [], idx = [];
   for (let i = 0; i <= nz; i++) for (let j = 0; j <= nx; j++) pos.push(...f(i / nz, j / nx));
   for (let i = 0; i < nz; i++) for (let j = 0; j < nx; j++) { const a = i * (nx + 1) + j, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const uv = []; for (let i = 0; i <= nz; i++) for (let j = 0; j <= nx; j++) uv.push(j / nx, 1 - i / nz);   // (a transom's name, v1231)
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
   return g;
 }
 const box = (w, h, d, x, y, z, rx = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); g.translate(x, y, z); return g; };
@@ -105,14 +107,23 @@ function buildHull(T) {
   const hw = u => B / 2 * (u < maxAt ? Math.sqrt(Math.max(0, 1 - Math.pow((maxAt - u) / maxAt, 2.2))) * fineK(u) : 1 - (1 - tr) * Math.pow((u - maxAt) / (1 - maxAt), 1.8));
   const sh = u => fbM + (fbF - fbM) * Math.pow(Math.max(0, 0.6 - u) / 0.6, 1.7) + (fbA - fbM) * Math.pow(Math.max(0, u - 0.6) / 0.4, 2);
   const zD = u => -L / 2 + u * L, zW = u => -L / 2 + ovB + u * (L - ovB - ovS);
-  const side = (s, u, v, out = 0) => { const f = v ** 1.6, z = zD(u) + (zW(u) - zD(u)) * f; return [s * hw(u) * (1 - 0.08 * f) * (1 + out), sh(u) * (1 - v), z]; };
-  const D = Math.min(0.9, 0.09 * L);
-  const under = (s, u, v) => [s * hw(u) * 0.92 * (1 - (0.55 + 0.3 * u) * v ** 1.3), -D * v, zW(u) + (u < 0.1 ? 0.6 * D * v * (1 - u / 0.1) : 0)];
+  const side = (s, u, v, out = 0) => { const f = v ** (T.stemK ?? 1.6), z = zD(u) + (zW(u) - zD(u)) * f; return [s * hw(u) * (1 - 0.08 * f) * (1 + out), sh(u) * (1 - v), z]; };
+  const D = T.D ?? Math.min(0.9, 0.09 * L);
+  // a long-keeled boat's canoe body (Sea Nymph, v1231) is shallow and dies away at both ends, the keel hung under it
+  const dep = T.keel ? u => D * Math.pow(Math.min(1, u / 0.3), 0.6) * Math.pow(Math.min(1, (1 - u) / 0.35), 0.8) : () => D;
+  const under = (s, u, v) => [s * hw(u) * 0.92 * (1 - (0.55 + 0.3 * u) * v ** 1.3), -dep(u) * v, zW(u) + (u < 0.1 && !T.keel ? 0.6 * D * v * (1 - u / 0.1) : 0)];
+  const rib = u => hw(u) * 0.92 * (1 - (0.55 + 0.3 * u));   // half-width of the canoe body's flat at its bottom
   const deckY = (u, x) => sh(u) + 0.03 * B * (1 - Math.min(1, (x / (hw(u) || 1e-3)) ** 2));
-  const P = { hull: [], stripe: [], boot: [], bottom: [], deck: [], cabin: [], teak: [], dark: [], spar: [], canvas: [], solar: [] };
+  const P = { hull: [], stripe: [], boot: [], bottom: [], deck: [], cabin: [], teak: [], dark: [], spar: [], canvas: [], solar: [], bronze: [] };
   const band = (d0, d1, slot) => { for (const s of [-1, 1]) P[slot].push(loftGeo(40, 1, (u, a) => side(s, u, (d0(u) + (d1(u) - d0(u)) * a) / sh(u), 0.008))); };
-  for (const s of [-1, 1]) { P.hull.push(loftGeo(40, 5, (u, v) => side(s, u, v))); P.bottom.push(loftGeo(24, 3, (u, v) => under(s, u, v))); }
-  P.deck.push(loftGeo(40, 10, (u, j) => { const x = (j * 2 - 1) * hw(u); return [x, deckY(u, x), zD(u)]; }));
+  for (const s of [-1, 1]) { P.hull.push(loftGeo(40, 5, (u, v) => side(s, u, v))); P.bottom.push(loftGeo(T.keel ? 40 : 24, 3, (u, v) => under(s, u, v))); }
+  if (T.keel) P.bottom.push(loftGeo(40, 2, (u, j) => [(j * 2 - 1) * rib(u), -dep(u), zW(u)]));   // close the canoe body's bottom
+  // deck: whole, or (a cockpit well, v1231) open over the well, the side decks running past it
+  if (T.cockpit?.well) {
+    const { u0, u1, w } = T.cockpit, cw = w * hw((u0 + u1) / 2), deckRow = (u, j) => { const x = (j * 2 - 1) * hw(u); return [x, deckY(u, x), zD(u)]; };
+    P.deck.push(loftGeo(30, 10, (a, j) => deckRow(a * u0, j)), loftGeo(8, 10, (a, j) => deckRow(u1 + a * (1 - u1), j)));
+    for (const s of [-1, 1]) P.deck.push(loftGeo(10, 3, (a, j) => { const u = u0 + a * (u1 - u0), x = s * (cw + j * (hw(u) - cw)); return [x, deckY(u, x), zD(u)]; }));
+  } else P.deck.push(loftGeo(40, 10, (u, j) => { const x = (j * 2 - 1) * hw(u); return [x, deckY(u, x), zD(u)]; }));
   const trPt = (a, v, out = 0) => { const p = side(-1, 1, v), q = side(1, 1, v); return [p[0] + (q[0] - p[0]) * a, p[1], p[2] + 0.02 * B * Math.sin(Math.PI * a) + out]; };
   P.hull.push(loftGeo(6, 8, (v, a) => trPt(a, v)));
   P.bottom.push(loftGeo(3, 8, (v, a) => { const p = under(-1, 1, v), q = under(1, 1, v); return [p[0] + (q[0] - p[0]) * a, p[1], p[2]]; }));
@@ -128,25 +139,60 @@ function buildHull(T) {
   // cabin trunk (sailboats) or deckhouse: rounded front, sides leaning in, cambered top
   if (T.cabin) {
     const { u0, u1, w, h } = T.cabin, z0 = zD(u0), z1 = zD(u1);
-    const cw = z => { const t = (z - z1) / (z0 - z1); return w * Math.min(hw((z - zD(0)) / L), B / 2) * Math.pow(Math.max(0, 1 - Math.pow(t, 6)), 0.5); };
+    const cw = z => { const t = (z - z1) / (z0 - z1); return w * Math.min(hw((z - zD(0)) / L), B / 2) * Math.pow(Math.max(0, 1 - Math.pow(t, T.cabin.round ?? 6)), 0.5); };
     const base = z => sh((z - zD(0)) / L) + 0.02, top = (z, x) => base(z) + h + 0.04 * B * (1 - Math.min(1, (x / (cw(z) || 1e-3)) ** 2));
     const tz = a => z1 + a * (z0 - z1);
-    P.cabin.push(loftGeo(16, 8, (a, j) => { const z = tz(a), x = (j * 2 - 1) * (cw(z) - 0.03); return [x, top(z, x), z]; }));
+    // a raked front (Sea Nymph, v1231, from the 25D's drawing): the top's outline is the foot's, drawn rake m shorter
+    // forward, so the sides stay plumb and the front leans aft
+    const rk = T.cabin.rake ?? 0, ztop = a => tz(a) - rk * a ** 4;
+    P.cabin.push(loftGeo(16, 8, (a, j) => { const z = tz(a), x = (j * 2 - 1) * (cw(z) - 0.03); return [x, top(z, x), ztop(a)]; }));
     for (const s of [-1, 1]) {
-      P.hull.push(loftGeo(16, 1, (a, v) => { const z = tz(a), c = cw(z); return [s * (c - 0.03 * v), base(z) + v * (top(z, s * (c - 0.03)) - base(z)), z]; }));
+      P.hull.push(loftGeo(16, 1, (a, v) => { const z = tz(a), c = cw(z); return [s * (c - 0.03 * v), base(z) + v * (top(z, s * (c - 0.03)) - base(z)), z + v * (ztop(a) - z)]; }));
       if (T.cabin.band) P.dark.push(loftGeo(16, 1, (a, v) => { const z = tz(0.1 + 0.78 * a), c = cw(z); return [s * (c + 0.006), base(z) + h * (0.3 + 0.42 * v), z]; }));   // a long window band
+      else if (T.cabin.oval) for (const t of T.cabin.oval) {   // bronze oval opening ports (Sea Nymph, v1231): rim, glass
+        const z = z1 + (z0 - z1) * t, c = cw(z), y = base(z) + h * (T.cabin.oy ?? 0.52), rx = T.cabin.ow ?? 0.15, ry = 0.075;
+        const rim = new THREE.TorusGeometry(1, 0.13, 4, 24); rim.scale(rx, ry, 0.25); rim.rotateY(Math.PI / 2); rim.translate(s * (c + 0.006), y, z); P.bronze.push(rim);
+        const gl = new THREE.CircleGeometry(1, 20); gl.scale(rx * 0.9, ry * 0.85, 1); gl.rotateY(s * Math.PI / 2); gl.translate(s * (c + 0.005), y, z); P.dark.push(gl);
+      }
       else for (let k = 0; k < (T.cabin.ports ?? 2); k++) {   // portlights
         const z = z1 + (z0 - z1) * (0.3 + 0.4 * k / Math.max(1, (T.cabin.ports ?? 2) - 1)), c = cw(z);
         P.dark.push(box(0.02, h * 0.3, Math.min(0.45, 0.04 * L), s * (c + 0.004), base(z) + h * 0.55, z));
       }
+      if (T.cabin.trim) {   // a teak eyebrow round the trunk's top edge, a teak handrail on its top
+        P.teak.push(loftGeo(16, 1, (a, v) => { const z = tz(a), c = cw(z); return [s * (c + 0.012), top(z, s * (c - 0.03)) - 0.035 + 0.035 * v, z]; }));
+        const za = z1 + (z0 - z1) * 0.12, zb = z1 + (z0 - z1) * 0.7, xr = s * 0.55 * cw((za + zb) / 2), yr = top((za + zb) / 2, xr);
+        P.teak.push(box(0.04, 0.03, zb - za, xr, yr + 0.075, (za + zb) / 2));
+        for (let k = 0; k <= 4; k++) P.teak.push(box(0.035, 0.07, 0.05, xr, yr + 0.035, za + (zb - za) * k / 4));
+      }
     }
     P.hull.push(loftGeo(1, 8, (v, j) => { const x = (j * 2 - 1) * cw(z1); return [x, base(z1) + v * (top(z1, x) - base(z1)), z1]; }));   // after end
+    if (T.cabin.trim) {   // companionway: a sliding hatch in its teak runners, the drop-boards below it; a forward hatch
+      const zc = z1 - 0.38, yc = top(zc, 0);
+      P.cabin.push(box(0.66, 0.06, 0.62, 0, yc + 0.03, zc));
+      for (const s of [-1, 1]) P.teak.push(box(0.05, 0.08, 0.8, s * 0.36, yc + 0.03, zc + 0.05));
+      P.teak.push(box(0.56, h * 0.9, 0.03, 0, base(z1) + h * 0.45, z1 + 0.01));
+      const zf = z0 + 0.65, yf = top(zf, 0);   // the forward hatch, on the trunk's top forward of the mast
+      P.cabin.push(box(0.5, 0.09, 0.5, 0, yf + 0.06, zf)); P.teak.push(box(0.56, 0.05, 0.56, 0, yf + 0.02, zf));
+      // bronze bow chocks and a mooring cleat; the stemhead fitting with its anchor roller
+      for (const s of [-1, 1]) P.bronze.push(box(0.06, 0.06, 0.18, s * (hw(0.06) - 0.05), sh(0.06) + 0.06, zD(0.06)));
+      P.bronze.push(box(0.05, 0.05, 0.22, 0, deckY(0.13, 0) + 0.035, zD(0.13)), box(0.08, 0.1, 0.3, 0, sh(0) + 0.05, zD(0) + 0.05));
+    }
   }
   // cockpit: a recessed sole between teak coamings
   if (T.cockpit) {
     const { u0, u1, w } = T.cockpit, z0 = zD(u0), z1 = zD(u1), cw = w * hw((u0 + u1) / 2), y = sh((u0 + u1) / 2);
-    P.dark.push(box(cw * 2, 0.02, z1 - z0, 0, y + 0.02, (z0 + z1) / 2));
-    for (const s of [-1, 1]) P.teak.push(box(0.04, 0.18, z1 - z0, s * cw, y + 0.1, (z0 + z1) / 2));
+    if (T.cockpit.well) {   // (v1231) a real well: seats each side, a footwell between, teak coamings standing up round it
+      const ys = y - 0.36, yf = y - 0.72, fw = cw * 0.45, zm = (z0 + z1) / 2, dz = z1 - z0;
+      P.deck.push(box(cw - fw, 0.03, dz, -(cw + fw) / 2, ys, zm), box(cw - fw, 0.03, dz, (cw + fw) / 2, ys, zm), box(fw * 2, 0.03, dz - 0.1, 0, yf, zm));   // seats, footwell sole
+      for (const s of [-1, 1]) P.cabin.push(box(0.03, y - ys, dz, s * cw, (y + ys) / 2, zm), box(0.03, ys - yf, dz - 0.1, s * fw, (ys + yf) / 2, zm));
+      P.cabin.push(box(cw * 2, y - ys + 0.05, 0.03, 0, (y + ys) / 2, z1), box(fw * 2, ys - yf, 0.03, 0, (ys + yf) / 2, z1 - 0.05));   // after ends
+      for (const s of [-1, 1]) {   // coamings: from the cabin's after corners, flaring out a little, to the well's after end
+        const g = box(0.035, 0.22, dz + 0.15, s * (cw + 0.03), y + 0.12, zm - 0.07); P.teak.push(g);
+      }
+    } else {
+      P.dark.push(box(cw * 2, 0.02, z1 - z0, 0, y + 0.02, (z0 + z1) / 2));
+      for (const s of [-1, 1]) P.teak.push(box(0.04, 0.18, z1 - z0, s * cw, y + 0.1, (z0 + z1) / 2));
+    }
   }
   // a big yacht's fittings (v1025, requested: "I think we can make a 59 foot sailboat look more attractive, with
   // more detail"), all in the shared slots so a fleet or a mooring field of them stays cheap
@@ -220,7 +266,7 @@ function buildHull(T) {
     const wr = 0.006 + 0.0006 * L, half = hw(mu) - 0.08, chain = s => new V3(s * half, sh(mu) + 0.05, MZ + 0.15);
     const tips = [];
     for (let k = 1; k <= ns; k++) {
-      const y = foot + (top - foot) * k / (ns + 1) * (ns > 1 ? 1.05 : 1), sw = half * (1 - 0.32 * (k - 1) / Math.max(1, ns));
+      const y = foot + (top - foot) * k / (ns + 1) * (ns > 1 ? 1.05 : 1), sw = half * (R.sprW ?? 1) * (1 - 0.32 * (k - 1) / Math.max(1, ns));
       P.spar.push(box(2 * sw, 0.05 + 0.003 * L, 0.08 + 0.004 * L, 0, y, MZ));
       tips.push(y, sw);
     }
@@ -245,7 +291,29 @@ function buildHull(T) {
     for (const [x, y, z] of [[-0.55, 0, 0.8], [-0.55, 0.5, 0.8], [0.4, 0, 0.86]]) P.teak.push(box(1.0, 0.48, 0.6, x * w, sh(z) + 0.24 + y, zD(z)));   // traps stacked aft
   }
   // transom-hung "barn door" rudder and tiller (Alberg boats: the Cape Dory, the daysailer)
-  if (T.rudder) {
+  // a long keel (Sea Nymph, v1231: the Cape Dory 25D's "full keel" and "keel-mounted rudder controlled by a tiller"):
+  // its forefoot sweeps down from under the bow to the full draft, a straight bottom running aft to the sternpost,
+  // thick where it joins the hull and thinning to the ballast's foot; the rudder hung on the sternpost, under the
+  // counter, its stock up through the cockpit to a tiller reaching forward
+  if (T.keel) {
+    const { draft, u0 = 0.07, u1 = 0.76 } = T.keel, zA = zW(u0), zB = zW(u1), n = 30;
+    const zk = a => zA + a * (zB - zA), uk = a => u0 + a * (u1 - u0);
+    const foot = a => { const t = Math.min(1, a / 0.42); return -dep(uk(a)) - (draft - dep(uk(a))) * (0.94 * Math.sin(t * Math.PI / 2) ** 0.8 + 0.06 * a); };
+    const thick = (a, v) => { const top = Math.max(0.1, rib(uk(a))), bot = 0.11; return (top + (bot - top) * Math.pow(v, 0.6)) * Math.pow(Math.sin(Math.PI * Math.min(1, a / 0.98 + 0.02)), 0.35); };
+    for (const s of [-1, 1]) P.bottom.push(loftGeo(n, 6, (a, v) => [s * thick(a, v), -dep(uk(a)) + v * (foot(a) + dep(uk(a))), zk(a) + 0.25 * (1 - v) * a ** 6]));   // (its after edge raked with the sternpost)
+    P.bottom.push(loftGeo(n, 2, (a, j) => [(j * 2 - 1) * thick(a, 1), foot(a), zk(a)]));
+    // rudder: leading edge on the sternpost, trailing edge raking up and aft to meet the counter
+    const zp = zB + 0.02, yb = foot(1) + 0.05, yt = -0.05, sp = new THREE.Shape();
+    const rk = 0.25;   // the sternpost rakes: its foot this far forward of its head (the 25D's drawing)
+    sp.moveTo(zp + rk, yt); sp.lineTo(zp + rk + 0.4, yt); sp.bezierCurveTo(zp + rk + 0.55, yt - 0.3, zp + 0.6, yb + 0.25, zp + 0.45, yb); sp.lineTo(zp, yb); sp.lineTo(zp + rk, yt);
+    const rg = new THREE.ExtrudeGeometry(sp, { depth: 0.07, bevelEnabled: false, curveSegments: 8 }); rg.rotateY(-Math.PI / 2); rg.translate(0.035, 0, 0);
+    P.bottom.push(rg);
+    if (T.cockpit) {   // the tiller: from the rudder head in the cockpit's after end, forward and a little up
+      const yh = sh(T.cockpit.u1) - 0.1, zh = zD(T.cockpit.u1) - 0.12;
+      P.bronze.push(cyl(0.05, 0.05, 0.14, 0, yh, zh));
+      P.teak.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(0, yh + 0.05, zh), new V3(0, yh + 0.2, zh - 0.5), new V3(0, yh + 0.3, zh - 1.25)]), 8, 0.03, 5));
+    }
+  } else if (T.rudder) {
     const top = sh(1) + 0.15, zLE = y => L / 2 - ovS + ovS * y / sh(1), sp = new THREE.Shape();
     sp.moveTo(zLE(top), top); sp.lineTo(zLE(top) + 0.1, top); sp.bezierCurveTo(zLE(0.5) + 0.2, 0.5, zLE(0.1) + 0.05 * L, 0.1, zLE(-D) + 0.06 * L, -D * 0.6);
     sp.quadraticCurveTo(zLE(-D) + 0.05 * L, -D * 1.05, zLE(-D), -D); sp.lineTo(zLE(top), top);
@@ -256,7 +324,8 @@ function buildHull(T) {
   if (T.sprit) P.spar.push(cyl(0.12, 0.16, T.sprit, 0, sh(0) + 0.3, -L / 2 - T.sprit / 2 + 1, Math.PI / 2 - 0.08));
   const out = {};
   for (const k in P) if (P[k].length) out[k] = merge(P[k]);
-  return { geos: out, hw, sh, zD, zW, L };
+  const nameGeo = T.name ? loftGeo(6, 12, (v, a) => trPt(a, 0.05 + 0.5 * v, 0.012)) : null;   // her name across the transom
+  return { geos: out, hw, sh, zD, zW, L, nameGeo };
 }
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -267,9 +336,16 @@ const TYPES = {
     hulls: [0xf4f1ea, 0x1d2f4d, 0x2e4d3a, 0xe8dcc0, 0xf4f1ea], stripes: [0x1d2f4d, 0x7a1f1f], bottoms: [0x6e2a22, 0x2a3a5a], decks: [0xe4d9bf, 0xc9a77a], cloth: 'dacron' },
   // (v1095, requested: "a finer bow, a bow pulpit, a stern pushpit, a 50 watt solar panel on each side of the stern
   // pushpit": her lifelines and pulpits, the pushpit right round the stern, the two panels on it)
-  cd25: { L: 7.5, B: 2.44, fbF: 1.07, fbM: 0.82, fbA: 0.93, ovB: 0.85, ovS: 0.55, tr: 0.6, cove: true, rudder: true, kn: 5, fine: 0.3, rails: 'closed', solar: true,
-    cabin: { u0: 0.12, u1: 0.5, w: 0.72, h: 0.46, ports: 2 }, cockpit: { u0: 0.56, u1: 0.9, w: 0.62 },
-    rig: { mast: 0.3, H: 10.5, boom: 3.2, by: 2.4, clewY: 1.75, jibR: 2.6 },
+  // (v1231, requested: "make her look more like a Cape Dory 25D"): to her published lines, LOA 25 ft, LWL 19 ft (so
+  // longer overhangs), beam 8 ft, draft 3 ft 6 in on a long keel with the rudder hung on it and a tiller from the
+  // cockpit (not on the transom); her masthead rig to I 9.8 m, J 3.1 m, P 8.3 m, E 3.1 m; bronze oval ports, teak
+  // eyebrow and handrails, a recessed cockpit, a navy sail cover when she's not sailing, her name on the transom.
+  // Profile, trunk (raked front, three oval ports low on its side) and freeboards measured off the factory sail plan;
+  // white topsides with only the blue stripe at the waterline ("Sea Nymph is white with a blue stripe at the water line")
+  cd25: { L: 7.62, B: 2.44, fbF: 1.16, fbM: 0.85, fbA: 0.79, ovB: 0.98, ovS: 0.5, tr: 0.6, cove: false, kn: 5, fine: 0.3, rails: 'closed', solar: true,
+    D: 0.42, keel: { draft: 1.07, u1: 0.86 }, stemK: 1.25, name: ['Sea Nymph', 'PORTSMOUTH, NH'], cover: true,
+    cabin: { u0: 0.27, u1: 0.69, w: 0.74, h: 0.4, oval: [0.2, 0.5, 0.8], ow: 0.15, oy: 0.4, trim: true, round: 12, rake: 0.25 }, cockpit: { u0: 0.7, u1: 0.93, w: 0.56, well: true },
+    rig: { mast: 0.42, H: 10.65, boom: 3.1, by: 2.2, clewY: 1.6, jibR: 3.0, sprW: 0.62 },
     hulls: [0xf3f0e8], stripes: [0x1f3352], bottoms: [0x6e2a22], decks: [0xe4d9bf], cloth: 'dacron' },
   pocket: { L: 8.2, B: 2.6, fbF: 1.1, fbM: 0.85, fbA: 0.95, ovB: 0.9, ovS: 0.7, tr: 0.62, cove: true, rudder: false, kn: 5.2,
     cabin: { u0: 0.12, u1: 0.52, w: 0.72, h: 0.5, ports: 3 }, cockpit: { u0: 0.58, u1: 0.9, w: 0.62 },
@@ -312,6 +388,20 @@ const TYPES = {
     hulls: [0xf4f4f0, 0xf4f4f0, 0x9cc3d6, 0x2e5d3a, 0xd9c24a, 0x9b2a24, 0x2b4a7a], stripes: [0x222222], bottoms: [0x6e2a22, 0x222222], decks: [0xd9d6cc], cloth: null },
 };
 const built = {};
+// a name and hailing port painted across a transom (Sea Nymph's, v1231, as the helm view has it), in her stripe colour
+const nameMats = {};
+function nameMat([name, port], colour) {
+  const k = name + port + colour;
+  if (!nameMats[k]) {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+    const x = c.getContext('2d'); x.fillStyle = '#' + colour.toString(16).padStart(6, '0'); x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = 'italic bold 150px Georgia, "Times New Roman", serif'; x.fillText(name, 512, 190);
+    x.font = 'bold 62px Georgia, "Times New Roman", serif'; x.fillText(port.split('').join(' '), 512, 330);
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 4; t.colorSpace = THREE.SRGBColorSpace;
+    nameMats[k] = new THREE.MeshLambertMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
+  }
+  return nameMats[k];
+}
 const put = (parent, mesh, x, y, z) => { mesh.position.set(x, y, z); parent.add(mesh); return mesh; };
 const pick = (a, r) => Array.isArray(a) ? a[Math.floor(r() * a.length) % a.length] : a;
 
@@ -353,13 +443,14 @@ export function makeSailboat(type = 'pocket', seed = 0, len = 0) {   // len: her
   const hullC = pick(T.hulls, r), dark = hullC !== 0xf3f0e8 && hullC !== 0xf4f1ea && hullC !== 0xf6f6f4 && hullC !== 0xf4f4f0 && hullC !== 0xf2efe6 && hullC !== 0xe9dfc3 && hullC !== 0xe8dcc0;
   let stripeC = pick(T.stripes, r); if (stripeC === hullC) stripeC = 0xf2efe6;
   const C = { hull: mat(hullC), stripe: mat(dark && !T.bulwark ? 0xd8c070 : stripeC), boot: mat(T.power ? 0x222222 : stripeC), bottom: mat(pick(T.bottoms, r)),
-    deck: mat(pick(T.decks, r)), cabin: mat(T.power ? 0xf4f4f0 : 0xeeeae0), teak: mat(T.power ? 0x6d6a62 : 0x93613a), dark: mat(0x23282c), spar: mat(0xc9ccd0), canvas: mat(0x24344e), solar: mat(0x1b2f5e, { emissive: 0x060c1c }) };
+    deck: mat(pick(T.decks, r)), cabin: mat(T.power ? 0xf4f4f0 : 0xeeeae0), teak: mat(T.power ? 0x6d6a62 : 0x93613a), dark: mat(0x23282c), spar: mat(0xc9ccd0), canvas: mat(0x24344e), solar: mat(0x1b2f5e, { emissive: 0x060c1c }), bronze: mat(0xa8743a) };
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);   // body heels; g turns to the heading
   const k = len > 0 ? len / T.L : 1; body.scale.setScalar(k);   // (hull and rig to her length; the wake is sized below)
   for (const k in H.geos) body.add(new THREE.Mesh(H.geos[k], C[k]));
+  if (H.nameGeo) body.add(new THREE.Mesh(H.nameGeo, nameMat(T.name, stripeC)));
   const { sh, zD, L } = H, uZ = u => zD(u);
   const sails = [], booms = [], jibs = [];
-  let nest = null;
+  let nest = null, cover = null;
   const clothM = T.cloth ? cloth(pick(T.cloth, r)) : null;
   if (T.rig && !T.rig.masts) {   // a sloop
     const R = T.rig, MZ = uZ(R.mast), foot = sh(R.mast) + (T.cabin ? T.cabin.h : 0), top = R.H;
@@ -368,6 +459,9 @@ export function makeSailboat(type = 'pocket', seed = 0, len = 0) {   // len: her
     put(bg, new THREE.Mesh(new THREE.CylinderGeometry(0.035 + 0.003 * L, 0.035 + 0.003 * L, R.boom, 5), C.spar), 0, 0, R.boom / 2).rotation.x = Math.PI / 2;
     const main = new THREE.Mesh(built[type + ':main'] || (built[type + ':main'] = mainGeo(top - 0.35 - R.by, R.boom)), clothM); bg.add(main);
     booms.push(bg); sails.push(main);
+    if (T.cover) {   // the main furled on the boom under its navy cover, shown whenever the sails are down
+      cover = put(bg, new THREE.Mesh(built[type + ':cover'] || (built[type + ':cover'] = new THREE.CapsuleGeometry(0.1, R.boom - 0.45, 4, 10).rotateX(Math.PI / 2)), C.canvas), 0, 0.1, R.boom / 2 - 0.1);
+    }
     if (R.pack) {   // a stack pack along the boom (the main furls into it) and a rigid vang down to the mast foot
       put(bg, new THREE.Mesh(built[type + ':pack'] || (built[type + ':pack'] = box(0.42, 0.4, R.boom * 0.92, 0, 0.24, R.boom * 0.48)), C.canvas), 0, 0, 0);
       put(bg, new THREE.Mesh(built[type + ':vang'] || (built[type + ':vang'] = new THREE.TubeGeometry(new THREE.LineCurve3(new V3(0, foot + 0.35 - R.by, 0.1), new V3(0, -0.05, R.boom * 0.3)), 1, 0.045, 5)), C.spar), 0, 0, 0);
@@ -439,6 +533,7 @@ export function makeSailboat(type = 'pocket', seed = 0, len = 0) {   // len: her
     trim(p, heelRad, up) {
       if (T.power) return;
       for (const s of sails) s.visible = up;
+      if (cover) cover.visible = !up;
       for (const bg of booms) bg.rotation.y = -p.side * (up ? p.boom : 0) * Math.PI / 180;
       for (const s of sails) s.scale.x = p.side < 0 ? -1 : 1;
       body.rotation.z = up ? p.side * p.heelK * heelRad * (T.L > 20 ? 0.45 : 1) : 0;   // heels to leeward (a big schooner stiffer)

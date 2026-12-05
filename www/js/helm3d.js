@@ -383,7 +383,7 @@ const bow = new THREE.Group();
   const M = c => new THREE.MeshLambertMaterial({ color: c });
   const BUFF = M(0xe4d9bf), WHITE = M(0xf3f0e8), TEAK = M(0x93613a), BRONZE = M(0xa8743a), STEEL = M(0xc3cacf);
   const SPAR = M(0xd8dcdf), COVER = M(0x22304d), GLASS = M(0x1d2a30);
-  const STRIPE = M(0x1f3352), BOTTOM = M(0x6e2a22);   // navy boot-top and cove stripes, red antifouling
+  const STRIPE = M(0x1f3352), BOTTOM = M(0x6e2a22);   // navy boot-top (her only stripe, v1231: "white with a blue stripe at the water line"), red antifouling
   const Z0 = -0.9, ZS = -5.0, L = ZS - Z0;                  // cockpit bulkhead → stem
   const tOf = z => (z - Z0) / L;                             // 0 at cockpit, 1 at stem
   // a finer bow (v1095, requested): the waterlines fine away from about halfway to the stem, sharper under the spoon
@@ -427,7 +427,6 @@ const bow = new THREE.Group();
   }
   const shF = u => sheer(zAt(u));
   band(fwdPt, shF, u => shF(u) - 0.1, shF, STRIPE);   // boot-top, 4" above the water
-  band(fwdPt, shF, 0.1, 0.13, STRIPE);                 // cove stripe under the toe rail
   // cabin trunk: rounded-front plan, sides leaning in slightly, cambered top
   const TZ0 = Z0, TZ1 = -3.0, TL = TZ1 - TZ0;
   const thw = z => { const t = (z - TZ0) / TL; return Math.min(half(z) - 0.3, 0.86) * Math.pow(Math.max(0, 1 - Math.pow(t, 6)), 0.5); };
@@ -446,8 +445,8 @@ const bow = new THREE.Group();
   for (const s of [-1, 1]) bow.add(loft(48, 2, (u, v) => {
     const z = tz(u), w = thw(z); return [s * (w - 0.04 * v), trunkBase(z) + v * (trunkTop(z, s * (w - 0.04)) - trunkBase(z)), z];
   }, WHITE));
-  // bronze oval portlights, two each side
-  for (const s of [-1, 1]) for (const z of [-1.55, -2.3]) {
+  // bronze oval portlights, three each side
+  for (const s of [-1, 1]) for (const z of [-1.25, -1.85, -2.45]) {   // three a side (v1231, her sail plan and photos)
     const w = thw(z), y = (trunkBase(z) + trunkTop(z, s * w)) / 2;
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.018, 6, 20), BRONZE); rim.scale.set(1, 0.5, 1);
     rim.position.set(s * (w + 0.005), y, z); rim.rotation.y = Math.PI / 2; bow.add(rim);
@@ -533,7 +532,6 @@ const bow = new THREE.Group();
   }
   const shA = u => sheerA(Z0 + u * (ZT - Z0));
   band(aftPt, shA, u => shA(u) - 0.1, shA, STRIPE, 16);
-  band(aftPt, shA, 0.1, 0.13, STRIPE, 16);
   // transom: the raked plane between the two topsides' after edges, a touch of round to it, the
   // boot-top carried across; under it, the bottom closes in to the rudder
   const trPt = (a, v, out = 0) => { const p = aftPt(-1, 1, v), q = aftPt(1, 1, v); return [p[0] + (q[0] - p[0]) * a, p[1], p[2] + 0.09 * Math.sin(Math.PI * a) + out]; };
@@ -548,16 +546,17 @@ const bow = new THREE.Group();
   }
   bow.add(loft(1, 10, (v, a) => trPt(a, 1 - (0.1 * (1 - v)) / sheerA(ZT), 0.006), STRIPE));
   bow.add(loft(4, 8, (v, a) => { const p = aftUnder(-1, 1, v), q = aftUnder(1, 1, v); return [p[0] + (q[0] - p[0]) * a, p[1], p[2]]; }, BOTTOM));
-  { // transom-hung "barn door" rudder (as the 25D's): its leading edge follows the transom's rake,
-    // bronze pintles, the tiller over the transom from the rudder head
-    const zLE = y => ZT - OVS + OVS * y / sheerA(ZT), sh = new THREE.Shape(), top = sheerA(ZT) + 0.17;
-    sh.moveTo(zLE(top) + 0.02, top); sh.lineTo(zLE(top) + 0.16, top);
-    sh.bezierCurveTo(zLE(0.5) + 0.22, 0.5, zLE(0.1) + 0.42, 0.1, zLE(-0.5) + 0.46, -0.5);
-    sh.quadraticCurveTo(zLE(-1.0) + 0.42, -1.05, zLE(-1.0) + 0.05, -1.0);
-    sh.lineTo(zLE(-1.0), -1.0); sh.lineTo(zLE(top), top);
-    const rud = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 1, curveSegments: 10 }), WHITE);
-    rud.rotation.y = -Math.PI / 2; rud.position.x = 0.025; bow.add(rud);
-    for (const y of [0.75, 0.25, -0.35]) { const pin = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.14), BRONZE); pin.position.set(0, y, zLE(y) + 0.02); pin.rotation.x = Math.atan(OVS / sheerA(ZT)); bow.add(pin); }
+  { // (v1231, was a transom-hung rudder: the 25D has "a fixed long keel" and "a keel-mounted rudder controlled by a
+    // tiller" sprouting from the cockpit sole, as on her sail plan) the long keel to 3 ft 6 in, its forefoot sweeping
+    // down from under the bow; the rudder hung on its raked sternpost under the counter, ~91% of the waterline aft
+    const side = (shape, w) => { const g = new THREE.ExtrudeGeometry(shape, { depth: w, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 1, curveSegments: 12 });
+      const m = new THREE.Mesh(g, BOTTOM); m.rotation.y = -Math.PI / 2; m.position.x = w / 2; bow.add(m); return m; };
+    const SP = 1.49, RK = 0.25, DR = 1.07;   // sternpost head, its rake, the draft
+    const kl = new THREE.Shape(); kl.moveTo(-3.7, -0.3); kl.bezierCurveTo(-3.1, -0.85, -2.4, -0.98, -1.4, -DR + 0.04); kl.lineTo(SP - RK, -DR); kl.lineTo(SP, -0.3); kl.lineTo(-3.7, -0.3);
+    side(kl, 0.24);
+    const rs = new THREE.Shape(); rs.moveTo(SP - RK + 0.03, -DR + 0.05); rs.lineTo(SP + 0.03, -0.12); rs.lineTo(SP + 0.4, -0.12);
+    rs.bezierCurveTo(SP + 0.52, -0.4, SP + 0.4, -DR + 0.2, SP + 0.2, -DR + 0.05); rs.lineTo(SP - RK + 0.03, -DR + 0.05);
+    side(rs, 0.07);
   }
   { // cockpit well and coamings
     const CZ0 = Z0 + 0.05, CZ1 = 1.95, CW = 1.45, sole = 0.45;
@@ -652,9 +651,11 @@ const bow = new THREE.Group();
     const mask = loft(48, 1, (u, a) => { const p = fwd(-1, u), q = fwd(1, u); return [p[0] + (q[0] - p[0]) * a, y, p[2]]; }, cap);
     mask.renderOrder = 1; bow.add(mask);
   }
-  // tiller from the rudder head at the transom forward into the cockpit
-  const tillerG = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 1.6, 8), TEAK);
-  tillerG.position.set(0, sheerA(ZT) + 0.27, ZT - 0.67); tillerG.rotation.x = Math.PI / 2 + 0.12; bow.add(tillerG);
+  // the tiller (v1231): from the rudder head, up through the cockpit sole near its after end, forward and up
+  // past the helmsman
+  const rhead = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.22, 10), BRONZE); rhead.position.set(0, 0.56, 1.5); bow.add(rhead);
+  const tillerG = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0.66, 1.5], [0, 0.78, 1.0], [0, 0.92, 0.2]].map(p => new THREE.Vector3(...p))), 10, 0.032, 8), TEAK);
+  bow.add(tillerG);
   // backstay and stern pulpit
   wire([0, MTOP, MZ], [0, sheerA(ZT) + 0.1, ZT - 0.05]);
   const spul = new THREE.CatmullRomCurve3([[-halfA(1.7) + 0.06, 1.7], [-0.7, ZT - 0.05], [0.7, ZT - 0.05], [halfA(1.7) - 0.06, 1.7]].map(([x, z]) => new THREE.Vector3(x, sheerA(z) + PH, z)));

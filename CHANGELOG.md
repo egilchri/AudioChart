@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-05 — Sea Nymph drawn as a Cape Dory 25D (v1231)
+
+- Asked: "recursively improve the appearance of this boat, to make her look more like a Cape Dory 25D", with a photo of a 25D and the factory sail plan. Iterated against renders from a new harness, design/pending/cd25-look/ (look.html + shoot.sh + sheet.sh; profile is orthographic at the drawing's scale).
+- www/js/sailboat3d.js (her Bird's-eye model, type cd25 only; the fleet is unchanged): a long keel to 3 ft 6 in and the rudder hung on its raked sternpost under the counter, the tiller up from the cockpit (it was a transom-hung rudder: the 25D's is keel-mounted, "the tiller sprouting out of the cockpit sole"); freeboards, overhangs, trunk, mast and cockpit measured off the sail plan; a cabin trunk with a raked front, three bronze oval ports a side, teak eyebrow and handrails, companionway and forward hatches; a recessed cockpit with seats and coamings; a navy sail cover when the sails are down; her name on the transom; white topsides with only the blue stripe at the waterline (the cove stripe removed).
+- www/js/helm3d.js (the helm view's model): the same long keel, keel-hung rudder and tiller; three ports a side; no cove stripe. Its trunk is still shorter than the sail plan's (the cabin interior is built to it).
+
 ## 2026-12-01 — Bird's-eye: no more sea over the land after a download hiccup (v1230)
 
 - Asked: "Why is SF inundated with water in the Marina District?" (a screenshot: the Marina, Presidio, Richmond and Sunset under water). The ground there had come up as sea level.

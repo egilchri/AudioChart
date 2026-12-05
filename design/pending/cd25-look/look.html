@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0}</style>
+<script type="importmap">{ "imports": { "three": "../../../www/js/lib/three/three.module.min.js" } }</script></head><body>
+<script type="module">
+// Sea Nymph's Bird's-eye model (sailboat3d.js 'cd25') on her own:
+// ?v=profile|under|bow3q|stern3q|abeam|close|top  &sails=1 to set sail
+import * as THREE from 'three';
+import { makeSailboat } from '../../../www/js/sailboat3d.js';
+const q = new URLSearchParams(location.search), v = q.get('v') || 'profile', sailsUp = q.get('sails') === '1';
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(1280, 800); r.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(r.domElement);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0xb7c9da);
+sc.add(new THREE.HemisphereLight(0xdfe8f0, 0x5a6066, 1.6)); const sun = new THREE.DirectionalLight(0xfff4e0, 2.2); sun.position.set(20, 30, -12); sc.add(sun);
+const b = makeSailboat(q.get('type') || 'cd25', 4); sc.add(b.group);
+b.trim({ side: 1, boom: 25, jib: 22, jibOn: true, heelK: 1 }, sailsUp ? 0.12 : 0, sailsUp);
+const dry = v === 'profile' || v === 'under';   // no water: see the underbody, the waterline marked in blue
+if (dry) sc.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(3, 0, -7), new THREE.Vector3(3, 0, 7)]), new THREE.LineBasicMaterial({ color: 0x0044aa })));
+else { const w = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshLambertMaterial({ color: 0x5f7489, transparent: true, opacity: 0.93 })); w.rotation.x = -Math.PI / 2; sc.add(w); }
+const cam = new THREE.PerspectiveCamera(dry ? 30 : 40, 1.6, 0.1, 1000);
+const P = { profile: [26, 2.5, 0, 0, 2.5, 0], under: [12, -1.2, 2, 0, 0.2, 0], bow3q: [9, 4, -11, 0, 2, 0], stern3q: [-8, 3.5, 11, 0, 1.5, 0],
+  abeam: [-13, 2.2, 1, 0, 2.5, 0], close: [-6, 2.4, 3.5, 0, 1.0, 0.5], top: [5, 13, 3, 0, 0.5, 0] }[v];
+cam.position.set(P[0], P[1], P[2]); cam.lookAt(P[3], P[4], P[5]);
+// profile: orthographic, at the factory drawing's scale for side-by-side comparison (bow to the right, LOA 7.62 m)
+const oc = new THREE.OrthographicCamera(-6.4, 6.4, 6, -2, 0.1, 100); oc.position.set(30, 0, 0); oc.lookAt(0, 0, 0);
+r.render(sc, v === 'profile' ? oc : cam);
+document.title = 'done';
+</script></body></html>
