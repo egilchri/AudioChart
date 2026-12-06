@@ -1,0 +1,1 @@
+clon=-70.756988&clat=43.079834&cb=38&d=75&fov=80&yaw=0&shift=0.03&sunaz=288&sunel=16&tugs=EUGENIA%20MORAN&tug2=MARY%20M.%20COPPEDGE&lift=40&t2off=175

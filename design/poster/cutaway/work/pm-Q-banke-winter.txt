@@ -1,0 +1,1 @@
+clon=-70.750114&clat=43.080160&cb=150&d=-20&ch=165&pitch=33&fov=66&yaw=-15&shift=0.0&mirror=0&sunaz=130&sunel=25&tugs=none&lift=40&ship=CERES%20STAR&shipoff=10&asst=EUGENIA%20MORAN,MARY%20M.%20COPPEDGE&asside=1&asang=45&asbow=0.36&asstern=0.34&winter=1

@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#9fb3c2}</style>
+<script type="importmap">{ "imports": { "three": "../../../www/js/lib/three/three.module.min.js" } }</script></head><body>
+<script type="module">
+// Look test for morantug.js against her photos: ?view=side|q34|top
+import * as THREE from 'three';
+import { moranTug } from './morantug.js';
+const q = new URLSearchParams(location.search), v = q.get('view') || 'side';
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(1200, 700); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.9; document.body.appendChild(r.domElement);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0x9fb3c2);
+sc.add(new THREE.HemisphereLight(0xdde8f0, 0x50555a, 1.4)); const sun = new THREE.DirectionalLight(0xffffff, 2.4); sun.position.set(40, 60, 30); sc.add(sun);
+const cam = new THREE.PerspectiveCamera(30, 1200 / 700, 0.5, 3000);
+const { bulkModel } = await import('../../../www/js/ships3d.js');
+const t = q.get('model') === 'bulk' ? bulkModel({ name: q.get('name') || 'CERES STAR', L: 180, B: 30, T: 10 }, null, []) : moranTug(); sc.add(t);
+if (q.get('model') === 'bulk') { cam.fov = 30; }
+const wl = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshBasicMaterial({ color: 0x5f7a8a, transparent: true, opacity: q.get('water') === '0' ? 0 : 0.55, depthWrite: false })); wl.rotation.x = -Math.PI / 2; sc.add(wl);
+const K = q.get('model') === 'bulk' ? 6 : 1;
+if (v === 'side') cam.position.set(-75 * K, 4 * K, 0); else if (v === 'q34') cam.position.set(-48 * K, 22 * K, 38 * K); else if (v === 'stern') cam.position.set(-30, 25, 120); else if (v === 'top') cam.position.set(-30, 45, 22); else if (v === 'under') cam.position.set(-60, -3, 10);
+if (v === 'stern') { cam.fov = 18; cam.updateProjectionMatrix(); cam.lookAt(0, 16, 82); } else cam.lookAt(0, (v === 'under' ? -2 : 3) * K, 0); r.render(sc, cam); window.__done = true;
+</script></body></html>
