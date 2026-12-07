@@ -194,6 +194,15 @@ downtown with North Church's steeple, three of Moran's tugs at their Ceres Stree
   of extra scene each side that the cutter trims away; JPEG and PDF. Re-rendered, not stretched: same camera, `fov`
   (degrees across) widened by 1875/1800, 66 -> 68.154 (`work/pm-Q-banke-winter-bleed.txt`), `w=1875&aspect=1.470588`,
   TW=1875 TH=1275. Cropping 37 px off each side gives the card.
+- Holiday card (`postcards/pm-postcard-6x4-banke-winter-holidays.jpg`, print `print/...-holidays-bleed.jpg/.pdf`):
+  the Banke winter card with "Happy Holidays from Portsmouth, NH" (Snell Roundhand) in the river and a handwritten
+  credit by the lower tug, drawn by `work/holiday_text.py` (Pillow) onto both renders; PDF by `sips -s format pdf`.
+- 5 x 7 top-fold holiday card (`postcards/print/card-5x7/`, for Staples): the same camera re-rendered 7.25 x 5.25 in
+  with bleed (`work/pm-Q-banke-winter-5x7-bleed.txt`, fov 67.85 = 66 widened by 2175/2100, `w=2175&aspect=1.380952`,
+  TW=2175 TH=1575 -> `pm-card-5x7-front-render-bleed.jpg`); the greeting scaled 7/6 about the centre, 40 px lower.
+  Back panel `pm-card-5x7-back.html` (screenshot `--force-device-scale-factor=3.125 --window-size=696,504`).
+  `holiday_text.py <back.png>` makes `pm-card-5x7-outside-sheet` (7.25 x 10.25 in: back turned 180 degrees above the
+  fold, front below, no bleed at the fold) and a blank `inside-sheet`; panels also separately. PDFs by sips.
 - Postcard back (`postcards/print/pm-postcard-back.html` -> `.pdf`, `.jpg`): same 6.25 x 4.25 in with bleed; caption,
   credits, stamp box, address lines; everything 1/4 in inside the trim (`?guides=1` shows trim and safe lines). Made
   with headless Chrome: `--print-to-pdf` for the PDF, `--screenshot --force-device-scale-factor=3.125
