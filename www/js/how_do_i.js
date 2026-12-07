@@ -70,6 +70,9 @@ export const CATALOGUE = [
   { t: 'Weather: forecast, fog, wind', k: 'weather forecast fog wind visibility', birdsEye: true, steps: [{ sel: '.wxbtn', frame: true }], where: `${BE}’s button bar → ☀ Weather ▾` },
   { t: 'Follow the schooner Bowdoin', k: 'bowdoin schooner follow ship', ...beBtn('bowdoinbtn', '⚓ Bowdoin') },
   { t: 'Go up the crow’s nest', k: 'crows nest lookout mast up high', ...beBtn('crowsnest', '🔭 Crow’s nest') },
+  // (v1237) the 3D camera: in the chart's own Bird's-eye it's the left rail's sliders (the pad shows in other Bird's-eye windows)
+  { t: `Tilt the ${BE} camera`, k: 'tilt angle horizon look down overhead camera view pitch', birdsEye: true, steps: [{ sel: '#tilt-slider' }], where: 'the TILT slider on the left (in other Bird’s-eye windows: the pad on the right, ⤒ ⤓)', noDo: true },
+  { t: `Raise or lower the ${BE} camera`, k: 'height higher lower altitude camera up down zoom closer farther', birdsEye: true, steps: [{ sel: '#zoom-slider' }], where: 'the zoom slider on the left (in other Bird’s-eye windows: the pad on the right, ▲ ▼)', noDo: true },
   { t: 'Switch region (Penobscot, Casco, SF Bay, New York…)', k: 'region switch casco penobscot sf san francisco new york boston piscataqua towns', ...beBtn('towns-toggle', 'Towns ▾ (top left panel)') },
 ];
 

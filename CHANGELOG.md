@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-07 — Bird's-eye camera pad: height and tilt; quick tooltips on the pads (v1237)
+
+- Asked (screenshot of the helm's Drone pad): "In a window like this I'd like to be able to control tilt, and height of birdseye camera".
+- www/js/bay3d.js: a pad on the right edge, middle: HEIGHT ▲▼ (go higher / come down at the same angle, as the Drone pad's Rise / Sink), TILT ⤒⤓ (toward the horizon / straight down, the Level / Overhead symbols; holding ⤒ past the usual limit goes on to level, as Level does), Overhead. Hold to keep going. Shown in every Bird's-eye window except the chart's own map type, whose left rail already has Tilt and zoom sliders: so from the helm view's Bird's-eye button, a Virtual Journey, standalone, and Ted's Birdseye. Hidden while riding a vessel (its own views).
+- www/js/how_do_i.js: finder entries for tilting and raising the Bird's-eye camera.
+- Asked next, of the Drone pad: "there should be tooltips for every item". Each button had a title, but the browser's own tooltip is slow, often stays on the first button's text as the pointer slides along the row (it showed "Circle her to starboard" over −), is lost while a held button has the pointer, and never shows on touch. www/js/padtips.js (new): a quick tip drawn over the button the pointer is on (or held, on touch; or focused), the title kept as aria-label. Used by the helm's Drone pad (helm3d.js) and Bird's-eye's new camera pad. Checked headless sliding across each pad: Drone 9/9, Bird's-eye 5/5 show their own tip.
+- Checked headless: ▲ 1 s 700→1671 m, ▼ back; ⤓ ~28°/s steady; Overhead; ⤒ held to the horizon switches the Level button to "⤓ Overhead"; pad in standalone and Ted's, none in the chart's Bird's-eye; no page errors.
+
 ## 2026-12-07 — "How do I…?" finder (v1236)
 
 - Asked: "If I forget how to achieve something with the UI, like plot a course, or turn on radar…", then "start with the How do I finder. Forget hooking up claude." Offline; no API.

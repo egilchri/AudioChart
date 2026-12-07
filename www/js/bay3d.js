@@ -506,6 +506,59 @@ function toggleTip() {
   syncTip(); setTimeout(syncTip, 1450);
 }
 tipBtn?.addEventListener('click', toggleTip);
+
+// Camera pad (v1237, asked of the helm's Drone pad: "In a window like this I'd like to be able to control tilt, and height
+// of birdseye camera"): hold ▲▼ to go higher or lower (the same angle), ⤒⤓ to tilt toward the horizon or straight down,
+// Overhead to look straight down. Not in the chart's own Bird's-eye, whose left rail already has Tilt and zoom sliders.
+{
+  let inChartMapType = false; try { inChartMapType = !!window.frameElement?.closest('#bay3d-wrap'); } catch (_) {}
+  if (!inChartMapType) {
+    const pad = document.createElement('div'); pad.id = 'campad';
+    const st = document.createElement('style');
+    st.textContent = `#campad { position: fixed; right: 10px; top: 50%; transform: translateY(-50%); z-index: 30; display: flex; flex-direction: column; gap: 4px;
+      padding: 6px; border-radius: 10px; background: rgba(11,22,38,0.78); box-shadow: 0 2px 10px rgba(0,0,0,0.45); user-select: none; -webkit-user-select: none; touch-action: none; }
+      #campad[hidden] { display: none; }
+      #campad button { min-width: 44px; height: 36px; border: 1px solid rgba(255,255,255,0.18); border-radius: 7px; background: rgba(255,255,255,0.08); color: #e8eef8; font: 600 15px system-ui, sans-serif; cursor: pointer; }
+      #campad button.preset { font-size: 12px; height: 28px; }
+      #campad button:active { background: rgba(201,212,234,0.35); }
+      #campad .cplab { color: #9fb0c8; font: 600 10px system-ui, sans-serif; letter-spacing: 0.08em; text-align: center; margin-top: 2px; }`;
+    document.head.appendChild(st);
+    const hold = { act: null, t: 0 };
+    const step = (now) => {
+      if (!hold.act) return;
+      const dt = Math.min(0.1, (now - (hold.t || now)) / 1000); hold.t = now;
+      if (hold.act === 'up' || hold.act === 'down') {
+        if (hold.act === 'up' && view.tilt >= maxTilt(view.dist) - 0.01 && !tipped) tipped = true;   // past the usual limit: toward the horizon, as Level
+        view.tilt += (hold.act === 'up' ? 1 : -1) * 28 * DEG * dt;
+        if (view.tilt < 75 * DEG && tipped && !isLevel()) { tipped = false; }
+        syncTip();
+      } else view.dist *= Math.exp((hold.act === 'lower' ? -1 : 1) * 0.9 * dt);
+      clampView(); placeCamera();
+      requestAnimationFrame(step);
+    };
+    const B = (act, label, title, cls) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.title = title; if (cls) b.className = cls;
+      b.addEventListener('pointerdown', e => {
+        e.stopPropagation(); e.preventDefault();
+        try { if (nest.on) return; } catch (_) { return; }   // (the page still loading)
+        anim = null; heroDrift = false;
+        if (act === 'overhead') { clearTimeout(untip); flyTo({ x: view.x, z: view.z, dist: view.dist, az: view.az, tilt: 0.05 }, 1200); setTimeout(() => { tipped = false; syncTip(); }, 1250); return; }
+        hold.act = act; hold.t = 0; b.setPointerCapture?.(e.pointerId); requestAnimationFrame(step);
+      });
+      const stop = () => { if (hold.act === act) hold.act = null; };
+      b.addEventListener('pointerup', stop); b.addEventListener('pointercancel', stop); b.addEventListener('lostpointercapture', stop);
+      return b;
+    };
+    const lab = t => { const d = document.createElement('div'); d.className = 'cplab'; d.textContent = t; return d; };
+    // ▲▼ for height, as on the helm's Drone pad (Rise / Sink); ⤒ ⤓ for tilt, as on the Level / Overhead button
+    pad.append(lab('HEIGHT'), B('higher', '▲', 'Go higher, at the same angle (hold)'), B('lower', '▼', 'Come down lower, at the same angle (hold)'),
+      lab('TILT'), B('up', '⤒', 'Tilt toward the horizon (hold)'), B('down', '⤓', 'Tilt toward straight down (hold)'),
+      B('overhead', 'Overhead', 'Look straight down', 'preset'));
+    document.body.appendChild(pad);
+    import('./padtips.js').then(m => m.attachPadTips(pad));   // (quick tips: the browser's own are slow, often stale, none on touch)
+    setInterval(() => { let h = false; try { h = !!nest.on; } catch (_) {} if (pad.hidden !== h) pad.hidden = h; }, 400);   // (riding a vessel has its own views)
+  }
+}
 addEventListener('keydown', e => { if (e.target === document.body && (e.key === 't' || e.key === 'T') && !e.metaKey && !e.ctrlKey && !nest.on) { toggleTip(); e.preventDefault(); } });
 
 // ── The whole bay, coarse ──

@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { Water } from './lib/three/Water.js';
 import { makeWakes, makeBowWave } from './wake3d.js';
+import { attachPadTips } from './padtips.js';
 import { depthAtFrom } from './depth.js';
 import { LON0, LAT0, MX, MY, wx, wz, cachedFetch, readDem, photo, photoAtCells, addCanopy, gridMesh, photoMat, buildTown, spruce, tlog, tmark, TOWN_NIGHT } from './terrain3d.js';
 import { makeWildlife, ledgesFrom } from './wildlife3d.js';
@@ -1530,6 +1531,7 @@ for (const [act, label, title] of [['left', '⟲', 'Circle her to port'], ['righ
   dronePad.appendChild(b);
 }
 eyeBox.parentElement.appendChild(dronePad);
+attachPadTips(dronePad);   // (v1237) a quick tip over each button: the browser's own was slow and often stale
 // double-click the boat (v896, requested): AudioChart's boat menu (Free sail, Autoroute, …)
 {
   let hook = null; try { if (window.parent !== window) hook = window.parent.__audioChartViews; } catch (_) {}
