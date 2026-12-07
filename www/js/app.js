@@ -9754,7 +9754,20 @@ function _ensureMap() {
   _navaidFilterTitle.addEventListener('click', () => {
     _setNavaidPanelCollapsed(!_navaidFilterPanel.classList.contains('collapsed'));
   });
-  _makeDraggable(_navaidFilterPanel, _navaidFilterTitle);
+  // (v1234, asked "We need to make that moveable" — it had sat hidden under the Underway switch): a dragged
+  // Objects panel now keeps its place across reloads, pulled back on-screen if the window has since shrunk
+  const _NF_POS_KEY = 'audiochart-objects-panel-pos';
+  try {
+    const p = JSON.parse(localStorage.getItem(_NF_POS_KEY) || 'null');
+    if (p && Number.isFinite(p.left) && Number.isFinite(p.top)) {
+      Object.assign(_navaidFilterPanel.style, {
+        left: `${Math.max(4, Math.min(window.innerWidth - 90, p.left))}px`,
+        top: `${Math.max(4, Math.min(window.innerHeight - 40, p.top))}px`, right: 'auto', bottom: 'auto' });
+    }
+  } catch (_) {}
+  _makeDraggable(_navaidFilterPanel, _navaidFilterTitle, () => {
+    localStorage.setItem(_NF_POS_KEY, JSON.stringify({ left: parseFloat(_navaidFilterPanel.style.left), top: parseFloat(_navaidFilterPanel.style.top) }));
+  });
   document.getElementById('nf-refresh').addEventListener('click', () => {
     _refreshNavaidOverlay();
   });

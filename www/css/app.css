@@ -4064,6 +4064,9 @@ body.wco-active #wco-titlebar { display: flex; }
    already gets a few lines down. Move it below the reserved strip
    instead of trying to out-stack it. */
 body.wco-active #underway-btn { top: calc(env(titlebar-area-height, 33px) + 10px); }
+/* (v1234) the Objects panel steps down with it, or the moved Underway switch sits right over its shrunk tab */
+body.wco-active #navaid-filter-panel { top: calc(env(titlebar-area-height, 33px) + 78px); }
+body.wco-active #navaid-filter-panel.collapsed { top: calc(env(titlebar-area-height, 33px) + 42px); }
 #underway-btn-label {
   color: var(--parchment-dim);
   font-family: var(--font-brass-serif);

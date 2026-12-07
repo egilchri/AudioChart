@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-07 — Installed desktop app: Objects tab no longer under the Underway switch (v1234)
+
+- Found in the user's screenshot after v1233: moving #underway-btn below the title bar put it over the shrunk Objects tab (the buoy/hazard filter).
+- www/css/app.css: with Window Controls Overlay on, #navaid-filter-panel moves down the same amount (title bar + 42px shrunk, + 78px open). Checked headless with the title bar simulated: Underway 43–67px, Objects tab 75–95px.
+- Asked: "We need to make that moveable". It already dragged by its title (once it could be reached), but only for the session. www/js/app.js: a dragged Objects panel now keeps its place across reloads (localStorage audiochart-objects-panel-pos), pulled back on-screen if the window is smaller. Checked headless: dragged, reloaded, same spot, the drag didn't toggle it open.
+
 ## 2026-12-07 — Installed desktop app: top tile row no longer hidden under the title bar (v1233)
 
 - Asked: "Some UI items are crowded off the top of the window" (screenshot: the Map Type / Search / Location / Screen / Import row cut off under the app's own title bar).
