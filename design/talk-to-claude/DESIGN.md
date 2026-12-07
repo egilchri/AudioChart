@@ -1,4 +1,7 @@
-# Talk to Claude: design (2026-12-07, not built)
+# Talk to Claude: design (2026-12-07). NOT PURSUED
+
+**Decision, same day:** "start with the How do I finder. Forget hooking up claude." The user didn't want any API cost. What was built instead is the offline **How do I…?** finder (v1236, `www/js/how_do_i.js`): a catalogue of controls searched in plain words, with Show me (flashes the control, opening its menu first) and Do it. Opened by the ❓ How do I… button, or "how do I …" / "where is …" / "?" in the command box. The design below is kept only for reference.
+
 
 Asked: "a 'talk to claude' mode … If I forget how to achieve something with the UI, like plot a course,
 or turn on radar, I want to be able to talk directly to claude to accomplish the thing. Then, it might be

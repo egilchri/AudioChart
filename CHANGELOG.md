@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-07 — "How do I…?" finder (v1236)
+
+- Asked: "If I forget how to achieve something with the UI, like plot a course, or turn on radar…", then "start with the How do I finder. Forget hooking up claude." Offline; no API.
+- www/js/how_do_i.js (new): 40 things the app does (Objects boxes, Map Type, Routes/Tracks/Samples/Waypoints, Search, Import, Download Region, Clear Screen, Underway, AutoRoute, and Bird's-eye's Radar/Clouds/Currents/Live/aircraft/Clock/Level/Weather/Places/Bowdoin/region…), searched by plain words with synonyms (rain→radar, plot/course→route, planes→aircraft). Each answer says where the control is; Show me flashes it, opening its menu or panel first; Do it presses it (inside the Bird's-eye frame for its controls). AutoRoute's Do it fills the command box with "route to ". Reset Offline Data is Show-me only.
+- Opened by a new ❓ How do I… button (toolbar, after Tutorial), or from the command box / voice: "how do I …", "where is …", "?". A plain word with no button on screen but a sure match ("radar" on the chart) opens it too. "where is Camden" still goes where it went before.
+- Checked headless: the searches above rank the right answer first; Do it unticked Navaids, switched to Bird's-eye, turned the radar on there; from the chart, radar says to switch to Bird's-eye first; the voice path opens it; no page errors.
+- design/talk-to-claude/DESIGN.md marked not pursued.
+
 ## 2026-12-07 — The Underway switch can be dragged anywhere, and shows over Bird's-eye (v1235)
 
 - Asked: "make the Underway switch moveable too".

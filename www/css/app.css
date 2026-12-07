@@ -5057,3 +5057,20 @@ body.wco-active #navaid-filter-panel.collapsed { top: calc(env(titlebar-area-hei
 #vessel-bar small { opacity: 0.75; }
 #vessel-bar button { font: inherit; color: inherit; background: rgba(255,255,255,0.12); border: 0; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
 body.panel-dragging iframe { pointer-events: none !important; }   /* (v1235) a panel dragged across Bird's-eye keeps getting the mouse */
+/* (v1236) the "How do I…?" finder (how_do_i.js): above Bird's-eye and the toolbar */
+#howdoi-card { position: absolute; top: 110px; left: 50%; transform: translateX(-50%); z-index: 2000; width: min(440px, calc(100% - 24px));
+  max-height: calc(100% - 140px); overflow: auto; background: var(--brass-ink, #1b1a17); color: var(--parchment, #f1e6cf);
+  border: 1px solid var(--brass-dim, #8a7444); border-radius: 10px; box-shadow: 0 4px 18px rgba(0,0,0,0.6); padding: 10px 12px; font-size: 0.9rem; }
+#howdoi-card[hidden] { display: none; }
+#howdoi-card .hd-title { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-brass-serif, serif); font-weight: 600; margin-bottom: 6px; }
+#howdoi-card .hd-close { background: none; border: none; color: inherit; font-size: 1rem; cursor: pointer; padding: 2px 6px; }
+#howdoi-card .hd-q { width: 100%; padding: 7px 9px; border-radius: 6px; border: 1px solid var(--brass-dim, #8a7444); background: rgba(0,0,0,0.35); color: inherit; font-size: 0.95rem; }
+#howdoi-card .hd-note { min-height: 0; margin: 6px 0 0; color: var(--warn, #f0b44a); }
+#howdoi-card .hd-note:empty { display: none; }
+#howdoi-card .hd-list { list-style: none; margin: 6px 0 0; padding: 0; }
+#howdoi-card .hd-list li { padding: 8px 0; border-top: 1px solid rgba(255,255,255,0.08); }
+#howdoi-card .hd-t { font-weight: 600; }
+#howdoi-card .hd-w { opacity: 0.8; margin: 2px 0 6px; }
+#howdoi-card .hd-b { display: flex; gap: 8px; }
+#howdoi-card .hd-b button { padding: 4px 12px; border-radius: 6px; border: 1px solid var(--brass-dim, #8a7444); background: rgba(255,255,255,0.06); color: inherit; cursor: pointer; }
+#howdoi-card .hd-b .hd-do { background: var(--brass, #c9a45c); color: #1b1a17; border-color: var(--brass, #c9a45c); }

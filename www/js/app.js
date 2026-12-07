@@ -16,6 +16,7 @@ import * as WaypointsStorage from './waypoints_storage.js';
 import * as TestSetsStorage from './test_sets_storage.js';
 import { initCardStack } from './card_stack.js';
 import * as VoiceLabels from './voice_labels.js';
+import * as HowDoI from './how_do_i.js';
 import * as PushToTalk from './push_to_talk.js';
 import * as WakeLock from './wake_lock.js';
 import * as AnchorWatch from './anchor_watch.js';
@@ -13869,6 +13870,15 @@ async function handleCommand(transcript) {
   // "press this" / "open it" mean the thing under the pointer, not a label.
   const explicitPress = intent !== 'POINTER_PRESS' && VoiceLabels.isExplicitPress(transcript);
 
+  // "How do I …" / "where is …" / "?" (v1236): the finder answers, with Show me / Do it
+  // ("where is Camden" still finds the place: only a strong match to an app control takes a parsed question)
+  const _hdBest = HowDoI.isHowQuestion(transcript) ? (HowDoI.search(transcript, 1)[0]?.score || 0) : -1;
+  if (_hdBest >= 0.99 || (_hdBest >= 0 && intent === 'UNKNOWN' && (_hdBest > 0 || !/^\s*where/i.test(transcript)))) {
+    addToHistory(transcript);
+    HowDoI.open(transcript.replace(/^\s*(?:\?|how\s+(?:do|can|would)\s+i|how\s+to|where(?:'s|\s+is|\s+are|\s+do\s+i)|help\s+me|i\s+forgot\s+how(?:\s+to)?)\s*/i, ''));
+    return;
+  }
+
   // While TTS is speaking, silently drop anything that doesn't parse — covers
   // background noise, keyboard-mic feedback, and TTS audio picked up by the mic.
   // An explicit "press X" is deliberate, so it still goes through.
@@ -13886,6 +13896,12 @@ async function handleCommand(transcript) {
   }
   if (explicitPress || intent === 'UNKNOWN') {
     const r = VoiceLabels.pressVisibleLabel(transcript);
+    // nothing on screen by that name, but the finder knows it well (e.g. "radar" from the chart): offer it
+    if (!r.ok && intent === 'UNKNOWN' && HowDoI.search(transcript, 1)[0]?.score >= 0.99) {
+      addToHistory(transcript);
+      HowDoI.open(transcript.replace(VoiceLabels.isExplicitPress(transcript) ? /^\s*\S+\s+(?:on\s+)?(?:the\s+)?/i : /^/, ''));
+      return;
+    }
     if (r.ok || explicitPress) {
       addToHistory(transcript);
       const clean = (t) => t.replace(/\s+/g, ' ').trim();
@@ -15535,6 +15551,8 @@ if (localStorage.getItem('audiochart-underway-mode') === '1') _setUnderwayMode(t
 // (v1235, asked "make the Underway switch moveable too"): drag it anywhere, it stays there; a drag never flips it
 // (_makeDraggable swallows the click that ends a real drag, so the label doesn't toggle its checkbox)
 { const b = document.getElementById('underway-btn'); _makeDraggableRemembered(b, b, 'audiochart-underway-pos'); }
+// (v1236) the "How do I…?" finder: see how_do_i.js
+document.getElementById('howdoi-btn')?.addEventListener('click', () => HowDoI.open());
 
 // Zoom slider + pan pad shrink together to one small tab — direct request
 // 2026-10-04 ("put the zoom and pan widgets as a unit that can be shrunk").
