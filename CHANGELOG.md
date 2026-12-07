@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-07 — Installed desktop app: top tile row no longer hidden under the title bar (v1233)
+
+- Asked: "Some UI items are crowded off the top of the window" (screenshot: the Map Type / Search / Location / Screen / Import row cut off under the app's own title bar).
+- www/css/app.css: with Window Controls Overlay on, the page runs under the title-bar strip, but #map-overlay-status (and #underway-btn) sat only 10px from the top. Both now sit at env(titlebar-area-height) + 10px.
+
 ## 2026-12-05 — Helm view: Sea Nymph's cabin to the 25D's sail plan (v1232)
 
 - Asked: "yes, fix the helm view cabin too; sail cover navy" (the cover was already navy in both views).
