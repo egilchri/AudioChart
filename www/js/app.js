@@ -1864,8 +1864,10 @@ function _makeDraggable(panelEl, handleEl, onMoved) {
 
   handleEl.addEventListener('mousedown', (e) => {
     begin(e.clientX, e.clientY);
+    // (v1235) an iframe under the pointer (Bird's-eye) would take the mousemoves and strand the drag
+    document.body.classList.add('panel-dragging');
     const onMove = (ev) => moveTo(ev.clientX, ev.clientY);
-    const onUp = () => { end(); document.removeEventListener('mousemove', onMove); document.removeEventListener('mouseup', onUp); };
+    const onUp = () => { end(); document.body.classList.remove('panel-dragging'); document.removeEventListener('mousemove', onMove); document.removeEventListener('mouseup', onUp); };
     document.addEventListener('mousemove', onMove);
     document.addEventListener('mouseup', onUp);
   });
@@ -1877,6 +1879,22 @@ function _makeDraggable(panelEl, handleEl, onMoved) {
   handleEl.addEventListener('click', (e) => {
     if (moved) { e.stopImmediatePropagation(); e.preventDefault(); moved = false; }
   }, { capture: true });
+}
+
+// _makeDraggable, plus the dropped place kept across reloads under `key` (v1234 Objects, v1235 Underway),
+// pulled back on-screen if the window has since shrunk
+function _makeDraggableRemembered(panelEl, handleEl, key) {
+  try {
+    const p = JSON.parse(localStorage.getItem(key) || 'null');
+    if (p && Number.isFinite(p.left) && Number.isFinite(p.top)) {
+      Object.assign(panelEl.style, {
+        left: `${Math.max(4, Math.min(window.innerWidth - 90, p.left))}px`,
+        top: `${Math.max(4, Math.min(window.innerHeight - 40, p.top))}px`, right: 'auto', bottom: 'auto' });
+    }
+  } catch (_) {}
+  _makeDraggable(panelEl, handleEl, () => {
+    localStorage.setItem(key, JSON.stringify({ left: parseFloat(panelEl.style.left), top: parseFloat(panelEl.style.top) }));
+  });
 }
 
 // Shrink-to-title for the open/close floating panels — direct request: "put
@@ -9754,20 +9772,8 @@ function _ensureMap() {
   _navaidFilterTitle.addEventListener('click', () => {
     _setNavaidPanelCollapsed(!_navaidFilterPanel.classList.contains('collapsed'));
   });
-  // (v1234, asked "We need to make that moveable" — it had sat hidden under the Underway switch): a dragged
-  // Objects panel now keeps its place across reloads, pulled back on-screen if the window has since shrunk
-  const _NF_POS_KEY = 'audiochart-objects-panel-pos';
-  try {
-    const p = JSON.parse(localStorage.getItem(_NF_POS_KEY) || 'null');
-    if (p && Number.isFinite(p.left) && Number.isFinite(p.top)) {
-      Object.assign(_navaidFilterPanel.style, {
-        left: `${Math.max(4, Math.min(window.innerWidth - 90, p.left))}px`,
-        top: `${Math.max(4, Math.min(window.innerHeight - 40, p.top))}px`, right: 'auto', bottom: 'auto' });
-    }
-  } catch (_) {}
-  _makeDraggable(_navaidFilterPanel, _navaidFilterTitle, () => {
-    localStorage.setItem(_NF_POS_KEY, JSON.stringify({ left: parseFloat(_navaidFilterPanel.style.left), top: parseFloat(_navaidFilterPanel.style.top) }));
-  });
+  // (v1234, asked "We need to make that moveable" — it had sat hidden under the Underway switch)
+  _makeDraggableRemembered(_navaidFilterPanel, _navaidFilterTitle, 'audiochart-objects-panel-pos');
   document.getElementById('nf-refresh').addEventListener('click', () => {
     _refreshNavaidOverlay();
   });
@@ -15526,6 +15532,9 @@ _underwayCheckbox.addEventListener('change', () => {
   _setUnderwayMode(_underwayCheckbox.checked);
 });
 if (localStorage.getItem('audiochart-underway-mode') === '1') _setUnderwayMode(true);
+// (v1235, asked "make the Underway switch moveable too"): drag it anywhere, it stays there; a drag never flips it
+// (_makeDraggable swallows the click that ends a real drag, so the label doesn't toggle its checkbox)
+{ const b = document.getElementById('underway-btn'); _makeDraggableRemembered(b, b, 'audiochart-underway-pos'); }
 
 // Zoom slider + pan pad shrink together to one small tab — direct request
 // 2026-10-04 ("put the zoom and pan widgets as a unit that can be shrunk").

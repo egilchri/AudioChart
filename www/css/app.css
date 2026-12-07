@@ -892,7 +892,7 @@ html, body {
 #app.bay3d-on #edit-banner, #app.bay3d-on #vjourney-banner, #app.bay3d-on #anim-banner,
 #app.bay3d-on #route-picker-panel, #app.bay3d-on #sample-routes-panel, #app.bay3d-on #track-picker-panel,
 #app.bay3d-on #waypoints-panel, #app.bay3d-on #testsets-panel, #app.bay3d-on #about-panel,
-#app.bay3d-on #map-overlay-cmd, #app.bay3d-on #cmd-open-btn { z-index: 1990 !important; }   /* the panels the toolbar opens too (v880: Routes opened under the 3D view, so Virtual Journey couldn't be pressed); !important: the spread toolbar's own :has() z-index (1950) outranks a plain rule */
+#app.bay3d-on #map-overlay-cmd, #app.bay3d-on #cmd-open-btn, #app.bay3d-on #underway-btn { z-index: 1990 !important; }   /* the panels the toolbar opens too (v880: Routes opened under the 3D view, so Virtual Journey couldn't be pressed); !important: the spread toolbar's own :has() z-index (1950) outranks a plain rule */
 /* the command box ("/" or the mic button) over Bird's-eye too (v900): it opened under the 3D view, where
    it couldn't be typed in */
 /* Node Ops can't edit in 3D: hidden while Bird's-eye previews the route being edited */
@@ -5056,3 +5056,4 @@ body.wco-active #navaid-filter-panel.collapsed { top: calc(env(titlebar-area-hei
 #vessel-bar { position: fixed; top: calc(70px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 1500; max-width: calc(100vw - 32px); box-sizing: border-box; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: rgba(18, 13, 8, 0.94); color: #f1e6cf; border: 1px solid var(--brass-dim); border-radius: 8px; padding: 6px 10px; font-size: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.6); }
 #vessel-bar small { opacity: 0.75; }
 #vessel-bar button { font: inherit; color: inherit; background: rgba(255,255,255,0.12); border: 0; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+body.panel-dragging iframe { pointer-events: none !important; }   /* (v1235) a panel dragged across Bird's-eye keeps getting the mouse */

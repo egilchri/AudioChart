@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-07 — The Underway switch can be dragged anywhere, and shows over Bird's-eye (v1235)
+
+- Asked: "make the Underway switch moveable too".
+- www/js/app.js: new _makeDraggableRemembered (drag + place kept in localStorage, pulled back on-screen); used by Objects (v1234) and now #underway-btn (key audiochart-underway-pos). A drag never flips the switch: _makeDraggable swallows the click that ends a real drag.
+- Found testing it: over Bird's-eye the switch was drawn under the 3D view (1950 vs 1980), so it was hidden and couldn't be clicked; it joins the bay3d-on 1990 list in www/css/app.css. And a mouse drag stalled once the pointer crossed the Bird's-eye iframe (the iframe took the mousemoves); iframes now ignore the pointer while a panel is being dragged (body.panel-dragging), for every draggable panel.
+- Checked headless over Bird's-eye: dragged 500×400 px, stayed off; reloaded, same spot; click on, click off.
+
 ## 2026-12-07 — Installed desktop app: Objects tab no longer under the Underway switch (v1234)
 
 - Found in the user's screenshot after v1233: moving #underway-btn below the title bar put it over the shrunk Objects tab (the buoy/hazard filter).
