@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-09 — "How do I…" kept on screen while editing a route (v1238)
+
+- Asked (screenshot of a route being edited, Node Ops open, only Map Type at the top): "There should be a 'How do I' … for this screen". Edit mode hides every toolbar button but Map Type (v879); www/css/app.css now keeps ❓ How do I… beside it. Checked headless: Map Type at 170 px, How do I at 308 px, both 132×34, and pressing it opens the finder.
+
 ## 2026-12-07 — Bird's-eye camera pad: height and tilt; quick tooltips on the pads (v1237)
 
 - Asked (screenshot of the helm's Drone pad): "In a window like this I'd like to be able to control tilt, and height of birdseye camera".

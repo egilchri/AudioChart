@@ -2935,12 +2935,14 @@ body.wco-active #wco-titlebar { display: flex; }
    so the chart under an edit can switch (Chart, Satellite, or Bird's-eye to preview it in 3D) */
 #app.edit-mode #map-overlay-status > :not(#card-stack-bar),
 #app.edit-mode #card-stack-handle,
-#app.edit-mode #card-stack > :not(#map-layer-select) {
+#app.edit-mode #card-stack > :not(#map-layer-select, #howdoi-btn) {
   display: none !important;
 }
-/* the stack lays its cards out with inline left/width; alone, Map Type sits at the start, full width */
-#app.edit-mode #card-stack { width: 132px !important; display: block !important; }
+/* the stack lays its cards out with inline left/width; Map Type sits at the start, full width,
+   and (v1238) "How do I…" beside it, so the finder is reachable mid-edit too */
+#app.edit-mode #card-stack { width: 270px !important; display: block !important; }
 #app.edit-mode #card-stack > #map-layer-select { left: 0 !important; width: 132px !important; position: absolute !important; }
+#app.edit-mode #card-stack > #howdoi-btn { left: 138px !important; width: 132px !important; position: absolute !important; top: 0 !important; display: block !important; }
 #app.edit-mode #map-container {
   flex: 1 !important;
   height: auto !important;
