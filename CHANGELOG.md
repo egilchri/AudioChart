@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-09 — "How do I…" knows Node Ops and the route-editing bar (v1239)
+
+- Asked (screenshot: editing a route, "add to a route" typed, answers all AutoRoute/Routes): "It should have told me about Node Ops".
+- www/js/how_do_i.js: 19 new entries: an overview of Node Ops, each of its buttons (＋ add at end, ⇓ insert, ✕ delete, 🛏 overnight, ▶ preview, ✂ simplify, ⛰ 3D, ↻ re-route), moving a waypoint (drag), the editing bar (Show hazards, Show info, Copy/Mail waypoints, Undo, Revert, Delete route, OK, Cancel), and "Edit a saved route" (Routes → ✎ Edit). While a route is being edited these rank first and fill the empty-query list; Show me unfolds Node Ops if it's folded. Outside editing they say to open a route first and flash Routes.
+- Checked headless with a route open on the chart: "add to a route" → Add a waypoint (＋) first, Show me flashes ＋; "node ops" → the overview; "save" → OK.
+
 ## 2026-12-09 — "How do I…" kept on screen while editing a route (v1238)
 
 - Asked (screenshot of a route being edited, Node Ops open, only Map Type at the top): "There should be a 'How do I' … for this screen". Edit mode hides every toolbar button but Map Type (v879); www/css/app.css now keeps ❓ How do I… beside it. Checked headless: Map Type at 170 px, How do I at 308 px, both 132×34, and pressing it opens the finder.

@@ -11,6 +11,7 @@
 const $ = (sel, doc = document) => doc.querySelector(sel);
 const birdsEyeDoc = () => { try { return $('#bay3d-wrap iframe')?.contentDocument || null; } catch (_) { return null; } };
 const inBirdsEye = () => !!$('#app')?.classList.contains('bay3d-on');
+const editing = () => !!$('#app')?.classList.contains('edit-mode');
 const docFor = (step) => step.frame ? birdsEyeDoc() : document;
 
 function visible(el) {
@@ -27,6 +28,9 @@ const mapType = (value, label) => ({ steps: [{ sel: '#map-layer-select', option:
 const beBtn = (id, label) => ({ birdsEye: true, steps: [{ sel: '#' + id, frame: true }], where: `${BE}’s button bar → ${label}` });
 const objects = (id, label) => ({ steps: [{ sel: '#nf-panel-title', open: () => !visible($('#nf-body')) }, { sel: '#' + id }], where: `Objects (top right) → tick or untick ${label}` });
 const menu = (btn, item, label, menuLabel) => ({ steps: [{ sel: '#' + btn, open: () => !visible($('#' + item)) }, { sel: '#' + item }], where: `${menuLabel} (top bar) → ${label}` });
+// (v1239) while a route is open for editing: Node Ops (bottom left; tap its title to fold/unfold) and the bar along the bottom
+const nodeOp = (id, label) => ({ editing: true, steps: [{ sel: '#etp-title', open: () => !!$('#edit-tools-panel')?.classList.contains('collapsed') }, { sel: '#' + id }], where: `Node Ops (bottom left, while editing a route) → ${label}` });
+const editBar = (id, label) => ({ editing: true, steps: [{ sel: '#' + id }], where: `the editing bar along the bottom → ${label}` });
 const typed = (text, example) => ({ steps: [{ sel: '#cmd-open-btn' }], where: `the command box (the / key, or the speech-bubble button): say or type “${example}”`, fill: text });
 
 export const CATALOGUE = [
@@ -39,6 +43,27 @@ export const CATALOGUE = [
   { t: 'Plot a course (AutoRoute)', k: 'plot course route autoroute plan navigate take me go sail destination directions path', ...typed('route to ', 'route to Camden') },
   { t: 'Route from one place to another', k: 'route from between two places plot course plan', ...typed('route from ', 'route from Rockland to Castine') },
   { t: 'Show my saved routes', k: 'routes saved route list open show my routes picker', steps: [{ sel: '#route-picker-btn' }], where: 'Routes (second row of the top bar)' },
+  { t: 'Edit a saved route (add, move or delete its waypoints)', k: 'edit change modify fix route waypoints nodes open editor', steps: [{ sel: '#route-picker-btn' }], where: 'Routes (second row of the top bar) → ✎ Edit beside the route; or click the route’s line on the chart' },
+  // (v1239) route editing: Node Ops + the editing bar
+  { t: 'Node Ops: the route-editing buttons', k: 'node ops nodes operations editing tools buttons panel what', editing: true, steps: [{ sel: '#edit-tools-panel' }], noDo: true,
+    where: 'bottom left while editing a route: ＋ add at the end · ⇓ insert between two · ✕ delete the selected one · 🛏 overnight stop · ▶ preview · ✂ simplify · ⛰ sail it in 3D · ↻ re-route. To move a waypoint, drag its numbered circle.' },
+  { t: 'Add a waypoint to the end of the route', k: 'add append extend new node waypoint point end longer route plus', ...nodeOp('etp-add-node', '＋') },
+  { t: 'Insert a waypoint between two others', k: 'insert add between middle new node waypoint point route', ...nodeOp('etp-insert-node', '⇓ (then click the leg)') },
+  { t: 'Delete a waypoint from the route', k: 'delete remove node waypoint point route drop', ...nodeOp('etp-delete', '✕ (select the waypoint first)') },
+  { t: 'Move a waypoint', k: 'move drag shift node waypoint point route', editing: true, steps: [{ sel: '#edit-tools-panel' }], noDo: true, where: 'while editing a route, drag the waypoint’s numbered circle on the chart' },
+  { t: 'Mark an overnight stop', k: 'overnight stop night anchor sleep day legs multi bed', ...nodeOp('etp-overnight', '🛏') },
+  { t: 'Preview the route as a moving boat', k: 'preview animate play boat watch route sail', ...nodeOp('etp-animate', '▶') },
+  { t: 'Simplify the route (fewer waypoints)', k: 'simplify fewer less waypoints nodes straighten tidy clean route', ...nodeOp('etp-simplify', '✂') },
+  { t: 'Sail this route in 3D (Virtual Journey)', k: 'virtual journey 3d sail tiller helm route vj', ...nodeOp('etp-vj3d', '⛰') },
+  { t: 'Re-route around land and hazards', k: 'reroute re route resolve fix avoid land hazards route', ...nodeOp('reroute-btn', '↻') },
+  { t: 'Check the route for hazards', k: 'hazards check route rocks danger safe show', ...editBar('edit-hazards-btn', 'Show hazards') },
+  { t: 'Route distance, bearings and legs', k: 'info distance bearing legs length miles details route show', ...editBar('edit-info-btn', 'Show info') },
+  { t: 'Copy or mail the route’s waypoints', k: 'copy mail email share waypoints list clipboard route send', ...editBar('edit-copy-wpts-btn', '📋 Copy waypoints, or ✉ Mail waypoints') },
+  { t: 'Undo my last change to the route', k: 'undo back mistake route change', ...editBar('edit-undo-btn', '↶ Undo (shows after a change)') },
+  { t: 'Throw away my changes to the route', k: 'revert discard undo all changes restore original route', ...editBar('edit-revert-btn', '↩ Revert') },
+  { t: 'Delete the whole route', k: 'delete remove whole route trash', ...editBar('delete-route-btn', '🗑 Delete route'), noDo: true },
+  { t: 'Save the route and stop editing', k: 'save done finish ok stop editing route keep', ...editBar('edit-ok-btn', '✓ OK') },
+  { t: 'Stop editing without saving', k: 'cancel exit quit stop editing without saving route', ...editBar('edit-cancel-btn', '✕ Cancel') },
   { t: 'Show my recorded tracks', k: 'tracks track recorded history trail', steps: [{ sel: '#track-picker-btn' }], where: 'Tracks (second row of the top bar)' },
   { t: 'Try a ready-made sample route', k: 'samples sample example routes ready made demo', steps: [{ sel: '#sample-routes-btn' }], where: 'Samples (second row of the top bar)' },
   { t: 'Manage my waypoints', k: 'waypoints waypoint markers marks saved points', steps: [{ sel: '#waypoints-panel-btn' }], where: 'Waypoints (second row of the top bar)' },
@@ -107,8 +132,8 @@ export function search(query, limit = 5) {
       hit += best;
     }
     // a little for being reachable where the user is now
-    const here = !entry.birdsEye || inBirdsEye();
-    return { entry, score: hit / q.length + (here ? 0.01 : 0) };
+    const here = (!entry.birdsEye || inBirdsEye()) && (!entry.editing || editing());
+    return { entry, score: hit / q.length + (here ? 0.01 : 0) + (entry.editing && editing() ? 0.05 : 0) };
   }).filter(r => r.score >= 0.5).sort((a, b) => b.score - a.score).slice(0, limit);
 }
 
@@ -132,6 +157,7 @@ function flash(el) {
 /** Opens whatever the control lives in, then returns {el} for the control, or {msg} saying why it can't. */
 async function reach(entry) {
   if (entry.birdsEye && !inBirdsEye()) return { msg: `That’s in ${BE}. Switch to it first: Map Type → ${BE}.`, el: $('#map-layer-select') };
+  if (entry.editing && !editing()) return { msg: 'That’s while editing a route. Open one first: Routes → ✎ Edit, or click its line on the chart.', el: $('#route-picker-btn') };
   for (let i = 0; i < entry.steps.length; i++) {
     const s = entry.steps[i], last = i === entry.steps.length - 1;
     const el = docFor(s) && $(s.sel, docFor(s));
@@ -155,6 +181,7 @@ async function doIt(entry) {
     return 'Finish the sentence with where you’re going, then press Enter.';
   }
   if (entry.birdsEye && !inBirdsEye()) return `That’s in ${BE}. Switch to it first: Map Type → ${BE}.`;
+  if (entry.editing && !editing()) return 'That’s while editing a route. Open one first: Routes → ✎ Edit, or click its line on the chart.';
   const last = entry.steps[entry.steps.length - 1];
   if (last.option) {
     const s = $(last.sel); if (!s) return 'Map Type isn’t showing.';
@@ -186,7 +213,7 @@ function render(query) {
   const list = card.querySelector('.hd-list'), note = card.querySelector('.hd-note');
   note.textContent = '';
   list.innerHTML = '';
-  const found = query.trim() ? search(query).map(r => r.entry) : CATALOGUE.filter(e => !e.birdsEye || inBirdsEye()).slice(0, 8);
+  const found = query.trim() ? search(query).map(r => r.entry) : (editing() ? CATALOGUE.filter(e => e.editing) : CATALOGUE.filter(e => !e.editing && (!e.birdsEye || inBirdsEye()))).slice(0, 8);
   if (!found.length) { note.textContent = 'Nothing like that yet. Try other words, e.g. “radar”, “buoys”, “route”.'; return; }
   for (const e of found) {
     const li = document.createElement('li');
