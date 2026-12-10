@@ -7,7 +7,7 @@ import { Water } from './lib/three/Water.js';
 import { makeWakes, makeBowWave } from './wake3d.js';
 import { attachPadTips } from './padtips.js';
 import { depthAtFrom } from './depth.js';
-import { LON0, LAT0, MX, MY, wx, wz, cachedFetch, readDem, photo, photoAtCells, addCanopy, gridMesh, photoMat, buildTown, spruce, tlog, tmark, TOWN_NIGHT } from './terrain3d.js';
+import { LON0, LAT0, MX, MY, wx, wz, cachedFetch, readDem, photo, photoAtCells, addCanopy, gridMesh, photoMat, buildTown, spruce, shoreRocks, tlog, tmark, TOWN_NIGHT } from './terrain3d.js';
 import { makeWildlife, ledgesFrom } from './wildlife3d.js';
 import { makeAngelique, ANGELIQUE, makeBowdoin, BOWDOIN } from './angelique3d.js';
 import { callsOn, ferryLine, cruiseShipModel, launchModel, ferryModelSimple, cblModel } from './vessels.js';
@@ -151,7 +151,7 @@ function dressTile(T, gen, ph) {
     for (let yy = y; yy < Math.min(dem.h, y + 4); yy++) for (let xx = x; xx < Math.min(dem.w, x + 4); xx++) rd[yy * dem.w + xx] = d;
   }
   addCanopy(dem, ph, (x, y) => Math.max(0, Math.min(1, (rd[y * dem.w + x] - CORRIDOR) / FADE)));
-  const mat = photoMat(ph, renderer.capabilities.getMaxAnisotropy()), wasNear = T.full.visible;
+  const mat = photoMat(ph, renderer.capabilities.getMaxAnisotropy(), { shore: true }), wasNear = T.full.visible;   // (v1243: the shore between the tides)
   scene.remove(T.full, T.coarse); T.full.geometry.dispose(); T.coarse.geometry.dispose();
   T.full = gridMesh(dem, ph, 1, mat); T.coarse = gridMesh(dem, ph, 4, mat);
   T.full.visible = wasNear; T.coarse.visible = !wasNear;
@@ -179,6 +179,10 @@ function dressTile(T, gen, ph) {
     });
     T.trees.push(trees);
   }
+  // granite boulders and ledge along the waterline within 600 m of the route (v1243; farther, a boulder is under a pixel), plainer past 350 m, the overlap left to the neighbour
+  const rocks = shoreRocks(dem, (x, y) => { const lon = dem.west + (x + 0.5) * dem.dx, lat = dem.north - (y + 0.5) * dem.dy;
+    const d = rd[y * dem.w + x]; return d >= DETAIL || lon < T.w || lon >= T.e || lat < T.s || lat >= T.n ? 0 : d < 350 ? 2 : 1; }, (T.w + 200) * 1e4 + T.s * 1e3);
+  T.trees.push(...rocks);
   scene.add(T.full, T.coarse, ...T.trees);
   T.photo = 'done';
 }

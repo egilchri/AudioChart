@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-10 — The shore between the tides (v1243)
+
+- Asked: "recursively add more detail to the shoreline of the Fox Islands Thorofare". In the helm view the land ran its aerial photo straight into the water at the 10 m grid's single step. Now, everywhere in the helm view (the Thorofare first):
+  - www/js/terrain3d.js `shoreShader`: the lowest ground over the water is painted as a Maine shore at half tide: olive rockweed to about 1.2 m, then granite whitened with barnacles to about 2.3 m, the edges wandering; pocket beaches of grey-tan gravel here and there; steep low banks above the tide shown as bare granite ledge instead of the photo's smear.
+  - `shoreRocks`: granite boulders and tilted ledge slabs strung along the waterline within 600 m of the route, carrying the same tide bands (detailed within 350 m, plainer beyond); about 24,000 near the Thorofare, about 4% more triangles.
+- design/pending/thorofare-shore: before/after renders and the headless driver (multi.mjs: one load, several zoomed looks).
+
 ## 2026-12-10 — AudioChart really opens on the Chart (v1242)
 
 - Reported: "The chart maptype is not yet the default, in v1241". v1240 changed the default map type, but since v918 startup opened Bird's-eye over it. www/js/app.js: startup no longer opens Bird's-eye. A Satellite still saved from the old default is reset to Chart once, on this update. Any map type picked after that is remembered as before.

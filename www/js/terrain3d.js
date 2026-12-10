@@ -276,11 +276,52 @@ export function cliffDem(dem, lines, BAND = 60) {
   dem.rock = rock;
   return dem;
 }
-export function photoMat(t, aniso = 8) {
+export function photoMat(t, aniso = 8, opts = {}) {
   const tex = new THREE.Texture(t.img); tex.flipY = false; tex.needsUpdate = true;
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = aniso;
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
-  return new THREE.MeshLambertMaterial({ map: tex });
+  const m = new THREE.MeshLambertMaterial({ map: tex });
+  if (opts.shore) shoreShader(m);
+  return m;
+}
+// The shore between the tides (v1243, asked: "add more detail to the shoreline of the Fox Islands Thorofare"). The aerial photo
+// runs its trees and lawns straight into the water, and the 10 m ground can't hold a ledge; the ground's lowest few metres over
+// the water (y 0) are painted as a Maine shore is at half tide: dark olive rockweed hanging from the water up to about 1.3 m,
+// then bare granite whitened by barnacles to about 2.4 m, fading into the photo above, every edge broken up by a noise of its
+// own so the bands wander as they do along a real ledge. Seen from the deck; from far off it's narrower than a pixel.
+export function shoreShader(m) {
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = 'varying vec3 vShoreW;\nvarying float vShoreUp;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vShoreW = (modelMatrix * vec4(transformed, 1.0)).xyz; vShoreUp = normalize(mat3(modelMatrix) * objectNormal).y;');
+    sh.fragmentShader = `varying vec3 vShoreW;
+varying float vShoreUp;
+float shH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float shN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(shH(i), shH(i + vec2(1, 0)), f.x), mix(shH(i + vec2(0, 1)), shH(i + vec2(1, 1)), f.x), f.y); }
+float shF(vec2 p) { return 0.5 * shN(p) + 0.3 * shN(p * 2.7 + 17.0) + 0.2 * shN(p * 7.3 + 41.0); }
+` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  {   // (after the instance colour: the bands are the bands, on a rock or the ground)
+    float y = vShoreW.y; vec2 q = vShoreW.xz;
+    float n = shF(q * 0.21), fine = shF(q * 1.9);
+    float weedTop = 1.15 + 0.6 * (n - 0.5), rockTop = 2.3 + 1.1 * (shF(q * 0.09 + 5.0) - 0.5);
+    vec3 weed = pow(mix(vec3(0.27, 0.23, 0.1), vec3(0.45, 0.38, 0.16), fine) * (0.85 + 0.3 * n), vec3(2.2));   // (sRGB picks, made linear)
+    vec3 rock = pow(mix(vec3(0.5, 0.47, 0.44), vec3(0.68, 0.63, 0.59), fine), vec3(2.2));
+    rock = mix(rock, pow(vec3(0.8, 0.79, 0.75), vec3(2.2)), smoothstep(0.62, 0.8, shF(q * 3.1 + 9.0)) * smoothstep(rockTop, weedTop, y));   // barnacles
+    rock *= 0.72 + 0.28 * smoothstep(weedTop, weedTop + 0.5, y);   // still wet just above the weed
+    vec3 shore = mix(weed, rock, smoothstep(weedTop - 0.12, weedTop + 0.12, y));
+    // here and there a pocket beach of grey-tan gravel and cobbles instead, darker where the tide has just left it
+    float beach = smoothstep(0.66, 0.74, shF(q * 0.012 + 23.0));
+    vec3 gravel = pow(mix(vec3(0.5, 0.47, 0.41), vec3(0.66, 0.62, 0.55), fine) * (0.8 + 0.2 * smoothstep(0.0, 1.5, y)), vec3(2.2));
+    shore = mix(shore, gravel, beach);
+    float k = 1.0 - smoothstep(rockTop - 0.35, rockTop + 0.35, y);
+    // above the tides, steep low ground is bare ledge (granite, lichen-grey), not the photo's smear of trees and lawn
+    float ledge = (1.0 - smoothstep(0.8, 0.95, vShoreUp)) * (1.0 - smoothstep(4.5 + 3.0 * n, 7.0 + 3.0 * n, y)) * step(0.0, y);
+    vec3 granite = pow(mix(vec3(0.52, 0.5, 0.47), vec3(0.66, 0.6, 0.55), shF(q * 0.7 + 3.0)) * (0.85 + 0.3 * fine), vec3(2.2));
+    diffuseColor.rgb = mix(diffuseColor.rgb, granite, ledge * (1.0 - k) * smoothstep(0.35, 0.6, shF(q * 0.13 + 11.0) + 0.25));
+    diffuseColor.rgb = mix(diffuseColor.rgb, shore, k);
+  }`);
+  };
+  m.customProgramCacheKey = () => 'shore';
+  return m;
 }
 
 // Spruce for 3D trees: a tiered lathe up close, a plain cone farther off. Unit height; instances
@@ -294,6 +335,63 @@ export function broadleaf() {
   const simple = new THREE.IcosahedronGeometry(0.75, 0); simple.translate(0, 0.62, 0);
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   return (BROADLEAF = { detailed, simple, mat });
+}
+// Granite along the waterline (v1243, the Fox Islands Thorofare): boulders and tilted ledge slabs where the ground meets the
+// water, so the shore isn't the 10 m grid's one straight step. Shaded by shoreShader too, so each carries its own rockweed
+// below about 1.2 m and its barnacles above. Every shore cell (land beside water) near enough (keep(x, y)) gets a few, strung
+// along the water's edge between the two cells' centres; their placement is the cell's own, so a tile loads the same rocks
+// every time. keep(x, y): 0 none, 1 plain (far), 2 detailed (near). Returns InstancedMeshes (none, one or two).
+let ROCK = null;
+function lumpy(detail) {
+  const g = new THREE.IcosahedronGeometry(1, detail), p = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {   // lumpy, flat-bottomed, a little blocky: granite weathered round
+    v.fromBufferAttribute(p, i);
+    const k = 1 + 0.22 * Math.sin(v.x * 3.1 + v.z * 1.7) * Math.cos(v.y * 2.3 - v.x) + 0.12 * Math.sin(v.z * 6.3 + v.y * 4.1);
+    v.multiplyScalar(k); v.y = v.y < 0 ? v.y * 0.45 : v.y * 0.8; v.x = Math.sign(v.x) * Math.pow(Math.abs(v.x), 0.85);
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+function rockGeo() {
+  if (ROCK) return ROCK;
+  return (ROCK = { g: [null, lumpy(0), lumpy(1)], mat: shoreShader(new THREE.MeshLambertMaterial({ color: 0xffffff })) });
+}
+export function shoreRocks(dem, keep, seed = 1) {
+  const { w, h, elev } = dem, R = rockGeo(), spots = [];
+  let sd = (Math.abs(Math.round(seed)) % 2147483646) + 1; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const mx = dem.dx * MX, my = dem.dy * MY;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x, e = elev[i];
+    if (e <= -2.5 || e > 12) continue;
+    const lod = keep(x, y); if (!lod) continue;
+    for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (elev[i + oy * w + ox] > -2.5) continue;   // that side is land too
+      const f = Math.min(0.9, Math.max(0.3, (e + 1) / (e + 3)));   // about where the ground crosses the water
+      const n = 1 + (rnd() < 0.45 ? 1 : 0);
+      for (let k = 0; k < n; k++) {
+        const along = rnd() - 0.5, out = f + (rnd() - 0.5) * 0.35;
+        const gx = x + 0.5 + ox * out + (oy ? along : 0), gy = y + 0.5 + oy * out + (ox ? along : 0);
+        spots.push([wx(dem.west + gx * dem.dx), wz(dem.north - gy * dem.dy), rnd(), rnd(), rnd(), rnd(), lod]);
+      }
+    }
+  }
+  const out = [];
+  for (const lod of [1, 2]) {
+  const set = spots.filter(sp => sp[6] === lod); if (!set.length) continue;
+  const im = new THREE.InstancedMesh(R.g[lod], R.mat, set.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(), sc = new THREE.Vector3(), pv = new THREE.Vector3(), col = new THREE.Color();
+  set.forEach(([px, pz, a, b, c, d], j) => {
+    const slab = a < 0.3, s = slab ? 1.8 + b * 3.2 : 0.6 + b * b * 2.8;   // a ledge slab, or a boulder (mostly small)
+    sc.set(s * (0.8 + c * 0.6), slab ? 0.35 + d * 0.5 : s * (0.55 + d * 0.4), s * (0.7 + d * 0.5));
+    e3.set(slab ? (c - 0.5) * 0.5 : 0, a * 40, slab ? (d - 0.5) * 0.5 : 0); q.setFromEuler(e3);
+    pv.set(px, -0.35 + c * 1.3 + (slab ? 0.45 : 0), pz);
+    im.setMatrixAt(j, m4.compose(pv, q, sc));
+    const t = 0.5 + 0.18 * d; col.setRGB(t + 0.05 * c, t - 0.01, t - 0.04 * b); im.setColorAt(j, col.convertSRGBToLinear());   // granite, grey to pink
+  });
+  im.instanceMatrix.needsUpdate = true;
+  out.push(im);
+  }
+  return out;
 }
 let SPRUCE = null;
 export function spruce() {
