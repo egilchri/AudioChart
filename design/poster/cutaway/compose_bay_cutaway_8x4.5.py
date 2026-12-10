@@ -85,6 +85,12 @@ y = BT + 17
 for l in textwrap.wrap(NOTES, 84): text(NX, y, l, 5.0, col='#cfc8b8', hw=0); y += 6.2
 assert y - 6.2 < H - SAFE + 2.4, y
 
+if os.environ.get('MAT'):   # (MAT=1: the print centred on a 10 x 8 in sheet, a printed mat round it, for any plain 8 x 10 frame)
+    print(f'''<!doctype html><html><head><meta charset="utf-8"><style>@page {{ size: 10in 8in; margin: 0 }} html,body {{ margin: 0; padding: 0 }}
+.m {{ position: relative; width: 10in; height: 8in; overflow: hidden; background: #f2eee5 }}
+.p {{ position: absolute; left: 1in; top: 1.75in; width: {PW}; height: {PH}; overflow: hidden; box-shadow: 0 0 0 0.02in #b9b2a3 }} .p img, .p svg {{ position: absolute; left: 0; top: 0; width: {PW}; height: {PH} }}</style></head>
+<body><div class="m"><div class="p"><img src="{IMG}"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}">{''.join(o)}</svg></div></div></body></html>''')
+    sys.exit()
 print(f'''<!doctype html><html><head><meta charset="utf-8"><style>@page {{ size: {PW} {PH}; margin: 0 }} html,body {{ margin: 0; padding: 0 }}
 .p {{ position: relative; width: {PW}; height: {PH}; overflow: hidden }} .p img, .p svg {{ position: absolute; left: 0; top: 0; width: {PW}; height: {PH} }}</style></head>
 <body><div class="p"><img src="{IMG}"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}">{''.join(o)}</svg></div></body></html>''')

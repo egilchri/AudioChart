@@ -61,6 +61,9 @@ The 8 x 4.5 (`bay-cutaway-8x4.5.pdf` / `.jpg`, 2400 x 1350), for a matted 8 x 10
 Envelope: `python3 compose_bay_cutaway_8x4.5.py bay-cutaway-labels-16x9.json > bay-cutaway-page-8x4.5.html`, then
 `--print-to-pdf` and `sips -s format jpeg -Z 2400`. The 16 x 9's picture at half size; labels 1.2-1.25 x (about 7 / 6 pt
 printed), the jet's, Salesforce's and the layers' labels moved, a shorter description and notes, a one-line credit (~5 pt).
+`MAT=1` writes `bay-cutaway-page-8x4.5-on-10x8.html` -> `bay-cutaway-8x4.5-on-10x8.pdf` / `.jpg` (3000 x 2400): the same
+print centred on a 10 x 8 in sheet with a printed off-white mat (1 in at the sides, 1.75 in top and bottom), so it goes
+straight into any stock 8 x 10 frame (store mats are cut for 5 x 7).
 
 ## Data fixes made here only
 
