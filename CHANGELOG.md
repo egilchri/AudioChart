@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-10 — Sea Nymph drawn from her photo (v1241)
+
+- Asked: use the latest photo (Sea Nymph at her mooring, off the starboard quarter, sunset) to make her renderings more realistic. www/js/sailboat3d.js (Bird's-eye) and www/js/helm3d.js (helm view):
+  - a thin red cove stripe under the teak toe rail;
+  - the boot-top a brighter royal blue, riding a little above the water so her red antifouling shows under it (the antifouling's red is now confirmed);
+  - her name and hailing port in black;
+  - a light blue sail cover, fuller, with its collar up the mast (was navy);
+  - the jib rolled on its furler (light blue sun strip) when she isn't sailing (Bird's-eye);
+  - the two solar panels standing up off the pushpit, facing aft (were flat);
+  - a swim ladder folded up at the pushpit and a flagstaff on the starboard quarter (Bird's-eye).
+- design/pending/cd25-look: new `photo` view (the photo's angle); before/after renders in v1241/. The helm view wasn't rendered to check: no local server this session.
+
 ## 2026-12-10 — Chart is the default map type (v1240)
 
 - Asked: make the default map type Chart. www/js/app.js: a first visit (no saved map type) now opens on Chart instead of Satellite; a map type already chosen on that device is still remembered.

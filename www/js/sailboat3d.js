@@ -128,9 +128,12 @@ function buildHull(T) {
   P.hull.push(loftGeo(6, 8, (v, a) => trPt(a, v)));
   P.bottom.push(loftGeo(3, 8, (v, a) => { const p = under(-1, 1, v), q = under(1, 1, v); return [p[0] + (q[0] - p[0]) * a, p[1], p[2]]; }));
   const bootH = 0.012 * L + 0.03;
-  band(u => sh(u) - bootH, u => sh(u), 'boot');
-  P.boot.push(loftGeo(1, 8, (v, a) => trPt(a, 1 - bootH * (1 - v) / sh(1), 0.01)));
-  if (T.cove) band(() => 0.012 * L, () => 0.012 * L + 0.025 + 0.004 * L, 'stripe');
+  const bl = T.bootLift ?? 0;   // (v1240) a boot-top riding above the water, the antifouling showing under it
+  band(u => sh(u) - bootH - bl, u => sh(u) - bl, 'boot');
+  if (bl) band(u => sh(u) - bl, u => sh(u), 'bottom');
+  P.boot.push(loftGeo(1, 8, (v, a) => trPt(a, 1 - (bootH * (1 - v) + bl) / sh(1), 0.01)));
+  if (bl) P.bottom.push(loftGeo(1, 8, (v, a) => trPt(a, 1 - bl * (1 - v) / sh(1), 0.01)));
+  if (T.cove) { const [c0, c1] = T.coveD ?? [0.012 * L, 0.012 * L + 0.025 + 0.004 * L]; band(() => c0, () => c1, 'stripe'); }
   // toe rail / bulwark cap along the sheer
   for (const s of [-1, 1]) {
     const pts = []; for (let i = 0; i <= 24; i++) { const u = i / 24; pts.push(new V3(s * (hw(u) - 0.02), sh(u) + 0.03, zD(u))); }
@@ -249,9 +252,24 @@ function buildHull(T) {
       P.spar.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pp), 8, r * 1.4, 4));
       P.spar.push(new THREE.TubeGeometry(new THREE.LineCurve3(new V3(s * hw(1) * 0.42, sh(1), zD(1) - 0.08), pp[2]), 1, r, 4));
     }
-    // a solar panel on each side of the pushpit (Sea Nymph's two 50 W panels, v1095): about 0.54 x 0.64 m, flat on
-    // the rail over each quarter, half outboard of it, in an aluminium frame, on two short legs
-    if (T.solar) for (const s of [-1, 1]) {
+    // a solar panel on each side of the pushpit (Sea Nymph's two 50 W panels, v1095): about 0.54 x 0.64 m, in an
+    // aluminium frame. (v1240, from the user's photo of her at her mooring: they stand up off the pushpit's quarters,
+    // long side up, facing aft and tipped back a little, on a post each; and a folding swim ladder stowed upright
+    // at the middle of the pushpit, a flagstaff at her starboard quarter)
+    if (T.solar === 'upright') {
+      const W = 0.54, D = 0.64, tilt = 0.3;
+      for (const s of [-1, 1]) {
+        const g = new THREE.Group(), xs = s * hw(1) * 0.62, zs = zD(1) - 0.12, y0 = sh(1) + hR + 0.08;
+        const panel = box(W - 0.03, D - 0.03, 0.02, 0, D / 2, 0), frame = [box(W, 0.035, 0.035, 0, 0, 0), box(W, 0.035, 0.035, 0, D, 0), box(0.035, D, 0.035, -W / 2, D / 2, 0), box(0.035, D, 0.035, W / 2, D / 2, 0)];
+        const bus = [-1, 0, 1].map(k => box(W - 0.04, 0.008, 0.005, 0, D / 2 + k * D / 4, 0.012));
+        for (const q of [panel, ...frame, ...bus]) { q.rotateX(-tilt); q.translate(xs, y0, zs); }
+        P.solar.push(panel); P.spar.push(...frame, ...bus, box(0.03, 0.12, 0.03, xs, y0 - 0.06, zs));
+      }
+      const ly0 = sh(1), ly1 = sh(1) + hR + 0.02, lz = zD(1) - 0.03, lx = -hw(1) * 0.12;   // (-x is her starboard side)   // the ladder, folded up
+      for (const dx of [-0.17, 0.17]) P.spar.push(box(0.025, ly1 - ly0, 0.025, lx + dx, (ly0 + ly1) / 2, lz));
+      for (let k = 1; k <= 3; k++) P.spar.push(box(0.34, 0.02, 0.05, lx, ly0 + (ly1 - ly0) * k / 4, lz));
+      P.spar.push(box(0.03, 1.9, 0.03, -hw(0.96) * 0.85, sh(0.96) + 0.95, zD(0.96)));   // the flagstaff
+    } else if (T.solar) for (const s of [-1, 1]) {
       const u = 0.93, x = s * (hw(u) - 0.02), y = sh(u) + hR + 0.06, z = zD(u), W = 0.54, D = 0.64;
       P.solar.push(box(W - 0.03, 0.02, D - 0.03, x, y + 0.012, z));
       for (const [w, d, dx, dz] of [[W, 0.025, 0, -D / 2], [W, 0.025, 0, D / 2], [0.025, D, -W / 2, 0], [0.025, D, W / 2, 0]]) P.spar.push(box(w, 0.035, d, x + dx, y + 0.01, z + dz));
@@ -341,12 +359,14 @@ const TYPES = {
   // cockpit (not on the transom); her masthead rig to I 9.8 m, J 3.1 m, P 8.3 m, E 3.1 m; bronze oval ports, teak
   // eyebrow and handrails, a recessed cockpit, a navy sail cover when she's not sailing, her name on the transom.
   // Profile, trunk (raked front, three oval ports low on its side) and freeboards measured off the factory sail plan;
-  // white topsides with only the blue stripe at the waterline ("Sea Nymph is white with a blue stripe at the water line")
-  cd25: { L: 7.62, B: 2.44, fbF: 1.16, fbM: 0.85, fbA: 0.79, ovB: 0.98, ovS: 0.5, tr: 0.6, cove: false, kn: 5, fine: 0.3, rails: 'closed', solar: true,
-    D: 0.42, keel: { draft: 1.07, u1: 0.86 }, stemK: 1.25, name: ['Sea Nymph', 'PORTSMOUTH, NH'], cover: true,
+  // white topsides with a blue stripe at the waterline ("Sea Nymph is white with a blue stripe at the water line")
+  // (v1240, from the user's photo of her: the boot-top a bright royal blue over red antifouling, a thin red cove
+  // stripe under the teak toe rail, a light blue sail cover and furled jib, her name in black; upright solar panels)
+  cd25: { L: 7.62, B: 2.44, fbF: 1.16, fbM: 0.85, fbA: 0.79, ovB: 0.98, ovS: 0.5, tr: 0.6, cove: true, coveD: [0.09, 0.115], coveC: 0xa3262a, bootLift: 0.035, kn: 5, fine: 0.3, rails: 'closed', solar: 'upright',
+    D: 0.42, keel: { draft: 1.07, u1: 0.86 }, stemK: 1.25, name: ['Sea Nymph', 'PORTSMOUTH, NH'], nameC: 0x15171a, cover: true, coverC: 0x86aed4, furl: true,
     cabin: { u0: 0.27, u1: 0.69, w: 0.74, h: 0.4, oval: [0.2, 0.5, 0.8], ow: 0.15, oy: 0.4, trim: true, round: 12, rake: 0.25 }, cockpit: { u0: 0.7, u1: 0.93, w: 0.56, well: true },
     rig: { mast: 0.42, H: 10.65, boom: 3.1, by: 2.2, clewY: 1.6, jibR: 3.0, sprW: 0.62 },
-    hulls: [0xf3f0e8], stripes: [0x1f3352], bottoms: [0x6e2a22], decks: [0xe4d9bf], cloth: 'dacron' },
+    hulls: [0xf3f0e8], stripes: [0x2349a0], bottoms: [0x9a2c24], decks: [0xe9e2cf], cloth: 'dacron' },
   pocket: { L: 8.2, B: 2.6, fbF: 1.1, fbM: 0.85, fbA: 0.95, ovB: 0.9, ovS: 0.7, tr: 0.62, cove: true, rudder: false, kn: 5.2,
     cabin: { u0: 0.12, u1: 0.52, w: 0.72, h: 0.5, ports: 3 }, cockpit: { u0: 0.58, u1: 0.9, w: 0.62 },
     rig: { mast: 0.32, H: 11.5, boom: 3.4, by: 2.5, clewY: 1.8, jibR: 2.9 },
@@ -442,15 +462,15 @@ export function makeSailboat(type = 'pocket', seed = 0, len = 0) {   // len: her
   const H = built[type] || (built[type] = buildHull(T));
   const hullC = pick(T.hulls, r), dark = hullC !== 0xf3f0e8 && hullC !== 0xf4f1ea && hullC !== 0xf6f6f4 && hullC !== 0xf4f4f0 && hullC !== 0xf2efe6 && hullC !== 0xe9dfc3 && hullC !== 0xe8dcc0;
   let stripeC = pick(T.stripes, r); if (stripeC === hullC) stripeC = 0xf2efe6;
-  const C = { hull: mat(hullC), stripe: mat(dark && !T.bulwark ? 0xd8c070 : stripeC), boot: mat(T.power ? 0x222222 : stripeC), bottom: mat(pick(T.bottoms, r)),
-    deck: mat(pick(T.decks, r)), cabin: mat(T.power ? 0xf4f4f0 : 0xeeeae0), teak: mat(T.power ? 0x6d6a62 : 0x93613a), dark: mat(0x23282c), spar: mat(0xc9ccd0), canvas: mat(0x24344e), solar: mat(0x1b2f5e, { emissive: 0x060c1c }), bronze: mat(0xa8743a) };
+  const C = { hull: mat(hullC), stripe: mat(T.coveC ?? (dark && !T.bulwark ? 0xd8c070 : stripeC)), boot: mat(T.power ? 0x222222 : stripeC), bottom: mat(pick(T.bottoms, r)),
+    deck: mat(pick(T.decks, r)), cabin: mat(T.power ? 0xf4f4f0 : 0xeeeae0), teak: mat(T.power ? 0x6d6a62 : 0x93613a), dark: mat(0x23282c), spar: mat(0xc9ccd0), canvas: mat(T.coverC ?? 0x24344e), solar: mat(0x1b2f5e, { emissive: 0x060c1c }), bronze: mat(0xa8743a) };
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);   // body heels; g turns to the heading
   const k = len > 0 ? len / T.L : 1; body.scale.setScalar(k);   // (hull and rig to her length; the wake is sized below)
   for (const k in H.geos) body.add(new THREE.Mesh(H.geos[k], C[k]));
-  if (H.nameGeo) body.add(new THREE.Mesh(H.nameGeo, nameMat(T.name, stripeC)));
+  if (H.nameGeo) body.add(new THREE.Mesh(H.nameGeo, nameMat(T.name, T.nameC ?? stripeC)));
   const { sh, zD, L } = H, uZ = u => zD(u);
   const sails = [], booms = [], jibs = [];
-  let nest = null, cover = null;
+  let nest = null, cover = null, furl = null;
   const clothM = T.cloth ? cloth(pick(T.cloth, r)) : null;
   if (T.rig && !T.rig.masts) {   // a sloop
     const R = T.rig, MZ = uZ(R.mast), foot = sh(R.mast) + (T.cabin ? T.cabin.h : 0), top = R.H;
@@ -459,8 +479,11 @@ export function makeSailboat(type = 'pocket', seed = 0, len = 0) {   // len: her
     put(bg, new THREE.Mesh(new THREE.CylinderGeometry(0.035 + 0.003 * L, 0.035 + 0.003 * L, R.boom, 5), C.spar), 0, 0, R.boom / 2).rotation.x = Math.PI / 2;
     const main = new THREE.Mesh(built[type + ':main'] || (built[type + ':main'] = mainGeo(top - 0.35 - R.by, R.boom)), clothM); bg.add(main);
     booms.push(bg); sails.push(main);
-    if (T.cover) {   // the main furled on the boom under its navy cover, shown whenever the sails are down
-      cover = put(bg, new THREE.Mesh(built[type + ':cover'] || (built[type + ':cover'] = new THREE.CapsuleGeometry(0.1, R.boom - 0.45, 4, 10).rotateX(Math.PI / 2)), C.canvas), 0, 0.1, R.boom / 2 - 0.1);
+    if (T.cover) {   // the main furled on the boom under its cover, shown whenever the sails are down
+      // (v1240, Sea Nymph's photo: a full, rumpled cover, its collar running up the mast above the gooseneck)
+      const cr = T.furl ? 0.14 : 0.1;
+      cover = put(bg, new THREE.Mesh(built[type + ':cover'] || (built[type + ':cover'] = new THREE.CapsuleGeometry(cr, R.boom - 0.45, 4, 10).rotateX(Math.PI / 2)), C.canvas), 0, 0.1, R.boom / 2 - 0.1);
+      if (T.furl) cover.add(put(new THREE.Group(), new THREE.Mesh(built[type + ':collar'] || (built[type + ':collar'] = new THREE.CylinderGeometry(0.08, 0.15, 0.9, 10)), C.canvas), 0, 0.45, -(R.boom / 2 - 0.1) + 0.05));
     }
     if (R.pack) {   // a stack pack along the boom (the main furls into it) and a rigid vang down to the mast foot
       put(bg, new THREE.Mesh(built[type + ':pack'] || (built[type + ':pack'] = box(0.42, 0.4, R.boom * 0.92, 0, 0.24, R.boom * 0.48)), C.canvas), 0, 0, 0);
@@ -472,6 +495,12 @@ export function makeSailboat(type = 'pocket', seed = 0, len = 0) {   // len: her
     // forestay and backstay
     const wire = (a, b) => body.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(a, b), 1, 0.01 + 0.001 * L, 3), C.spar));
     wire(tack, new V3(0, top * (R.frac ?? 1), MZ)); wire(new V3(0, top, MZ), new V3(0, sh(1) + 0.1, zD(1) - 0.05));
+    if (T.furl) {   // (v1240) the jib rolled up on her furler when she's not sailing, its light blue sun strip outermost
+      const fh = top * (R.frac ?? 1) - 0.6, fa = tack.clone(), fb = fa.clone().lerp(new V3(0, top * (R.frac ?? 1), MZ), (fh - fa.y) / (top * (R.frac ?? 1) - fa.y));
+      const fg = new THREE.CylinderGeometry(0.025, 0.06, fa.distanceTo(fb), 8); fg.translate(0, fa.distanceTo(fb) / 2, 0);
+      fg.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), fb.clone().sub(fa).normalize())); fg.translate(fa.x, fa.y, fa.z);
+      furl = new THREE.Mesh(fg, C.canvas); furl.visible = false; body.add(furl);
+    }
   } else if (T.rig) {   // the schooner (and the ketch Angelique): gaff sails, topmasts, headsails off the bowsprit, topmasts, two headsails off the bowsprit
     const R = T.rig;
     for (const m of R.masts) {
@@ -534,6 +563,7 @@ export function makeSailboat(type = 'pocket', seed = 0, len = 0) {   // len: her
       if (T.power) return;
       for (const s of sails) s.visible = up;
       if (cover) cover.visible = !up;
+      if (furl) furl.visible = !up || !p.jibOn;
       for (const bg of booms) bg.rotation.y = -p.side * (up ? p.boom : 0) * Math.PI / 180;
       for (const s of sails) s.scale.x = p.side < 0 ? -1 : 1;
       body.rotation.z = up ? p.side * p.heelK * heelRad * (T.L > 20 ? 0.45 : 1) : 0;   // heels to leeward (a big schooner stiffer)

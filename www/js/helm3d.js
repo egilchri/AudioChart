@@ -383,8 +383,9 @@ const bow = new THREE.Group();
 {
   const M = c => new THREE.MeshLambertMaterial({ color: c });
   const BUFF = M(0xe4d9bf), WHITE = M(0xf3f0e8), TEAK = M(0x93613a), BRONZE = M(0xa8743a), STEEL = M(0xc3cacf);
-  const SPAR = M(0xd8dcdf), COVER = M(0x22304d), GLASS = M(0x1d2a30);
-  const STRIPE = M(0x1f3352), BOTTOM = M(0x6e2a22);   // navy boot-top (her only stripe, v1231: "white with a blue stripe at the water line"), red antifouling
+  const SPAR = M(0xd8dcdf), COVER = M(0x86aed4), GLASS = M(0x1d2a30);   // (v1240, her photo: a light blue sail cover)
+  const STRIPE = M(0x2349a0), BOTTOM = M(0x9a2c24), COVE = M(0xa3262a);   // (v1240, her photo: royal blue boot-top riding over red antifouling, a thin red cove stripe)
+  const BL = 0.035;   // how far the boot-top rides above the water   // navy boot-top (her only stripe, v1231: "white with a blue stripe at the water line"), red antifouling
   const Z0 = -0.9, ZS = -5.0, L = ZS - Z0;                  // cockpit bulkhead → stem
   const tOf = z => (z - Z0) / L;                             // 0 at cockpit, 1 at stem
   // a finer bow (v1095, requested): the waterlines fine away from about halfway to the stem, sharper under the spoon
@@ -436,7 +437,8 @@ const bow = new THREE.Group();
     bow.add(loft(32, 4, (u, v) => fwdUnder(s, u, v), BOTTOM));
   }
   const shF = u => sheer(zAt(u));
-  band(fwdPt, shF, u => shF(u) - 0.1, shF, STRIPE);   // boot-top, 4" above the water
+  band(fwdPt, shF, u => shF(u) - 0.1 - BL, u => shF(u) - BL, STRIPE);   // boot-top, 4", the antifouling showing under it
+  band(fwdPt, shF, u => shF(u) - BL, shF, BOTTOM); band(fwdPt, shF, 0.09, 0.115, COVE);
   // cabin trunk: rounded-front plan, sides leaning in slightly, cambered top
   const TZ0 = CZ, TZ1 = -2.95, TL = TZ1 - TZ0;
   const thw = z => { const t = (z - TZ0) / TL; return Math.min(HB(z) - 0.3, 0.86) * Math.pow(Math.max(0, 1 - Math.pow(t, 8)), 0.5); };
@@ -538,20 +540,21 @@ const bow = new THREE.Group();
     bow.add(loft(12, 4, (u, v) => aftUnder(sd, u, v), BOTTOM));
   }
   const shA = u => sheerA(Z0 + u * (ZT - Z0));
-  band(aftPt, shA, u => shA(u) - 0.1, shA, STRIPE, 16);
+  band(aftPt, shA, u => shA(u) - 0.1 - BL, u => shA(u) - BL, STRIPE, 16); band(aftPt, shA, u => shA(u) - BL, shA, BOTTOM, 16); band(aftPt, shA, 0.09, 0.115, COVE, 16);
   // transom: the raked plane between the two topsides' after edges, a touch of round to it, the
   // boot-top carried across; under it, the bottom closes in to the rudder
   const trPt = (a, v, out = 0) => { const p = aftPt(-1, 1, v), q = aftPt(1, 1, v); return [p[0] + (q[0] - p[0]) * a, p[1], p[2] + 0.09 * Math.sin(Math.PI * a) + out]; };
   bow.add(loft(16, 20, (v, a) => trPt(a, v), WHITE));
-  { // her name and hailing port across the transom (v956, requested), in navy like her stripes
+  { // her name and hailing port across the transom (v956, requested), in black (v1240, her photo)
     const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
-    const x = c.getContext('2d'); x.fillStyle = '#1f3352'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const x = c.getContext('2d'); x.fillStyle = '#15171a'; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.font = 'italic bold 132px Georgia, "Times New Roman", serif'; x.fillText('Sea Nymph', 512, 150);
     x.font = 'bold 56px Georgia, "Times New Roman", serif'; x.fillText('P O R T S M O U T H ,  N H', 512, 262);
     const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
     bow.add(loft(16, 20, (v, a) => trPt(a, v, 0.008), new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })));
   }
-  bow.add(loft(1, 10, (v, a) => trPt(a, 1 - (0.1 * (1 - v)) / sheerA(ZT), 0.006), STRIPE));
+  bow.add(loft(1, 10, (v, a) => trPt(a, 1 - (0.1 * (1 - v) + BL) / sheerA(ZT), 0.006), STRIPE));
+  bow.add(loft(1, 10, (v, a) => trPt(a, 1 - (BL * (1 - v)) / sheerA(ZT), 0.006), BOTTOM));
   bow.add(loft(4, 8, (v, a) => { const p = aftUnder(-1, 1, v), q = aftUnder(1, 1, v); return [p[0] + (q[0] - p[0]) * a, p[1], p[2]]; }, BOTTOM));
   { // (v1231, was a transom-hung rudder: the 25D has "a fixed long keel" and "a keel-mounted rudder controlled by a
     // tiller" sprouting from the cockpit sole, as on her sail plan) the long keel to 3 ft 6 in, its forefoot sweeping
@@ -684,9 +687,10 @@ const bow = new THREE.Group();
     const PANEL = new THREE.MeshLambertMaterial({ map: tex, emissive: 0x070d1d }), W = 0.54, D = 0.64, PZ = 2.12;
     for (const s of [-1, 1]) {
       const xr = s * (halfA(PZ) - 0.12), y = sheerA(PZ) + PH + 0.07;   // over the pulpit's side rail, half outboard of it
+      // (v1240, her photo: standing up off the pulpit, long side up, facing aft and tipped back a little, on a post)
       const top = new THREE.Mesh(new THREE.BoxGeometry(W, 0.03, D), [STEEL, STEEL, PANEL, STEEL, STEEL, STEEL]);
-      top.position.set(xr + s * 0.12, y, PZ); bow.add(top);
-      for (const dz of [-0.2, 0.2]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.07, 6), STEEL); leg.position.set(xr, y - 0.05, PZ + dz); bow.add(leg); }
+      top.rotation.x = Math.PI / 2 - 0.3; top.position.set(xr, y + 0.06 + D / 2 * Math.cos(0.3), PZ + 0.1); bow.add(top);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.14, 6), STEEL); leg.position.set(xr, y, PZ + 0.1); bow.add(leg);
     }
   }
   // Sails (Drone view, v837): mainsail and jib, built out to port and trimmed to the wind by
