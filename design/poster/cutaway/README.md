@@ -57,6 +57,11 @@ The 12 x 6.75 (`bay-cutaway-12x6.75.pdf` / `.jpg`, 3600 x 2025): the 16 x 9 at 3
 `--print-to-pdf` and `sips -s format jpeg -Z 3600`. The description, notes and credits are 1.2 x larger in the page's
 units (0.9 of the 16 x 9's printed size); the description is rewrapped to two lines, and the credits move under it at left.
 
+The 8 x 4.5 (`bay-cutaway-8x4.5.pdf` / `.jpg`, 2400 x 1350), for a matted 8 x 10 frame that fits a UPS Express
+Envelope: `python3 compose_bay_cutaway_8x4.5.py bay-cutaway-labels-16x9.json > bay-cutaway-page-8x4.5.html`, then
+`--print-to-pdf` and `sips -s format jpeg -Z 2400`. The 16 x 9's picture at half size; labels 1.2-1.25 x (about 7 / 6 pt
+printed), the jet's, Salesforce's and the layers' labels moved, a shorter description and notes, a one-line credit (~5 pt).
+
 ## Data fixes made here only
 
 Two errors in `www/data/buildings/sf-downtown.json` (they show in the app too), patched in the poster's page:
