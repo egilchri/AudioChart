@@ -177,7 +177,8 @@ for e in els:
         w = float(tags.get('width', '0').split()[0] or 0) if tags.get('width','').replace('.','',1).split(' ')[0].isdigit() else 0
         PIERS.append({'p': [[round(lo,7), round(la,7)] for lo,la in ll], 'kind': tags['man_made'], 'area': closed,
                       'w': w or (6 if tags['man_made']=='breakwater' else 3), 'd': round(deck if deck is not None else (1.5 if tags['man_made']=='breakwater' else 3.0), 2),
-                      **({'n': tags['name']} if tags.get('name') else {})})
+                      **({'n': tags['name']} if tags.get('name') else {}),
+                      **({'fl': 1} if tags.get('floating') == 'yes' and tags['man_made'] == 'pier' else {})})   # a float (v1244): drawn at the water, gangway from its pier
 json.dump({'name': os.environ.get('TOWN', 'Carvers Harbor, Vinalhaven'), 'bbox': [W,S_,E,N],
   'credit': ('Buildings: NYC Open Data (Building Footprints, roof heights)' if os.environ.get('FOOTPRINTS') == 'nyc' else 'Buildings © OpenStreetMap contributors' + (' and Microsoft (ODbL)' if os.environ.get('MS') else ' (ODbL)')) + '; heights from USGS 3DEP lidar (' + os.environ.get('EPT', 'ME_MidCoast_2_2021').replace('_', ' ') + '); roof colours from USDA NAIP',
   'datum': 'metres; g (ground) and d (deck) are NAVD88 elevations from the lidar; e/r (eave/ridge) are above g',

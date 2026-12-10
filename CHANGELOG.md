@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 — Floats and gangways (v1244)
+
+- Asked, next round of the Fox Islands Thorofare's shore: "do the floats and gangways next". The floats OpenStreetMap marks (man_made=pier + floating=yes: North Haven Casino's guest floats, the Town Dock, J.O. Brown's, the Vinalhaven Public Pier and others) used to be drawn as fixed wharves on pilings at the lidar's deck height.
+  - www/js/terrain3d.js `addFloats` (from buildTown, so the helm view and Bird's-eye both): a float rides the tide, so it's drawn at the water: weathered plank deck 0.35 m up on dark flotation, no pilings. Where it meets a fixed pier, its first metres are an aluminium gangway with handrails down from the pier's deck (no steeper than about 1 in 3); where it stops short of one (within 14 m), the gangway spans the gap; with no pier near, no gangway (its way ashore isn't in the data). Every piece is a box in one instanced mesh per material (Kittery alone has 160 floats).
+  - design/buildings/tag_floats.py marks a built town's floats ("fl": 1) from OSM without rebuilding it; build_buildings.py keeps the tag from now on. Run over the Maine/New Hampshire towns: 663 floats in 18 towns, the files changed by the tags only. Overpass kept failing for Bar Harbor, Searsport, Lincolnville Beach, Little Diamond, Long Island, Cliff Island and South Freeport: rerun the script on those.
+
 ## 2026-12-10 — The shore between the tides (v1243)
 
 - Asked: "recursively add more detail to the shoreline of the Fox Islands Thorofare". In the helm view the land ran its aerial photo straight into the water at the 10 m grid's single step. Now, everywhere in the helm view (the Thorofare first):

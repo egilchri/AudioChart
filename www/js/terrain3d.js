@@ -524,8 +524,11 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
   // wharves and piers: a plank deck at the lidar's deck height on pilings; breakwaters in granite
   const deckMat = new THREE.MeshLambertMaterial({ color: 0x8a7a64 }), pileMat = new THREE.MeshLambertMaterial({ color: 0x4b4136 }), stoneMat = new THREE.MeshLambertMaterial({ color: 0x8d877f });
   const pileGeo = new THREE.CylinderGeometry(0.18, 0.18, 1, 6), piles = [];
+  const floats = [], fixed = [];
   for (const pr of T.piers) {
     const P = pr.p.map(([lo, la]) => [wx(lo), wz(la)]), deckY = Math.max(0.6, pr.d), stone = pr.kind === 'breakwater';
+    if (pr.fl && !pr.area) { floats.push({ P, w: pr.w }); continue; }   // a float (v1244): at the water, below
+    if (!stone) fixed.push({ P, deckY, area: pr.area });
     if (pr.area && !stone) {
       const shape = new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z)));
       const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.35, bevelEnabled: false }); geo.rotateX(-Math.PI / 2); geo.translate(0, deckY - 0.35, 0);
@@ -552,7 +555,73 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
     piles.forEach(([x, z, y], i) => { const h = y + 3; inst.setMatrixAt(i, mtx.makeScale(1, h, 1).setPosition(x, y - h / 2, z)); });
     group.add(inst);
   }
+  if (floats.length) addFloats(group, floats, fixed);
   return group;
+}
+// Floats and their gangways (v1244, asked of the Fox Islands Thorofare: "do the floats and gangways next"). A float
+// (OpenStreetMap's floating=yes pier) rides the tide, so it's drawn at the water whatever the lidar saw: a weathered plank
+// deck 0.35 m up on dark flotation. Where a float meets a fixed pier, its first few metres are the gangway instead: an
+// aluminium ramp with handrails from the pier's deck down to the float; where it stops short of one (within 14 m), the
+// gangway spans the gap. A float with no pier near it is left without one: its way ashore isn't in the data.
+const FLOAT_Y = 0.35, GANG_W = 0.95;
+let FLOAT_MATS = null;
+function addFloats(group, floats, fixed) {
+  const M = FLOAT_MATS || (FLOAT_MATS = { deck: new THREE.MeshLambertMaterial({ color: 0x9a9286 }), body: new THREE.MeshLambertMaterial({ color: 0x2c2d2e }),
+    alu: new THREE.MeshLambertMaterial({ color: 0xb9bdc0 }) });
+  const near = (x, z) => {   // the nearest point on a fixed pier: [distance, x, z, deck height]
+    let best = [Infinity];
+    for (const f of fixed) {
+      const segs = f.area ? f.P.map((p, i) => [p, f.P[(i + 1) % f.P.length]]) : f.P.slice(1).map((p, i) => [f.P[i], p]);
+      for (const [[ax, az], [bx, bz]] of segs) {
+        const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+        const px = ax + t * dx, pz = az + t * dz, d = Math.hypot(x - px, z - pz);
+        if (d < best[0]) best = [d, px, pz, f.deckY];
+      }
+    }
+    return best;
+  };
+  // every piece is a box: gathered as matrices, drawn as one instanced mesh per material (Kittery has 160 floats)
+  const boxes = { deck: [], body: [], alu: [] }, o3 = new THREE.Object3D();
+  const slab = (ax, az, bx, bz, w, h, y0, y1, kind) => {   // a box h high from (a, y0) to (b, y1), w wide, along a-b (sloping if y0 != y1)
+    const L = Math.hypot(bx - ax, bz - az, y1 - y0); if (L < 0.3) return;
+    o3.position.set((ax + bx) / 2, (y0 + y1) / 2, (az + bz) / 2); o3.scale.set(1, 1, 1); o3.lookAt(bx, y1, bz); o3.scale.set(w, h, L); o3.updateMatrix();
+    boxes[kind].push(o3.matrix.clone());
+  };
+  const post = (x, y, z) => { o3.rotation.set(0, 0, 0); o3.position.set(x, y + 0.475, z); o3.scale.set(0.04, 0.95, 0.04); o3.updateMatrix(); boxes.alu.push(o3.matrix.clone()); };
+  const gangway = (ax, ay, az, bx, by, bz) => {
+    const L = Math.hypot(bx - ax, bz - az); if (L < 0.3) return;
+    slab(ax, az, bx, bz, GANG_W, 0.07, ay, by, 'alu');
+    const nx = (bz - az) / L * GANG_W / 2, nz = -(bx - ax) / L * GANG_W / 2;
+    for (const s of [-1, 1]) {   // a handrail each side, on posts every 1.5 m
+      slab(ax + s * nx, az + s * nz, bx + s * nx, bz + s * nz, 0.05, 0.05, ay + 0.95, by + 0.95, 'alu');
+      for (let t = 0; t <= 1.001; t += 1.5 / Math.max(1.5, L)) post(ax + (bx - ax) * t + s * nx, ay + (by - ay) * t, az + (bz - az) * t + s * nz);
+    }
+  };
+  for (const fl of floats) {
+    let P = fl.P.map(p => p.slice());
+    const w = Math.min(fl.w || 3, 3.6);
+    for (const end of [0, 1]) {
+      const i = end ? P.length - 1 : 0, j = end ? P.length - 2 : 1, [x, z] = P[i], [d, px, pz, deckY] = near(x, z);
+      if (d > 14) continue;
+      if (d > 1.5) { gangway(px, deckY, pz, x, FLOAT_Y + 0.05, z); continue; }   // across the gap
+      // the float starts at the pier: its first metres are the gangway, as long as the drop needs (no steeper than ~1 in 3)
+      const [ox, oz] = P[j], seg = Math.hypot(ox - x, oz - z), G = Math.min(seg * 0.6, Math.max(6, (deckY - FLOAT_Y) * 3));
+      const gx = x + (ox - x) * G / seg, gz = z + (oz - z) * G / seg;
+      gangway(x, deckY, z, gx, FLOAT_Y + 0.05, gz);
+      P[i] = [gx, gz];
+    }
+    for (let k = 0; k + 1 < P.length; k++) {
+      const [ax, az] = P[k], [bx, bz] = P[k + 1];
+      slab(ax, az, bx, bz, w, 0.12, FLOAT_Y - 0.06, FLOAT_Y - 0.06, 'deck');
+      slab(ax, az, bx, bz, w - 0.25, 0.55, -0.15, -0.15, 'body');
+    }
+  }
+  const unit = new THREE.BoxGeometry(1, 1, 1);
+  for (const k in boxes) {
+    if (!boxes[k].length) continue;
+    const im = new THREE.InstancedMesh(unit, M[k], boxes[k].length);
+    boxes[k].forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); group.add(im);
+  }
 }
 // Free a town (or any group) built above.
 export function disposeGroup(g) {
