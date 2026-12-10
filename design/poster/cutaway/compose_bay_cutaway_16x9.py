@@ -4,7 +4,12 @@
 # (a unit 2/3 mm), so its text prints the same size.
 #   python3 compose_bay_cutaway_16x9.py bay-cutaway-labels-16x9.json > bay-cutaway-page-16x9.html
 # then headless Chrome --print-to-pdf (the page sets @page 16in 9in).
-import json, sys, math, textwrap
+# SIZE=12x6.75: the same page at 12 x 6.75 in (everything 3/4 size), the small text under the title, the notes and the
+# credits 1.2 x larger in units (so 0.9 of the 16 x 9's printed size), the notes reflowed.
+import json, sys, math, textwrap, os
+SIZE = os.environ.get('SIZE', '16x9')
+PW, PH = {'16x9': ('16in', '9in'), '12x6.75': ('12in', '6.75in')}[SIZE]
+B = 1.2 if SIZE == '12x6.75' else 1.0   # (the small text's boost)
 LB = json.load(open(sys.argv[1]))
 IMG = 'bay-cutaway-render-16x9.jpg'
 W, H = 609.6, 342.9
@@ -71,22 +76,30 @@ o.append(f'<rect x="0" y="{BT}" width="{W}" height="{H - BT}" fill="#0b0a08"/><r
 text(SAFE, BT + 22, 'Over and Under the San Francisco Bay', 16.5, weight=700, hw=0, ls=0.4)
 text(SAFE + 0.5, BT + 32, 'The Transbay Tube, a ship bound for Oakland and the Bay Bridge, all to one scale', 5.6, col='#e3cfa0', hw=0)
 o.append(f'<rect x="{SAFE + 0.5}" y="{BT + 35}" width="56" height="0.7" fill="#d9a55b"/>')
-text(SAFE + 0.5, BT + 41.5, 'Seen from just above the water, 300 yards north of the tube, looking south-west to San Francisco on a June morning. The bay', 3.7, col='#d8d2c4', hw=0)
-text(SAFE + 0.5, BT + 46.5, 'is cut away along the tube’s line; everything else is where it would be and as big as it would look, through one lens.', 3.7, col='#d8d2c4', hw=0)
+DESC = ('Seen from just above the water, 300 yards north of the tube, looking south-west to San Francisco on a June morning. The bay '
+        'is cut away along the tube’s line; everything else is where it would be and as big as it would look, through one lens.')
+DY0, DDY = (41.5, 5.0) if B == 1 else (40.5, 5.2)
+for i, l in enumerate(textwrap.wrap(DESC, 124 if B == 1 else 128)): text(SAFE + 0.5, BT + DY0 + i * DDY, l, 3.7 * B, col='#d8d2c4', hw=0)
 NX = 368
 NOTES = ('True: the bay floor and the shores (NOAA NCEI topobathy); the tube’s route and length (OpenStreetMap); the bridge’s line, towers and '
          'cables (OpenStreetMap, NOAA charts); the city’s buildings and their heights (OpenStreetMap; USGS lidar); the named towers’ glass and frames '
          '(photographs); the layers under the bay as the USGS describes them. Drawn approximate: their thicknesses and the bedrock’s depth; the other '
          'buildings’ faces (by kind, not each one’s own); the tube’s depth between BART’s figures; the water far clearer than the bay’s. The ship, the '
          'train’s cars and the jet are models, not particular ones; the tug is Foss’s Rachael Allen (2021), from her published figures and photographs.')
-text(NX, BT + 10, 'ABOUT THIS PICTURE', 3.8, weight=700, hw=0, ls=0.6)
-y = BT + 15
-for l in textwrap.wrap(NOTES, 120): text(NX, y, l, 3.15, col='#cfc8b8', hw=0); y += 4.0
+text(NX, BT + 10, 'ABOUT THIS PICTURE', 3.8 * B, weight=700, hw=0, ls=0.6)
+y = BT + 10 + 5.0 * B
+for l in textwrap.wrap(NOTES, round(120 / B * (W - SAFE - NX) / (W - SAFE - 368))): text(NX, y, l, 3.15 * B, col='#cfc8b8', hw=0); y += 4.0 * B
 y += 1.2
-for l in ['Edgar Gilchrist · a byproduct of the Ted’s Birdseye project, built with Claude Code (Anthropic) · © OpenStreetMap contributors (ODbL) · NOAA NCEI · USGS 3DEP · USDA NAIP']:
-    text(NX, y, l, 2.8, col='#a59f92', hw=0); y += 3.6
+CRED = 'Edgar Gilchrist · a byproduct of the Ted’s Birdseye project, built with Claude Code (Anthropic) · © OpenStreetMap contributors (ODbL) · NOAA NCEI · USGS 3DEP · USDA NAIP'
+if B == 1:
+    text(NX, y, CRED, 2.8, col='#a59f92', hw=0); y += 3.6
+else:   # (no room under the bigger notes: the credits go under the title's lines, at left)
+    y -= 1.2 + 4.0 * B - 3.6   # (y is then the last notes line's baseline + 3.6, as the 16 x 9's check expects)
+    cy = BT + DY0 + DDY + 4.3
+    text(SAFE + 0.5, cy, CRED, 2.8 * B, col='#a59f92', hw=0)
+    assert cy + 3.6 < H - SAFE + 6, cy
 assert y < H - SAFE + 6, y
 
-print(f'''<!doctype html><html><head><meta charset="utf-8"><style>@page {{ size: 16in 9in; margin: 0 }} html,body {{ margin: 0; padding: 0 }}
-.p {{ position: relative; width: 16in; height: 9in; overflow: hidden }} .p img, .p svg {{ position: absolute; left: 0; top: 0; width: 16in; height: 9in }}</style></head>
+print(f'''<!doctype html><html><head><meta charset="utf-8"><style>@page {{ size: {PW} {PH}; margin: 0 }} html,body {{ margin: 0; padding: 0 }}
+.p {{ position: relative; width: {PW}; height: {PH}; overflow: hidden }} .p img, .p svg {{ position: absolute; left: 0; top: 0; width: {PW}; height: {PH} }}</style></head>
 <body><div class="p"><img src="{IMG}"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}">{''.join(o)}</svg></div></body></html>''')

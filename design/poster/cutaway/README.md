@@ -52,6 +52,11 @@ little (`work/bay-Q-16x9.txt`, `shift=0`), rendered `TILES=3 TW=1600 TH=900` wit
 points with `&lu=-250&lr=-650` (`bay-cutaway-labels-16x9.json`). `compose_bay_cutaway_16x9.py` keeps the 24 x 18's
 text sizes (a unit 2/3 mm): the close-ups in the sky, the title and notes on a base at the foot.
 
+The 12 x 6.75 (`bay-cutaway-12x6.75.pdf` / `.jpg`, 3600 x 2025): the 16 x 9 at 3/4 size,
+`SIZE=12x6.75 python3 compose_bay_cutaway_16x9.py bay-cutaway-labels-16x9.json > bay-cutaway-page-12x6.75.html`, then
+`--print-to-pdf` and `sips -s format jpeg -Z 3600`. The description, notes and credits are 1.2 x larger in the page's
+units (0.9 of the 16 x 9's printed size); the description is rewrapped to two lines, and the credits move under it at left.
+
 ## Data fixes made here only
 
 Two errors in `www/data/buildings/sf-downtown.json` (they show in the app too), patched in the poster's page:
@@ -203,6 +208,9 @@ downtown with North Church's steeple, three of Moran's tugs at their Ceres Stree
   Back panel `pm-card-5x7-back.html` (screenshot `--force-device-scale-factor=3.125 --window-size=696,504`).
   `holiday_text.py <back.png>` makes `pm-card-5x7-outside-sheet` (7.25 x 10.25 in: back turned 180 degrees above the
   fold, front below, no bleed at the fold) and a blank `inside-sheet`; panels also separately. PDFs by sips.
+- San Francisco twin (`card-5x7/sf-card-5x7-*`, ordered as Staples flat cards like Portsmouth's): the 24 x 18
+  poster render cut 6480 x 4692 from (300, 150) and scaled to 2175 x 1575, greeting in the sky ("California" spelt
+  out: Snell's script C in "CA" read as a 6), credit on the rock; `work/holiday_card_sf.py`, back `sf-card-5x7-back.html`.
 - Postcard back (`postcards/print/pm-postcard-back.html` -> `.pdf`, `.jpg`): same 6.25 x 4.25 in with bleed; caption,
   credits, stamp box, address lines; everything 1/4 in inside the trim (`?guides=1` shows trim and safe lines). Made
   with headless Chrome: `--print-to-pdf` for the PDF, `--screenshot --force-device-scale-factor=3.125
