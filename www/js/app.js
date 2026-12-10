@@ -1313,7 +1313,7 @@ const NOTABLE_PASSAGES = new Set([
   'Isle Au Haut',
 ]);
 let _mapViewMode      = MAP_VIEW_MODES.includes(localStorage.getItem('audiochart-chart-mode'))
-  ? localStorage.getItem('audiochart-chart-mode') : 'satellite';
+  ? localStorage.getItem('audiochart-chart-mode') : 'chart';   // (v1240, asked: default map type Chart, was Satellite; a saved choice still wins)
 let _maineGeologyLayer      = null;
 let _maineGeologyMoveEnd    = null;
 let _maineGeologyFetchToken = 0;

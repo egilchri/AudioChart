@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-10 — Chart is the default map type (v1240)
+
+- Asked: make the default map type Chart. www/js/app.js: a first visit (no saved map type) now opens on Chart instead of Satellite; a map type already chosen on that device is still remembered.
+
 ## 2026-12-09 — "How do I…" knows Node Ops and the route-editing bar (v1239)
 
 - Asked (screenshot: editing a route, "add to a route" typed, answers all AutoRoute/Routes): "It should have told me about Node Ops".
