@@ -1312,6 +1312,8 @@ const NOTABLE_PASSAGES = new Set([
   'Bald Hill Reach', 'The Reach', 'Western Way', 'Eastern Way',
   'Isle Au Haut',
 ]);
+// (v1242) once, on this update: a Satellite left saved from when it was the default gives way to the Chart
+try { if (!localStorage.getItem('audiochart-chart-default-v1242')) { if (localStorage.getItem('audiochart-chart-mode') === 'satellite') localStorage.setItem('audiochart-chart-mode', 'chart'); localStorage.setItem('audiochart-chart-default-v1242', '1'); } } catch (_) {}
 let _mapViewMode      = MAP_VIEW_MODES.includes(localStorage.getItem('audiochart-chart-mode'))
   ? localStorage.getItem('audiochart-chart-mode') : 'chart';   // (v1240, asked: default map type Chart, was Satellite; a saved choice still wins)
 let _maineGeologyLayer      = null;
@@ -15831,9 +15833,8 @@ async function init() {
     _initDraggableGroups();
     _recoverAnchorWatch();
     _recoverEditMode();
-    // Bird's-eye is the map type on startup (v918, requested: "make birdeye mode the default map mode
-    // on startup"); Map Type still switches to any other. Not in the scripted demo or under automation.
-    if (!new URLSearchParams(location.search).has('demo') && !navigator.webdriver) _showBay3d();
+    // (v918 opened Bird's-eye on startup; v1242, asked: "The chart maptype is not yet the default": startup is the
+    // Chart now, Bird's-eye one choice away under Map Type)
     // A deliberate extra beat once the map is actually ready — per direct
     // request, so the splash doesn't just flash past on a fast/cached load.
     setTimeout(_hideAppSplash, 1000);

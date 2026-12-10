@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-10 — AudioChart really opens on the Chart (v1242)
+
+- Reported: "The chart maptype is not yet the default, in v1241". v1240 changed the default map type, but since v918 startup opened Bird's-eye over it. www/js/app.js: startup no longer opens Bird's-eye. A Satellite still saved from the old default is reset to Chart once, on this update. Any map type picked after that is remembered as before.
+
 ## 2026-12-10 — Sea Nymph drawn from her photo (v1241)
 
 - Asked: use the latest photo (Sea Nymph at her mooring, off the starboard quarter, sunset) to make her renderings more realistic. www/js/sailboat3d.js (Bird's-eye) and www/js/helm3d.js (helm view):
