@@ -2589,7 +2589,7 @@ function pierSegs(x, z, r) {   // the pier and wharf edges within r metres: {ax,
       const n = pr.area ? P.length : P.length - 1;
       for (let i = 0; i < n; i++) {
         const [ax, az] = P[i], [bx, bz] = P[(i + 1) % P.length];
-        if (segDist(x, z, ax, az, bx, bz) < r) out.push({ ax, az, bx, bz, w, berth });
+        if (segDist(x, z, ax, az, bx, bz) < r) out.push({ ax, az, bx, bz, w, berth, fl: !!(pr.fl && !pr.area) });
       }
     }
   }
@@ -3882,6 +3882,7 @@ const moorings = EMPTY ? null : makeMoorings({
   },
   windFrom: () => env.C.windFrom ?? 200,
   hidden: () => !!aboveFog,
+  floats: (x, z, r) => pierSegs(x, z, r).filter(s => s.fl),   // (v1249: boats tied up along them)
 });
 setInterval(() => moorings?.update(view), 2000);
 

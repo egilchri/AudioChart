@@ -24,7 +24,7 @@ const YACHTS = [['cruiser', 11, 3], ['cruiser', 23, 3], ['pocket', 5, 3], ['pock
 const WORKERS = [['lobster', 2, 1], ['lobster', 7, 1], ['lobster', 13, 1], ['lobster', 29, 1]];
 const pick = (list, r) => { const tot = list.reduce((a, b) => a + b[2], 0); let x = r * tot; for (let i = 0; i < list.length; i++) { x -= list[i][2]; if (x <= 0) return i; } return list.length - 1; };
 
-export function makeMoorings({ scene, wx, wz, lonOf, latOf, water, detailAt, clear, windFrom, hidden }) {
+export function makeMoorings({ scene, wx, wz, lonOf, latOf, water, detailAt, clear, windFrom, hidden, floats = () => [] }) {   // floats(x, z, r): the float segments near, [{ ax, az, bx, bz, w }] (v1249)
   const T = [...YACHTS.map(t => [...t, 'y']), ...WORKERS.map(t => [...t, 'w'])];
   let templates = null;   // per template, its meshes: { geo, mat, rel (matrix in the boat's frame) }
   function build() {
@@ -109,6 +109,19 @@ export function makeMoorings({ scene, wx, wz, lonOf, latOf, water, detailAt, cle
     const nw = Math.round(spots.length * h.working / Math.max(1, h.n));
     spots.forEach((s, i) => { s.work = i < nw ? rnd() < 0.8 : rnd() < 0.08; });
     for (const s of spots) s.tpl = s.work ? YACHTS.length + pick(WORKERS, s.t) : pick(YACHTS, s.t);
+    // (v1249, Camden round 3) boats tied up along the harbor's floats: a berth every 11 m down each side of a float,
+    // the boat lying alongside it (bow either way), filled by the season as the moorings are; an empty berth is bare float
+    for (const f of floats(h.x, h.z, 1500)) {
+      const L = Math.hypot(f.bx - f.ax, f.bz - f.az); if (L < 7) continue;
+      const ux = (f.bx - f.ax) / L, uz = (f.bz - f.az) / L, n = Math.max(1, Math.floor(L / 11)), brg = Math.atan2(ux, -uz) * 180 / Math.PI;
+      for (const side of [-1, 1]) for (let k = 0; k < n; k++) {
+        const t = (k + 0.5) * L / n, off = (f.w || 3) / 2 + 1.9, x = f.ax + ux * t - uz * side * off, z = f.az + uz * t + ux * side * off;
+        if (!water(x, z) || !water(x - uz * side * 3, z + ux * side * 3)) continue;
+        if (spots.some(q => q.berth && Math.hypot(q.x - x, q.z - z) < 6)) continue;   // (two floats' berths meeting)
+        const r = rnd();
+        spots.push({ x, z, d: Math.hypot(x - h.x, z - h.z), r: r * 1.12, t: rnd(), hb: brg + (rnd() < 0.5 ? 0 : 180), berth: true, work: false, tpl: pick(YACHTS.slice(0, -1), rnd()) });
+      }
+    }
     h.spots = spots;
   }
 
@@ -121,14 +134,14 @@ export function makeMoorings({ scene, wx, wz, lonOf, latOf, water, detailAt, cle
     const sh = seasonShares(), wf = windFrom(), near = harbors.filter(h => h.spots && Math.hypot(h.x - view.x, h.z - view.z) < 9000);
     const per = templates.map(() => []), balls = [];
     for (const h of near) for (const s of h.spots) {
-      if (s.r < (s.work ? sh.work : sh.yacht)) per[s.tpl].push(s); else balls.push(s);
+      if (s.r < (s.work ? sh.work : sh.yacht)) per[s.tpl].push(s); else if (!s.berth) balls.push(s);
     }
     templates.forEach((tp, ti) => {
       const list = per[ti]; if (!list.length) return;
       for (const part of tp.parts) {
         const im = new THREE.InstancedMesh(part.geo, part.mat, list.length); im.name = 'moored';
         list.forEach((s, k) => {
-          _q.setFromAxisAngle(_y, -((wf + s.off) * Math.PI / 180)); _p.set(s.x, 0, s.z);
+          _q.setFromAxisAngle(_y, -(((s.hb ?? wf + s.off)) * Math.PI / 180)); _p.set(s.x, 0, s.z);
           M.compose(_p, _q, _s).multiply(part.rel); im.setMatrixAt(k, M);
         });
         im.instanceMatrix.needsUpdate = true; im.frustumCulled = false; scene.add(im); inst.push(im);

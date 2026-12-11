@@ -473,7 +473,7 @@ async function addTowns() {
     const [w, s, e, n] = town.bbox;
     if (e < Math.min(...lons) - padLon || w > Math.max(...lons) + padLon || n < Math.min(...lats) - padLat || s > Math.max(...lats) + padLat) continue;
     try { const T = await getJSON(`./data/buildings/${town.file}`); scene.add(buildTown(T)); townCredit(T);
-      for (const pr of T.piers) for (let i = 1; i < pr.p.length; i++) helmPiers.push([wx(pr.p[i - 1][0]), wz(pr.p[i - 1][1]), wx(pr.p[i][0]), wz(pr.p[i][1]), (pr.w || 3) / 2]);
+      for (const pr of T.piers) for (let i = 1; i < pr.p.length; i++) helmPiers.push([wx(pr.p[i - 1][0]), wz(pr.p[i - 1][1]), wx(pr.p[i][0]), wz(pr.p[i][1]), (pr.w || 3) / 2, !!(pr.fl && !pr.area)]);
       seatLights();
       for (const h of moorings?.harbors || []) if (h.lon > T.bbox[0] - 0.01 && h.lon < T.bbox[2] + 0.01 && h.lat > T.bbox[1] - 0.01 && h.lat < T.bbox[3] + 0.01) moorings.relayout(h); console.log(`[helm3d] ${T.name}: ${T.buildings.length} buildings, ${T.piers.length} piers`); } catch (err) { console.warn('[helm3d] buildings', town.file, err); }
   }
@@ -1045,6 +1045,7 @@ moorings = makeMoorings({
   },
   windFrom: () => env.C.windFrom ?? 200,
   hidden: () => false,
+  floats: (x, z, r) => helmPiers.filter(([ax, az, bx, bz, hw, fl]) => fl && segD(x, z, ax, az, bx, bz) < r).map(([ax, az, bx, bz, hw]) => ({ ax, az, bx, bz, w: hw * 2 })),
 });
 setInterval(() => moorings.update({ x: boat.position.x, z: boat.position.z }), 2000);
 // seagulls over the boat and seals on the ledges nearby (v888, requested; wildlife3d.js)

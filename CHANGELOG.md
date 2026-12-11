@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-11 — Camden, round 3: boats tied up at the floats (v1249)
+
+- In summer the town floats are lined with boats, and ours were bare. moorings3d.js now gives each float in a harbor (towns' piers flagged `fl`, v1244/v1247) a berth every 11 m down both sides, with the boat lying alongside, bow either way. Berths fill by the season as the moorings do (about nine in ten at the summer peak); an empty berth is bare float, not a mooring ball. Both views pass their floats in (helm3d.js helmPiers, bay3d.js pierSegs).
+- Renders: design/pending/camden/r3_*.png.
+
 ## 2026-12-11 — Camden, round 2: its landmarks, measured in the lidar (v1248)
 
 - Three of Camden's landmarks are modelled by hand in www/js/landmarks3d.js, each measured in USGS's lidar (ME MidCoast 2021) and placed by OpenStreetMap. Both views get them through camden.json's `lm` flags.
