@@ -12,7 +12,9 @@ import { makeSailboat } from './sailboat3d.js';
 const YACHT = [[1, 0.03], [110, 0.03], [140, 0.25], [171, 1], [253, 1], [283, 0.35], [304, 0.12], [324, 0.04], [366, 0.03]];
 const WORK = [[1, 0.55], [100, 0.6], [135, 0.9], [160, 1], [320, 1], [345, 0.7], [366, 0.55]];
 const along = (T, d) => { for (let i = 1; i < T.length; i++) if (d <= T[i][0]) { const [d0, v0] = T[i - 1], [d1, v1] = T[i]; return v0 + (v1 - v0) * (d - d0) / (d1 - d0); } return T[T.length - 1][1]; };
-export function seasonShares(date = new Date()) {
+// (v1247) a page's ?date=YYYY-MM-DD sets the season (for a summer harbor in a tour video made in winter, and testing)
+const DATE_Q = (() => { try { const d = new URLSearchParams(location.search).get('date'); return d && /^\d{4}-\d\d-\d\d$/.test(d) ? new Date(d + 'T12:00') : null; } catch (_) { return null; } })();
+export function seasonShares(date = DATE_Q || new Date()) {
   const doy = Math.floor((date - new Date(date.getFullYear(), 0, 0)) / 864e5);
   return { yacht: along(YACHT, doy), work: along(WORK, doy) };
 }

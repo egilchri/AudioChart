@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-11 — Camden, round 1: a harbor full of boats, and its floats (v1247)
+
+- Asked: make one harbor "hyper-realistic"; Camden chosen. Round 1, the harbor's water:
+  - The helm view now has Bird's-eye's moored boats by the season (moorings3d.js, v944), so you no longer sail into an empty harbor. They're laid out once a harbor's near ground is in, clear of every town's piers and floats and 30 m clear of the route, so your own boat never sails through one.
+  - A page's `?date=YYYY-MM-DD` sets the moorings' season in either view. In December, Camden is rightly mostly mooring balls and lobster boats; `?date=2026-07-20` fills it with summer yachts, for the coming tour video.
+  - Camden's floats: OpenStreetMap tags none of its 86 piers as floating. New design/buildings/infer_floats.py marks a line pier as a float when its lidar deck is under 1.5 m NAVD88 (floats elsewhere read -2..1 m, fixed wharves 2..6 m), or when it's out in the water touching no land, even through other piers (the town floats moored in the inner harbor; their deck height was the build's 3.0 default). 53 floats in camden.json: rows of town floats on the water where there were stilted pier stubs standing in the harbor.
+  - Renders: design/pending/camden/.
+
 ## 2026-12-11 — The rocky shore in Bird's-eye (v1246)
 
 - Asked: "do the Bird's-eye shoreline next". Bird's-eye's close-up ground (the fine tiles, from the drone or lower) now has the helm view's shore (v1243): rockweed, barnacled granite, gravel pocket beaches and ledge between the tides, in the ground's own shader on top of the photo grading, and granite boulders strung along the waterline (terrain3d.js shoreRocks, 60% of shore edges), shown and dropped with the fine ground. terrain3d.js shoreShader now adds to a material's own shader hook instead of replacing it. Not in Empty Bay (the seabed) or the city bays (SF, New York, Boston: low ground there is filled land and streets). At 400 m over the Thorofare it holds 60 fps, the same as before.

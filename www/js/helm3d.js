@@ -7,6 +7,7 @@ import { Water } from './lib/three/Water.js';
 import { makeWakes, makeBowWave } from './wake3d.js';
 import { attachPadTips } from './padtips.js';
 import { depthAtFrom } from './depth.js';
+import { makeMoorings } from './moorings3d.js';
 import { LON0, LAT0, MX, MY, wx, wz, cachedFetch, readDem, readTopobathy, photo, photoAtCells, addCanopy, gridMesh, photoMat, buildTown, spruce, shoreRocks, tlog, tmark, TOWN_NIGHT } from './terrain3d.js';
 import { makeWildlife, ledgesFrom } from './wildlife3d.js';
 import { makeAngelique, ANGELIQUE, makeBowdoin, BOWDOIN } from './angelique3d.js';
@@ -450,6 +451,9 @@ if (BREAKWATER_IN_VIEW) {
   scene.add(g);
 }
 
+let moorings = null;   // (v1247: below, once the sky and wind are set up)
+const helmPiers = [];   // (every town's pier and float segments, world x/z and half-width: kept clear by the moorings, v1247)
+const segD = (x, z, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz, t = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L)) : 0; return Math.hypot(x - ax - t * dx, z - az - t * dz); };
 async function addTowns() {
   let list;
   try { list = await getJSON('./data/buildings/index.json'); } catch (_) { return; }
@@ -457,7 +461,9 @@ async function addTowns() {
   for (const town of list) {
     const [w, s, e, n] = town.bbox;
     if (e < Math.min(...lons) - padLon || w > Math.max(...lons) + padLon || n < Math.min(...lats) - padLat || s > Math.max(...lats) + padLat) continue;
-    try { const T = await getJSON(`./data/buildings/${town.file}`); scene.add(buildTown(T)); townCredit(T); console.log(`[helm3d] ${T.name}: ${T.buildings.length} buildings, ${T.piers.length} piers`); } catch (err) { console.warn('[helm3d] buildings', town.file, err); }
+    try { const T = await getJSON(`./data/buildings/${town.file}`); scene.add(buildTown(T)); townCredit(T);
+      for (const pr of T.piers) for (let i = 1; i < pr.p.length; i++) helmPiers.push([wx(pr.p[i - 1][0]), wz(pr.p[i - 1][1]), wx(pr.p[i][0]), wz(pr.p[i][1]), (pr.w || 3) / 2]);
+      for (const h of moorings?.harbors || []) if (h.lon > T.bbox[0] - 0.01 && h.lon < T.bbox[2] + 0.01 && h.lat > T.bbox[1] - 0.01 && h.lat < T.bbox[3] + 0.01) moorings.relayout(h); console.log(`[helm3d] ${T.name}: ${T.buildings.length} buildings, ${T.piers.length} piers`); } catch (err) { console.warn('[helm3d] buildings', town.file, err); }
   }
 }
 function townCredit(T) {
@@ -1012,6 +1018,22 @@ for (const l of lights) {
 // light at the masthead at anchor), each over its proper arc, as at sea, and the boat heels and
 // moves with the wind. Chosen from the Weather panel (or N for night); remembered.
 const env = makeEnv({ renderer, scene, hemi, dl, sky, water, clouds, starsR: 50000, deckSize: 90000, deckY: 1800, foamR: 1400, foamTile: 24 });
+// ── Moored boats (v1247, asked: make Camden "hyper-realistic"): Bird's-eye's harbors full of moored yachts and lobster
+// boats by the season (moorings3d.js, v944) in the helm view too, which had sailed into empty harbors. Laid out once a
+// harbor's near ground is in, clear of the piers and floats and of the route (so your own boat never sails through one).
+moorings = makeMoorings({
+  scene, wx, wz, lonOf: x => x / MX + LON0, latOf: z => LAT0 - z / MY,
+  water: (x, z) => heightAt(x / MX + LON0, LAT0 - z / MY) <= 0.3,
+  detailAt: (x, z) => { const lon = x / MX + LON0, lat = LAT0 - z / MY; return tiles.some(T => T.state === 'ready' && lon >= T.w && lon < T.e && lat >= T.s && lat < T.n); },
+  clear: (x, z) => {
+    for (const [ax, az, bx, bz, hw] of helmPiers) if (segD(x, z, ax, az, bx, bz) < 14 + hw) return false;
+    for (let i = 1; i < routeW.length; i++) if (segD(x, z, routeW[i - 1][0], routeW[i - 1][1], routeW[i][0], routeW[i][1]) < 30) return false;
+    return true;
+  },
+  windFrom: () => env.C.windFrom ?? 200,
+  hidden: () => false,
+});
+setInterval(() => moorings.update({ x: boat.position.x, z: boat.position.z }), 2000);
 // seagulls over the boat and seals on the ledges nearby (v888, requested; wildlife3d.js)
 wildlife = makeWildlife({ scene, ledges: wildlifeLedges || [] });
 let lightsK = 0, visM = 26000, WND = env.W;
