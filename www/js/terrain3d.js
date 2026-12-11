@@ -440,11 +440,25 @@ const GLASS_TEX = townTex(c => {   // the glass panes of WALL_TEX, white on blac
   c.fillStyle = '#fff'; c.fillRect(45, 35, 38, 56);
   c.fillStyle = '#000'; c.fillRect(45, 61, 38, 4); c.fillRect(62, 35, 4, 56);
 });
+const SHUT_TEX = townTex(c => {   // (v1250) the shutters either side of WALL_TEX's window, white on black
+  c.fillStyle = '#000'; c.fillRect(0, 0, 128, 128);
+  c.fillStyle = '#fff'; c.fillRect(27, 33, 12, 60); c.fillRect(89, 33, 12, 60);
+});
 function wallMat() {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, map: WALL_TEX, side: THREE.DoubleSide, emissive: 0xffc77a, emissiveMap: GLASS_TEX });
   m.onBeforeCompile = sh => {
-    sh.uniforms.townNight = TOWN_NIGHT;
-    sh.fragmentShader = 'uniform float townNight;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    sh.uniforms.townNight = TOWN_NIGHT; sh.uniforms.shutTex = { value: SHUT_TEX };
+    // (v1250, Camden round 4) a house's walls (attribute house = 1): dark shutters beside its windows on about half of
+    // them (picked by the wall colour, so all of a house or none), black-green, black or deep blue; and every building
+    // stands on a band of grey granite a couple of feet high
+    sh.vertexShader = 'attribute float house;\nvarying float vHouse;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vHouse = house;');
+    sh.fragmentShader = 'uniform float townNight;\nuniform sampler2D shutTex;\nvarying float vHouse;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      { float hh = fract(sin(dot(vColor.rgb, vec3(41.3, 289.1, 97.7))) * 43758.5453);
+        float sm = texture2D(shutTex, vMapUv).r * vHouse * step(0.5, hh) * step(0.0, vMapUv.y);
+        vec3 sc = hh > 0.85 ? vec3(0.012, 0.022, 0.05) : hh > 0.7 ? vec3(0.01, 0.01, 0.01) : vec3(0.012, 0.03, 0.018);
+        diffuseColor.rgb = mix(diffuseColor.rgb, sc / max(vColor.rgb, vec3(0.05)), sm);
+        float fnd = 1.0 - smoothstep(0.17, 0.2, vMapUv.y);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.2, 0.19) / max(vColor.rgb, vec3(0.05)), fnd); }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { float h = fract(sin(dot(floor(vEmissiveMapUv) + vColor.rg * 97.0 + vColor.b * 31.0, vec2(12.9898, 78.233))) * 43758.5453);
         totalEmissiveRadiance *= townNight * step(0.5, h) * (0.7 + 1.2 * h); }`);
   };
@@ -453,13 +467,20 @@ function wallMat() {
 export const BAY_M = 2.8, STOREY_M = 2.9, SHINGLE_M = 2.2;
 export function buildTown(T) {   // → a Group of the town's buildings and wharves, in world coordinates
   const group = new THREE.Group(); group.name = T.name;
-  const wall = { pos: [], uv: [], col: [] }, roof = { pos: [], uv: [], col: [] };
+  const wall = { pos: [], uv: [], col: [], hs: [] }, roof = { pos: [], uv: [], col: [] }, chim = { pos: [], uv: [], col: [] };
+  let curHouse = 0;   // (v1250) the building being drawn is a house: its walls get shutters
   const lin = (rgb, f = 1) => { const c = new THREE.Color().setRGB(rgb[0] / 255 * f, rgb[1] / 255 * f, rgb[2] / 255 * f, THREE.SRGBColorSpace); return [c.r, c.g, c.b]; };
   // a quad a-b-c-d (counter-clockwise seen from outside), uv per corner
   function quad(G, a, b, c, d, ua, ub, uc, ud, col) {
-    for (const [p, u] of [[a, ua], [b, ub], [c, uc], [a, ua], [c, uc], [d, ud]]) { G.pos.push(...p); G.uv.push(...u); G.col.push(...col); }
+    for (const [p, u] of [[a, ua], [b, ub], [c, uc], [a, ua], [c, uc], [d, ud]]) { G.pos.push(...p); G.uv.push(...u); G.col.push(...col); G.hs?.push(curHouse); }
   }
-  function tri(G, a, b, c, ua, ub, uc, col) { for (const [p, u] of [[a, ua], [b, ub], [c, uc]]) { G.pos.push(...p); G.uv.push(...u); G.col.push(...col); } }
+  function tri(G, a, b, c, ua, ub, uc, col) { for (const [p, u] of [[a, ua], [b, ub], [c, uc]]) { G.pos.push(...p); G.uv.push(...u); G.col.push(...col); G.hs?.push(curHouse); } }
+  function boxAt(G, x, z, ux, uz, w, d, y0, y1, col) {   // an upright box, w along (ux, uz), d across it
+    const c = (s, t) => [x + ux * s * w / 2 - uz * t * d / 2, z + uz * s * w / 2 + ux * t * d / 2], q = [c(-1, -1), c(1, -1), c(1, 1), c(-1, 1)], o = [0, 0];
+    for (let i = 0; i < 4; i++) { const [ax, az] = q[i], [bx, bz] = q[(i + 1) % 4]; quad(G, [ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], o, o, o, o, col); quad(G, [ax, y1, az], [bx, y1, bz], [bx, y0, bz], [ax, y0, az], o, o, o, o, col); }
+    quad(G, [q[0][0], y1, q[0][1]], [q[1][0], y1, q[1][1]], [q[2][0], y1, q[2][1]], [q[3][0], y1, q[3][1]], o, o, o, o, col);
+    quad(G, [q[3][0], y1, q[3][1]], [q[2][0], y1, q[2][1]], [q[1][0], y1, q[1][1]], [q[0][0], y1, q[0][1]], o, o, o, o, col);
+  }
   let bay = BAY_M, storey = STOREY_M;   // window spacing; wider on big commercial and wharf buildings
   function wallStrip(ax, az, bx, bz, y0, y1, g, col) {   // outward = right of a→b when the ring is clockwise in x/z
     const L = Math.hypot(bx - ax, bz - az), u1 = L / bay, v0 = (y0 - g) / storey, v1 = (y1 - g) / storey;
@@ -474,6 +495,7 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
     let A = 0; for (let i = 0; i < P.length; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % P.length]; A += x1 * z2 - x2 * z1; }
     bay = b.cw ? BAY_M * 3.2 : Math.abs(A) / 2 > 350 ? BAY_M * 2 : BAY_M;   // (cw: a curtain wall, big panes on tall floors: an airport's terminals, v1111)
     storey = b.cw ? STOREY_M * 1.7 : STOREY_M;
+    curHouse = !b.cw && !b.lm && Math.abs(A) / 2 < 260 && b.e < 9 ? 1 : 0;
     if (b.lm === 'steeple') { bay = BAY_M * 1.5; storey = Math.max(STOREY_M, b.e * 0.92); }   // (v1248) a meeting house: one tall window to a bay, floor to eaves
     if (A < 0) P = P.reverse();
     if (b.s === 'gable') {
@@ -499,6 +521,15 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
         const [P1, P2] = (out > 0) === (ar >= 0) ? [p, q] : [q, p];
         tri(wall, [P1[0], eave, P1[1]], [P2[0], eave, P2[1]], [m[0], ridge, m[1]], [0, vE], [2 * half / bay, vE], [half / bay, vR], wc);
       }
+      // (v1250) a house's brick chimney or two, astride the ridge, placed by a hash of where it stands
+      if (curHouse && a1 - a0 < 22) {
+        const hsh = Math.abs(Math.sin(P[0][0] * 12.9898 + P[0][1] * 78.233) * 43758.5453) % 1, n = a1 - a0 > 13 ? 2 : 1;
+        const bc = lin(hsh > 0.8 ? [236, 234, 226] : [128 + hsh * 30, 62 + hsh * 12, 48], 1);   // (now and then painted white)
+        for (let i = 0; i < n; i++) {
+          const f = n === 2 ? (i ? 0.82 : 0.18) : 0.3 + hsh * 0.4, [cx, cz] = at(a0 + (a1 - a0) * f, cm);
+          boxAt(chim, cx, cz, ux, uz, 0.75, 0.9, ridge - 1.2, ridge + 1.0, bc);
+        }
+      }
       // roof: two slopes with a little overhang at the eaves and the gable ends
       const oh = 0.45, ohEnd = 0.3, drop = rise / half * oh, slopeLen = Math.hypot(half + oh, rise + drop) / SHINGLE_M, runLen = (a1 - a0 + 2 * ohEnd) / SHINGLE_M;
       for (const side of [-1, 1]) {
@@ -518,13 +549,15 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
       }
     }
   }
-  for (const [G, map] of [[wall, WALL_TEX], [roof, ROOF_TEX]]) {
+  for (const [G, map] of [[wall, WALL_TEX], [roof, ROOF_TEX], [chim, null]]) {
+    if (!G.pos.length) continue;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(G.pos, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(G.uv, 2));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(G.col, 3));
+    if (G.hs) geo.setAttribute('house', new THREE.Float32BufferAttribute(G.hs, 1));
     geo.computeVertexNormals();
-    group.add(new THREE.Mesh(geo, map === WALL_TEX ? wallMat() : new THREE.MeshLambertMaterial({ vertexColors: true, map })));
+    group.add(new THREE.Mesh(geo, map === WALL_TEX ? wallMat() : new THREE.MeshLambertMaterial({ vertexColors: true, ...(map ? { map } : {}) })));
   }
   // wharves and piers: a plank deck at the lidar's deck height on pilings; breakwaters in granite
   const deckMat = new THREE.MeshLambertMaterial({ color: 0x8a7a64 }), pileMat = new THREE.MeshLambertMaterial({ color: 0x4b4136 }), stoneMat = new THREE.MeshLambertMaterial({ color: 0x8d877f });

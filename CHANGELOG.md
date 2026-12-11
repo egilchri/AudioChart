@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-11 — Camden, round 4: chimneys, shutters and granite foundations, in every town (v1250)
+
+- The town builder (terrain3d.js buildTown), so every town's houses gain:
+  - **Brick chimneys** astride the ridge of a house-sized gable roof (under 260 m² and 9 m to the eaves): one, or two on a house over 13 m long. Now and then one is painted white.
+  - **Dark shutters** beside the windows on about half the houses: black-green, black or deep blue, picked per house so it's all of a house or none. A mask texture beside WALL_TEX, applied in the wall shader through a new per-vertex `house` attribute.
+  - **A band of grey granite** at the foot of every wall.
+- Renders: design/pending/camden/r4_*.png.
+
 ## 2026-12-11 — Camden, round 3: boats tied up at the floats (v1249)
 
 - In summer the town floats are lined with boats, and ours were bare. moorings3d.js now gives each float in a harbor (towns' piers flagged `fl`, v1244/v1247) a berth every 11 m down both sides, with the boat lying alongside, bow either way. Berths fill by the season as the moorings do (about nine in ten at the summer peak); an empty berth is bare float, not a mooring ball. Both views pass their floats in (helm3d.js helmPiers, bay3d.js pierSegs).
