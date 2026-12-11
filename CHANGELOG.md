@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-11 — The shore's real shape, from NOAA's 3 m ground (v1245)
+
+- Asked, the Fox Islands Thorofare's third round: "do the NOAA 3 m shore shape next". USGS's 10 m ground reads everything under 0.4 m as water, so every shore was one step from land into the sea. www/js/helm3d.js shore patches: each near tile is cut into 12 x 10 patches (~480 x 500 m); those with shoreline within 600 m of the route are fetched from NOAA NCEI's topobathy (CUDEM, ~3.3 m; land and seabed as one surface, the ground between the tides included) once the boat is within 1.5 km, two at a time, cached for offline. Each is laid over its tile in the same photo; the 10 m ground under it is sunk, a skirt hides any seam, the tile's trees in it are re-seated on the finer ground (taken out where it's shore), and its rocks re-strung along the true waterline (terrain3d.js shoreRocks takes the grid's own waterline and a density). Ledges now run out under the water and gravel slopes in, where there was a single step.
+- Cost near the Thorofare: 23 patches, ~3.5% more triangles, ~60 more draw calls.
+
 ## 2026-12-10 — Floats and gangways (v1244)
 
 - Asked, next round of the Fox Islands Thorofare's shore: "do the floats and gangways next". The floats OpenStreetMap marks (man_made=pier + floating=yes: North Haven Casino's guest floats, the Town Dock, J.O. Brown's, the Vinalhaven Public Pier and others) used to be drawn as fixed wharves on pilings at the lidar's deck height.

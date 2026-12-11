@@ -7,7 +7,7 @@ import { Water } from './lib/three/Water.js';
 import { makeWakes, makeBowWave } from './wake3d.js';
 import { attachPadTips } from './padtips.js';
 import { depthAtFrom } from './depth.js';
-import { LON0, LAT0, MX, MY, wx, wz, cachedFetch, readDem, photo, photoAtCells, addCanopy, gridMesh, photoMat, buildTown, spruce, shoreRocks, tlog, tmark, TOWN_NIGHT } from './terrain3d.js';
+import { LON0, LAT0, MX, MY, wx, wz, cachedFetch, readDem, readTopobathy, photo, photoAtCells, addCanopy, gridMesh, photoMat, buildTown, spruce, shoreRocks, tlog, tmark, TOWN_NIGHT } from './terrain3d.js';
 import { makeWildlife, ledgesFrom } from './wildlife3d.js';
 import { makeAngelique, ANGELIQUE, makeBowdoin, BOWDOIN } from './angelique3d.js';
 import { callsOn, ferryLine, cruiseShipModel, launchModel, ferryModelSimple, cblModel } from './vessels.js';
@@ -184,11 +184,102 @@ function dressTile(T, gen, ph) {
     const d = rd[y * dem.w + x]; return d >= DETAIL || lon < T.w || lon >= T.e || lat < T.s || lat >= T.n ? 0 : d < 350 ? 2 : 1; }, (T.w + 200) * 1e4 + T.s * 1e3);
   T.trees.push(...rocks);
   scene.add(T.full, T.coarse, ...T.trees);
+  T.ph = { west: ph.west, east: ph.east, south: ph.south, north: ph.north };
+  planPatches(T, rd);
   T.photo = 'done';
+}
+
+// ── Shore patches (v1245, asked: "do the NOAA 3 m shore shape next"). USGS's 10 m ground reads everything under 0.4 m as
+// water (-3), so a shore is one step from land into the sea. NOAA NCEI's topobathy (CUDEM, 1/9 arc-second, ~3.3 m here) is
+// land and seabed as one surface, the ground between the tides included: ledges running out under the water, gravel and mud
+// sloping in. A near tile is cut into 12 x 10 patches (~480 x 500 m); each with a shoreline in it, within 600 m of the route,
+// is fetched at 3.3 m once the boat is within 1.5 km (two at a time, nearest first; cached like the rest, so offline too) and
+// laid over the tile in the same photo; the 10 m ground under it is sunk out of the way, a skirt round its edge hides any
+// seam, the tile's trees inside it are re-seated on the finer ground (or taken out where it's the shore), and its rocks are
+// re-strung along the true waterline (the 0 m contour, every third or so edge).
+const PW = TW / 12, PH = TH / 10, PATCH_M = 1500, PRES = 0.00003;
+let patchLoading = 0;
+function planPatches(T, rd) {
+  const dem = T.dem, E = dem.elev, W = dem.w; T.patches = [];
+  for (let i = 0; i < 12; i++) for (let j = 0; j < 10; j++) {
+    const w = T.w + i * PW, e = w + PW, s = T.s + j * PH, n = s + PH;
+    const x0 = Math.max(1, Math.floor((w - dem.west) / dem.dx)), x1 = Math.min(W - 2, Math.ceil((e - dem.west) / dem.dx));
+    const y0 = Math.max(1, Math.floor((dem.north - n) / dem.dy)), y1 = Math.min(dem.h - 2, Math.ceil((dem.north - s) / dem.dy));
+    let shore = 0, near = Infinity;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const k = y * W + x; if (rd[k] < near) near = rd[k];
+      if (E[k] > -2.5 && (E[k - 1] <= -2.5 || E[k + 1] <= -2.5 || E[k - W] <= -2.5 || E[k + W] <= -2.5)) shore++;
+    }
+    if (shore >= 3 && near < DETAIL) T.patches.push({ w, s, e, n, x0: wx(w), x1: wx(e), z0: wz(n), z1: wz(s), state: 'idle', meshes: [] });
+  }
+}
+// a curtain hanging 6 m from a grid mesh's edge, in its material, so no gap shows where it meets the ground around it
+function skirtOf(mesh) {
+  const { gw, gh } = mesh.userData, P = mesh.geometry.attributes.position, U = mesh.geometry.attributes.uv, ring = [];
+  for (let x = 0; x < gw; x++) ring.push(x);
+  for (let y = 1; y < gh; y++) ring.push(y * gw + gw - 1);
+  for (let x = gw - 2; x >= 0; x--) ring.push((gh - 1) * gw + x);
+  for (let y = gh - 2; y >= 0; y--) ring.push(y * gw);
+  const pos = [], uv = [], idx = [];
+  ring.forEach((v, k) => { pos.push(P.getX(v), P.getY(v), P.getZ(v), P.getX(v), P.getY(v) - 6, P.getZ(v)); uv.push(U.getX(v), U.getY(v), U.getX(v), U.getY(v));
+    if (k) { const a = 2 * (k - 1), b = 2 * k; idx.push(a, a + 1, b, b, a + 1, b + 1, a, b, a + 1, b, b + 1, a + 1); } });   // (both ways round: seen from either side)
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  return [new THREE.Mesh(g, mesh.material)];
+}
+async function loadPatch(T, P) {
+  P.state = 'loading'; const gen = T.gen;
+  try {
+    const g = await readTopobathy(P.w - 2 * PRES, P.s - 2 * PRES, P.e + 2 * PRES, P.n + 2 * PRES, PRES);
+    if (T.state !== 'ready' || T.gen !== gen || !T.patches?.includes(P)) return;
+    let land = 0; for (const v of g.elev) if (v > 0.5) land++;
+    if (land < 20) { P.state = 'done'; return; }   // (no topobathy here: keep the 10 m ground)
+    const mesh = gridMesh(g, { west: P.w, east: P.e, south: P.s, north: P.n }, 1, T.mat, null, T.ph);
+    P.meshes.push(mesh, ...skirtOf(mesh));
+    // the finer ground's height at a world point (bilinear), for the trees and rocks
+    const at = (x, z) => { const fx = Math.max(0, Math.min(g.w - 1.001, ((x / MX + LON0) - g.west) / g.dx - 0.5)), fy = Math.max(0, Math.min(g.h - 1.001, (g.north - (LAT0 - z / MY)) / g.dy - 0.5));
+      const ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy, E = g.elev, k = iy * g.w + ix;
+      return (E[k] * (1 - tx) + E[k + 1] * tx) * (1 - ty) + (E[k + g.w] * (1 - tx) + E[k + g.w + 1] * tx) * ty; };
+    const inP = (x, z) => x >= P.x0 && x < P.x1 && z >= P.z0 && z < P.z1;
+    // sink the 10 m ground under the patch (its vertices a little inside the patch's edge)
+    const pos = T.full.geometry.attributes.position, ix0 = P.x0 + 4, ix1 = P.x1 - 4, iz0 = P.z0 + 4, iz1 = P.z1 - 4;
+    for (let v = 0; v < pos.count; v++) { const x = pos.getX(v), z = pos.getZ(v); if (x > ix0 && x < ix1 && z > iz0 && z < iz1) pos.setY(v, -40); }
+    pos.needsUpdate = true;
+    // re-seat the tile's trees on it (out where it's shore or water); take the 10 m rocks out of it
+    const m4 = new THREE.Matrix4(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    for (const im of T.trees) {
+      const rock = im.material.customProgramCacheKey?.() === 'shore'; let hit = false;
+      for (let i = 0; i < im.count; i++) {
+        im.getMatrixAt(i, m4); const x = m4.elements[12], z = m4.elements[14]; if (!inP(x, z)) continue;
+        if (rock) { im.setMatrixAt(i, zero); hit = true; continue; }
+        const y = at(x, z); if (y < 1.2) im.setMatrixAt(i, zero); else { m4.elements[13] = y - 0.5; im.setMatrixAt(i, m4); } hit = true;
+      }
+      if (hit) im.instanceMatrix.needsUpdate = true;
+    }
+    const rocks = shoreRocks(g, (x, y) => { const lon = g.west + (x + 0.5) * g.dx, lat = g.north - (y + 0.5) * g.dy; return lon >= P.w && lon < P.e && lat >= P.s && lat < P.n ? 2 : 0; },
+      Math.round(P.w * 1e5 + P.s * 1e4), { wl: 0, p: 0.3 });
+    P.meshes.push(...rocks);
+    for (const m of P.meshes) m.visible = T.full.visible;
+    scene.add(...P.meshes);
+    P.state = 'done';
+  } catch (err) { console.warn('[helm3d] shore patch', err); P.state = 'failed'; }
+}
+function dropPatches(T) {
+  for (const P of T.patches || []) { scene.remove(...P.meshes); for (const m of P.meshes) { if (m.isInstancedMesh) m.dispose(); else m.geometry.dispose(); } P.meshes = []; }
+  T.patches = null;
+}
+function updatePatches(px, pz) {
+  const pend = [];
+  for (const T of tiles) {
+    if (T.state !== 'ready' || !T.patches) continue;
+    for (const P of T.patches) { for (const m of P.meshes) m.visible = T.full.visible; if (P.state === 'idle' && T.full.visible && rectDist(P, px, pz) < PATCH_M) pend.push([T, P]); }
+  }
+  pend.sort((a, b) => rectDist(a[1], px, pz) - rectDist(b[1], px, pz));
+  while (patchLoading < 2 && pend.length) { const [T, P] = pend.shift(); patchLoading++; loadPatch(T, P).finally(() => { patchLoading--; }); }
 }
 function dropTile(T) {
   if (T.state === 'loading') { T.state = 'idle'; return; }
   if (T.state !== 'ready') return;
+  dropPatches(T);
   scene.remove(T.full, T.coarse, ...T.trees);
   T.full.geometry.dispose(); T.coarse.geometry.dispose();
   if (T.mat !== PLAIN) { T.mat.map.dispose(); T.mat.dispose(); }
@@ -229,6 +320,7 @@ function updateTiles(px, pz) {
     const T = want.shift(); loadingCount++;
     loadTile(T).finally(() => { loadingCount--; });
   }
+  updatePatches(px, pz);
   const near = tiles.filter(T => rectDist(T, px, pz) < LOD_NEAR_M);
   loadingNote.textContent = near.some(T => T.state === 'loading') ? 'Loading terrain ahead…' : 'Loading aerial photos…';
   loadingNote.hidden = !near.some(T => T.state === 'loading' || (T.state === 'ready' && T.photo === 'pending'));

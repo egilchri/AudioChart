@@ -228,7 +228,7 @@ export function gridMesh(dem, t, stride, mat, yOf = null, uvT = t) {
   g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.computeVertexNormals();
   if (dem.rock) { const rk = new Float32Array(w * h); for (let i = 0; i < w * h; i++) rk[i] = dem.rock[gidx[i]]; g.setAttribute('rock', new THREE.BufferAttribute(rk, 1)); }   // (a cliff's face: cliffDem)
-  const mesh = new THREE.Mesh(g, mat); mesh.userData.gidx = gidx;
+  const mesh = new THREE.Mesh(g, mat); mesh.userData.gidx = gidx; mesh.userData.gw = w; mesh.userData.gh = h;   // (gw x gh vertices: helm3d's shore patches skirt it)
   return mesh;
 }
 // Cliffs (v1191, asked of New York: "are you depicting the Palisades?"): USGS's 10 m ground smooths a wall of rock 50-100 m
@@ -357,17 +357,18 @@ function rockGeo() {
   if (ROCK) return ROCK;
   return (ROCK = { g: [null, lumpy(0), lumpy(1)], mat: shoreShader(new THREE.MeshLambertMaterial({ color: 0xffffff })) });
 }
-export function shoreRocks(dem, keep, seed = 1) {
+export function shoreRocks(dem, keep, seed = 1, opts = {}) {   // opts (v1245, NOAA's 3 m ground): wl, the waterline's height in the grid (USGS: -2.5, its water reads -3; topobathy: 0); p, the chance a shore edge gets rocks
   const { w, h, elev } = dem, R = rockGeo(), spots = [];
   let sd = (Math.abs(Math.round(seed)) % 2147483646) + 1; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const mx = dem.dx * MX, my = dem.dy * MY;
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
     const i = y * w + x, e = elev[i];
-    if (e <= -2.5 || e > 12) continue;
+    const WL = opts.wl ?? -2.5, PR = opts.p ?? 1;
+    if (e <= WL || e > 12) continue;
     const lod = keep(x, y); if (!lod) continue;
     for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      if (elev[i + oy * w + ox] > -2.5) continue;   // that side is land too
-      const f = Math.min(0.9, Math.max(0.3, (e + 1) / (e + 3)));   // about where the ground crosses the water
+      if (elev[i + oy * w + ox] > WL || rnd() > PR) continue;   // that side is land too (or this edge goes without)
+      const f = opts.wl === undefined ? Math.min(0.9, Math.max(0.3, (e + 1) / (e + 3))) : 0.5;   // about where the ground crosses the water
       const n = 1 + (rnd() < 0.45 ? 1 : 0);
       for (let k = 0; k < n; k++) {
         const along = rnd() - 0.5, out = f + (rnd() - 0.5) * 0.35;
