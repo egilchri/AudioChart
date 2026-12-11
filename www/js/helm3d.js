@@ -247,7 +247,7 @@ async function loadPatch(T, P) {
     // re-seat the tile's trees on it (out where it's shore or water); take the 10 m rocks out of it
     const m4 = new THREE.Matrix4(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
     for (const im of T.trees) {
-      const rock = im.material.customProgramCacheKey?.() === 'shore'; let hit = false;
+      const rock = im.material.customProgramCacheKey?.().endsWith('shore'); let hit = false;
       for (let i = 0; i < im.count; i++) {
         im.getMatrixAt(i, m4); const x = m4.elements[12], z = m4.elements[14]; if (!inP(x, z)) continue;
         if (rock) { im.setMatrixAt(i, zero); hit = true; continue; }

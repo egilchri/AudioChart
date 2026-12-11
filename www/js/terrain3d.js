@@ -290,7 +290,10 @@ export function photoMat(t, aniso = 8, opts = {}) {
 // then bare granite whitened by barnacles to about 2.4 m, fading into the photo above, every edge broken up by a noise of its
 // own so the bands wander as they do along a real ledge. Seen from the deck; from far off it's narrower than a pixel.
 export function shoreShader(m) {
-  m.onBeforeCompile = sh => {
+  // (v1246, Bird's-eye) on top of whatever the material's shader already does (bay3d.js grades its photos the same way)
+  const was = m.onBeforeCompile, wasKey = m.customProgramCacheKey;
+  m.onBeforeCompile = (sh, r) => {
+    was?.call(m, sh, r);
     sh.vertexShader = 'varying vec3 vShoreW;\nvarying float vShoreUp;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vShoreW = (modelMatrix * vec4(transformed, 1.0)).xyz; vShoreUp = normalize(mat3(modelMatrix) * objectNormal).y;');
     sh.fragmentShader = `varying vec3 vShoreW;
 varying float vShoreUp;
@@ -320,7 +323,7 @@ float shF(vec2 p) { return 0.5 * shN(p) + 0.3 * shN(p * 2.7 + 17.0) + 0.2 * shN(
     diffuseColor.rgb = mix(diffuseColor.rgb, shore, k);
   }`);
   };
-  m.customProgramCacheKey = () => 'shore';
+  m.customProgramCacheKey = () => (wasKey ? wasKey.call(m) : '') + '+shore';
   return m;
 }
 

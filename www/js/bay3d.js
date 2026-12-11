@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { Water } from './lib/three/Water.js';
 import { makeWakes } from './wake3d.js';
-import { PHOTO_SOURCES, REGION3D, LON0, LAT0, MX, MY, wx, wz, readDem, readTopobathy, photo, addCanopy, gridMesh, cliffDem, photoMat, buildTown, disposeGroup, spruce, broadleaf, TOWN_NIGHT } from './terrain3d.js';
+import { PHOTO_SOURCES, REGION3D, LON0, LAT0, MX, MY, wx, wz, readDem, readTopobathy, photo, addCanopy, gridMesh, cliffDem, photoMat, shoreShader, shoreRocks, buildTown, disposeGroup, spruce, broadleaf, TOWN_NIGHT } from './terrain3d.js';
 import { sunPos, SUN, makeSky, makeEnv, glowSprite, flashFor, flashOn, sectorColour, weatherPanel, startConditions, makeTrimmer, cycleLook } from './weather3d.js';
 import { makeSailboat, fleetType } from './sailboat3d.js';
 import { makeAngelique, makeBowdoin } from './angelique3d.js';
@@ -661,10 +661,21 @@ async function loadTile(T) {
       if (T.state !== 'ready' || T.gen !== gen) { ph.img.close?.(); return; }
       addCanopy(dem, ph, () => 0, BROADLEAF);   // forest mask only: the 3D trees give the forest its height here
       T.spots = treeSpots(T, dem); treesDirty = true;
-      const mat = ownPhoto(seabed(photoMat(ph, ANISO))), wasNear = T.full.visible;
+      // (v1246, asked: "do the Bird's-eye shoreline next") the helm view's shore (v1243): rockweed, barnacled granite,
+      // pocket beaches and ledge between the tides in the ground's own shader, and granite boulders along the
+      // waterline, shown with the fine ground (from the drone or lower); not in Empty Bay, whose ground is the seabed,
+      // nor the city bays (SF, New York, Boston), where low ground is filled land and streets, not ledge and weed
+      const SHORE = !EMPTY && !REG.armchair && !REG.belowSea;
+      const mat = ownPhoto(SHORE ? shoreShader(seabed(photoMat(ph, ANISO))) : seabed(photoMat(ph, ANISO))), wasNear = T.full.visible;
       scene.remove(T.full, T.coarse); T.full.geometry.dispose(); T.coarse.geometry.dispose();
       T.full = gridMesh(dem, ph, 1, mat, yOf); T.coarse = gridMesh(dem, ph, 4, mat, yOf);
       T.full.visible = wasNear; T.coarse.visible = !wasNear; scene.add(T.full, T.coarse);
+      if (SHORE) {
+        T.rocks = shoreRocks(dem, (x, y) => { const lon = dem.west + (x + 0.5) * dem.dx, lat = dem.north - (y + 0.5) * dem.dy;
+          return lon < T.w || lon >= T.e || lat < T.s || lat >= T.n ? 0 : 1; }, (T.w + 200) * 1e4 + T.s * 1e3, { p: 0.6 });
+        for (const r of T.rocks) r.visible = wasNear;
+        if (T.rocks.length) scene.add(...T.rocks);
+      }
       T.mat = mat; T.img = ph.img; T.photo = 'done'; try { updateCredit(); } catch (_) {}   // (the photos' source, v1117)
     }).catch(err => { console.warn('[bay3d] photo failed', T, err); T.photo = 'failed'; });
   } catch (err) { if (T.gen !== gen) return; console.warn('[bay3d] tile failed', T, err); T.state = 'failed'; T.t0 = performance.now(); }
@@ -836,6 +847,7 @@ function dropTile(T) {
   if (T.state === 'loading') { T.state = 'idle'; return; }
   if (T.state !== 'ready') return;
   scene.remove(T.full, T.coarse); T.full.geometry.dispose(); T.coarse.geometry.dispose();
+  if (T.rocks) { for (const r of T.rocks) { scene.remove(r); r.dispose(); } T.rocks = null; }
   if (T.mat !== PLAIN && !ovMats.has(T.mat)) { T.mat.map.dispose(); T.mat.dispose(); }   // (the whole bay's is shared)
   T.img?.close?.(); sinkOverview(T, false);
   if (T.spots) { T.spots = null; treesDirty = true; }
@@ -918,7 +930,7 @@ function updateTiles() {
   const R = clamp(view.dist * 1.1, 2500, 6500), low = view.dist < DETAIL_BELOW;
   for (const T of tiles) {
     const d = rectDist(T, view.x, view.z);
-    if (T.state === 'ready') { const fine = d < 2500 && (view.dist < 3500 || nest.on); T.full.visible = fine; T.coarse.visible = !fine; }   // (v1193: riding, the ground round her is the fine one: a bus's cab had driven on the 40 m ground, a green blur)
+    if (T.state === 'ready') { const fine = d < 2500 && (view.dist < 3500 || nest.on); T.full.visible = fine; T.coarse.visible = !fine; if (T.rocks) for (const r of T.rocks) r.visible = fine; }   // (v1193: riding, the ground round her is the fine one: a bus's cab had driven on the 40 m ground, a green blur)
     if ((d > R + 4000 || view.dist > DETAIL_BELOW * 2) && (T.state === 'ready' || T.state === 'loading')) dropTile(T);
   }
   if (low) {

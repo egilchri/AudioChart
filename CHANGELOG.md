@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-11 — The rocky shore in Bird's-eye (v1246)
+
+- Asked: "do the Bird's-eye shoreline next". Bird's-eye's close-up ground (the fine tiles, from the drone or lower) now has the helm view's shore (v1243): rockweed, barnacled granite, gravel pocket beaches and ledge between the tides, in the ground's own shader on top of the photo grading, and granite boulders strung along the waterline (terrain3d.js shoreRocks, 60% of shore edges), shown and dropped with the fine ground. terrain3d.js shoreShader now adds to a material's own shader hook instead of replacing it. Not in Empty Bay (the seabed) or the city bays (SF, New York, Boston: low ground there is filled land and streets). At 400 m over the Thorofare it holds 60 fps, the same as before.
+
 ## 2026-12-11 — The shore's real shape, from NOAA's 3 m ground (v1245)
 
 - Asked, the Fox Islands Thorofare's third round: "do the NOAA 3 m shore shape next". USGS's 10 m ground reads everything under 0.4 m as water, so every shore was one step from land into the sea. www/js/helm3d.js shore patches: each near tile is cut into 12 x 10 patches (~480 x 500 m); those with shoreline within 600 m of the route are fetched from NOAA NCEI's topobathy (CUDEM, ~3.3 m; land and seabed as one surface, the ground between the tides included) once the boat is within 1.5 km, two at a time, cached for offline. Each is laid over its tile in the same photo; the 10 m ground under it is sunk, a skirt hides any seam, the tile's trees in it are re-seated on the finer ground (taken out where it's shore), and its rocks re-strung along the true waterline (terrain3d.js shoreRocks takes the grid's own waterline and a density). Ledges now run out under the water and gravel slopes in, where there was a single step.
