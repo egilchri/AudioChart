@@ -17,6 +17,7 @@ import { makeSailboat, fleetType } from './sailboat3d.js';
 import { makeAngelique, makeBowdoin } from './angelique3d.js';
 import { makeWildlife, ledgesFrom } from './wildlife3d.js';
 import { makeMoorings } from './moorings3d.js';
+import { LIGHTHOUSES } from './landmarks3d.js';
 import { callsOn, trackOf, alongTrack, cruiseState, ferryState, ferryDepartures, ferryLine, ferrySlipModel, terminalLot, terminalHouse, cruiseShipModel, ferryModelSimple, launchModel, cblModel, mins } from './vessels.js';
 import { REGIONS3D, REGION3D_KEY, regions3dOffered } from './regions3d.js';
 import { setRegionTZ, minOfDay, bayMs, bayDay, bayTime, bayDayTime } from './regiontime.js';
@@ -1399,7 +1400,9 @@ function updateMarks() {   // scale with distance from the camera so they stay v
     list.forEach((b, i) => { const s = clamp(Math.hypot(b.x - cp.x, cp.y, b.z - cp.z) / 700, 1, 25); mesh.setMatrixAt(i, m4.makeScale(s, s, s).setPosition(b.x, 0, b.z)); });
     mesh.instanceMatrix.needsUpdate = true;
   }
-  lightsAshore.forEach((l, i) => { const s = clamp(Math.hypot(l.x - cp.x, cp.y, l.z - cp.z) / 1500, 1, 12); towers.setMatrixAt(i, m4.makeScale(s, s, s).setPosition(l.x, l.y, l.z)); });
+  lightsAshore.forEach((l, i) => { let s = clamp(Math.hypot(l.x - cp.x, cp.y, l.z - cp.z) / 1500, 1, 12);
+    if (s < 2.5 && LIGHTHOUSES.some(L => Math.hypot(L.x - l.x, L.z - l.z) < 40)) s = 0;   // (v1248: near a lighthouse modelled in its town, landmarks3d.js, the plain tower steps aside; far off it still marks the light)
+    towers.setMatrixAt(i, m4.makeScale(s, s, s).setPosition(l.x, l.y, l.z)); });
   towers.instanceMatrix.needsUpdate = true;
 }
 

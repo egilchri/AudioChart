@@ -466,7 +466,7 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
     quad(wall, [ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], [0, v0], [u1, v0], [u1, v1], [0, v1], col);
   }
   for (const b of T.buildings) {
-    if (b.lm) { const lg = buildLandmark(b, wx, wz); if (lg) { group.add(lg); continue; } }   // (v1205) modelled by hand: landmarks3d.js
+    if (b.lm) { const lg = buildLandmark(b, wx, wz); if (lg) { group.add(lg); if (!lg.userData.keepBody) continue; } }   // (a steeple keeps its church's body: v1248)   // (v1205) modelled by hand: landmarks3d.js
     const g = b.g ?? 2.5, foot = g - 3, eave = g + b.e, ridge = g + b.r;
     const wc = lin(b.wc, 1.12), rc = lin(b.rc, 1.08);
     let P = b.p.map(([lo, la]) => [wx(lo), wz(la)]);
@@ -474,6 +474,7 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
     let A = 0; for (let i = 0; i < P.length; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % P.length]; A += x1 * z2 - x2 * z1; }
     bay = b.cw ? BAY_M * 3.2 : Math.abs(A) / 2 > 350 ? BAY_M * 2 : BAY_M;   // (cw: a curtain wall, big panes on tall floors: an airport's terminals, v1111)
     storey = b.cw ? STOREY_M * 1.7 : STOREY_M;
+    if (b.lm === 'steeple') { bay = BAY_M * 1.5; storey = Math.max(STOREY_M, b.e * 0.92); }   // (v1248) a meeting house: one tall window to a bay, floor to eaves
     if (A < 0) P = P.reverse();
     if (b.s === 'gable') {
       // the footprint's minimum-area rectangle; ridge along its long side

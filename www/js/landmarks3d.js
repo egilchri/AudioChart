@@ -98,5 +98,72 @@ function buildMet(b, wx, wz) {
   return g;
 }
 
-const BUILDERS = { met: buildMet };
+// the lighthouses modelled here, world x/z and the lantern's height: the views' plain light towers step aside for them
+export const LIGHTHOUSES = [];
+
+// ── Camden (v1248, asked: make Camden "hyper-realistic"), each measured in the USGS lidar (ME MidCoast 2021) ──
+// (b.at: where it stands, [lon, lat]; b.g: its ground, NAVD88 m)
+const ringPts = (r, n, x, z) => Array.from({ length: n }, (_, i) => [x + r * Math.cos(i / n * Math.PI * 2), z + r * Math.sin(i / n * Math.PI * 2)]);
+// the Chestnut Street Baptist Church's steeple, the one over the harbor: the lidar has it rising from the church's
+// front, a square tower ~6.5 m to 18 m, a stage ~5.8 m to 24 m, the belfry ~4.6 m to 27 m, and a slender spire to 40 m.
+// White clapboard, the belfry's louvres dark, the spire white to its weathervane. The church itself is drawn as usual.
+function buildSteeple(b, wx, wz) {
+  const g = new THREE.Group(); g.name = 'Chestnut Street Baptist Church steeple'; g.userData.keepBody = true;
+  const G = b.g, x = wx(b.at[0]), z = wz(b.at[1]), white = mat([242, 240, 232]), shade = mat([222, 220, 212]), dark = mat([46, 44, 42]), roofM = mat([92, 92, 96]);
+  const blk = (w, y0, y1, m = white) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, y1 - y0, w), m); k.position.set(x, G + y0 + (y1 - y0) / 2, z); k.rotation.y = b.turn || 0; g.add(k); return k; };
+  blk(6.5, 0, 18); blk(6.9, 17.6, 18.2, shade);   // the tower, its cornice
+  blk(5.8, 18.2, 23.6); blk(6.2, 23.4, 24, shade);   // the clock stage
+  blk(4.6, 24, 27.6);   // the belfry: four louvred openings, a corner post each side
+  for (let k = 0; k < 4; k++) {
+    const a = (b.turn || 0) + k * Math.PI / 2, ox = Math.sin(a) * 2.32, oz = Math.cos(a) * 2.32;
+    const l = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.4, 0.08), dark); l.position.set(x + ox, G + 25.8, z + oz); l.rotation.y = a; g.add(l);
+  }
+  blk(5.0, 27.6, 28.2, shade);
+  const oct = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.1, 1.6, 8), white); oct.position.set(x, G + 29, z); g.add(oct);   // the spire's octagonal base
+  const spire = new THREE.Mesh(new THREE.ConeGeometry(1.8, 10.4, 8), white); spire.position.set(x, G + 29.8 + 5.2, z); g.add(spire);
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 4), dark); rod.position.set(x, G + 40.6, z); g.add(rod);
+  const vane = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.25, 0.04), mat([170, 140, 60])); vane.position.set(x, G + 41, z); g.add(vane);
+  return g;
+}
+// Curtis Island Light (1896), at the harbor's mouth: a round white brick tower ~3.6 m across, its black lantern and
+// gallery on top, ~9 m to the lantern's roof (the lidar); the keeper's house is drawn from its own footprint as usual.
+function buildLighthouse(b, wx, wz) {
+  const g = new THREE.Group(); g.name = b.n || 'lighthouse';
+  const G = b.g, x = wx(b.at[0]), z = wz(b.at[1]), H = b.h || 6.2, white = mat([244, 242, 236]), black = mat([30, 30, 32]), glass = mat([200, 215, 210], { transparent: true, opacity: 0.55 });
+  const add = (geo, m, y) => { const k = new THREE.Mesh(geo, m); k.position.set(x, G + y, z); g.add(k); return k; };
+  add(new THREE.CylinderGeometry(1.55, 1.8, H, 20), white, H / 2);   // the tower, tapering a little
+  add(new THREE.CylinderGeometry(2.2, 2.2, 0.18, 20), black, H + 0.09);   // the gallery deck
+  const rail = add(new THREE.CylinderGeometry(2.15, 2.15, 0.9, 20, 1, true), black, H + 0.6); rail.material = mat([30, 30, 32], { wireframe: true });
+  add(new THREE.CylinderGeometry(1.0, 1.0, 1.4, 10), glass, H + 0.9);   // the lantern's glass
+  add(new THREE.CylinderGeometry(1.05, 1.05, 0.3, 10), black, H + 0.15);
+  add(new THREE.ConeGeometry(1.25, 0.9, 10), black, H + 2.05);   // its roof
+  add(new THREE.SphereGeometry(0.18, 8, 6), black, H + 2.6);   // the ventilator ball
+  g.userData.lantern = H + 0.9;   // (where the light shines from, over the ground)
+  LIGHTHOUSES.push({ x, z, y: G + H + 0.9 });
+  return g;
+}
+// Mount Battie's tower (1921, the World War I memorial): round, of the summit's own fieldstone, ~5.3 m across and ~8 m to
+// the top of its crenellated parapet (OSM, the lidar), a door on the south side
+function buildStoneTower(b, wx, wz) {
+  const g = new THREE.Group(); g.name = b.n || 'tower';
+  const G = b.g, x = wx(b.at[0]), z = wz(b.at[1]), H = b.h || 7.2, R = b.rad || 2.65;
+  // fieldstone: a canvas of irregular grey and buff stones, mortar between
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const c = cv.getContext('2d');
+  c.fillStyle = '#7f7a70'; c.fillRect(0, 0, 256, 128);
+  let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let y = 0; y < 128; y += 11) for (let x0 = -(rnd() * 14); x0 < 256; ) { const w = 12 + rnd() * 16, v = 120 + rnd() * 70, t = rnd() * 18; c.fillStyle = `rgb(${v + t},${v + t * 0.7},${v - 6})`; c.beginPath(); c.ellipse(x0 + w / 2, y + 5.5, w / 2 - 1, 4.6 + rnd(), 0, 0, Math.PI * 2); c.fill(); x0 += w; }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, H / 3.2);
+  const stone = new THREE.MeshLambertMaterial({ map: tex });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 1.06, H, 28, 1, true), stone); body.position.set(x, G + H / 2, z); g.add(body);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.45, R - 0.45, 0.2, 24), mat([120, 116, 108])); cap.position.set(x, G + H - 0.1, z); g.add(cap);   // the roof deck
+  for (let k = 0; k < 14; k++) {   // the merlons of the parapet
+    const a = k / 14 * Math.PI * 2, m = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.9, 0.45), stone);
+    m.position.set(x + Math.cos(a) * (R - 0.2), G + H + 0.45, z + Math.sin(a) * (R - 0.2)); m.rotation.y = -a; g.add(m);
+  }
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.5, 28, 1, true), stone); ring.position.set(x, G + H + 0.05, z); g.add(ring);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.1, 0.2), mat([40, 34, 30])); door.position.set(x, G + 1.05, z + R * 1.02); g.add(door);   // (south: +z)
+  return g;
+}
+
+const BUILDERS = { met: buildMet, steeple: buildSteeple, lighthouse: buildLighthouse, stonetower: buildStoneTower };
 export function buildLandmark(b, wx, wz) { const f = BUILDERS[b.lm]; return f ? f(b, wx, wz) : null; }

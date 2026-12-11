@@ -8,6 +8,7 @@ import { makeWakes, makeBowWave } from './wake3d.js';
 import { attachPadTips } from './padtips.js';
 import { depthAtFrom } from './depth.js';
 import { makeMoorings } from './moorings3d.js';
+import { LIGHTHOUSES } from './landmarks3d.js';
 import { LON0, LAT0, MX, MY, wx, wz, cachedFetch, readDem, readTopobathy, photo, photoAtCells, addCanopy, gridMesh, photoMat, buildTown, spruce, shoreRocks, tlog, tmark, TOWN_NIGHT } from './terrain3d.js';
 import { makeWildlife, ledgesFrom } from './wildlife3d.js';
 import { makeAngelique, ANGELIQUE, makeBowdoin, BOWDOIN } from './angelique3d.js';
@@ -454,6 +455,16 @@ if (BREAKWATER_IN_VIEW) {
 let moorings = null;   // (v1247: below, once the sky and wind are set up)
 const helmPiers = [];   // (every town's pier and float segments, world x/z and half-width: kept clear by the moorings, v1247)
 const segD = (x, z, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz, t = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L)) : 0; return Math.hypot(x - ax - t * dx, z - az - t * dz); };
+// (v1248) a lighthouse modelled in a town (landmarks3d.js): its charted light's plain tower steps aside and the light
+// shines from the lantern. Run when a town comes in and when the lights are made, whichever is last.
+function seatLights() {
+  try {
+    for (const L of LIGHTHOUSES) for (const m of marks) if (m.kind === 'light' && Math.hypot(m.g.position.x - L.x, m.g.position.z - L.z) < 40) {
+      for (const c of m.g.children) if (c !== m.lamp) c.visible = false;
+      m.g.position.set(L.x, 0, L.z); m.lamp.position.y = L.y;
+    }
+  } catch (_) {}   // (the lights not made yet: they'll call it)
+}
 async function addTowns() {
   let list;
   try { list = await getJSON('./data/buildings/index.json'); } catch (_) { return; }
@@ -463,6 +474,7 @@ async function addTowns() {
     if (e < Math.min(...lons) - padLon || w > Math.max(...lons) + padLon || n < Math.min(...lats) - padLat || s > Math.max(...lats) + padLat) continue;
     try { const T = await getJSON(`./data/buildings/${town.file}`); scene.add(buildTown(T)); townCredit(T);
       for (const pr of T.piers) for (let i = 1; i < pr.p.length; i++) helmPiers.push([wx(pr.p[i - 1][0]), wz(pr.p[i - 1][1]), wx(pr.p[i][0]), wz(pr.p[i][1]), (pr.w || 3) / 2]);
+      seatLights();
       for (const h of moorings?.harbors || []) if (h.lon > T.bbox[0] - 0.01 && h.lon < T.bbox[2] + 0.01 && h.lat > T.bbox[1] - 0.01 && h.lat < T.bbox[3] + 0.01) moorings.relayout(h); console.log(`[helm3d] ${T.name}: ${T.buildings.length} buildings, ${T.piers.length} piers`); } catch (err) { console.warn('[helm3d] buildings', town.file, err); }
   }
 }
@@ -1009,6 +1021,7 @@ for (const l of lights) {
   g.position.set(wx(l.x), base, wz(l.y)); scene.add(g);
   marks.push({ g, n: l, fl, lamp, phase: 0, fixedMark: true, kind: 'light', name: l.ch, title: l.n, ch: l.ch, sec: l.sec, only: l.only });
 }
+seatLights();
 
 // ── Weather and time of day (v858; shared with the bird's-eye view in weather3d.js since v860) ──
 // The conditions (time, visibility, sky, wind) restyle the sky, light, sea and clouds there; this

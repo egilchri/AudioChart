@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-11 — Camden, round 2: its landmarks, measured in the lidar (v1248)
+
+- Three of Camden's landmarks are modelled by hand in www/js/landmarks3d.js, each measured in USGS's lidar (ME MidCoast 2021) and placed by OpenStreetMap. Both views get them through camden.json's `lm` flags.
+  - **Chestnut Street Baptist Church steeple:** the lidar shows it as the only true spire downtown. It's a square tower ~6.5 m to 18 m, a stage to 24 m, a louvred belfry to 27 m, and a white spire to a 40 m tip with a weathervane. The church below keeps its body (terrain3d.js `keepBody`) as a gable-front meeting house, one tall window per bay.
+  - **Curtis Island Light:** a white round tower ~3.6 m across, its black gallery and lantern ~9 m up. The keeper's house is drawn from its own footprint. The chart light's plain white tower steps aside in both views (helm3d.js seatLights, bay3d.js updateMarks; far off in Bird's-eye it still marks the light), and the helm view's light flashes from the lantern.
+  - **Mount Battie's tower** (the 1921 war memorial): round and of fieldstone, ~5.3 m across, ~8 m to its crenellated parapet.
+- Renders: design/pending/camden/r2_*.png.
+
 ## 2026-12-11 — Camden, round 1: a harbor full of boats, and its floats (v1247)
 
 - Asked: make one harbor "hyper-realistic"; Camden chosen. Round 1, the harbor's water:
