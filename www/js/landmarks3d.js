@@ -100,6 +100,10 @@ function buildMet(b, wx, wz) {
 
 // the lighthouses modelled here, world x/z and the lantern's height: the views' plain light towers step aside for them
 export const LIGHTHOUSES = [];
+// (v1260) clearings the views' trees keep out of (the photo's canopy put spruce on the amphitheatre's lawn): world x/z, radius
+export const CLEARINGS = [];
+const clear = (x, z, r) => { if (!CLEARINGS.some(c => c.x === x && c.z === z)) CLEARINGS.push({ x, z, r }); };   // (a town built again adds none twice)
+export const inClearing = (x, z) => { for (const c of CLEARINGS) if ((x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r) return true; return false; };
 
 // ── Camden (v1248, asked: make Camden "hyper-realistic"), each measured in the USGS lidar (ME MidCoast 2021) ──
 // (b.at: where it stands, [lon, lat]; b.g: its ground, NAVD88 m)
@@ -241,5 +245,116 @@ function buildFalls(b, wx, wz) {
   return g;
 }
 
-const BUILDERS = { met: buildMet, steeple: buildSteeple, lighthouse: buildLighthouse, stonetower: buildStoneTower, falls: buildFalls };
+// a hip roof over a w × l rectangle (local x across, z along), eaves at 0, ridge at h, centred at the origin
+function hipRoof(w, l, h, m) {
+  const a = w / 2, c = l / 2, r = Math.max(0, c - a), E = [[-a, 0, -c], [a, 0, -c], [a, 0, c], [-a, 0, c]], R1 = [0, h, -r], R2 = [0, h, r];
+  const t = [E[0], R1, E[1], E[1], R2, E[2], E[1], R1, R2, E[2], R2, E[3], E[3], R1, E[0], E[3], R2, R1];   // (wound to face out)
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(t.flat(), 3)); geo.computeVertexNormals();
+  return new THREE.Mesh(geo, m);
+}
+// Camden Public Library (1928, Charles Loring; round 9): Georgian Revival in red brick, white trim, a slate hip roof and the
+// white cupola over it. Its shape is the lidar's (the map's footprint sits a couple of metres off): a 12 × 20.5 m block
+// turned 5° west of north, its ridge 12 m up and the cupola to ~15.7 m over Main Street's ground, a lower wing to the
+// harbour side; the entrance faces Main Street.
+function buildLibrary(b, wx, wz) {
+  const g = new THREE.Group(); g.name = b.n || 'library';
+  const L = new THREE.Group(); L.position.set(wx(b.at[0]), b.g, wz(b.at[1])); L.rotation.y = b.turn || 0; g.add(L);
+  clear(wx(b.at[0]), wz(b.at[1]), 13);
+  const brick = mat([150, 78, 60]), white = mat([240, 238, 230]), glass = mat([34, 40, 46]), slate = mat([74, 76, 82]), granite = mat([150, 146, 138]), door = mat([40, 52, 44]);
+  const put = (m, x, y, z, w, h, d) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.position.set(x, y + h / 2, z); L.add(k); return k; };
+  const W = b.w || 12, D = b.l || 20.5, E = b.e || 6.5, H = b.r || 12;
+  put(brick, 0, -3.5, 0, W, E + 3.5, D);   // the body, down into the slope (the ground falls ~2.5 m to the harbour side)
+  put(granite, 0, -3.5, 0, W + 0.3, 4.4, D + 0.3);   // its granite base course, the main floor raised over it
+  put(white, 0, E - 0.7, 0, W + 0.5, 0.7, D + 0.5);   // the cornice
+  const roof = hipRoof(W + 0.9, D + 0.9, H - E, slate); roof.position.y = E; L.add(roof);
+  // tall sash windows in white frames, a flat arch over each; on the long sides between the corners, on the ends three
+  const win = (x, z, nx, nz, y0 = 1.6, h = 3.0, w = 1.3) => {
+    const ax = Math.abs(nx) > 0, fw = ax ? 0.12 : w + 0.3, fd = ax ? w + 0.3 : 0.12, gw = ax ? 0.1 : w, gd = ax ? w : 0.1;
+    put(white, x + nx * 0.04, y0 - 0.2, z + nz * 0.04, fw, h + 0.4, fd);
+    put(glass, x + nx * 0.1, y0, z + nz * 0.1, gw, h, gd);
+    put(white, x + nx * 0.12, y0 + h * 0.62, z + nz * 0.12, ax ? 0.04 : w, 0.07, ax ? w : 0.04);   // (the meeting rail)
+    put(white, x + nx * 0.06, y0 + h + 0.2, z + nz * 0.06, ax ? 0.14 : w + 0.5, 0.45, ax ? w + 0.5 : 0.14);   // the lintel
+  };
+  for (const z of [-7.6, -4.2, 4.2, 7.6]) { win(-W / 2, z, -1, 0); win(W / 2, z, 1, 0); win(W / 2, z, 1, 0, -1.6, 1.4, 1.1); }   // (and the lower floor's, to the harbour)
+  for (const x of [-3.4, 0, 3.4]) { win(x, -D / 2, 0, -1); win(x, D / 2, 0, 1); }
+  win(W / 2, 0, 1, 0);
+  // the Main Street door: a white surround with pilasters and a pediment, a fanlight, granite steps up to it
+  const x0 = -W / 2;
+  put(white, x0 - 0.15, 0.9, 0, 0.3, 4.2, 3.4);
+  put(door, x0 - 0.32, 1.1, 0, 0.1, 2.7, 1.7);
+  put(glass, x0 - 0.32, 3.9, 0, 0.1, 0.8, 1.7);
+  for (const z of [-1.45, 1.45]) put(white, x0 - 0.45, 0.9, z, 0.4, 4.3, 0.4);
+  { const s = new THREE.Shape(); s.moveTo(-2.1, 0); s.lineTo(2.1, 0); s.lineTo(0, 1.1); s.lineTo(-2.1, 0);
+    const pd = new THREE.ExtrudeGeometry(s, { depth: 0.6, bevelEnabled: false }); pd.rotateY(Math.PI / 2); pd.translate(x0 - 0.6, 5.2, 0); L.add(new THREE.Mesh(pd, white)); }
+  for (let i = 0; i < 4; i++) put(granite, x0 - 0.9 - i * 0.4, -0.6, 0, 0.4 + 0.02, 1.5 - i * 0.37, 4.6 + (3 - i) * 0.2);
+  // the harbour-side wing, lower, its own hip roof
+  if (b.wing) { const [wxc, wzc, ww, wl, we, wr] = b.wing;
+    put(brick, wxc, -3.5, wzc, ww, we + 3.5, wl); put(white, wxc, we - 0.6, wzc, ww + 0.4, 0.6, wl + 0.4);
+    const wr2 = hipRoof(ww + 0.7, wl + 0.7, wr - we, slate); wr2.position.set(wxc, we, wzc); L.add(wr2);
+    for (const z of [-3.5, 0, 3.5]) win(wxc + ww / 2, wzc + z, 1, 0, -1.2, 2.6, 1.2); }
+  // the cupola: a square base on the ridge, an octagonal lantern with arched openings, a dome and the weathervane
+  const cz = b.cz || 0;
+  put(white, 0, H - 1.2, cz, 2.6, 2.4, 2.6);
+  put(white, 0, H + 1.1, cz, 2.9, 0.25, 2.9);
+  const lan = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 1.9, 8), white); lan.position.set(0, H + 2.3, cz); L.add(lan);
+  for (let k = 0; k < 8; k++) { const a = (k + 0.5) / 8 * Math.PI * 2, o = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.2, 0.06), glass);
+    o.position.set(Math.sin(a) * 0.99, H + 2.25, cz + Math.cos(a) * 0.99); o.rotation.y = a; L.add(o); }
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 0.2, 8), white); cap.position.set(0, H + 3.35, cz); L.add(cap);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(1.0, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat([96, 132, 116])); dome.position.set(0, H + 3.45, cz); dome.scale.y = 0.8; L.add(dome);   // (copper, gone green)
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.1, 4), mat([46, 44, 42])); rod.position.set(0, H + 4.6, cz); L.add(rod);
+  const vane = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.22, 0.04), mat([170, 140, 60])); vane.position.set(0, H + 4.9, cz); L.add(vane);
+  return g;
+}
+// The Camden Amphitheatre (1928–31, Fletcher Steele; round 9), behind the library: a horseshoe of turf terraces edged in
+// granite round a level lawn, open to the south-east, where granite steps go down to Atlantic Avenue and Harbor Park.
+// From the lidar: the lawn at 10.75 m, ~22 m across; six terraces ~2.6 m deep, each ~0.5 m over the one inside it, out
+// to the wooded bank; the horseshoe runs from south-south-west round by the north to east.
+function buildAmphitheatre(b, wx, wz) {
+  const g = new THREE.Group(); g.name = b.n || 'amphitheatre';
+  const cx = wx(b.at[0]), cz = wz(b.at[1]), G = b.g, [a0, a1] = b.arc, rad = d => d * Math.PI / 180;
+  const at = (brg, r, y) => [cx + Math.sin(rad(brg)) * r, y, cz - Math.cos(rad(brg)) * r];
+  clear(cx, cz, b.clear || 22);   // (the lawn and the inner terraces open; the big trees round its rim stay)
+  const turf = { pos: [], col: [] }, stone = { pos: [], col: [] };
+  let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const push = (S, tri, base) => { for (const p of tri) { S.pos.push(...p); const v = 0.9 + rnd() * 0.16; S.col.push(base[0] * v, base[1] * v, base[2] * v); } };
+  const quad = (S, a, b2, c, d, base) => { push(S, [a, b2, c], base); push(S, [a, c, d], base); push(S, [c, b2, a], base); push(S, [d, c, a], base); };
+  const grass = [0.2, 0.3, 0.1], gran = [0.5, 0.48, 0.44];
+  const yb = G - 1.2;   // (each terrace a solid down into the ground, so no gap shows under it)
+  b.ter.forEach(([r0, r1, h, t0 = a0, t1 = a1], i) => {   // (the outer ones end sooner, where the bank falls away)
+    const span = (t1 - t0 + 360) % 360, n = Math.ceil(span / 3), cap = 0.35;   // (cap: the granite edge, a coping across the riser's top)
+    // the terraces die down into the slope at the horseshoe's two tips, as the bank does
+    const yAt = p => { const e = Math.min(p - t0, t0 + span - p), f = Math.min(1, e / 25); return G + (h + 0.12 - G) * (0.55 + 0.45 * f * f * (3 - 2 * f)); };
+    for (let k = 0; k < n; k++) {
+      const p = t0 + span * k / n, q = t0 + span * (k + 1) / n, yp = yAt(p), yq = yAt(q);
+      quad(turf, at(p, r0 + cap, yp), at(q, r0 + cap, yq), at(q, r1, yq), at(p, r1, yp), grass);   // the tread
+      quad(stone, at(p, r0, yp + 0.03), at(q, r0, yq + 0.03), at(q, r0 + cap, yq + 0.03), at(p, r0 + cap, yp + 0.03), gran);   // the coping
+      quad(stone, at(p, r0, yb), at(q, r0, yb), at(q, r0, yq + 0.03), at(p, r0, yp + 0.03), gran);   // the riser, facing the lawn
+      if (i === b.ter.length - 1) quad(turf, at(p, r1, yp), at(q, r1, yq), at(q, r1 + 6, yq - 3.5), at(p, r1 + 6, yp - 3.5), grass);   // the bank behind, down into the ground
+    }
+    // each tip: a turf cheek sloping away into the ground, not a cut end
+    for (const [e, sg] of [[t0, -1], [t0 + span, 1]]) { const y = yAt(e), d = r => sg * 5 / r * 180 / Math.PI;
+      quad(turf, at(e, r0, y), at(e, r1, y), at(e + d(r1), r1, y - 3), at(e + d(r0), r0, y - 3), grass); }
+  });
+  // the lawn (a little proud of the coarser ground, as the falls are)
+  { const R = b.ter[0][0], pts = [];
+    for (let k = 0; k < 48; k++) { const p = k / 48 * 360, q = (k + 1) / 48 * 360; pts.push(at(0, 0, G + 0.1), at(p, R, G + 0.1), at(q, R, G + 0.1)); }
+    for (let i = 0; i < pts.length; i += 3) push(turf, [pts[i], pts[i + 2], pts[i + 1]], [0.22, 0.32, 0.11]); }
+  // the granite steps down to the avenue: a broad flight, its treads along the street
+  if (b.steps) { const s = b.steps, sx = wx(s.at[0]), sz = wz(s.at[1]), ux = Math.sin(rad(s.along)), uz = -Math.cos(rad(s.along)), dx = -uz, dz = ux;   // (d: down the flight, 90° right of along)
+    for (let i = 0; i < s.n; i++) {
+      const y = s.top - (s.top - s.bot) * (i + 1) / s.n + 0.1, o = -s.d / 2 + s.d * (i + 0.5) / s.n, w2 = s.w / 2, t = s.d / s.n / 2;
+      const c = (u, v, yy) => [sx + ux * u + dx * v, yy, sz + uz * u + dz * v];
+      const yb2 = s.bot - 1.5, back = -s.d / 2 - 0.5;   // (each step solid, from its nose back under the ones above it, down into the ground)
+      quad(stone, c(-w2, o - t, y), c(w2, o - t, y), c(w2, o + t, y), c(-w2, o + t, y), [0.56, 0.54, 0.5]);
+      quad(stone, c(-w2, o + t, yb2), c(w2, o + t, yb2), c(w2, o + t, y), c(-w2, o + t, y), gran);
+      for (const u of [-w2, w2]) quad(stone, c(u, back, yb2), c(u, o + t, yb2), c(u, o + t, y), c(u, back, y), gran);
+    } }
+  for (const [S, m] of [[turf, new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })], [stone, new THREE.MeshLambertMaterial({ vertexColors: true })]]) {
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(S.pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(S.col, 3));
+    geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, m));
+  }
+  return g;
+}
+
+const BUILDERS = { met: buildMet, steeple: buildSteeple, lighthouse: buildLighthouse, stonetower: buildStoneTower, falls: buildFalls, library: buildLibrary, amphitheatre: buildAmphitheatre };
 export function buildLandmark(b, wx, wz) { const f = BUILDERS[b.lm]; return f ? f(b, wx, wz) : null; }

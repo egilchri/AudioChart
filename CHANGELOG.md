@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-12 — Camden round 9: the library, the amphitheatre, and their names (v1260)
+
+- Asked: "In camden where's the library? The ampitheater?", then "yes, do the library and amphitheater".
+- Camden Public Library (landmarks3d.js buildLibrary): red brick, white cornice and trim, tall sash windows, a slate hip roof and the white cupola with its green copper dome and weathervane; the Main Street door with pilasters, pediment and granite steps; the lower wing to the harbour side. Shape and heights from the USGS lidar (a 12 × 20.5 m block turned 5° west of north, ridge 12 m, cupola ~16 m); OSM's footprint sat a couple of metres off it.
+- Camden Amphitheatre (buildAmphitheatre): seven turf terraces edged in granite in a horseshoe round the level lawn, open to the south-east, and the granite flight down to Atlantic Avenue. Measured in the lidar: the lawn at 10.75 m, ~22 m across, terraces ~2.6 m deep and ~0.5 m apart; they die down into the bank at the tips, and a turf bank behind the last buries the edge in the coarser ground.
+- Trees keep out of landmarks' clearings (CLEARINGS in landmarks3d.js; bay3d.js and helm3d.js): the aerial photo's canopy had put spruce on the lawn.
+- Names: a town's landmarks marked `lbl` are labelled close in, in Bird's-eye (within 1.5 km, view under 2.5 km) and at the helm (within 1.5 km): the library, the amphitheatre, Megunticook Falls.
+- Renders: design/pending/camden/r12*.png.
+
 ## 2026-12-12 — One click on the boat: her menu, and 🔭 Look around (v1259)
 
 - Asked: "I should be able to get to clicking on the marker where the boat is", then "My boat is sitting in Camden Harbor. I would like to be able to take out my binoculars and look around".

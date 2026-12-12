@@ -8,7 +8,7 @@ import { makeWakes, makeBowWave } from './wake3d.js';
 import { attachPadTips } from './padtips.js';
 import { depthAtFrom } from './depth.js';
 import { makeMoorings } from './moorings3d.js';
-import { LIGHTHOUSES } from './landmarks3d.js';
+import { LIGHTHOUSES, CLEARINGS, inClearing } from './landmarks3d.js';
 import { LON0, LAT0, MX, MY, wx, wz, cachedFetch, readDem, readTopobathy, photo, photoAtCells, addCanopy, gridMesh, photoMat, buildTown, spruce, shrub, shoreRocks, tlog, tmark, TOWN_NIGHT } from './terrain3d.js';
 import { makeWildlife, ledgesFrom } from './wildlife3d.js';
 import { makeAngelique, ANGELIQUE, makeBowdoin, BOWDOIN } from './angelique3d.js';
@@ -171,7 +171,7 @@ function dressTile(T, gen, ph) {
     const fx = Math.min(dem.w - 1.001, Math.max(0, (lon - dem.west) / dem.dx - 0.5)), fy = Math.min(dem.h - 1.001, Math.max(0, (dem.north - lat) / dem.dy - 0.5)), ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy, E = dem.elev, k0 = iy * dem.w + ix;
     const gy = (E[k0] * (1 - tx) + E[k0 + 1] * tx) * (1 - ty) + (E[k0 + dem.w] * (1 - tx) + E[k0 + dem.w + 1] * tx) * ty;
     const slope = Math.hypot(E[i + 1] - E[i - 1], E[i + dem.w] - E[i - dem.w]) / (2 * dem.dx * MX);
-    if (gy <= 0.6) continue;
+    if (gy <= 0.6 || (CLEARINGS.length && inClearing(wx(lon), wz(lat)))) continue;   // (v1260: not on a landmark's lawn)
     spots.push([wx(lon), gy, wz(lat), rd[i] < 300, Math.min(1.2, slope)]);   // (the full spruce within 300 m of the route: past that it's a few pixels, and there are tens of thousands)
   }
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), lean = new THREE.Quaternion(), ax = new THREE.Vector3(), sc = new THREE.Vector3(), pv = new THREE.Vector3(), col = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
@@ -497,6 +497,7 @@ function seatLights() {
     }
   } catch (_) {}   // (the lights not made yet: they'll call it)
 }
+const lmLabels = [];   // (v1260) the towns' landmarks, named close in
 async function addTowns() {
   let list;
   try { list = await getJSON('./data/buildings/index.json'); } catch (_) { return; }
@@ -505,6 +506,9 @@ async function addTowns() {
     const [w, s, e, n] = town.bbox;
     if (e < Math.min(...lons) - padLon || w > Math.max(...lons) + padLon || n < Math.min(...lats) - padLat || s > Math.max(...lats) + padLat) continue;
     try { const T = await getJSON(`./data/buildings/${town.file}`); scene.add(buildTown(T)); townCredit(T);
+      if (CLEARINGS.length) { const m4 = new THREE.Matrix4(), zero = new THREE.Matrix4().makeScale(0, 0, 0);   // (v1260) trees already standing on a landmark's lawn: gone
+        for (const t of tiles) for (const im of t.trees || []) { let hit = false; for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, m4); if (inClearing(m4.elements[12], m4.elements[14])) { im.setMatrixAt(i, zero); hit = true; } } if (hit) im.instanceMatrix.needsUpdate = true; } }
+      for (const b of T.buildings) if (b.lbl) { const [lo, la] = b.at || b.ch?.[0]?.[0] || b.p[0]; lmLabels.push({ n: b.n, t: 'LM', w: [wx(lo), wz(la)], h: (b.g || 0) + Math.max(b.r || 0, 4) - 2 }); }   // (v1260: its landmarks' names, close in)
       for (const pr of T.piers) for (let i = 1; i < pr.p.length; i++) helmPiers.push([wx(pr.p[i - 1][0]), wz(pr.p[i - 1][1]), wx(pr.p[i][0]), wz(pr.p[i][1]), (pr.w || 3) / 2, !!(pr.fl && !pr.area)]);
       seatLights();
       for (const h of moorings?.harbors || []) if (h.lon > T.bbox[0] - 0.01 && h.lon < T.bbox[2] + 0.01 && h.lat > T.bbox[1] - 0.01 && h.lat < T.bbox[3] + 0.01) moorings.relayout(h); console.log(`[helm3d] ${T.name}: ${T.buildings.length} buildings, ${T.piers.length} piers`); } catch (err) { console.warn('[helm3d] buildings', town.file, err); }
@@ -1460,8 +1464,8 @@ function updateLabels(pos) {
   if (!showLbl.checked) { labelsEl.hidden = true; return; } labelsEl.hidden = false;
   if (lblFrame++ % 8 === 0) {   // sight-line checks are the costly part; refresh a few times a second
     const cand = [];
-    for (const p of placeLabels) {
-      const d = Math.hypot(p.w[0] - pos[0], p.w[1] - pos[1]); if (d > Math.min((p.t === 'SUMMIT' ? 10 : 5) * NM, visM * 1.2) || d < 60) continue;
+    for (const p of [...placeLabels, ...lmLabels]) {
+      const d = Math.hypot(p.w[0] - pos[0], p.w[1] - pos[1]); if (d > Math.min(p.t === 'LM' ? 1500 : (p.t === 'SUMMIT' ? 10 : 5) * NM, visM * 1.2) || d < (p.t === 'LM' ? 15 : 60)) continue;
       cand.push({ text: p.n, v: new THREE.Vector3(p.w[0], p.h + 8, p.w[1]), d: p.t === 'SUMMIT' ? d * 0.4 : d, cls: '', w: p.w, h: p.h });   // summits win a place among the labels
     }
     for (const m of marks) {

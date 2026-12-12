@@ -17,7 +17,7 @@ import { makeSailboat, fleetType } from './sailboat3d.js';
 import { makeAngelique, makeBowdoin } from './angelique3d.js';
 import { makeWildlife, ledgesFrom } from './wildlife3d.js';
 import { makeMoorings } from './moorings3d.js';
-import { LIGHTHOUSES } from './landmarks3d.js';
+import { LIGHTHOUSES, CLEARINGS, inClearing } from './landmarks3d.js';
 import { callsOn, trackOf, alongTrack, cruiseState, ferryState, ferryDepartures, ferryLine, ferrySlipModel, terminalLot, terminalHouse, cruiseShipModel, ferryModelSimple, launchModel, cblModel, mins } from './vessels.js';
 import { REGIONS3D, REGION3D_KEY, regions3dOffered } from './regions3d.js';
 import { setRegionTZ, minOfDay, bayMs, bayDay, bayTime, bayDayTime } from './regiontime.js';
@@ -947,6 +947,7 @@ function updateTrees() {
         const dx = A[i] - cp.x, dy = A[i + 1] - cp.y, dz = A[i + 2] - cp.z, d2 = dx * dx + dy * dy + dz * dz;
         const keep = d2 < K2 ? 1 : K2 / d2;
         if (A[i + 9] > keep || A[i + 1] < treeFogCut) continue;
+        if (CLEARINGS.length && inClearing(A[i], A[i + 2])) continue;   // (v1260: a landmark's lawn)
         if (Math.hypot(A[i] - view.x, A[i + 2] - view.z) > R) continue;
         wanted++;
         const near = d2 < NEAR_TREE * NEAR_TREE, mesh = near ? TREES.near : TREES.far, k = near ? nN : nF;
@@ -1112,6 +1113,8 @@ async function loadTown(t) {
     const near = pr => slips.some(sl => pr.p.some(([lo, la]) => inSlip(sl, wx(lo), wz(la))));   // (within a slip's piers, v949)
     t.group = buildTown(slips.length ? { ...T, piers: T.piers.filter(pr => !near(pr)) } : T);
     for (const h of moorings?.harbors || []) if (h.spots && Math.hypot(h.x - t.x, h.z - t.z) < 4000) moorings.relayout(h);   // lay them out again clear of its piers
+    if (T.buildings.some(b => b.lm)) treesDirty = true;   // (its landmarks' clearings, v1260)
+    t.lmLbl = T.buildings.filter(b => b.lbl).map(b => { const [lo, la] = b.at || b.ch?.[0]?.[0] || b.p[0]; return { text: b.n, x: wx(lo), y: (b.g || 0) + Math.max(b.r || 0, 4) + 6, z: wz(la) }; });   // (v1260: its landmarks' names, close in)
     t.roofs = roofGrid(T);   // (for the ride cameras, v1140)
     t.foot = footIndex(T);   // (v1194: a bus's street cameras, wall by wall)
     t.credit = T.credit || ''; scene.add(t.group); t.state = 'ready'; updateCredit();
@@ -4409,6 +4412,10 @@ function updateLabels() {
     for (const m of myMarks) {   // My places (v1071): from farther off than the chart's names, and a tap flies there
       const d = Math.hypot(m.x - view.x, m.z - view.z);
       if (d < Math.max(view.dist * 3, 6000) || m.el) cand.push({ text: m.text, x: m.x, y: m.y, z: m.z, cls: 'wpt tap', pri: 0.2 + d / 1e6, click: m.click, drag: m.drag, el: m.el, rename: m.rename });
+    }
+    if (view.dist < 2500) for (const t of townList) for (const l of t.lmLbl || []) {   // a town's landmarks: the library, the amphitheatre, the falls (v1260)
+      const d = Math.hypot(l.x - view.x, l.z - view.z);
+      if (d < 1500) cand.push({ text: l.text, x: l.x, y: l.y, z: l.z, cls: '', pri: 0.55 + d / 1e5 });
     }
     for (const l of lakes) {   // lakes and ponds (v1087)
       const d = Math.hypot(l.x - view.x, l.z - view.z);
