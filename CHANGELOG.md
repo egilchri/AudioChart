@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-11 — Camden round 7: downtown in brick, as rebuilt after the 1892 fire (v1256)
+
+- "keep going on camden hyper realism". Downtown Camden burned in November 1892 and was rebuilt in 1893 in brick and stone (Wikipedia: Camden, Maine; Camden Great Fire Historic District, from the Opera House north nearly to Atlantic Avenue, both sides of Main Street; Camden Opera House Block: "a rectangular brick three-story structure"). It had been drawn as white clapboard houses.
+- The 31 larger buildings of that district (camden.json "bk":1, picked by where they stand: within 34 m of Main Street from Elm Street to just short of Atlantic Avenue, or in the Elm–Washington–Mechanic block) are brick: brown-red courses varying block to block, stone lintels and sills, a shopfront of big panes under a painted signboard on the ground floor, and a dark cornice on the flat roofs. The Opera House has its three floors ("fl":3), the theatre floor tall. Not every one of them is surely brick (the district's own page says "most"), and the roofs keep the lidar's shapes. Before/after: design/pending/camden/r8_*.png. Still 60 fps.
+
 ## 2026-12-11 — Camden round 6: a sharp photo where you're looking (v1255)
 
 - "keep going on camden hyper realism". A tile's photo is 4000 px over ~5.5 km (about 1.4 m a pixel, blocky with JPEG), so from the drone the ground was a blur: Mount Battie's summit, the streets round the steeple. Now, under 1 km, the view's centre gets its own photo at NAIP's best (0.6 m) over a box two or three times the view's distance across, laid over every tile's ground in its shader and faded out at the box's edges; fetched again once the view settles somewhere new, one at a time. All of Bird's-eye, not only Camden (not Empty Bay). On Battie's summit the parked cars, the road and the scrub now show. Before/after: design/pending/camden/r7_*.png. Still 60 fps.

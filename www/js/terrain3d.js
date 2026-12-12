@@ -509,11 +509,36 @@ function wallMat() {
     // stands on a band of grey granite a couple of feet high
     sh.vertexShader = 'attribute float house;\nvarying float vHouse;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vHouse = house;');
     sh.fragmentShader = 'uniform float townNight;\nuniform sampler2D shutTex;\nvarying float vHouse;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      if (vHouse > 1.5) {   // (v1256, Camden round 7) a brick block of 1893: courses, stone lintels and sills, a shopfront below
+        vec2 uv = vMapUv; float hb = fract(sin(dot(vColor.rgb, vec3(12.9, 78.2, 37.7))) * 43758.5453);
+        vec2 bq = vec2(uv.x * ${(BAY_M*1.25).toFixed(3)} / 0.215, uv.y * ${(STOREY_M*1.2).toFixed(3)} / 0.077); float row = floor(bq.y); bq.x += mod(row, 2.0) * 0.5;
+        vec2 f = fract(bq), fw = fwidth(bq); float far = smoothstep(0.25, 0.7, max(fw.x, fw.y));
+        float mort = max(1.0 - smoothstep(0.0, 0.09, f.y), 1.0 - smoothstep(0.0, 0.05, min(f.x, 1.0 - f.x))) * (1.0 - far);
+        float tint = 0.86 + 0.24 * fract(sin(dot(floor(bq), vec2(12.99, 78.23))) * 43758.55);
+        vec3 c = mix(vColor.rgb * mix(tint, 1.0, far), vec3(0.3, 0.27, 0.23), 0.14 * far);   // (far off, the mortar greys it)
+        c = mix(c, vec3(0.42, 0.4, 0.36), mort * 0.75);
+        vec2 w = vec2(fract(uv.x), fract(uv.y));
+        if (uv.y >= 1.0) {   // upper floors: a sash window, a stone lintel above and a sill below
+          float inW = step(0.33, w.x) * step(w.x, 0.67);
+          float glass = inW * step(0.24, w.y) * step(w.y, 0.76);
+          float stone = step(0.31, w.x) * step(w.x, 0.69) * (step(0.76, w.y) * step(w.y, 0.84) + step(0.19, w.y) * step(w.y, 0.24));
+          c = mix(c, vec3(0.62, 0.6, 0.55), stone);
+          c = mix(c, vec3(0.018, 0.022, 0.028), glass * (1.0 - step(abs(w.y - 0.5), 0.015)) * (1.0 - step(abs(w.x - 0.5), 0.012)));
+          c = mix(c, vec3(0.6, 0.58, 0.54), glass * max(step(abs(w.y - 0.5), 0.015), step(abs(w.x - 0.5), 0.012)));
+        } else if (uv.y > 0.0) {   // the shopfront: big panes on a low base, a signboard over them, its colour the shop's
+          vec3 sign = hb > 0.75 ? vec3(0.02, 0.06, 0.035) : hb > 0.5 ? vec3(0.012, 0.012, 0.014) : hb > 0.25 ? vec3(0.09, 0.012, 0.015) : vec3(0.01, 0.02, 0.06);
+          float pane = step(0.07, w.x) * step(w.x, 0.93) * step(0.16, w.y) * step(w.y, 0.74);
+          float frame = step(0.04, w.x) * step(w.x, 0.96) * step(0.06, w.y) * step(w.y, 0.94);
+          c = mix(c, sign, frame);
+          c = mix(c, vec3(0.025, 0.03, 0.035) + 0.05 * w.y, pane);
+        }
+        diffuseColor.rgb = c;
+      } else
       { float hh = fract(sin(dot(vColor.rgb, vec3(41.3, 289.1, 97.7))) * 43758.5453);
         float sm = texture2D(shutTex, vMapUv).r * vHouse * step(0.5, hh) * step(0.0, vMapUv.y);
         vec3 sc = hh > 0.85 ? vec3(0.012, 0.022, 0.05) : hh > 0.7 ? vec3(0.01, 0.01, 0.01) : vec3(0.012, 0.03, 0.018);
         diffuseColor.rgb = mix(diffuseColor.rgb, sc / max(vColor.rgb, vec3(0.05)), sm);
-        float fnd = 1.0 - smoothstep(0.17, 0.2, vMapUv.y);
+        float fnd = (1.0 - smoothstep(0.17, 0.2, vMapUv.y)) * step(vHouse, 1.5) + (1.0 - step(0.0, vMapUv.y)) * step(1.5, vHouse);   // (a brick block's shopfront comes down to the sidewalk)
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.2, 0.19) / max(vColor.rgb, vec3(0.05)), fnd); }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { float h = fract(sin(dot(floor(vEmissiveMapUv) + vColor.rg * 97.0 + vColor.b * 31.0, vec2(12.9898, 78.233))) * 43758.5453);
         totalEmissiveRadiance *= townNight * step(0.5, h) * (0.7 + 1.2 * h); }`);
@@ -551,7 +576,12 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
     let A = 0; for (let i = 0; i < P.length; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % P.length]; A += x1 * z2 - x2 * z1; }
     bay = b.cw ? BAY_M * 3.2 : Math.abs(A) / 2 > 350 ? BAY_M * 2 : BAY_M;   // (cw: a curtain wall, big panes on tall floors: an airport's terminals, v1111)
     storey = b.cw ? STOREY_M * 1.7 : STOREY_M;
-    curHouse = !b.cw && !b.lm && Math.abs(A) / 2 < 260 && b.e < 9 ? 1 : 0;
+    curHouse = b.bk ? 2 : !b.cw && !b.lm && Math.abs(A) / 2 < 260 && b.e < 9 ? 1 : 0;
+    if (b.bk) {   // (v1256) brick, red-brown, a little different block to block; taller floors, wider bays
+      const h = Math.abs(Math.sin(P[0][0] * 7.13 + P[0][1] * 3.71) * 43758.5453) % 1;
+      wc.splice(0, 3, ...lin([168 + h * 24, 102 + h * 16, 84 + h * 10], 1.1));   // (old brick: brown-red, not fire-engine)
+      bay = BAY_M * 1.25; storey = b.fl ? b.e / b.fl : STOREY_M * 1.2;   // (b.fl: its floors as the record gives them, the Opera House's three, its theatre floor tall)
+    }
     if (b.lm === 'steeple') { bay = BAY_M * 1.5; storey = Math.max(STOREY_M, b.e * 0.92); }   // (v1248) a meeting house: one tall window to a bay, floor to eaves
     if (A < 0) P = P.reverse();
     if (b.s === 'gable') {
@@ -598,6 +628,20 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
       }
     } else {
       for (let i = 0; i < P.length; i++) wallStrip(P[i][0], P[i][1], P[(i + 1) % P.length][0], P[(i + 1) % P.length][1], foot, eave, g, wc);
+      if (b.bk) {   // (v1256) a brick block's cornice: a band standing out from the wall at the roofline, dark-painted
+        let cx = 0, cz = 0; for (const [x, z] of P) { cx += x / P.length; cz += z / P.length; }
+        const cc = lin([64, 58, 52], 1), o = 0.4, y0 = eave - 0.65, y1 = eave + 0.3;
+        for (let i = 0; i < P.length; i++) {
+          const [ax, az] = P[i], [bx, bz] = P[(i + 1) % P.length], L = Math.hypot(bx - ax, bz - az); if (L < 0.5) continue;
+          let nx = (bz - az) / L, nz = -(bx - ax) / L; if (nx * ((ax + bx) / 2 - cx) + nz * ((az + bz) / 2 - cz) < 0) { nx = -nx; nz = -nz; }
+          const A0 = [ax + nx * o, az + nz * o], B0 = [bx + nx * o, bz + nz * o], q0 = [0, 0];
+          for (const [p1, p2, p3, p4] of [[[A0[0], y0, A0[1]], [B0[0], y0, B0[1]], [B0[0], y1, B0[1]], [A0[0], y1, A0[1]]],   // its face
+            [[A0[0], y1, A0[1]], [B0[0], y1, B0[1]], [bx, y1, bz], [ax, y1, az]],   // its top
+            [[ax, y0, az], [bx, y0, bz], [B0[0], y0, B0[1]], [A0[0], y0, A0[1]]]]) {   // its underside
+            quad(chim, p1, p2, p3, p4, q0, q0, q0, q0, cc); quad(chim, p4, p3, p2, p1, q0, q0, q0, q0, cc);
+          }
+        }
+      }
       const contour = P.map(([x, z]) => new THREE.Vector2(x, z));
       for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(contour, [])) {
         const t = [P[i], P[j], P[k]].map(([x, z]) => [x, eave, z]), uv = [P[i], P[j], P[k]].map(([x, z]) => [x / SHINGLE_M, z / SHINGLE_M]);
