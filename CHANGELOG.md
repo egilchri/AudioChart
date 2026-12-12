@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-11 — The Camden video, re-taken with the new shore (v1254)
+
+- Asked: "remake the Camden video with the new rocks". Sailors page tab 16 re-recorded at v1253: Curtis Island with its real 3 m outline, granite boulders in stretches and the mid-tide weed band. Same shots and narration (still true to the footage). The recorder now also waits for the 3 m shore pieces at each shot.
+
 ## 2026-12-11 — Camden round 5: the real shore shape in Bird's-eye (v1253)
 
 - "keep going on camden hyper realism". NOAA's 3 m topobathy shore, which the helm view has had since v1245, now in Bird's-eye too: under the drone (view centre within 1.2 km, camera under 1.5 km), each shore piece of a tile gets the finer ground, its own rocks, and the trees re-seated on it. Islands get their real outlines instead of the 10 m ground's 7 m staircase steps and ramp-sided edges. Not in Empty Bay or the city bays.

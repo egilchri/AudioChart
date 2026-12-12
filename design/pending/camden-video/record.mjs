@@ -29,7 +29,7 @@ const SH = {
 };
 const ease = u => u * u * (3 - 2 * u);
 const viewAt = (s, u) => { const [A, B] = SH[s], e = ease(u), o = {}; for (const k of Object.keys(A)) o[k] = A[k] + (B[k] - A[k]) * e; return o; };
-const tilesBusy = `__bay3d.tiles.some(T=>T.state==='loading'||(T.state==='ready'&&T.photo==='pending'))`;
+const tilesBusy = `__bay3d.tiles.some(T=>T.state==='loading'||(T.state==='ready'&&T.photo==='pending')||(T.patches||[]).some(P=>P.state==='loading'))`;   // (v1253: and the 3 m shore pieces)
 // a look at each shot first, so its ground, buildings, moorings and berths are in
 for (const s of Object.keys(SH)) for (const u of [0, 1]) {
   await c.ev(`__bay3d.setView(${JSON.stringify(viewAt(s, u))})`);
