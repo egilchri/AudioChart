@@ -258,7 +258,7 @@ async function loadPatch(T, P) {
       if (hit) im.instanceMatrix.needsUpdate = true;
     }
     const rocks = shoreRocks(g, (x, y) => { const lon = g.west + (x + 0.5) * g.dx, lat = g.north - (y + 0.5) * g.dy; return lon >= P.w && lon < P.e && lat >= P.s && lat < P.n ? 2 : 0; },
-      Math.round(P.w * 1e5 + P.s * 1e4), { wl: 0, p: 0.3 });
+      Math.round(P.w * 1e5 + P.s * 1e4), { wl: 0, p: 0.7 });   // (v1252: 0.3 left a bare shore)
     P.meshes.push(...rocks);
     for (const m of P.meshes) m.visible = T.full.visible;
     scene.add(...P.meshes);

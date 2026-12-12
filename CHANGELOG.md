@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — Real granite shores (v1252)
+
+- Asked: "the rocks on curtis island looked really fake". Found why: the shore shader read each rock's own local height, not its height in the world, so every rock was painted as wet rockweed (all dark brown), and the weed band ran 1.15 m up every shore, a brown skirt round every island.
+- Rocks are now jointed granite blocks (a rounded cube split along a few flat joints, three shapes), in clusters along the waterline, sat into the slope, some breaking the surface just offshore, with ledge blocks sunk into steep low shores, dipping downhill. Grey to pink, with lichen and grain on the dry tops.
+- The shore bands are mid-tide now: olive-gold rockweed up to about half a metre, barnacles, the black lichen zone, then bare granite; steep low ground is granite ledge instead of the photo's shore pixels smeared down the slope. The helm's 3 m shore patches get more rocks too (all towns, both views). Before/after: design/pending/camden/r5_*.png. Still 60 fps over Camden.
+
 ## 2026-12-11 — The Camden tour on the sailors page (v1251)
 
 - Asked: "add the video to the sailors page". Tab 16, "Camden, Maine": the 57-second narrated tour of Camden Harbor in Bird's-eye on a July day (Curtis Island Light, the moorings, the town floats lined with boats, the Chestnut Street steeple). www/sailors/assets/camden-tour.mp4 is re-encoded to ~11 MB like the other tours, with a poster from the floats shot. Made with design/pending/camden-video/ (record.mjs, build.py).

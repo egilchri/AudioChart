@@ -294,7 +294,12 @@ export function shoreShader(m) {
   const was = m.onBeforeCompile, wasKey = m.customProgramCacheKey;
   m.onBeforeCompile = (sh, r) => {
     was?.call(m, sh, r);
-    sh.vertexShader = 'varying vec3 vShoreW;\nvarying float vShoreUp;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vShoreW = (modelMatrix * vec4(transformed, 1.0)).xyz; vShoreUp = normalize(mat3(modelMatrix) * objectNormal).y;');
+    sh.vertexShader = 'varying vec3 vShoreW;\nvarying float vShoreUp;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+  { vec4 shw = vec4(transformed, 1.0); vec3 shn = objectNormal;
+  #ifdef USE_INSTANCING
+    shw = instanceMatrix * shw; shn = mat3(instanceMatrix) * shn;   // (v1252: a rock's place in the world, not its own -1..1; every rock had read as all weed)
+  #endif
+    vShoreW = (modelMatrix * shw).xyz; vShoreUp = normalize(mat3(modelMatrix) * shn).y; }`);
     sh.fragmentShader = `varying vec3 vShoreW;
 varying float vShoreUp;
 float shH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -305,8 +310,8 @@ float shF(vec2 p) { return 0.5 * shN(p) + 0.3 * shN(p * 2.7 + 17.0) + 0.2 * shN(
   {   // (after the instance colour: the bands are the bands, on a rock or the ground)
     float y = vShoreW.y; vec2 q = vShoreW.xz;
     float n = shF(q * 0.21), fine = shF(q * 1.9);
-    float weedTop = 1.15 + 0.6 * (n - 0.5), rockTop = 2.3 + 1.1 * (shF(q * 0.09 + 5.0) - 0.5);
-    vec3 weed = pow(mix(vec3(0.27, 0.23, 0.1), vec3(0.45, 0.38, 0.16), fine) * (0.85 + 0.3 * n), vec3(2.2));   // (sRGB picks, made linear)
+    float weedTop = 0.55 + 0.5 * (n - 0.5), rockTop = 1.9 + 0.8 * (shF(q * 0.09 + 5.0) - 0.5);   // (v1252: at mid-tide only the top of the weed is out; was 1.15, a brown skirt round every island)
+    vec3 weed = pow(mix(vec3(0.36, 0.3, 0.12), vec3(0.56, 0.47, 0.2), fine) * (0.85 + 0.3 * n), vec3(2.2));   // (rockweed in the sun: olive-gold)   // (sRGB picks, made linear)
     vec3 rock = pow(mix(vec3(0.5, 0.47, 0.44), vec3(0.68, 0.63, 0.59), fine), vec3(2.2));
     rock = mix(rock, pow(vec3(0.8, 0.79, 0.75), vec3(2.2)), smoothstep(0.62, 0.8, shF(q * 3.1 + 9.0)) * smoothstep(rockTop, weedTop, y));   // barnacles
     rock *= 0.72 + 0.28 * smoothstep(weedTop, weedTop + 0.5, y);   // still wet just above the weed
@@ -317,10 +322,11 @@ float shF(vec2 p) { return 0.5 * shN(p) + 0.3 * shN(p * 2.7 + 17.0) + 0.2 * shN(
     shore = mix(shore, gravel, beach);
     float k = 1.0 - smoothstep(rockTop - 0.35, rockTop + 0.35, y);
     // above the tides, steep low ground is bare ledge (granite, lichen-grey), not the photo's smear of trees and lawn
-    float ledge = (1.0 - smoothstep(0.8, 0.95, vShoreUp)) * (1.0 - smoothstep(4.5 + 3.0 * n, 7.0 + 3.0 * n, y)) * step(0.0, y);
+    float ledge = (1.0 - smoothstep(0.86, 0.97, vShoreUp)) * (1.0 - smoothstep(4.5 + 3.0 * n, 7.0 + 3.0 * n, y)) * step(0.0, y);
     vec3 granite = pow(mix(vec3(0.52, 0.5, 0.47), vec3(0.66, 0.6, 0.55), shF(q * 0.7 + 3.0)) * (0.85 + 0.3 * fine), vec3(2.2));
-    diffuseColor.rgb = mix(diffuseColor.rgb, granite, ledge * (1.0 - k) * smoothstep(0.35, 0.6, shF(q * 0.13 + 11.0) + 0.25));
+    diffuseColor.rgb = mix(diffuseColor.rgb, granite, ledge * (1.0 - k) * smoothstep(0.1, 0.35, shF(q * 0.13 + 11.0) + 0.25));   // (v1252: nearly all of it: the photo's shore pixels, smeared down the slope, were a dark band)
     diffuseColor.rgb = mix(diffuseColor.rgb, shore, k);
+    diffuseColor.rgb *= 1.0 - 0.5 * (1.0 - smoothstep(rockTop - 0.45, rockTop - 0.1, y)) * smoothstep(rockTop - 0.95, rockTop - 0.7, y) * (0.4 + 0.6 * shF(q * 0.8 + 2.0)) * (1.0 - beach);   // the black zone (lichen), just above the barnacles
   }`);
   };
   m.customProgramCacheKey = () => (wasKey ? wasKey.call(m) : '') + '+shore';
@@ -345,55 +351,99 @@ export function broadleaf() {
 // along the water's edge between the two cells' centres; their placement is the cell's own, so a tile loads the same rocks
 // every time. keep(x, y): 0 none, 1 plain (far), 2 detailed (near). Returns InstancedMeshes (none, one or two).
 let ROCK = null;
-function lumpy(detail) {
-  const g = new THREE.IcosahedronGeometry(1, detail), p = g.attributes.position, v = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) {   // lumpy, flat-bottomed, a little blocky: granite weathered round
-    v.fromBufferAttribute(p, i);
-    const k = 1 + 0.22 * Math.sin(v.x * 3.1 + v.z * 1.7) * Math.cos(v.y * 2.3 - v.x) + 0.12 * Math.sin(v.z * 6.3 + v.y * 4.1);
-    v.multiplyScalar(k); v.y = v.y < 0 ? v.y * 0.45 : v.y * 0.8; v.x = Math.sign(v.x) * Math.pow(Math.abs(v.x), 0.85);
+// (v1252) Maine granite: a rounded block, split along a few joints (flat faces), weathered lumpy. A cube-sphere, so a
+// low-poly one still reads as a block, not a ball; n segments a side. Smooth normals: the joints stay soft-edged.
+function graniteBlock(n, seed) {
+  let sd = seed * 7919 + 13; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const box = new THREE.BoxGeometry(2, 2, 2, n, n, n), p = box.attributes.position, v = new THREE.Vector3(), u = new THREE.Vector3();
+  const cuts = []; for (let k = 0, m = 2 + Math.floor(rnd() * 3); k < m; k++) {
+    const th = rnd() * 6.283, ph = (rnd() - 0.35) * 1.5; cuts.push([new THREE.Vector3(Math.cos(th) * Math.cos(ph), Math.sin(ph), Math.sin(th) * Math.cos(ph)), 0.55 + rnd() * 0.3]); }
+  const ax = [0.9 + rnd() * 0.5, 0.55 + rnd() * 0.3, 0.75 + rnd() * 0.4], f = [rnd() * 9, rnd() * 9, rnd() * 9];
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i); u.copy(v).normalize().multiplyScalar(1.15);
+    v.lerp(u, 0.5);   // half box, half ball: a block worn round
+    v.multiplyScalar(1 + 0.07 * Math.sin(v.x * 4.3 + f[0]) * Math.sin(v.y * 3.7 + f[1]) + 0.05 * Math.sin(v.z * 7.1 + v.x * 2.3 + f[2]));
+    for (const [c, d] of cuts) { const e = v.dot(c); if (e > d) v.addScaledVector(c, d - e); }   // the joints
+    v.set(v.x * ax[0], v.y * ax[1], v.z * ax[2]);
+    if (v.y < -0.25) v.y = -0.25 + (v.y + 0.25) * 0.3;   // flat-bottomed, sat down
     p.setXYZ(i, v.x, v.y, v.z);
   }
-  g.computeVertexNormals();
-  return g;
+  // BoxGeometry's faces don't share their edge vertices: weld for smooth normals, then hand them back
+  box.computeVertexNormals();
+  const key = i => `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`, sum = new Map(), nr = box.attributes.normal;
+  for (let i = 0; i < p.count; i++) { const k = key(i), s0 = sum.get(k) || [0, 0, 0]; s0[0] += nr.getX(i); s0[1] += nr.getY(i); s0[2] += nr.getZ(i); sum.set(k, s0); }
+  for (let i = 0; i < p.count; i++) { const s0 = sum.get(key(i)), l = Math.hypot(...s0) || 1; nr.setXYZ(i, s0[0] / l, s0[1] / l, s0[2] / l); }
+  box.deleteAttribute('uv');
+  return box;
 }
 function rockGeo() {
   if (ROCK) return ROCK;
-  return (ROCK = { g: [null, lumpy(0), lumpy(1)], mat: shoreShader(new THREE.MeshLambertMaterial({ color: 0xffffff })) });
+  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  mat.onBeforeCompile = sh => {   // (shoreShader below declares vShoreW and shF; this runs after its bands) lichen and grain on the dry rock
+    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  { float ry = vShoreW.y; vec2 rq = vShoreW.xz + vShoreW.y * 0.7; float dry = smoothstep(1.0, 1.5, ry);
+    float lich = smoothstep(0.6, 0.72, shF(rq * 1.3 + 3.0)), grain = shF(rq * 9.0);
+    diffuseColor.rgb *= mix(1.0, 0.86 + 0.24 * grain, dry);
+    diffuseColor.rgb = mix(diffuseColor.rgb, pow(vec3(0.74, 0.76, 0.66), vec3(2.2)), lich * dry * 0.7);   // grey-green crust lichen
+  }`);
+  };
+  mat.customProgramCacheKey = () => 'granite';
+  return (ROCK = { g: [null, [0, 1, 2].map(k => graniteBlock(3, k + 1)), [0, 1, 2].map(k => graniteBlock(5, k + 1))], mat: shoreShader(mat) });
 }
 export function shoreRocks(dem, keep, seed = 1, opts = {}) {   // opts (v1245, NOAA's 3 m ground): wl, the waterline's height in the grid (USGS: -2.5, its water reads -3; topobathy: 0); p, the chance a shore edge gets rocks
   const { w, h, elev } = dem, R = rockGeo(), spots = [];
   let sd = (Math.abs(Math.round(seed)) % 2147483646) + 1; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  const mx = dem.dx * MX, my = dem.dy * MY;
+  const WL = opts.wl ?? -2.5, PR = opts.p ?? 1, mPerCell = dem.dx * MX;
+  // the ground under a point of the grid (cell centres at +0.5); the water's -3 read as the bottom just off a ledge
+  const ground = (gx, gy) => {
+    const fx = Math.min(w - 1.001, Math.max(0, gx - 0.5)), fy = Math.min(h - 1.001, Math.max(0, gy - 0.5)), x0 = fx | 0, y0 = fy | 0, tx = fx - x0, ty = fy - y0;
+    const e = (x, y) => { const v = elev[y * w + x]; return v <= WL ? -1.4 : v; };
+    return (e(x0, y0) * (1 - tx) + e(x0 + 1, y0) * tx) * (1 - ty) + (e(x0, y0 + 1) * (1 - tx) + e(x0 + 1, y0 + 1) * tx) * ty;
+  };
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
     const i = y * w + x, e = elev[i];
-    const WL = opts.wl ?? -2.5, PR = opts.p ?? 1;
     if (e <= WL || e > 12) continue;
     const lod = keep(x, y); if (!lod) continue;
     for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       if (elev[i + oy * w + ox] > WL || rnd() > PR) continue;   // that side is land too (or this edge goes without)
-      const f = opts.wl === undefined ? Math.min(0.9, Math.max(0.3, (e + 1) / (e + 3))) : 0.5;   // about where the ground crosses the water
-      const n = 1 + (rnd() < 0.45 ? 1 : 0);
+      // a few to an edge, in clusters: from up the slope (bedrock breaking through) to just off it (half-tide ledges)
+      const n = 1 + Math.floor(rnd() * 3.2 * Math.min(1.6, mPerCell / 6));
+      const c0 = rnd() - 0.5;
       for (let k = 0; k < n; k++) {
-        const along = rnd() - 0.5, out = f + (rnd() - 0.5) * 0.35;
+        const along = Math.max(-0.5, Math.min(0.5, c0 + (rnd() - 0.5) * 0.6)), out = 0.5 + (rnd() * 1.25 - 0.55) * Math.min(1, 6 / mPerCell + 0.4);
         const gx = x + 0.5 + ox * out + (oy ? along : 0), gy = y + 0.5 + oy * out + (ox ? along : 0);
-        spots.push([wx(dem.west + gx * dem.dx), wz(dem.north - gy * dem.dy), rnd(), rnd(), rnd(), rnd(), lod]);
+        spots.push([wx(dem.west + gx * dem.dx), wz(dem.north - gy * dem.dy), ground(gx, gy), ox, oy, rnd(), rnd(), rnd(), rnd(), lod, Math.floor(rnd() * 3)]);
+      }
+    }
+    // (v1252) and up a steep shore, the ledge breaking through the slope: blocks sunk into it, dipping downhill
+    if (e < 7 && rnd() < PR * 0.55 * Math.min(1, (mPerCell / 7) ** 2)) {
+      const sx = (elev[i + 1] - elev[i - 1]) / (2 * mPerCell), sy = (elev[i + w] - elev[i - w]) / (2 * mPerCell), g = Math.hypot(sx, sy);
+      if (g > 0.22 && Math.min(elev[i + 1], elev[i - 1], elev[i + w], elev[i - w]) > WL - 0.5) {
+        const gx = x + 0.2 + rnd() * 0.6, gy = y + 0.2 + rnd() * 0.6;
+        spots.push([wx(dem.west + gx * dem.dx), wz(dem.north - gy * dem.dy), ground(gx, gy), -sx / g, -sy / g, 0.1, rnd(), rnd(), rnd(), lod, Math.floor(rnd() * 3), 1]);
       }
     }
   }
-  const out = [];
-  for (const lod of [1, 2]) {
-  const set = spots.filter(sp => sp[6] === lod); if (!set.length) continue;
-  const im = new THREE.InstancedMesh(R.g[lod], R.mat, set.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(), sc = new THREE.Vector3(), pv = new THREE.Vector3(), col = new THREE.Color();
-  set.forEach(([px, pz, a, b, c, d], j) => {
-    const slab = a < 0.3, s = slab ? 1.8 + b * 3.2 : 0.6 + b * b * 2.8;   // a ledge slab, or a boulder (mostly small)
-    sc.set(s * (0.8 + c * 0.6), slab ? 0.35 + d * 0.5 : s * (0.55 + d * 0.4), s * (0.7 + d * 0.5));
-    e3.set(slab ? (c - 0.5) * 0.5 : 0, a * 40, slab ? (d - 0.5) * 0.5 : 0); q.setFromEuler(e3);
-    pv.set(px, -0.35 + c * 1.3 + (slab ? 0.45 : 0), pz);
-    im.setMatrixAt(j, m4.compose(pv, q, sc));
-    const t = 0.5 + 0.18 * d; col.setRGB(t + 0.05 * c, t - 0.01, t - 0.04 * b); im.setColorAt(j, col.convertSRGBToLinear());   // granite, grey to pink
-  });
-  im.instanceMatrix.needsUpdate = true;
-  out.push(im);
+  const out = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), qt = new THREE.Quaternion(), ax = new THREE.Vector3(), sc = new THREE.Vector3(), pv = new THREE.Vector3(), col = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
+  for (const lod of [1, 2]) for (let vr = 0; vr < 3; vr++) {
+    const set = spots.filter(sp => sp[9] === lod && sp[10] === vr); if (!set.length) continue;
+    const im = new THREE.InstancedMesh(R.g[lod][vr], R.mat, set.length);
+    set.forEach(([px, pz, gy, ox, oy, a, b, c, d, , , up], j) => {
+      const slab = a < 0.35;
+      // a ledge slab, long along the shore and dipping to the water; or a boulder, mostly small
+      const s = slab ? 1.4 + b * 1.8 : 0.45 + b * b * 1.7;
+      if (slab) sc.set(s, 0.7 + d * 0.6, s * (0.55 + c * 0.35));   // (thick: a block of the ledge, not a plate) else sc.set(s * (0.8 + c * 0.4), s * (0.6 + d * 0.35), s * (0.75 + d * 0.4));
+      q.setFromAxisAngle(Y, slab ? Math.atan2(ox, oy) + (c - 0.5) * 0.6 : a * 40);   // (a slab's local z out to the water)
+      ax.set(oy, 0, -ox).normalize(); qt.setFromAxisAngle(ax, slab ? 0.12 + d * 0.25 : (c - 0.5) * 0.3); q.premultiply(qt);
+      // sat into the ground, not on it; but the 10 m ground's shore cells often read below the water (the intertidal, smeared), so
+      // a rock at the edge still breaks the surface, a little to a lot (at mid-tide, the water at 0)
+      pv.set(px, up ? gy - sc.y * 0.5 : Math.max(gy - sc.y * (slab ? 0.35 : 0.3 + c * 0.25), -sc.y * 0.1 + b * 1.1), pz);
+      im.setMatrixAt(j, m4.compose(pv, q, sc));
+      const t = 0.5 + 0.17 * d, pink = c * c;
+      col.setRGB(t + 0.07 * pink, t - 0.005 + 0.01 * b, t - 0.03 - 0.04 * pink); im.setColorAt(j, col.convertSRGBToLinear());   // granite, grey to pink
+    });
+    im.instanceMatrix.needsUpdate = true;
+    out.push(im);
   }
   return out;
 }
