@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-11 — The Camden tour on the sailors page (v1251)
+
+- Asked: "add the video to the sailors page". Tab 16, "Camden, Maine": the 57-second narrated tour of Camden Harbor in Bird's-eye on a July day (Curtis Island Light, the moorings, the town floats lined with boats, the Chestnut Street steeple). www/sailors/assets/camden-tour.mp4 is re-encoded to ~11 MB like the other tours, with a poster from the floats shot. Made with design/pending/camden-video/ (record.mjs, build.py).
+
 ## 2026-12-11 — Camden, round 4: chimneys, shutters and granite foundations, in every town (v1250)
 
 - The town builder (terrain3d.js buildTown), so every town's houses gain:
