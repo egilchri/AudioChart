@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { Water } from './lib/three/Water.js';
 import { makeWakes } from './wake3d.js';
-import { PHOTO_SOURCES, REGION3D, LON0, LAT0, MX, MY, wx, wz, readDem, readTopobathy, photo, addCanopy, gridMesh, cliffDem, photoMat, shoreShader, shoreRocks, buildTown, disposeGroup, spruce, broadleaf, TOWN_NIGHT } from './terrain3d.js';
+import { PHOTO_SOURCES, REGION3D, LON0, LAT0, MX, MY, wx, wz, readDem, readTopobathy, photo, finePhoto, addCanopy, gridMesh, cliffDem, photoMat, shoreShader, shoreRocks, buildTown, disposeGroup, spruce, broadleaf, TOWN_NIGHT } from './terrain3d.js';
 import { sunPos, SUN, makeSky, makeEnv, glowSprite, flashFor, flashOn, sectorColour, weatherPanel, startConditions, makeTrimmer, cycleLook } from './weather3d.js';
 import { makeSailboat, fleetType } from './sailboat3d.js';
 import { makeAngelique, makeBowdoin } from './angelique3d.js';
@@ -269,11 +269,11 @@ function updateDetail() {
   if (k === DET.key || DET.busy || performance.now() - DET.still < 700) return;
   DET.busy = true; DET.key = k;
   const lon = view.x / MX + LON0, lat = LAT0 - view.z / MY, hw = S / 2 / MX, hh = S / 2 / MY;
-  photo(lon - hw, lat - hh, lon + hw, lat + hh, Math.min(2600, Math.round(S / 0.55))).then(ph => {
+  finePhoto(lon - hw, lat - hh, lon + hw, lat + hh, Math.min(3200, Math.round(S / 0.15))).then(ph => {   // (v1261: Maine's own 15 cm photos where they fly, else NAIP's 60 cm)
     if (DET.key !== k) { ph.img.close?.(); return; }
     const t = new THREE.Texture(ph.img); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
     const old = DET.tex.value; DET.tex.value = t; old.image?.close?.(); old.dispose();
-    DET.rect.value.set(wx(ph.west), wz(ph.north), wx(ph.east), wz(ph.south)); DET.on.value = 1;
+    DET.rect.value.set(wx(ph.west), wz(ph.north), wx(ph.east), wz(ph.south)); DET.on.value = 1; updateCredit();
   }).catch(err => { console.warn('[bay3d] detail photo', err?.name || err); DET.key = ''; }).finally(() => { DET.busy = false; });
 }
 function ownPhoto(mat) {
@@ -1087,7 +1087,7 @@ const VER = (self.BIRDSEYE_VERSION || self.APP_VERSION) ? `${self.BIRDSEYE_VERSI
 creditEl.textContent = VER + creditEl.textContent;
 function updateCredit() {
   const shown = townList.filter(t => t.group);
-  creditEl.textContent = VER + (EMPTY ? 'Land and seabed NOAA NCEI CUDEM · Photos USDA NAIP' : `Elevation USGS 3DEP · Photos ${PHOTO_SOURCES.has('usgs') && !PHOTO_SOURCES.has('naip') ? 'USGS The National Map' : PHOTO_SOURCES.has('usgs') ? 'USDA NAIP, USGS The National Map' : 'USDA NAIP'}`) + (bridges ? ' · ' + bridges.credit : '') + (freeway ? ' · ' + freeway.credit : '') + (airports.length ? ' · ' + airports[0].credit : '') + (shown.length ? ' · Buildings © OpenStreetMap contributors' + (shown.some(t => /Microsoft/.test(t.credit)) ? ', Microsoft' : '') + (shown.some(t => /NYC Open Data/.test(t.credit)) ? ', NYC Open Data' : '') : '');
+  creditEl.textContent = VER + (EMPTY ? 'Land and seabed NOAA NCEI CUDEM · Photos USDA NAIP' : `Elevation USGS 3DEP · Photos ${PHOTO_SOURCES.has('usgs') && !PHOTO_SOURCES.has('naip') ? 'USGS The National Map' : PHOTO_SOURCES.has('usgs') ? 'USDA NAIP, USGS The National Map' : 'USDA NAIP'}${PHOTO_SOURCES.has('maine') ? ', Maine GeoLibrary' : ''}`) + (bridges ? ' · ' + bridges.credit : '') + (freeway ? ' · ' + freeway.credit : '') + (airports.length ? ' · ' + airports[0].credit : '') + (shown.length ? ' · Buildings © OpenStreetMap contributors' + (shown.some(t => /Microsoft/.test(t.credit)) ? ', Microsoft' : '') + (shown.some(t => /NYC Open Data/.test(t.credit)) ? ', NYC Open Data' : '') : '');
 }
 // An airport's ground (v1111, requested: "let's add lots of detail to San Francisco Airport"; airport3d.js): her
 // runways and their markings, taxiways, aprons, lights, jet bridges, tower, AirTrain, set on the 10 m elevation the
@@ -2001,6 +2001,7 @@ const ROOF_CELL = 25, roofKey = (x, z) => `${Math.floor(x / ROOF_CELL)},${Math.f
 function roofGrid(T) {
   const G = new Map();
   for (const b of T.buildings || []) {
+    if (!b.e && !b.r) continue;   // (v1261: a landmark that's no building, the falls' pond, the amphitheatre's lawn: walk on it)
     const top = (b.g ?? 0) + (b.r ?? 0); let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (const [lo, la] of b.p) { const x = wx(lo), z = wz(la); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
     for (let cx = Math.floor(x0 / ROOF_CELL); cx <= Math.floor(x1 / ROOF_CELL); cx++) for (let cz = Math.floor(z0 / ROOF_CELL); cz <= Math.floor(z1 / ROOF_CELL); cz++) {
@@ -2018,6 +2019,7 @@ const FOOT_CELL = 50, footKey = (x, z) => `${Math.floor(x / FOOT_CELL)},${Math.f
 function footIndex(T) {
   const F = new Map();
   for (const b of T.buildings || []) {
+    if (!b.e && !b.r) continue;   // (v1261: a landmark that's no building, the falls' pond, the amphitheatre's lawn: walk on it)
     const xs = b.p.map(([lo]) => wx(lo)), zs = b.p.map(([, la]) => wz(la));
     const r = { xs, zs, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
     for (let cx = Math.floor(r.x0 / FOOT_CELL); cx <= Math.floor(r.x1 / FOOT_CELL); cx++) for (let cz = Math.floor(r.z0 / FOOT_CELL); cz <= Math.floor(r.z1 / FOOT_CELL); cz++) {
@@ -4536,7 +4538,7 @@ const meDot = (() => {
     if (!at || ground) return;
     if (nest.on) leaveRide(); if (follow) stopFollow(); fly?.pause(); anim = null;
     ground = { prev: { x: view.x, z: view.z, dist: view.dist, az: view.az, tilt: view.tilt }, drag: null, mode: 'walk', speed: { walk: 0, drone: 3 }, droneH: 30, turnTo: null, pending: null, route: null, endRoute, drone: droneMesh, sync: syncGbar };
-    const az0 = ((view.az / DEG) % 360 + 360) % 360, st = nearestStreet(at.x, at.z, 400, az0);   // (v1211: down on the nearest named street)
+    const az0 = ((view.az / DEG) % 360 + 360) % 360, st = nearestStreet(at.x, at.z, at.exact ? 8 : 400, az0);   // (v1211: down on the nearest named street; v1261: dropped, just where you put it)
     eye = st ? { lon: lonOf(st.x), lat: latOf(st.z), az: st.az, pitch: 4, h: 1.7, fov: 62 } : { lon: at.lon, lat: at.lat, az: az0, pitch: 4, h: 1.7, fov: 62 };
     ground.street = st?.n || null;
     document.getElementById('labels').style.visibility = 'hidden'; document.body.classList.add('atground');
@@ -4651,18 +4653,94 @@ const meDot = (() => {
   // (v1226, asked: "add Walk here from the Map and also drone here") down to the street anywhere in the region, not only
   // where you stand: the view is put there first so the area's buildings and streets load, then (once its streets are in,
   // or after 12 s) you're stood on the nearest named street, on foot or by drone. false: outside this region.
-  async function groundAt(lon, lat, mode = 'walk') {
+  async function groundAt(lon, lat, mode = 'walk', exact = false) {
     if (!inRegion(lon, lat)) return false;
     if (ground) upAgain();
     if (nest.on) leaveRide(); if (follow) stopFollow(); fly?.pause(); anim = null;
-    const x = wx(lon), z = wz(lat);
-    Object.assign(view, { x, z, dist: 900 }); clampView(); placeCamera();
-    for (let i = 0; i < 48 && !nearestStreet(x, z, 400) && townList.some(t => Math.hypot(t.x - x, t.z - z) < 5000); i++) await new Promise(r => setTimeout(r, 250));
-    goGround({ lon, lat, x, z });
+    const x = wx(lon), z = wz(lat), az = view.az;
+    Object.assign(view, { x, z, dist: exact ? Math.min(view.dist, 900) : 900 }); clampView(); placeCamera();
+    const near = () => exact ? tiles.some(T => T.state === 'ready' && lon >= T.w && lon < T.e && lat >= T.s && lat < T.n) && !townList.some(t => t.state === 'loading' && Math.hypot(t.x - x, t.z - z) < 3000) : nearestStreet(x, z, 400);
+    for (let i = 0; i < 48 && !near() && (exact || townList.some(t => Math.hypot(t.x - x, t.z - z) < 5000)); i++) await new Promise(r => setTimeout(r, 250));
+    if (ground) return false;   // (something else stood you down meanwhile)
+    view.az = az;   // (looking on the way the view was)
+    goGround({ lon, lat, x, z, exact });
     if (ground) { ground.mode = mode; if (mode === 'walk') eye.pitch = 4; syncGbar(); }
     return !!ground;
   }
-  window.__meDot = { groundAt, get fix() { return fix; }, set: (lon, lat) => set(lon, lat, 10), ground: () => { goGround(); return !!ground; }, up: upAgain, get atGround() { return !!ground; }, get state() { return ground; }, walkTo: r => walkTo(r), inB: (x, z) => inBuilding(x, z), get where() { return eye && ground ? { x: wx(eye.lon), z: wz(eye.lat), az: eye.az, inWall: inBuilding(wx(eye.lon), wz(eye.lat)) } : null; } };   // (testing)
+  // ── 🧍 Drop a walker (v1261, asked: "like on google maps there should be a way to drop the figure of a person on land
+  // somewhere, to get that perspective"): a brass figure waits over the little locator map; drag it onto the view and let
+  // go over land, and you're stood just there at eye height, looking the way the view was (a street only if you dropped
+  // it on one), with street level's controls as ever: drag to look round, the arrow keys to walk, ◀ Back up. Over the
+  // water it turns red and won't stand. A click on it, not a drag, says what it's for.
+  const peg = document.createElement('div'); peg.id = 'pegman'; peg.title = 'Drag me onto the land to stand there and look around';
+  peg.innerHTML = '<svg viewBox="0 0 24 40" width="22" height="36"><circle cx="12" cy="6" r="5"/><path d="M5 14 Q12 10 19 14 L18 26 L15 26 L14.5 38 L9.5 38 L9 26 L6 26 Z"/></svg>';
+  const pst = document.createElement('style');
+  pst.textContent = `#pegman { position: fixed; z-index: 31; width: 40px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 8px;
+      background: rgba(11,22,38,0.78); box-shadow: 0 2px 8px rgba(0,0,0,0.45); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+    #pegman[hidden] { display: none; }
+    #pegman svg, #pegfly svg { fill: #e0b04a; stroke: #3a2a08; stroke-width: 1.2; }
+    #pegman:hover svg { fill: #f2c55e; }
+    #pegfly { position: fixed; z-index: 40; pointer-events: none; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; }
+    #pegfly i { width: 18px; height: 6px; border-radius: 50%; background: rgba(0,0,0,0.45); margin-top: -2px; }
+    #pegfly.wet svg { fill: #d9534f; } #pegfly.wet i { background: rgba(217,83,79,0.5); }
+    #pegfly b { position: absolute; top: 100%; margin-top: 6px; white-space: nowrap; font: 600 12px system-ui, sans-serif; color: #fff; background: rgba(11,22,38,0.85); padding: 3px 8px; border-radius: 5px; }
+    #pegfly b:empty { display: none; }
+    #pegnote { position: fixed; z-index: 41; font: 600 12px system-ui, sans-serif; color: #fff; background: rgba(11,22,38,0.9); padding: 6px 10px; border-radius: 6px; max-width: 230px; pointer-events: none; }`;
+  document.head.appendChild(pst); document.body.appendChild(peg);
+  const place = () => {
+    let hide = !!ground || EMPTY; try { hide ||= !!nest.on; } catch (_) {}
+    peg.hidden = hide; if (hide) return;
+    const om = document.getElementById('ovmap'), r = om && !om.hidden ? om.getBoundingClientRect() : null;
+    if (r && r.width) { peg.style.left = (r.right - 40) + 'px'; peg.style.top = (r.top - 56) + 'px'; }
+    else { peg.style.left = (innerWidth - 52) + 'px'; peg.style.top = (innerHeight - 220) + 'px'; }
+  };
+  setInterval(place, 400); place();
+  // where a screen point meets the land: marched along the line of sight against heightAt, then narrowed by halving
+  const landAt = (cx, cy) => {
+    const r = renderer.domElement.getBoundingClientRect();
+    if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return null;
+    ndc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
+    const o = ray.ray.origin, d = ray.ray.direction, at = k => [o.x + d.x * k, o.y + d.y * k, o.z + d.z * k], surf = (x, z) => Math.max(0, heightAt(lonOf(x), latOf(z)));
+    for (let prev = 0, k = 2, i = 0; i < 700 && k < 250000; i++) {
+      const [x, y, z] = at(k);
+      if (y <= surf(x, z)) {
+        let lo = prev, hi = k;
+        for (let n = 0; n < 16; n++) { const m = (lo + hi) / 2, [mx, my, mz] = at(m); if (my <= surf(mx, mz)) hi = m; else lo = m; }
+        const [hx, , hz] = at(hi), lon = lonOf(hx), lat = latOf(hz);
+        return { lon, lat, land: heightAt(lon, lat) > 0.4 && !inBuilding(hx, hz) && inRegion(lon, lat), roof: inBuilding(hx, hz) };
+      }
+      if (y < -50) return null;
+      prev = k; k += Math.max(2, k * 0.012);
+    }
+    return null;
+  };
+  let note = null, noteT = 0;
+  const say = (text, x, y) => { note?.remove(); note = document.createElement('div'); note.id = 'pegnote'; note.textContent = text; document.body.appendChild(note);
+    note.style.left = Math.max(8, x - 240) + 'px'; note.style.top = y + 'px'; clearTimeout(noteT); noteT = setTimeout(() => { note?.remove(); note = null; }, 3500); };
+  peg.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation();
+    const x0 = e.clientX, y0 = e.clientY; let fly = null, hit = null, queued = false, lx = x0, ly = y0;
+    peg.setPointerCapture?.(e.pointerId);
+    const look = () => { queued = false; if (!fly) return; hit = landAt(lx, ly);
+      fly.classList.toggle('wet', !!hit && !hit.land); fly.querySelector('b').textContent = !hit ? '' : hit.land ? '' : hit.roof ? 'On a roof: drop it in the street' : 'In the water: drop it on land'; };
+    const mv = ev => {
+      lx = ev.clientX; ly = ev.clientY;
+      if (!fly && Math.hypot(lx - x0, ly - y0) > 6) { fly = document.createElement('div'); fly.id = 'pegfly'; fly.innerHTML = peg.innerHTML.replace('width="22" height="36"', 'width="26" height="42"') + '<i></i><b></b>'; document.body.appendChild(fly); peg.style.opacity = '0.35'; }
+      if (fly) { fly.style.left = lx + 'px'; fly.style.top = ly + 'px'; if (!queued) { queued = true; requestAnimationFrame(look); } }
+    };
+    const up = ev => {
+      peg.removeEventListener('pointermove', mv); peg.removeEventListener('pointerup', up); peg.removeEventListener('pointercancel', up); peg.style.opacity = '';
+      if (!fly) { const r = peg.getBoundingClientRect(); say('Drag me onto the land, where you\'d like to stand and look around', r.left, r.top - 52); return; }
+      fly.remove(); fly = null;
+      if (ev.type === 'pointercancel') return;
+      const h = landAt(ev.clientX, ev.clientY);
+      if (!h) return;
+      if (!h.land) { say(h.roof ? 'That\'s a roof: drop me in the street beside it' : 'That\'s water: drop me on land', ev.clientX, ev.clientY + 12); return; }
+      groundAt(h.lon, h.lat, 'walk', true);
+    };
+    peg.addEventListener('pointermove', mv); peg.addEventListener('pointerup', up); peg.addEventListener('pointercancel', up);
+  });
+  window.__meDot = { groundAt, landAt, get fix() { return fix; }, set: (lon, lat) => set(lon, lat, 10), ground: () => { goGround(); return !!ground; }, up: upAgain, get atGround() { return !!ground; }, get state() { return ground; }, walkTo: r => walkTo(r), inB: (x, z) => inBuilding(x, z), get where() { return eye && ground ? { x: wx(eye.lon), z: wz(eye.lat), az: eye.az, inWall: inBuilding(wx(eye.lon), wz(eye.lat)) } : null; } };   // (testing)
   return function update() {
     if (!fix || ground || (nest.on && nest.mode === 'helm') || subway.active) { pillar.visible = false; return; }
     base = Math.max(0, heightAt(fix.lon, fix.lat) || 0);

@@ -153,6 +153,44 @@ export async function photo(w, s, e, n, maxPx = 4000) {
   return { img: await createImageBitmap(blob), west: cx - W * r / 2, east: cx + W * r / 2, south: cy - H * r / 2, north: cy + H * r / 2 };
 }
 
+// ── Maine's own orthophotos (v1261, asked of Camden's ground close up: "look how blurry this is"): the state's coastal
+// flights (Maine GeoLibrary / Maine DEP, James W. Sewall), 12.5–15 cm a pixel against NAIP's 60 cm, leaf-on, served by
+// the state's image service (it lets this site load them). For the close-up photo only: a box wholly inside one of
+// these flights' boxes, asked of the newest first. Outside a flight's actual coverage the service paints black, so a
+// photo with any real share of pure black is refused and the caller falls back to NAIP.
+const MAINE_ORTHO = 'https://gis.maine.gov/image/rest/services/Coastal/';
+const MAINE_SETS = [
+  ['Maine_Orthoimagery_Coastal_Acadia_2025', [-68.63, 44.075, -67.5, 44.666]],
+  ['Maine_Orthoimagery_Coastal_Penobscot_Bay_2024', [-69.26, 43.754, -68.493, 44.681]],
+  ['orthoCoastalMidcoast2023', [-70.005, 43.677, -69.113, 44.393]],
+  ['orthoCoastalCascoBay2022', [-70.385, 43.507, -69.723, 43.987]],
+  ['orthoCoastalSouthCoast2021', [-70.884, 43.036, -70.178, 43.634]]];
+let maineFails = 0;
+export async function finePhoto(w, s, e, n, maxPx = 3200) {
+  const sets = MAINE_SETS.filter(([, b]) => w >= b[0] && e <= b[2] && s >= b[1] && n <= b[3]);
+  if (sets.length && maineFails < 3) {
+    const res = Math.max(e - w, n - s) / maxPx, W = Math.round((e - w) / res), H = Math.round((n - s) / res);
+    const q = new URLSearchParams({ bbox: `${w},${s},${e},${n}`, bboxSR: 4326, imageSR: 4326, size: `${W},${H}`, format: 'jpg', compressionQuality: 85 });
+    for (const [name] of sets) {
+      const ctl = new AbortController(), kill = setTimeout(() => ctl.abort(), 20000);
+      try {
+        const u = `${MAINE_ORTHO}${name}/ImageServer/exportImage?${q}&f=image`;
+        const blob = await (await cachedFetch(u, u, { signal: ctl.signal })).blob(), img = await createImageBitmap(blob);
+        // (no coverage: black. Look at it small, and count the pixels that are black through and through)
+        const cv = new OffscreenCanvas(48, 48), cx2 = cv.getContext('2d'); cx2.drawImage(img, 0, 0, 48, 48);
+        const px = cx2.getImageData(0, 0, 48, 48).data; let black = 0;
+        for (let i = 0; i < px.length; i += 4) if (px[i] + px[i + 1] + px[i + 2] < 9) black++;
+        if (black > 48 * 48 * 0.01) { img.close?.(); continue; }
+        maineFails = 0; PHOTO_SOURCES.add('maine');
+        const r = Math.max((e - w) / W, (n - s) / H), cx = (w + e) / 2, cy = (s + n) / 2;
+        return { img, west: cx - W * r / 2, east: cx + W * r / 2, south: cy - H * r / 2, north: cy + H * r / 2 };
+      } catch (err) { maineFails++; console.warn('[terrain3d] Maine orthophoto failed', name, err?.name || err); }
+      finally { clearTimeout(kill); }
+    }
+  }
+  return photo(w, s, e, n, Math.min(2600, Math.round(Math.max((e - w) * MX, (n - s) * MY) / 0.55)));
+}
+
 // Sample a photo onto a DEM grid: one RGBA value per cell.
 export function photoAtCells(dem, t) {
   const out = new Uint8ClampedArray(dem.w * dem.h * 4);

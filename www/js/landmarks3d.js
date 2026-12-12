@@ -323,7 +323,7 @@ function buildAmphitheatre(b, wx, wz) {
   b.ter.forEach(([r0, r1, h, t0 = a0, t1 = a1], i) => {   // (the outer ones end sooner, where the bank falls away)
     const span = (t1 - t0 + 360) % 360, n = Math.ceil(span / 3), cap = 0.35;   // (cap: the granite edge, a coping across the riser's top)
     // the terraces die down into the slope at the horseshoe's two tips, as the bank does
-    const yAt = p => { const e = Math.min(p - t0, t0 + span - p), f = Math.min(1, e / 25); return G + (h + 0.12 - G) * (0.55 + 0.45 * f * f * (3 - 2 * f)); };
+    const yAt = p => { const e = Math.min(p - t0, t0 + span - p), f = Math.min(1, e / 25); return G + (h + 0.4 - G) * (0.55 + 0.45 * f * f * (3 - 2 * f)); };
     for (let k = 0; k < n; k++) {
       const p = t0 + span * k / n, q = t0 + span * (k + 1) / n, yp = yAt(p), yq = yAt(q);
       quad(turf, at(p, r0 + cap, yp), at(q, r0 + cap, yq), at(q, r1, yq), at(p, r1, yp), grass);   // the tread
@@ -338,7 +338,7 @@ function buildAmphitheatre(b, wx, wz) {
   // the lawn (a little proud of the coarser ground, as the falls are)
   { const R = b.ter[0][0], pts = [];
     for (let k = 0; k < 48; k++) { const p = k / 48 * 360, q = (k + 1) / 48 * 360; pts.push(at(0, 0, G + 0.1), at(p, R, G + 0.1), at(q, R, G + 0.1)); }
-    for (let i = 0; i < pts.length; i += 3) push(turf, [pts[i], pts[i + 2], pts[i + 1]], [0.22, 0.32, 0.11]); }
+    for (let i = 0; i < pts.length; i += 3) { for (const p of [pts[i], pts[i + 2], pts[i + 1]]) { turf.pos.push(...p); turf.col.push(0.2, 0.3, 0.1); } } }   // (one even green: noise on a fan's vertices made a starburst)
   // the granite steps down to the avenue: a broad flight, its treads along the street
   if (b.steps) { const s = b.steps, sx = wx(s.at[0]), sz = wz(s.at[1]), ux = Math.sin(rad(s.along)), uz = -Math.cos(rad(s.along)), dx = -uz, dz = ux;   // (d: down the flight, 90° right of along)
     for (let i = 0; i < s.n; i++) {

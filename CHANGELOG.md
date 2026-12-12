@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-12 — Drop a walker anywhere on land; Maine's 15 cm photos close up (v1261)
+
+- Asked: "like on google maps there should be a way to drop the figure of a person on land somewhere, to get that perspective", then "now do the drop-a-person figure".
+- 🧍 A brass walker waits over Bird's-eye's little locator map (bay3d.js, in meDot). Drag it onto the view: over land it stands you just there at eye height, looking the way the view was (on a street only if you dropped it on one), in street level's usual mode (drag to look round, arrows to walk, ◀ Back up). Over water or a roof it turns red and says so; a click without a drag says what it's for. groundAt(…, exact) waits for the spot's ground and buildings first. How do I…: "Stand somewhere on land and look around".
+- A landmark that is no building (the falls' pond, the amphitheatre's lawn) no longer counts as a wall or a roof (roofGrid, footIndex): the walker can stand on the amphitheatre's lawn.
+- Asked of the ground close up in Camden: "look how blurry this is". The close-up photo under the view (under 1 km) now comes from Maine's own coastal orthophotos where they fly (terrain3d.js finePhoto: Penobscot Bay 2024, Acadia 2025, Midcoast 2023, Casco Bay 2022, South Coast 2021; 12.5–15 cm a pixel, against NAIP's 60 cm), up to 3200 px over the box; a box the flight doesn't fully cover (the service paints it black) falls back to NAIP. Credited "Maine GeoLibrary".
+- The amphitheatre: treads lifted 0.3 m (the ground rose through them between levels), the lawn one even green (a starburst before).
+- Renders: design/pending/camden/r13*.png.
+
 ## 2026-12-12 — Camden round 9: the library, the amphitheatre, and their names (v1260)
 
 - Asked: "In camden where's the library? The ampitheater?", then "yes, do the library and amphitheater".
