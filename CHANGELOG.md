@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-11 — Camden round 6: a sharp photo where you're looking (v1255)
+
+- "keep going on camden hyper realism". A tile's photo is 4000 px over ~5.5 km (about 1.4 m a pixel, blocky with JPEG), so from the drone the ground was a blur: Mount Battie's summit, the streets round the steeple. Now, under 1 km, the view's centre gets its own photo at NAIP's best (0.6 m) over a box two or three times the view's distance across, laid over every tile's ground in its shader and faded out at the box's edges; fetched again once the view settles somewhere new, one at a time. All of Bird's-eye, not only Camden (not Empty Bay). On Battie's summit the parked cars, the road and the scrub now show. Before/after: design/pending/camden/r7_*.png. Still 60 fps.
+
 ## 2026-12-11 — The Camden video, re-taken with the new shore (v1254)
 
 - Asked: "remake the Camden video with the new rocks". Sailors page tab 16 re-recorded at v1253: Curtis Island with its real 3 m outline, granite boulders in stretches and the mid-tide weed band. Same shots and narration (still true to the footage). The recorder now also waits for the 3 m shore pieces at each shot.

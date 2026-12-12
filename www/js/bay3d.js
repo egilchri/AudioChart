@@ -239,6 +239,43 @@ function stepWater(dt) {
 // A detail tile's mesh runs a cell or two past its photo, into the next tile; there the photo's edge row was smeared
 // across, level with the next tile's own and flickering against it: streaks across a lake (v1097, Echo Lake). So a
 // tile draws only where its photo is, and the next tile (or the overview, till it comes) shows the rest.
+// (v1255, Camden round 6) a sharper photo where you're looking, close up: a tile's photo is 4000 px over ~5.5 km, about
+// 1.4 m a pixel and blocky with JPEG, the ground a blur from the drone (Mount Battie's summit, round the steeple). Under
+// 1 km, the view's centre gets its own photo, a box two or three times the view's distance across, at the photo
+// service's best (NAIP, 0.6 m), laid over every tile's ground in its shader and faded out at the box's edges. Fetched
+// again once the view settles somewhere else; one at a time.
+const DET = { tex: { value: null }, rect: { value: new THREE.Vector4(0, 0, -1, -1) }, on: { value: 0 }, busy: false, key: '', still: 0, last: '' };
+DET.tex.value = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); DET.tex.value.needsUpdate = true;
+function detailPhoto(mat) {
+  const was = mat.onBeforeCompile, key = mat.customProgramCacheKey;
+  mat.onBeforeCompile = (sh, r) => {
+    was?.call(mat, sh, r);
+    sh.uniforms.uDet = DET.tex; sh.uniforms.uDetRect = DET.rect; sh.uniforms.uDetOn = DET.on;
+    sh.vertexShader = 'varying vec2 vDetW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vDetW = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    sh.fragmentShader = 'uniform sampler2D uDet;\nuniform vec4 uDetRect;\nuniform float uDetOn;\nvarying vec2 vDetW;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+  if (uDetOn > 0.0) { vec2 du = (vDetW - uDetRect.xy) / (uDetRect.zw - uDetRect.xy);
+    vec2 eg = min(du, 1.0 - du); float k = smoothstep(0.0, 0.12, min(eg.x, eg.y)) * uDetOn;
+    if (k > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(uDet, du).rgb, k); }`);
+  };
+  mat.customProgramCacheKey = () => (key ? key.call(mat) : '') + '+det';
+  return mat;
+}
+function updateDetail() {
+  if (EMPTY) return;
+  const want = view.dist < 1000 && !ground;
+  if (!want) { if (DET.on.value) DET.on.value = 0; DET.key = ''; return; }
+  const S = clamp(view.dist * 2.6, 450, 1800), k = `${Math.round(view.x / (S * 0.25))},${Math.round(view.z / (S * 0.25))},${Math.round(Math.log(S) / Math.log(1.5))}`;
+  if (k !== DET.last) { DET.last = k; DET.still = performance.now(); return; }   // (wait for it to settle)
+  if (k === DET.key || DET.busy || performance.now() - DET.still < 700) return;
+  DET.busy = true; DET.key = k;
+  const lon = view.x / MX + LON0, lat = LAT0 - view.z / MY, hw = S / 2 / MX, hh = S / 2 / MY;
+  photo(lon - hw, lat - hh, lon + hw, lat + hh, Math.min(2600, Math.round(S / 0.55))).then(ph => {
+    if (DET.key !== k) { ph.img.close?.(); return; }
+    const t = new THREE.Texture(ph.img); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
+    const old = DET.tex.value; DET.tex.value = t; old.image?.close?.(); old.dispose();
+    DET.rect.value.set(wx(ph.west), wz(ph.north), wx(ph.east), wz(ph.south)); DET.on.value = 1;
+  }).catch(err => { console.warn('[bay3d] detail photo', err?.name || err); DET.key = ''; }).finally(() => { DET.busy = false; });
+}
 function ownPhoto(mat) {
   const was = mat.onBeforeCompile, key = mat.customProgramCacheKey;
   mat.onBeforeCompile = (sh, r) => {
@@ -667,7 +704,7 @@ async function loadTile(T) {
       // waterline, shown with the fine ground (from the drone or lower); not in Empty Bay, whose ground is the seabed,
       // nor the city bays (SF, New York, Boston), where low ground is filled land and streets, not ledge and weed
       const SHORE = !EMPTY && !REG.armchair && !REG.belowSea;
-      const mat = ownPhoto(SHORE ? shoreShader(seabed(photoMat(ph, ANISO))) : seabed(photoMat(ph, ANISO))), wasNear = T.full.visible;
+      const mat = detailPhoto(ownPhoto(SHORE ? shoreShader(seabed(photoMat(ph, ANISO))) : seabed(photoMat(ph, ANISO)))), wasNear = T.full.visible;
       scene.remove(T.full, T.coarse); T.full.geometry.dispose(); T.coarse.geometry.dispose();
       T.full = gridMesh(dem, ph, 1, mat, yOf); T.coarse = gridMesh(dem, ph, 4, mat, yOf);
       T.full.visible = wasNear; T.coarse.visible = !wasNear; scene.add(T.full, T.coarse);
@@ -5290,7 +5327,7 @@ function frame(now) {
   // off (eyeCamera's view.dist, for the tiles), so the buses, trains and planes thought you far and swelled to be seen
   if (!nest.on) { if (eye) eyeCamera(); else { clampView(); placeCamera(); } }
   fly?.place(dt);   // the tour's helicopter, in front of the camera (v1048)
-  if (t - lastCheck > 0.4) { lastCheck = t; syncTip(); updateTiles(); updatePatches(); updateTowns(); updateMarks(); updateHazards(); tracks?.update(view.x, view.z, view.dist); freeway?.near(view.x, view.z, view.dist); }
+  if (t - lastCheck > 0.4) { lastCheck = t; syncTip(); updateTiles(); updatePatches(); updateDetail(); updateTowns(); updateMarks(); updateHazards(); tracks?.update(view.x, view.z, view.dist); freeway?.near(view.x, view.z, view.dist); }
   // the wrecks blink (v932, requested): a bright orange glow, on for 0.6 s in every 1.2 s
   if (hazards.meshes.wreck) hazards.meshes.wreck.m.material.emissive.setHex(t % 1.2 < 0.6 ? 0xff6a1a : 0x000000);
   if (!drag && !anim) updateTrees(); else if (t - (TREES.lastMove || 0) > 0.25) { TREES.lastMove = t; updateTrees(); }
