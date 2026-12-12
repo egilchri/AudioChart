@@ -57,6 +57,8 @@ body { background: var(--sky); color: var(--ink); font-family: var(--body); font
 #groundbar[hidden] { display: none; }
 #groundbar b { color: #fff; background: #0b6b3a; border: 1.5px solid #fff; border-radius: 3px; padding: 2px 7px; font: 600 13px/1.2 Helvetica, Arial, sans-serif; white-space: nowrap; }
 #groundbar span { opacity: 0.85; }
+#groundbar #ghelp { flex: 1 1 200px; min-width: 170px; line-height: 1.25; }   /* (v1263: it was squeezed to a word a line) */
+#groundbar { max-width: calc(100vw - 24px); flex-wrap: wrap; justify-content: center; }
 #groundbar .gmode, #groundbar .gspd { display: flex; align-items: center; gap: 2px; }
 #groundbar .gmode button, #groundbar .gspd button { background: rgba(255,255,255,0.12); color: var(--ink); font-weight: 500; padding: 3px 8px; }
 #groundbar .gmode button.on { background: var(--brass); color: #14202a; }

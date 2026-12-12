@@ -28,13 +28,39 @@ def fetch(q, tries=5):
             print('  retry', k + 1, e); time.sleep(20 * (k + 1))
     raise SystemExit('Overpass failed')
 
+# (v1263) Overpass now refuses us: OSMAPI=1 reads a small box from the OpenStreetMap API's map call instead (at most
+# 0.25 square degrees and 50,000 nodes), built into the same shape as Overpass's `out geom`.
+def fetch_osmapi(S, W, N, E):
+    import re
+    u = f'https://api.openstreetmap.org/api/0.6/map.json?bbox={W},{S},{E},{N}'
+    d = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=240).read())
+    nodes = {e['id']: e for e in d['elements'] if e['type'] == 'node'}
+    out = []
+    for e in d['elements']:
+        if e['type'] != 'way' or not re.fullmatch(ROADS, e.get('tags', {}).get('highway', '')): continue
+        g = [{'lat': nodes[n]['lat'], 'lon': nodes[n]['lon']} for n in e['nodes'] if n in nodes]
+        if len(g) == len(e['nodes']) and len(g) > 1: out.append({**e, 'geometry': g})
+    return {'elements': out}
+
+# (v1263) STYLE=village: a Maine town's streets, not New York's: two lanes and no parking lanes by default, sidewalks
+# only where OpenStreetMap says so (sidewalk=both/left/right) or the road's middle is in a DOWNTOWN box (w,s,e,n;
+# several split by ';'), where they have parking too; the drawer (streets3d.js) leaves out the rest of the city kit.
+VILLAGE = os.environ.get('STYLE') == 'village'
+DOWNTOWN = [tuple(map(float, b.split(','))) for b in os.environ.get('DOWNTOWN', '').split(';') if b.strip()]
+if VILLAGE: DEF.update({k: (2, 0) for k in ('primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'trunk')})
+
 for tid in sys.argv[1:]:
     t = next(x for x in IDX if x['file'] == tid + '.json'); W, S, E, N = t['bbox']
     M = 0.002   # (a little past the box: the junctions at its edge; each road kept whole, drawn by whichever area has its middle)
-    J = fetch(f'[out:json][timeout:200];way["highway"~"^({ROADS})$"]({S - M},{W - M},{N + M},{E + M});out geom;')
+    J = fetch_osmapi(S - M, W - M, N + M, E + M) if os.environ.get('OSMAPI') else fetch(f'[out:json][timeout:200];way["highway"~"^({ROADS})$"]({S - M},{W - M},{N + M},{E + M});out geom;')
     ways = [e for e in J['elements'] if e['type'] == 'way' and e.get('geometry')]
-    def width(g):
+    def downtown(g):
+        if not DOWNTOWN or 'geometry' not in g: return False
+        mx = sum(p['lon'] for p in g['geometry']) / len(g['geometry']); my = sum(p['lat'] for p in g['geometry']) / len(g['geometry'])
+        return any(b[0] <= mx <= b[2] and b[1] <= my <= b[3] for b in DOWNTOWN)
+    def width(g, e=None):
         hw = g['highway'].replace('_link', ''); lanes0, park = DEF.get(hw, (1, 0))
+        if VILLAGE and e is not None and downtown(e) and hw != 'service': park = 1
         try: lanes = max(1, min(8, int(str(g.get('lanes', '')).split(';')[0])))
         except ValueError: lanes = lanes0
         oneway = g.get('oneway') in ('yes', '1', '-1') or hw in ('motorway',) or g.get('junction') == 'roundabout'
@@ -48,7 +74,7 @@ for tid in sys.argv[1:]:
     for e in ways:
         if e['tags']['highway'] == 'service': continue
         key = e['tags'].get('name') or e['tags'].get('ref') or e['id']
-        for nd in e.get('nodes', []): d = at.setdefault(nd, {}); d[key] = max(d.get(key, 0), width(e['tags'])[0])
+        for nd in e.get('nodes', []): d = at.setdefault(nd, {}); d[key] = max(d.get(key, 0), width(e['tags'], e)[0])
     out = []
     for e in ways:
         g, tg = e['tags'], e['geometry']
@@ -59,7 +85,7 @@ for tid in sys.argv[1:]:
         if g.get('area') == 'yes': continue
         mx = sum(p['lon'] for p in tg) / len(tg); my = sum(p['lat'] for p in tg) / len(tg)
         if not (W <= mx < E and S <= my < N): continue   # (its middle in this area: drawn once)
-        w, lanes, oneway = width(g)
+        w, lanes, oneway = width(g, e)
         nodes, key = e.get('nodes', []), g.get('name') or g.get('ref') or e['id']
         jx = []
         for i, nd in enumerate(nodes):
@@ -69,7 +95,12 @@ for tid in sys.argv[1:]:
         if oneway: rec['o'] = 1
         if jx: rec['j'] = jx
         if g.get('name'): rec['n'] = g['name']
+        if VILLAGE and hw != 'service':   # its sidewalks: as tagged, else the downtown's both sides
+            sw = g.get('sidewalk') or g.get('sidewalk:both') or ('left' if g.get('sidewalk:left') in ('yes', 'separate') else 'right' if g.get('sidewalk:right') in ('yes', 'separate') else None)
+            code = {'both': 'b', 'left': 'l', 'right': 'r', 'yes': 'b', 'separate': 'b'}.get(sw or '', '')
+            if not code and sw != 'no' and downtown(e): code = 'b'
+            if code: rec['sw'] = code
         out.append(rec)
     dst = os.path.join(HERE, '..', '..', 'www', 'data', 'streets', tid + '.json'); os.makedirs(os.path.dirname(dst), exist_ok=True)
-    json.dump({'credit': 'Streets © OpenStreetMap contributors (ODbL)', 'ways': out}, open(dst, 'w'), separators=(',', ':'))
+    json.dump({'credit': 'Streets © OpenStreetMap contributors (ODbL)', **({'style': 'village'} if VILLAGE else {}), 'ways': out}, open(dst, 'w'), separators=(',', ':'))
     print(tid, len(out), 'roads', round(os.path.getsize(dst) / 1024), 'KB'); time.sleep(5)

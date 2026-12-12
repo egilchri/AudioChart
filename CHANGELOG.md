@@ -1,5 +1,11 @@
 # Changelog
 
+## v1263: Camden's roads drawn sharp; the roofs it had lost; street level close up
+
+- **Roads, crisp and clear.** Camden's 237 streets are now drawn from OpenStreetMap in a village style: asphalt with a double yellow on the through roads, side streets with no centre line, and sidewalks only where OSM tags them or downtown (Main, Elm, Chestnut, Atlantic). No meters or litter bins. Trees are kept off the roadway. Bird's-eye loads only streets3d.js for a town marked `"roads": 1` in buildings/index.json, never the armchair layer. design/streets/build_streets.py gained `OSMAPI=1` (fetches from the OSM API; Overpass refuses us) and `STYLE=village DOWNTOWN=w,s,e,n`.
+- **"What's wrong with this building?"** In Maine towns, buildings the footprint classifier marked flat had lost their roofs, although the lidar measured a top well above the eaves. That was 566 of Camden's 744 "flat" buildings; the Whitehall Inn stood 5.7 m high under a 21 m top. They now get a hipped roof over the footprint's smallest rectangle, rising to the measured top, with taller walls where the pitch would pass about 42°. The cities' flat roofs are unchanged.
+- **Street level:** the close-up photo (Maine's 15 cm photos where available) now covers the ground around you and ahead, instead of the coarse overview. The walk bar's help text no longer wraps to one word per line.
+
 ## 2026-12-12 — Maine's 15 cm photos at the helm too (v1262)
 
 - Asked: "use the Maine photos in the helm view too".

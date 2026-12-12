@@ -775,7 +775,25 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
         quad(roof, pts[3], pts[2], pts[1], pts[0], uvs[3], uvs[2], uvs[1], uvs[0], rc);
       }
     } else {
-      for (let i = 0; i < P.length; i++) wallStrip(P[i][0], P[i][1], P[(i + 1) % P.length][0], P[(i + 1) % P.length][1], foot, eave, g, wc);
+      // (v1263, asked at street level in Camden: "what's wrong with this building?") a Maine town's "flat" building whose
+      // lidar top stands well over its eaves had lost its roof: 566 of Camden's 744, the Whitehall Inn drawn 5.7 m high
+      // under a 21 m top. The footprint classifier's miss, not a flat roof: given a hipped one over the footprint's
+      // smallest rectangle, up to the measured top, no steeper than ~42° (past that, the walls are taller: the eave the
+      // lidar gave was too low). The cities' flat roofs are left alone.
+      let hip = null;
+      if (T.bbox?.[1] > 43 && !b.bk && !b.cw && ridge - eave > 2.5) {
+        let best = null;
+        for (let i = 0; i < P.length; i++) {
+          const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % P.length], L = Math.hypot(x2 - x1, z2 - z1); if (L < 1e-3) continue;
+          const ux = (x2 - x1) / L, uz = (z2 - z1) / L; let a0 = Infinity, a1 = -Infinity, c0 = Infinity, c1 = -Infinity;
+          for (const [x, z] of P) { const a = x * ux + z * uz, c = -x * uz + z * ux; a0 = Math.min(a0, a); a1 = Math.max(a1, a); c0 = Math.min(c0, c); c1 = Math.max(c1, c); }
+          const area = (a1 - a0) * (c1 - c0); if (!best || area < best.area) best = { area, ux, uz, a0, a1, c0, c1 };
+        }
+        hip = best; if (hip.a1 - hip.a0 < hip.c1 - hip.c0) { const { ux, uz, a0, a1, c0, c1 } = hip; Object.assign(hip, { ux: -uz, uz: ux, a0: c0, a1: c1, c0: -a1, c1: -a0 }); }   // u = long axis
+        hip.eave = Math.max(eave, ridge - (hip.c1 - hip.c0) / 2 * 0.9);
+      }
+      const eaveW = hip ? hip.eave : eave;
+      for (let i = 0; i < P.length; i++) wallStrip(P[i][0], P[i][1], P[(i + 1) % P.length][0], P[(i + 1) % P.length][1], foot, eaveW, g, wc);
       if (b.bk) {   // (v1256) a brick block's cornice: a band standing out from the wall at the roofline, dark-painted
         let cx = 0, cz = 0; for (const [x, z] of P) { cx += x / P.length; cz += z / P.length; }
         const cc = lin([64, 58, 52], 1), o = 0.4, y0 = eave - 0.65, y1 = eave + 0.3;
@@ -789,6 +807,19 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
             quad(chim, p1, p2, p3, p4, q0, q0, q0, q0, cc); quad(chim, p4, p3, p2, p1, q0, q0, q0, q0, cc);
           }
         }
+      }
+      if (hip) {   // (v1263) its hipped roof, from the walls' top to the measured top
+        const { ux, uz, a0, a1, c0, c1 } = hip, at = (a, c) => [a * ux - c * uz, a * uz + c * ux], oh = 0.4, half = (c1 - c0) / 2, cm = (c0 + c1) / 2, ye = hip.eave, top = ridge;
+        const rA = Math.min((a0 + a1) / 2, a0 + half), rB = Math.max((a0 + a1) / 2, a1 - half);
+        const E = [at(a0 - oh, c0 - oh), at(a1 + oh, c0 - oh), at(a1 + oh, c1 + oh), at(a0 - oh, c1 + oh)].map(([x, z]) => [x, ye, z]);
+        const R0 = at(rA, cm), R1 = at(rB, cm), r0 = [R0[0], top, R0[1]], r1 = [R1[0], top, R1[1]];
+        const uv = p => [p[0] / SHINGLE_M, p[2] / SHINGLE_M + p[1] / SHINGLE_M];
+        // (the footprint's top, flat, under it: an L's wing outside the rectangle isn't left open)
+        const contour = P.map(([x, z]) => new THREE.Vector2(x, z));
+        for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(contour, [])) { const t = [P[i], P[j], P[k]].map(([x, z]) => [x, ye, z]); tri(roof, t[0], t[1], t[2], uv(t[0]), uv(t[1]), uv(t[2]), rc); tri(roof, t[2], t[1], t[0], uv(t[2]), uv(t[1]), uv(t[0]), rc); }
+        for (const t of [[E[0], E[1], r1, r0], [E[2], E[3], r0, r1]]) { quad(roof, ...t, ...t.map(uv), rc); const r = [...t].reverse(); quad(roof, ...r, ...r.map(uv), rc); }   // the long slopes
+        for (const t of [[E[1], E[2], r1], [E[3], E[0], r0]]) { tri(roof, ...t, ...t.map(uv), rc); tri(roof, t[2], t[1], t[0], uv(t[2]), uv(t[1]), uv(t[0]), rc); }   // the hips
+        continue;
       }
       const contour = P.map(([x, z]) => new THREE.Vector2(x, z));
       for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(contour, [])) {

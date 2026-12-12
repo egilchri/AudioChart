@@ -247,13 +247,17 @@ function stepWater(dt) {
 const DET = DETAIL;   // (v1262: the close-up photo layer lives in terrain3d.js, shared with the helm)
 function updateDetail() {
   if (EMPTY) return;
-  const want = view.dist < 1000 && !ground;
+  // (v1263, at street level too: the ground round you was the coarse overview's smear) standing, the box is round
+  // where you are and a little ahead of you, 450 m across: the photo's best, 15 cm where Maine has flown
+  const at = ground && eye ? { x: wx(eye.lon) + Math.sin(eye.az * DEG) * 80, z: wz(eye.lat) - Math.cos(eye.az * DEG) * 80 } : null;
+  const want = at || view.dist < 1000;
   if (!want) { if (DET.on.value) DET.on.value = 0; DET.key = ''; return; }
-  const S = clamp(view.dist * 2.6, 450, 1800), k = `${Math.round(view.x / (S * 0.25))},${Math.round(view.z / (S * 0.25))},${Math.round(Math.log(S) / Math.log(1.5))}`;
+  const cx = at ? at.x : view.x, cz = at ? at.z : view.z;
+  const S = at ? 450 : clamp(view.dist * 2.6, 450, 1800), k = `${Math.round(cx / (S * 0.25))},${Math.round(cz / (S * 0.25))},${Math.round(Math.log(S) / Math.log(1.5))}`;
   if (k !== DET.last) { DET.last = k; DET.still = performance.now(); return; }   // (wait for it to settle)
   if (k === DET.key || DET.busy || performance.now() - DET.still < 700) return;
   DET.busy = true; DET.key = k;
-  const lon = view.x / MX + LON0, lat = LAT0 - view.z / MY, hw = S / 2 / MX, hh = S / 2 / MY;
+  const lon = cx / MX + LON0, lat = LAT0 - cz / MY, hw = S / 2 / MX, hh = S / 2 / MY;
   finePhoto(lon - hw, lat - hh, lon + hw, lat + hh, Math.min(3200, Math.round(S / 0.15))).then(ph => {   // (v1261: Maine's own 15 cm photos where they fly, else NAIP's 60 cm)
     if (DET.key !== k) { ph.img.close?.(); return; }
     showDetail(ph, ANISO); updateCredit();
@@ -906,6 +910,7 @@ function treeSpots(T, dem) {
   }
   return Float32Array.from(out);
 }
+const roadCells = [];   // (v1263: no trees in a village's roads; townStreets)
 const TREE_CAP = 60000, NEAR_TREE = 600;
 const TREES = (() => {
   const { detailed, simple, mat } = BROADLEAF ? broadleaf() : spruce();
@@ -931,6 +936,7 @@ function updateTrees() {
         const keep = d2 < K2 ? 1 : K2 / d2;
         if (A[i + 9] > keep || A[i + 1] < treeFogCut) continue;
         if (CLEARINGS.length && inClearing(A[i], A[i + 2])) continue;   // (v1260: a landmark's lawn)
+        if (roadCells.length) { const k = `${Math.floor(A[i] / 4)},${Math.floor(A[i + 2] / 4)}`; if (roadCells.some(C => C.has(k))) continue; }
         if (Math.hypot(A[i] - view.x, A[i + 2] - view.z) > R) continue;
         wanted++;
         const near = d2 < NEAR_TREE * NEAR_TREE, mesh = near ? TREES.near : TREES.far, k = near ? nN : nF;
@@ -1101,13 +1107,14 @@ async function loadTown(t) {
     t.roofs = roofGrid(T);   // (for the ride cameras, v1140)
     t.foot = footIndex(T);   // (v1194: a bus's street cameras, wall by wall)
     t.credit = T.credit || ''; scene.add(t.group); t.state = 'ready'; updateCredit();
-    if (REG.streets && AC?.makeStreets) townStreets(t, T).catch(err => console.warn('[bay3d] streets', t.file, err));
+    if ((REG.streets && AC?.makeStreets) || t.roads) townStreets(t, T).catch(err => console.warn('[bay3d] streets', t.file, err));   // (v1263: a town with its streets built, index.json "roads": 1, loads only streets3d.js)
   } catch (err) { console.warn('[bay3d] town', t.file, err); t.state = 'failed'; }
   finally { townsLoading--; }
 }
 // (v1193) a town's streets (streets3d.js, www/data/streets/; regions3d.js streets): laid on the 10 m ground, as the detail
 // tiles draw it (its own download of the town's box, interpolated); shown only where that ground is (close in, or riding)
 let furnP = null;
+let streetsMod = null;
 async function townStreets(t, T) {
   const data = await getJSON(`./data/streets/${t.file}`).catch(() => null); if (!data?.ways?.length || !t.group) return;
   t.lanes = laneIndex(data);   // (v1194: where the buses drive)
@@ -1124,7 +1131,16 @@ async function townStreets(t, T) {
   const F = await furnP, inT = ([lo, la]) => lo >= w - M && lo <= e + M && la >= s - M && la <= n + M;
   const furn = F ? { shelters: F.shelters.filter(inT), newsstands: F.newsstands.filter(inT) } : null;
   if (!t.group || t.state !== 'ready') return;
-  t.streets = AC.makeStreets({ data, wx, wz, hAt, lonOf, latOf, furn }).group; t.streets.visible = streetsShown(t); t.group.add(t.streets);
+  const makeStreets = AC?.makeStreets || (await (streetsMod ??= import('./streets3d.js'))).makeStreets; if (!t.group || t.state !== 'ready') return;
+  if (t.roads) {   // (v1263) a village's roads: 4 m cells the roadway and its sidewalks cover, kept clear of the photo's trees
+    const C = new Set();
+    for (const r of data.ways) { const R = r.w / 2 + (r.sw ? 4.2 : 0.5), P = r.p.map(([lo, la]) => [wx(lo), wz(la)]);
+      for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], L = Math.hypot(bx - ax, bz - az);
+        for (let u = 0; u <= L; u += 2) { const x = ax + (bx - ax) * u / (L || 1), z = az + (bz - az) * u / (L || 1);
+          for (let dx = -R; dx <= R; dx += 2) for (let dz = -R; dz <= R; dz += 2) if (dx * dx + dz * dz <= R * R) C.add(`${Math.floor((x + dx) / 4)},${Math.floor((z + dz) / 4)}`); } } }
+    roadCells.push(C); treesDirty = true;
+  }
+  t.streets = makeStreets({ data, wx, wz, hAt, lonOf, latOf, furn }).group; t.streets.visible = streetsShown(t); t.group.add(t.streets);
 }
 // (v1194, reported riding a bus: "in cab view sometimes the bus is on the sidewalk or on the wrong side of the street"):
 // a bus's GPS is good to 10-20 m, and she was drawn where it put her, so across the double yellow or on the pavement.
