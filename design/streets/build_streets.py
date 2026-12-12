@@ -10,7 +10,7 @@
 #     point that's a junction with another street, the widest other street's roadway width there], ...], n: name }] }
 # A junction is where streets of different names meet (a street split in pieces along its length, and the driveways and
 # service roads off it, aren't: no crosswalk mid-block).
-import json, math, os, sys, time, urllib.parse, urllib.request
+import re, json, math, os, sys, time, urllib.parse, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 IDX = json.load(open(os.path.join(HERE, '..', '..', 'www', 'data', 'buildings', 'index.json')))
 UA = {'User-Agent': 'AudioChart streets build (github.com/egilchri/AudioChart)'}
@@ -98,7 +98,8 @@ for tid in sys.argv[1:]:
         if VILLAGE and hw != 'service':   # its sidewalks: as tagged, else the downtown's both sides
             sw = g.get('sidewalk') or g.get('sidewalk:both') or ('left' if g.get('sidewalk:left') in ('yes', 'separate') else 'right' if g.get('sidewalk:right') in ('yes', 'separate') else None)
             code = {'both': 'b', 'left': 'l', 'right': 'r', 'yes': 'b', 'separate': 'b'}.get(sw or '', '')
-            if not code and sw != 'no' and downtown(e): code = 'b'
+            minor = re.search(r'\b(Lane|Place|Court|Way|Terrace|Wharf|Slip|Crossing|Plaza|Meadows|Field|Square)$', g.get('name', '')) or hw == 'unclassified'
+            if not code and sw != 'no' and downtown(e) and not minor: code = 'b'   # (the downtown's streets, not its lanes and wharf roads)
             if code: rec['sw'] = code
         out.append(rec)
     dst = os.path.join(HERE, '..', '..', 'www', 'data', 'streets', tid + '.json'); os.makedirs(os.path.dirname(dst), exist_ok=True)

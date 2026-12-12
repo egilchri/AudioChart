@@ -1,5 +1,10 @@
 # Changelog
 
+## v1264: Roads for Rockland, Belfast, Bar Harbor, Southwest Harbor and Bass Harbor
+
+- Village-style streets from OpenStreetMap in five more towns, with sidewalks on each downtown's streets. Lanes, places, courts and wharf roads stay bare.
+- v1263's recovered hipped roofs now go only on house-sized footprints (up to 1,200 m²) that nearly fill their rectangle. In Rockland, the rectangle drawn around big irregular blocks had roofed over the buildings next to them.
+
 ## v1263: Camden's roads drawn sharp; the roofs it had lost; street level close up
 
 - **Roads, crisp and clear.** Camden's 237 streets are now drawn from OpenStreetMap in a village style: asphalt with a double yellow on the through roads, side streets with no centre line, and sidewalks only where OSM tags them or downtown (Main, Elm, Chestnut, Atlantic). No meters or litter bins. Trees are kept off the roadway. Bird's-eye loads only streets3d.js for a town marked `"roads": 1` in buildings/index.json, never the armchair layer. design/streets/build_streets.py gained `OSMAPI=1` (fetches from the OSM API; Overpass refuses us) and `STYLE=village DOWNTOWN=w,s,e,n`.

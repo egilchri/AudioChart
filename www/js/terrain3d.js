@@ -789,8 +789,13 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
           for (const [x, z] of P) { const a = x * ux + z * uz, c = -x * uz + z * ux; a0 = Math.min(a0, a); a1 = Math.max(a1, a); c0 = Math.min(c0, c); c1 = Math.max(c1, c); }
           const area = (a1 - a0) * (c1 - c0); if (!best || area < best.area) best = { area, ux, uz, a0, a1, c0, c1 };
         }
-        hip = best; if (hip.a1 - hip.a0 < hip.c1 - hip.c0) { const { ux, uz, a0, a1, c0, c1 } = hip; Object.assign(hip, { ux: -uz, uz: ux, a0: c0, a1: c1, c0: -a1, c1: -a0 }); }   // u = long axis
-        hip.eave = Math.max(eave, ridge - (hip.c1 - hip.c0) / 2 * 0.9);
+        // (only where a hipped roof fits: house-sized and close to its rectangle; Rockland's big irregular blocks keep
+        // their flat tops, the rectangle round an L or a mill would roof over its neighbours)
+        let area = 0; for (let i = 0; i < P.length; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % P.length]; area += x1 * z2 - x2 * z1; }
+        area = Math.abs(area) / 2;
+        if (best && (area > 1200 || area < best.area * 0.8)) best = null;
+        hip = best; if (hip && hip.a1 - hip.a0 < hip.c1 - hip.c0) { const { ux, uz, a0, a1, c0, c1 } = hip; Object.assign(hip, { ux: -uz, uz: ux, a0: c0, a1: c1, c0: -a1, c1: -a0 }); }   // u = long axis
+        if (hip) hip.eave = Math.max(eave, ridge - (hip.c1 - hip.c0) / 2 * 0.9);
       }
       const eaveW = hip ? hip.eave : eave;
       for (let i = 0; i < P.length; i++) wallStrip(P[i][0], P[i][1], P[(i + 1) % P.length][0], P[(i + 1) % P.length][1], foot, eaveW, g, wc);
