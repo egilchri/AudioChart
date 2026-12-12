@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-12 — Maine's 15 cm photos at the helm too (v1262)
+
+- Asked: "use the Maine photos in the helm view too".
+- The close-up photo layer moved from bay3d.js into terrain3d.js (DETAIL, detailPhoto, showDetail), shared by both views.
+- helm3d.js updateDetail: along the bearing you're looking (not the line of sight: the boat's pitching moved that every moment), the first land; a box of Maine's coastal orthophotos there (NAIP outside their flights), 350–1500 m across, smaller the farther you're zoomed in (the binoculars get the full 15 cm), laid over the ground's tiles and the 3 m shore patches. Fetched once the view has settled, kept while the spot stays well inside it. Credited "Close-up photos: Maine GeoLibrary".
+- finePhoto waits 40 s for the state's service before falling back (one request took 19.5 s).
+- Render: design/pending/camden/r14i_a.png.
+
 ## 2026-12-12 — Drop a walker anywhere on land; Maine's 15 cm photos close up (v1261)
 
 - Asked: "like on google maps there should be a way to drop the figure of a person on land somewhere, to get that perspective", then "now do the drop-a-person figure".

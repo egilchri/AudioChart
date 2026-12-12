@@ -9,7 +9,7 @@ import { attachPadTips } from './padtips.js';
 import { depthAtFrom } from './depth.js';
 import { makeMoorings } from './moorings3d.js';
 import { LIGHTHOUSES, CLEARINGS, inClearing } from './landmarks3d.js';
-import { LON0, LAT0, MX, MY, wx, wz, cachedFetch, readDem, readTopobathy, photo, photoAtCells, addCanopy, gridMesh, photoMat, buildTown, spruce, shrub, shoreRocks, tlog, tmark, TOWN_NIGHT } from './terrain3d.js';
+import { PHOTO_SOURCES, LON0, LAT0, MX, MY, wx, wz, cachedFetch, readDem, readTopobathy, photo, finePhoto, DETAIL as DET_PHOTO, detailPhoto, showDetail, photoAtCells, addCanopy, gridMesh, photoMat, buildTown, spruce, shrub, shoreRocks, tlog, tmark, TOWN_NIGHT } from './terrain3d.js';
 import { makeWildlife, ledgesFrom } from './wildlife3d.js';
 import { makeAngelique, ANGELIQUE, makeBowdoin, BOWDOIN } from './angelique3d.js';
 import { callsOn, ferryLine, cruiseShipModel, launchModel, ferryModelSimple, cblModel } from './vessels.js';
@@ -153,7 +153,7 @@ function dressTile(T, gen, ph) {
     for (let yy = y; yy < Math.min(dem.h, y + 4); yy++) for (let xx = x; xx < Math.min(dem.w, x + 4); xx++) rd[yy * dem.w + xx] = d;
   }
   addCanopy(dem, ph, (x, y) => Math.max(0, Math.min(1, (rd[y * dem.w + x] - CORRIDOR) / FADE)));
-  const mat = photoMat(ph, renderer.capabilities.getMaxAnisotropy(), { shore: true }), wasNear = T.full.visible;   // (v1243: the shore between the tides)
+  const mat = detailPhoto(photoMat(ph, renderer.capabilities.getMaxAnisotropy(), { shore: true })), wasNear = T.full.visible;   // (v1262: the close-up photo over it)   // (v1243: the shore between the tides)
   scene.remove(T.full, T.coarse); T.full.geometry.dispose(); T.coarse.geometry.dispose();
   T.full = gridMesh(dem, ph, 1, mat); T.coarse = gridMesh(dem, ph, 4, mat);
   T.full.visible = wasNear; T.coarse.visible = !wasNear;
@@ -378,7 +378,7 @@ async function loadFar() {
   buildChart?.();
   photoP.then(ph => {   // drape the photo when it comes
     addCanopy(dem, ph);
-    const m2 = gridMesh(dem, ph, stride, photoMat(ph, renderer.capabilities.getMaxAnisotropy()));
+    const m2 = gridMesh(dem, ph, stride, detailPhoto(photoMat(ph, renderer.capabilities.getMaxAnisotropy())));
     scene.remove(far.mesh); far.mesh.geometry.dispose();
     far.mesh = m2; scene.add(m2);
     for (const T of tiles) if (T.state === 'ready') sinkFar(T, true);
@@ -496,6 +496,44 @@ function seatLights() {
       m.g.position.set(L.x, 0, L.z); m.lamp.position.y = L.y;
     }
   } catch (_) {}   // (the lights not made yet: they'll call it)
+}
+// ── The close-up photo (v1262, asked: "use the Maine photos in the helm view too"): where your line of sight first
+// meets the land, a box of Maine's own 15 cm orthophotos (NAIP's 60 cm outside their flights; terrain3d.js finePhoto),
+// sized to how far that is and how far you're zoomed in, laid over the ground's own photo. Fetched once the view has
+// settled for a moment, one at a time; nothing while you're only looking at water.
+const _dP = new THREE.Vector3(), _dD = new THREE.Vector3();
+let detTick = 0;
+function updateDetail() {
+  if (detTick++ % 12) return;
+  const DET = DET_PHOTO;
+  camera.getWorldPosition(_dP); camera.getWorldDirection(_dD);
+  const hl = Math.hypot(_dD.x, _dD.z); if (hl < 1e-3) return;
+  let hit = null;
+  for (let k = 15; k < Math.min(4000, visM); k *= 1.04) {   // (along the bearing you're looking, not the line of sight: the boat's pitching would move that every moment)
+    const x = _dP.x + _dD.x / hl * k, z = _dP.z + _dD.z / hl * k;
+    if (heightAt(x / MX + LON0, LAT0 - z / MY) > 0.4) { hit = { x, z, d: k }; break; }
+  }
+  if (!hit) return;
+  const S = Math.max(350, Math.min(1500, hit.d * 1.5 / Math.max(1, zoom * 0.6))), ux = _dD.x / hl, uz = _dD.z / hl;
+  const cx = hit.x + ux * S * 0.3, cz = hit.z + uz * S * 0.3;   // (the shore and the land behind it, most of it)
+  // (still showing it if the spot is well inside the box we have)
+  const R = DET.rect.value; if (DET.on.value && cx > R.x + S * 0.15 && cx < R.z - S * 0.15 && cz > R.y + S * 0.15 && cz < R.w - S * 0.15 && Math.abs((R.z - R.x) - S) < S * 0.5) return;
+  const k = `${Math.round(cx / (S * 0.25))},${Math.round(cz / (S * 0.25))},${Math.round(Math.log(S) / Math.log(1.5))}`;
+  if (k !== DET.last) { DET.last = k; DET.still = performance.now(); return; }
+  if (k === DET.key || DET.busy || performance.now() - DET.still < 700) return;
+  DET.busy = true; DET.key = k;
+  const lon = cx / MX + LON0, lat = LAT0 - cz / MY, hw = S / 2 / MX, hh = S / 2 / MY;
+  finePhoto(lon - hw, lat - hh, lon + hw, lat + hh, Math.min(3200, Math.round(S / 0.15))).then(ph => {
+    if (DET.key !== k) { ph.img.close?.(); return; }
+    showDetail(ph, renderer.capabilities.getMaxAnisotropy()); photoCredit();
+  }).catch(err => { console.warn('[helm3d] detail photo', err?.name || err); DET.key = ''; }).finally(() => { DET.busy = false; });
+}
+window.__helmDet = () => ({ ...DET_PHOTO, rect: DET_PHOTO.rect.value.toArray(), on: DET_PHOTO.on.value, tex: null });   // (testing)
+function photoCredit() {
+  if (!PHOTO_SOURCES.has('maine') || document.getElementById('maine-credit')) return;
+  const c = document.createElement('div'); c.id = 'maine-credit'; c.textContent = 'Close-up photos: Maine GeoLibrary';
+  c.style.cssText = 'position:absolute;left:8px;bottom:20px;z-index:2;font-size:10px;color:rgba(255,255,255,0.75);text-shadow:0 0 3px rgba(0,0,0,0.6);pointer-events:none';
+  document.querySelector('.scene')?.appendChild(c);
 }
 const lmLabels = [];   // (v1260) the towns' landmarks, named close in
 async function addTowns() {
@@ -2288,6 +2326,7 @@ function frame() {
   // only a faint blur, and you'd lean past it anyway. Her lights go with her, so no sidelight glares in.
   bow.visible = !binoc.on; if (angel) angel.group.visible = !binoc.on;
   renderer.render(scene, camera);
+  updateDetail();
   updateLabels(pos);
   const hfov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect) * 180 / Math.PI;
   drawTape(toMag(look), hfov);   // a magnetic compass card

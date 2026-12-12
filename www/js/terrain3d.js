@@ -172,7 +172,7 @@ export async function finePhoto(w, s, e, n, maxPx = 3200) {
     const res = Math.max(e - w, n - s) / maxPx, W = Math.round((e - w) / res), H = Math.round((n - s) / res);
     const q = new URLSearchParams({ bbox: `${w},${s},${e},${n}`, bboxSR: 4326, imageSR: 4326, size: `${W},${H}`, format: 'jpg', compressionQuality: 85 });
     for (const [name] of sets) {
-      const ctl = new AbortController(), kill = setTimeout(() => ctl.abort(), 20000);
+      const ctl = new AbortController(), kill = setTimeout(() => ctl.abort(), 40000);
       try {
         const u = `${MAINE_ORTHO}${name}/ImageServer/exportImage?${q}&f=image`;
         const blob = await (await cachedFetch(u, u, { signal: ctl.signal })).blob(), img = await createImageBitmap(blob);
@@ -189,6 +189,31 @@ export async function finePhoto(w, s, e, n, maxPx = 3200) {
     }
   }
   return photo(w, s, e, n, Math.min(2600, Math.round(Math.max((e - w) * MX, (n - s) * MY) / 0.55)));
+}
+
+// The close-up photo layer (v1255 in Bird's-eye; v1262 shared with the helm): one sharper photo where you're looking,
+// laid over every ground material wrapped with detailPhoto() in its shader, faded out at its box's edges. DETAIL keeps
+// its texture, its box (world x0, z0, x1, z1) and the fetch's bookkeeping; showDetail() puts a fetched photo in.
+export const DETAIL = { tex: { value: null }, rect: { value: new THREE.Vector4(0, 0, -1, -1) }, on: { value: 0 }, busy: false, key: '', still: 0, last: '' };
+DETAIL.tex.value = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); DETAIL.tex.value.needsUpdate = true;
+export function detailPhoto(mat) {
+  const was = mat.onBeforeCompile, key = mat.customProgramCacheKey, DET = DETAIL;
+  mat.onBeforeCompile = (sh, r) => {
+    was?.call(mat, sh, r);
+    sh.uniforms.uDet = DET.tex; sh.uniforms.uDetRect = DET.rect; sh.uniforms.uDetOn = DET.on;
+    sh.vertexShader = 'varying vec2 vDetW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vDetW = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    sh.fragmentShader = 'uniform sampler2D uDet;\nuniform vec4 uDetRect;\nuniform float uDetOn;\nvarying vec2 vDetW;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+  if (uDetOn > 0.0) { vec2 du = (vDetW - uDetRect.xy) / (uDetRect.zw - uDetRect.xy);
+    vec2 eg = min(du, 1.0 - du); float k = smoothstep(0.0, 0.12, min(eg.x, eg.y)) * uDetOn;
+    if (k > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(uDet, du).rgb, k); }`);
+  };
+  mat.customProgramCacheKey = () => (key ? key.call(mat) : '') + '+det';
+  return mat;
+}
+export function showDetail(ph, aniso = 8) {
+  const t = new THREE.Texture(ph.img); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
+  const old = DETAIL.tex.value; DETAIL.tex.value = t; old.image?.close?.(); old.dispose();
+  DETAIL.rect.value.set(wx(ph.west), wz(ph.north), wx(ph.east), wz(ph.south)); DETAIL.on.value = 1;
 }
 
 // Sample a photo onto a DEM grid: one RGBA value per cell.

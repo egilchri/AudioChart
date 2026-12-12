@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { Water } from './lib/three/Water.js';
 import { makeWakes } from './wake3d.js';
-import { PHOTO_SOURCES, REGION3D, LON0, LAT0, MX, MY, wx, wz, readDem, readTopobathy, photo, finePhoto, addCanopy, gridMesh, cliffDem, photoMat, shoreShader, shoreRocks, buildTown, disposeGroup, spruce, broadleaf, TOWN_NIGHT } from './terrain3d.js';
+import { PHOTO_SOURCES, REGION3D, LON0, LAT0, MX, MY, wx, wz, readDem, readTopobathy, photo, finePhoto, DETAIL, detailPhoto, showDetail, addCanopy, gridMesh, cliffDem, photoMat, shoreShader, shoreRocks, buildTown, disposeGroup, spruce, broadleaf, TOWN_NIGHT } from './terrain3d.js';
 import { sunPos, SUN, makeSky, makeEnv, glowSprite, flashFor, flashOn, sectorColour, weatherPanel, startConditions, makeTrimmer, cycleLook } from './weather3d.js';
 import { makeSailboat, fleetType } from './sailboat3d.js';
 import { makeAngelique, makeBowdoin } from './angelique3d.js';
@@ -244,22 +244,7 @@ function stepWater(dt) {
 // 1 km, the view's centre gets its own photo, a box two or three times the view's distance across, at the photo
 // service's best (NAIP, 0.6 m), laid over every tile's ground in its shader and faded out at the box's edges. Fetched
 // again once the view settles somewhere else; one at a time.
-const DET = { tex: { value: null }, rect: { value: new THREE.Vector4(0, 0, -1, -1) }, on: { value: 0 }, busy: false, key: '', still: 0, last: '' };
-DET.tex.value = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); DET.tex.value.needsUpdate = true;
-function detailPhoto(mat) {
-  const was = mat.onBeforeCompile, key = mat.customProgramCacheKey;
-  mat.onBeforeCompile = (sh, r) => {
-    was?.call(mat, sh, r);
-    sh.uniforms.uDet = DET.tex; sh.uniforms.uDetRect = DET.rect; sh.uniforms.uDetOn = DET.on;
-    sh.vertexShader = 'varying vec2 vDetW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vDetW = (modelMatrix * vec4(transformed, 1.0)).xz;');
-    sh.fragmentShader = 'uniform sampler2D uDet;\nuniform vec4 uDetRect;\nuniform float uDetOn;\nvarying vec2 vDetW;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-  if (uDetOn > 0.0) { vec2 du = (vDetW - uDetRect.xy) / (uDetRect.zw - uDetRect.xy);
-    vec2 eg = min(du, 1.0 - du); float k = smoothstep(0.0, 0.12, min(eg.x, eg.y)) * uDetOn;
-    if (k > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(uDet, du).rgb, k); }`);
-  };
-  mat.customProgramCacheKey = () => (key ? key.call(mat) : '') + '+det';
-  return mat;
-}
+const DET = DETAIL;   // (v1262: the close-up photo layer lives in terrain3d.js, shared with the helm)
 function updateDetail() {
   if (EMPTY) return;
   const want = view.dist < 1000 && !ground;
@@ -271,9 +256,7 @@ function updateDetail() {
   const lon = view.x / MX + LON0, lat = LAT0 - view.z / MY, hw = S / 2 / MX, hh = S / 2 / MY;
   finePhoto(lon - hw, lat - hh, lon + hw, lat + hh, Math.min(3200, Math.round(S / 0.15))).then(ph => {   // (v1261: Maine's own 15 cm photos where they fly, else NAIP's 60 cm)
     if (DET.key !== k) { ph.img.close?.(); return; }
-    const t = new THREE.Texture(ph.img); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
-    const old = DET.tex.value; DET.tex.value = t; old.image?.close?.(); old.dispose();
-    DET.rect.value.set(wx(ph.west), wz(ph.north), wx(ph.east), wz(ph.south)); DET.on.value = 1; updateCredit();
+    showDetail(ph, ANISO); updateCredit();
   }).catch(err => { console.warn('[bay3d] detail photo', err?.name || err); DET.key = ''; }).finally(() => { DET.busy = false; });
 }
 function ownPhoto(mat) {
