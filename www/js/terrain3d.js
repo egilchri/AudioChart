@@ -400,12 +400,18 @@ export function shoreRocks(dem, keep, seed = 1, opts = {}) {   // opts (v1245, N
     const e = (x, y) => { const v = elev[y * w + x]; return v <= WL ? -1.4 : v; };
     return (e(x0, y0) * (1 - tx) + e(x0 + 1, y0) * tx) * (1 - ty) + (e(x0, y0 + 1) * (1 - tx) + e(x0 + 1, y0 + 1) * tx) * ty;
   };
+  // (v1253) in stretches: boulder piles here, bare ledge there, not an even necklace round every island. A value noise
+  // over the world, about 45 m across, the same whichever grid the rocks are on
+  const hsh = (a, b) => { let t = Math.imul(a, 374761393) + Math.imul(b, 668265263) | 0; t = Math.imul(t ^ (t >>> 13), 1274126177); return ((t ^ (t >>> 16)) >>> 0) / 4294967296; };
+  const patchy = (lon, lat) => { const u = lon * MX / 45, v = lat * MY / 45, i0 = Math.floor(u), j0 = Math.floor(v); let fu = u - i0, fv = v - j0; fu = fu * fu * (3 - 2 * fu); fv = fv * fv * (3 - 2 * fv);
+    const a = hsh(i0, j0), b = hsh(i0 + 1, j0), c = hsh(i0, j0 + 1), d = hsh(i0 + 1, j0 + 1); return (a * (1 - fu) + b * fu) * (1 - fv) + (c * (1 - fu) + d * fu) * fv; };
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
     const i = y * w + x, e = elev[i];
     if (e <= WL || e > 12) continue;
     const lod = keep(x, y); if (!lod) continue;
+    const pn = patchy(dem.west + (x + 0.5) * dem.dx, dem.north - (y + 0.5) * dem.dy), gate = Math.min(1, 0.25 + 1.6 * Math.max(0, pn - 0.35) ** 1.2);
     for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      if (elev[i + oy * w + ox] > WL || rnd() > PR) continue;   // that side is land too (or this edge goes without)
+      if (elev[i + oy * w + ox] > WL || rnd() > PR * gate) continue;   // that side is land too (or this edge goes without)
       // a few to an edge, in clusters: from up the slope (bedrock breaking through) to just off it (half-tide ledges)
       const n = 1 + Math.floor(rnd() * 3.2 * Math.min(1.6, mPerCell / 6));
       const c0 = rnd() - 0.5;
@@ -416,7 +422,7 @@ export function shoreRocks(dem, keep, seed = 1, opts = {}) {   // opts (v1245, N
       }
     }
     // (v1252) and up a steep shore, the ledge breaking through the slope: blocks sunk into it, dipping downhill
-    if (e < 7 && rnd() < PR * 0.55 * Math.min(1, (mPerCell / 7) ** 2)) {
+    if (e < 7 && rnd() < PR * 0.55 * Math.min(1, (mPerCell / 7) ** 2) * (0.4 + gate)) {
       const sx = (elev[i + 1] - elev[i - 1]) / (2 * mPerCell), sy = (elev[i + w] - elev[i - w]) / (2 * mPerCell), g = Math.hypot(sx, sy);
       if (g > 0.22 && Math.min(elev[i + 1], elev[i - 1], elev[i + w], elev[i - w]) > WL - 0.5) {
         const gx = x + 0.2 + rnd() * 0.6, gy = y + 0.2 + rnd() * 0.6;

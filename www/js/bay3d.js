@@ -676,6 +676,7 @@ async function loadTile(T) {
           return lon < T.w || lon >= T.e || lat < T.s || lat >= T.n ? 0 : 1; }, (T.w + 200) * 1e4 + T.s * 1e3, { p: 0.6 });
         for (const r of T.rocks) r.visible = wasNear;
         if (T.rocks.length) scene.add(...T.rocks);
+        T.ph = { west: ph.west, east: ph.east, south: ph.south, north: ph.north }; planPatches(T);
       }
       T.mat = mat; T.img = ph.img; T.photo = 'done'; try { updateCredit(); } catch (_) {}   // (the photos' source, v1117)
     }).catch(err => { console.warn('[bay3d] photo failed', T, err); T.photo = 'failed'; });
@@ -849,6 +850,7 @@ function dropTile(T) {
   if (T.state !== 'ready') return;
   scene.remove(T.full, T.coarse); T.full.geometry.dispose(); T.coarse.geometry.dispose();
   if (T.rocks) { for (const r of T.rocks) { scene.remove(r); r.dispose(); } T.rocks = null; }
+  dropPatches(T);
   if (T.mat !== PLAIN && !ovMats.has(T.mat)) { T.mat.map.dispose(); T.mat.dispose(); }   // (the whole bay's is shared)
   T.img?.close?.(); sinkOverview(T, false);
   if (T.spots) { T.spots = null; treesDirty = true; }
@@ -924,6 +926,78 @@ function updateTrees() {
   for (const [mesh, n] of [[TREES.near, nN], [TREES.far, nF]]) {
     mesh.count = n; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }
+}
+
+// (v1253, Camden round 5) NOAA's 3 m topobathy for the shore, as the helm view has had since v1245: the 10 m ground drew
+// every shore as a staircase of 7 m steps, an island's edge as a ramp. Under the drone (the view's centre within
+// PATCH_M), each 1/120th of a tile with shore in it gets the finer ground, its own rocks, and the trees re-seated on it.
+const PW = TW / 12, PH = TH / 10, PATCH_M = 1200, PRES = 0.00003;
+let patchLoading = 0;
+function planPatches(T) {
+  const dem = T.dem, E = dem.elev, W = dem.w; T.patches = [];
+  for (let i = 0; i < 12; i++) for (let j = 0; j < 10; j++) {
+    const w = T.w + i * PW, e = w + PW, s = T.s + j * PH, n = s + PH;
+    const x0 = Math.max(1, Math.floor((w - dem.west) / dem.dx)), x1 = Math.min(W - 2, Math.ceil((e - dem.west) / dem.dx));
+    const y0 = Math.max(1, Math.floor((dem.north - n) / dem.dy)), y1 = Math.min(dem.h - 2, Math.ceil((dem.north - s) / dem.dy));
+    let shore = 0;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const k = y * W + x;
+      if (E[k] > -2.5 && (E[k - 1] <= -2.5 || E[k + 1] <= -2.5 || E[k - W] <= -2.5 || E[k + W] <= -2.5)) shore++;
+    }
+    if (shore >= 3) T.patches.push({ w, s, e, n, x0: wx(w), x1: wx(e), z0: wz(n), z1: wz(s), state: 'idle', meshes: [] });
+  }
+}
+function skirtOf(mesh) {   // a curtain hanging 6 m from the patch's edge, so no gap shows where it meets the 10 m ground
+  const { gw, gh } = mesh.userData, P = mesh.geometry.attributes.position, U = mesh.geometry.attributes.uv, ring = [];
+  for (let x = 0; x < gw; x++) ring.push(x);
+  for (let y = 1; y < gh; y++) ring.push(y * gw + gw - 1);
+  for (let x = gw - 2; x >= 0; x--) ring.push((gh - 1) * gw + x);
+  for (let y = gh - 2; y >= 0; y--) ring.push(y * gw);
+  const pos = [], uv = [], idx = [];
+  ring.forEach((v, k) => { pos.push(P.getX(v), P.getY(v), P.getZ(v), P.getX(v), P.getY(v) - 6, P.getZ(v)); uv.push(U.getX(v), U.getY(v), U.getX(v), U.getY(v));
+    if (k) { const a = 2 * (k - 1), b = 2 * k; idx.push(a, a + 1, b, b, a + 1, b + 1, a, b, a + 1, b, b + 1, a + 1); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  return new THREE.Mesh(g, mesh.material);
+}
+async function loadPatch(T, P) {
+  P.state = 'loading'; const gen = T.gen, full = T.full;
+  try {
+    const g = await readTopobathy(P.w - 2 * PRES, P.s - 2 * PRES, P.e + 2 * PRES, P.n + 2 * PRES, PRES);
+    if (T.state !== 'ready' || T.gen !== gen || T.full !== full || !T.patches?.includes(P)) return;
+    let land = 0; for (const v of g.elev) if (v > 0.5) land++;
+    if (land < 20) { P.state = 'done'; return; }   // (no topobathy here: keep the 10 m ground)
+    const mesh = gridMesh(g, { west: P.w, east: P.e, south: P.s, north: P.n }, 1, T.mat, null, T.ph);
+    P.meshes.push(mesh, skirtOf(mesh));
+    const at = (x, z) => { const fx = Math.max(0, Math.min(g.w - 1.001, ((x / MX + LON0) - g.west) / g.dx - 0.5)), fy = Math.max(0, Math.min(g.h - 1.001, (g.north - (LAT0 - z / MY)) / g.dy - 0.5));
+      const ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy, E = g.elev, k = iy * g.w + ix;
+      return (E[k] * (1 - tx) + E[k + 1] * tx) * (1 - ty) + (E[k + g.w] * (1 - tx) + E[k + g.w + 1] * tx) * ty; };
+    const inP = (x, z) => x >= P.x0 && x < P.x1 && z >= P.z0 && z < P.z1;
+    // sink the 10 m ground under it (its vertices a little inside the patch's edge), and take its rocks out
+    const pos = T.full.geometry.attributes.position, ix0 = P.x0 + 4, ix1 = P.x1 - 4, iz0 = P.z0 + 4, iz1 = P.z1 - 4;
+    for (let v = 0; v < pos.count; v++) { const x = pos.getX(v), z = pos.getZ(v); if (x > ix0 && x < ix1 && z > iz0 && z < iz1) pos.setY(v, -40); }
+    pos.needsUpdate = true;
+    const m4 = new THREE.Matrix4(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    for (const im of T.rocks || []) { let hit = false; for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, m4); if (inP(m4.elements[12], m4.elements[14])) { im.setMatrixAt(i, zero); hit = true; } } if (hit) im.instanceMatrix.needsUpdate = true; }
+    if (T.spots) { const S = T.spots; for (let i = 0; i < S.length; i += 10) if (inP(S[i], S[i + 2])) { const y = at(S[i], S[i + 2]); if (y < 1.2) S[i + 3] = 0; else S[i + 1] = y - 0.5; } treesDirty = true; }
+    P.meshes.push(...shoreRocks(g, (x, y) => { const lon = g.west + (x + 0.5) * g.dx, lat = g.north - (y + 0.5) * g.dy; return lon >= P.w && lon < P.e && lat >= P.s && lat < P.n ? 1 : 0; },
+      Math.round(P.w * 1e5 + P.s * 1e4), { wl: 0, p: 0.8 }));   // (on 3 m cells, without the stretches, 0.7 strung a necklace of boulders round an island)
+    for (const m of P.meshes) m.visible = T.full.visible;
+    scene.add(...P.meshes);
+    P.state = 'done';
+  } catch (err) { console.warn('[bay3d] shore patch', err); P.state = 'failed'; }
+}
+function dropPatches(T) {
+  for (const P of T.patches || []) { scene.remove(...P.meshes); for (const m of P.meshes) { if (m.isInstancedMesh) m.dispose(); else m.geometry.dispose(); } P.meshes = []; }
+  T.patches = null;
+}
+function updatePatches() {
+  const pend = [], near = view.dist < 1500 || nest.on;
+  for (const T of tiles) {
+    if (T.state !== 'ready' || !T.patches) continue;
+    for (const P of T.patches) { for (const m of P.meshes) m.visible = T.full.visible; if (near && P.state === 'idle' && T.full.visible && rectDist(P, view.x, view.z) < PATCH_M) pend.push([T, P]); }
+  }
+  pend.sort((a, b) => rectDist(a[1], view.x, view.z) - rectDist(b[1], view.x, view.z));
+  while (patchLoading < 2 && pend.length) { const [T, P] = pend.shift(); patchLoading++; loadPatch(T, P).finally(() => { patchLoading--; }); }
 }
 
 const DETAIL_BELOW = 7000;   // camera distance under which 10 m tiles load
@@ -5216,7 +5290,7 @@ function frame(now) {
   // off (eyeCamera's view.dist, for the tiles), so the buses, trains and planes thought you far and swelled to be seen
   if (!nest.on) { if (eye) eyeCamera(); else { clampView(); placeCamera(); } }
   fly?.place(dt);   // the tour's helicopter, in front of the camera (v1048)
-  if (t - lastCheck > 0.4) { lastCheck = t; syncTip(); updateTiles(); updateTowns(); updateMarks(); updateHazards(); tracks?.update(view.x, view.z, view.dist); freeway?.near(view.x, view.z, view.dist); }
+  if (t - lastCheck > 0.4) { lastCheck = t; syncTip(); updateTiles(); updatePatches(); updateTowns(); updateMarks(); updateHazards(); tracks?.update(view.x, view.z, view.dist); freeway?.near(view.x, view.z, view.dist); }
   // the wrecks blink (v932, requested): a bright orange glow, on for 0.6 s in every 1.2 s
   if (hazards.meshes.wreck) hazards.meshes.wreck.m.material.emissive.setHex(t % 1.2 < 0.6 ? 0xff6a1a : 0x000000);
   if (!drag && !anim) updateTrees(); else if (t - (TREES.lastMove || 0) > 0.25) { TREES.lastMove = t; updateTrees(); }

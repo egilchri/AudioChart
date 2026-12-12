@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-11 — Camden round 5: the real shore shape in Bird's-eye (v1253)
+
+- "keep going on camden hyper realism". NOAA's 3 m topobathy shore, which the helm view has had since v1245, now in Bird's-eye too: under the drone (view centre within 1.2 km, camera under 1.5 km), each shore piece of a tile gets the finer ground, its own rocks, and the trees re-seated on it. Islands get their real outlines instead of the 10 m ground's 7 m staircase steps and ramp-sided edges. Not in Empty Bay or the city bays.
+- Shore rocks come in stretches (a 45 m noise field): boulder piles here, bare ledge there, not an even necklace round every island; both views. Before/after: design/pending/camden/r6_*.png. Still 60 fps over Camden Harbor.
+
 ## 2026-12-11 — Real granite shores (v1252)
 
 - Asked: "the rocks on curtis island looked really fake". Found why: the shore shader read each rock's own local height, not its height in the world, so every rock was painted as wet rockweed (all dark brown), and the weed band ran 1.15 m up every shore, a brown skirt round every island.
