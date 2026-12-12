@@ -2438,6 +2438,7 @@ try {
   };
   ch.postMessage({ hello: true });   // ask the app where the journey is (it may already have arrived)
 } catch (_) {}
+if (params.get('binoc')) { setBinoc(true); pitch = -0.4; }   // (v1259, level on the shore) opened from the chart's boat menu, 🔭 Look around: the binoculars up from the start
 window.__helm3d = { env, setNight: on => applyConditions({ time: on ? 'night' : 'day' }), applyConditions, COND: env.C, scene, renderer, camera, tiles, ferries, updateTiles, posAt, TOTAL, wx, wz, frame, setS: v => { S = v; }, setLook: (y, p) => { yawOff = y; pitch = p; }, setZoom: z => { zoom = z; }, binoc, marks, nest, setNest: on => setNest(on), lookoutReport: () => lookoutReport() };   // console/testing hooks
 }
 

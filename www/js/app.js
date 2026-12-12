@@ -7579,6 +7579,24 @@ function _showBay3d(empty = _bay3dEmpty, extra = '') {
   _startBay3dSync();
   _syncLayerBtn(); _syncMapModeTitle();
 }
+// (v1259) the boat's menu on one click (marker_icons.js's _boatClick; it was a double-click, found by nobody), and in it
+// 🔭 Look around (asked: "My boat is sitting in Camden Harbor. I would like to be able to take out my binoculars and look
+// around"): Bird's-eye opens at the boat and goes straight on to the helm view there, binoculars up (bay3d.js look=1)
+let _boatMenuEl = null;
+window.__boatMenu = (el, ev, bare) => {
+  if (ev) { ev.stopPropagation(); ev.preventDefault?.(); }
+  _boatMenuEl = el;
+  const r = el.getBoundingClientRect(), m = _map.getContainer().getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  _showBoatCtx(x, y, _map.containerPointToLatLng([x - m.left, y - m.top]));
+  const cb = document.getElementById('boat-ctx-circle'); if (cb) cb.textContent = bare ? '◯ Show the circle' : '◯ Hide the circle';
+};
+document.getElementById('boat-ctx-circle')?.addEventListener('click', () => { _hideBoatCtx(); if (_boatMenuEl) window._toggleBoatCircle(_boatMenuEl); });
+document.getElementById('boat-ctx-look')?.addEventListener('click', () => {
+  _hideBoatCtx();
+  const ll = _boatCtxLatLng; if (!ll) return;
+  _map.setView(ll, Math.max(_map.getZoom(), 14), { animate: false });
+  _showBay3d(false, `&look=1&llat=${ll.lat.toFixed(5)}&llon=${ll.lng.toFixed(5)}`);
+});
 // Bird's-eye inside the chart (v876, requested: keep the chart's compass rose and pan, and zoom,
 // over the 3D view rather than a whole new interface): with #app.bay3d-on the compass rose and the
 // zoom/pan rail sit above the 3D view (app.css). The pan buttons and zoom slider drive the 3D view

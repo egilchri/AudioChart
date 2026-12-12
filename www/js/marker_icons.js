@@ -118,12 +118,16 @@ window._toggleBoatCircle = function(el) {
   _boatCircleDismissed = !_boatCircleDismissed;
   el.classList.toggle('boat-bare', _boatCircleDismissed);
 };
+// (v1259, asked: "I should be able to get to clicking on the marker where the boat is") a click on the boat opens her
+// menu (app.js registers window.__boatMenu: 🔭 Look around, Autoroute, … and Hide the circle, which is the toggle above);
+// without it, the old toggle
+window._boatClick = function(el, ev) { if (typeof window.__boatMenu === 'function') window.__boatMenu(el, ev, _boatCircleDismissed); else window._toggleBoatCircle(el); };
 
 export function boatIcon() {
   const cls = _boatCircleDismissed ? 'boat-marker boat-bare' : 'boat-marker';
   return L.divIcon({
     className: '',
-    html: `<div class="${cls}" onclick="_toggleBoatCircle(this)"><span class="boat-emoji">⛵</span></div>`,
+    html: `<div class="${cls}" onclick="_boatClick(this, event)"><span class="boat-emoji">⛵</span></div>`,
     iconSize: [44, 44],
     iconAnchor: [22, 22],
     tooltipAnchor: [22, -22],

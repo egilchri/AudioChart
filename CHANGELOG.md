@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-12 — One click on the boat: her menu, and 🔭 Look around (v1259)
+
+- Asked: "I should be able to get to clicking on the marker where the boat is", then "My boat is sitting in Camden Harbor. I would like to be able to take out my binoculars and look around".
+- A click on the boat now opens her menu (it was a double-click nobody found; a click only hid the circle round her, which is now the menu's last item, Hide/Show the circle). marker_icons.js _boatClick → app.js window.__boatMenu.
+- New first item, 🔭 Look around: the chart centres on the boat, Bird's-eye opens there and goes straight on (bay3d.js look=1) to the helm view at the boat with the binoculars up and level (helm3d.js binoc=1). Back to the chart with Chart in its View row, as ever.
+- How do I…: "Look around from the boat with binoculars", "The boat's menu".
+
 ## 2026-12-12 — Town tags on the chart: one click to a town in 3D (v1258)
 
 - Asked, with the chart on screen: "It should be much easier to explore the UI" (getting to Camden in 3D was Map Type → 3D Bird's-eye → Towns ▾, often folded away or the panel shrunk → Camden).

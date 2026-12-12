@@ -4792,6 +4792,14 @@ new ResizeObserver(resize).observe(sceneEl); resize();
 
 // ── Start: a town, a point from the chart, or the whole bay ──
 {
+  // (v1259, asked: "My boat is sitting in Camden Harbor. I would like to be able to take out my binoculars and look
+  // around") the chart's boat menu, 🔭 Look around: straight on to the helm view at the boat, binoculars up
+  if (params.get('look') && params.get('llat') && params.get('llon')) {
+    const q = new URLSearchParams({ free: '1', lat: params.get('llat'), lon: params.get('llon'), hdg: params.get('hdg') || '0', kn: '0', binoc: '1' });
+    if (params.get('embed')) q.set('embed', '1');
+    try { if (window.frameElement?.closest('#bay3d-wrap')) q.set('inchart', '1'); } catch (_) {}
+    goView('./helm3d.html?' + q);
+  }
   const town = townList.find(t => t.id === params.get('town'));
   const lat = Number(params.get('lat')), lon = Number(params.get('lon')), dist = Number(params.get('dist'));
   if (town) { Object.assign(view, { x: wx(WHOLE.lon), z: wz(WHOLE.lat) }); clampView(); placeCamera(); goTown(town); }
