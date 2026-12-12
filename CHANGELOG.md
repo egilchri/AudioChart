@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-12 — Town tags on the chart: one click to a town in 3D (v1258)
+
+- Asked, with the chart on screen: "It should be much easier to explore the UI" (getting to Camden in 3D was Map Type → 3D Bird's-eye → Towns ▾, often folded away or the panel shrunk → Camden).
+- Every town drawn in 3D (data/buildings/index.json) now wears a small "3D" tag on the chart beside its name, from zoom 10 in. Click it: the chart centres there, Bird's-eye opens (in that town's bay) and flies to its waterfront. www/js/town3d_tags.js, standalone: it catches the chart's Leaflet map with an init hook as Leaflet loads, and opens Bird's-eye through Map Type as the How-do-I finder does, then calls the page's __bay3d.goTown.
+- How do I…: "Look around a town in 3D (Camden, Rockland, Castine…)"; and, asked "what happened to the bring boat here feature?" (it moved into a pin's popup, findable nowhere), "Bring the boat here" and "Drop a marker (pin) on the chart".
+
 ## 2026-12-12 — Real spruce, scrub and broken banks; Megunticook Falls (v1257)
 
 - Asked, with a helm screenshot through the binoculars: "Trees and embankment look fake". The trees were six-sided lathed cones, all alike, set at their 10 m cell's height, so on a bank the bottom tier hung out over the slope as a point. The bank was v1252's "bare ledge" rule: every steep slope under ~6 m one smooth granite grey.
