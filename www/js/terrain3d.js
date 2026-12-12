@@ -324,10 +324,52 @@ float shF(vec2 p) { return 0.5 * shN(p) + 0.3 * shN(p * 2.7 + 17.0) + 0.2 * shN(
     // above the tides, steep low ground is bare ledge (granite, lichen-grey), not the photo's smear of trees and lawn
     float ledge = (1.0 - smoothstep(0.86, 0.97, vShoreUp)) * (1.0 - smoothstep(4.5 + 3.0 * n, 7.0 + 3.0 * n, y)) * step(0.0, y);
     vec3 granite = pow(mix(vec3(0.52, 0.5, 0.47), vec3(0.66, 0.6, 0.55), shF(q * 0.7 + 3.0)) * (0.85 + 0.3 * fine), vec3(2.2));
-    diffuseColor.rgb = mix(diffuseColor.rgb, granite, ledge * (1.0 - k) * smoothstep(0.1, 0.35, shF(q * 0.13 + 11.0) + 0.25));   // (v1252: nearly all of it: the photo's shore pixels, smeared down the slope, were a dark band)
+    // (v1257, asked: "the embankment looks fake": all of a steep bank was one smooth grey) ledge in outcrops, with its joints:
+    // the sheeting that runs level-ish through Maine granite and the cracks across it, dark lines, lichen-blotched; between
+    // the outcrops, a bank of earth and grass and roots, the photo's own colour through it
+    float dd = length(fwidth(q));   // (metres per pixel here: fine detail fades out before it can shimmer)
+    float nearF = 1.0 - smoothstep(0.08, 0.5, dd);
+    float isGround = 1.0, outcrop = 0.0;
+  #ifdef USE_INSTANCING
+    isGround = 0.0;   // (a rock is all rock)
+  #endif
+    float cover = ledge * (1.0 - k);
+    if (cover > 0.001) {   // (only on a steep bank: the rest of the land skips all this)
+      cover *= smoothstep(0.1, 0.35, shF(q * 0.13 + 11.0) + 0.25);
+      outcrop = isGround > 0.5 ? smoothstep(0.42, 0.56, shF(q * 0.08 + 11.0)) : 1.0;
+      if (nearF > 0.0) {
+        float sheet = 1.0 - smoothstep(0.0, 0.05 + dd * 0.5, abs(fract(y * 0.75 + shN(q * 0.15) * 1.3) - 0.5) - 0.44);
+        float crack = 1.0 - smoothstep(0.0, 0.03 + dd * 0.5, abs(shN(q * vec2(0.55, 0.23) + y * 0.2) - 0.5));
+        granite *= 1.0 - 0.55 * max(sheet, crack * 0.8) * nearF;
+        granite = mix(granite, pow(vec3(0.74, 0.74, 0.66), vec3(2.2)), smoothstep(0.66, 0.8, shN(q * 1.7 + 31.0)) * 0.6 * nearF);   // pale lichen
+      }
+      vec3 bank = granite;
+      if (outcrop < 0.999) {
+        vec3 earth = pow(mix(vec3(0.4, 0.33, 0.24), vec3(0.5, 0.44, 0.33), shN(q * 1.3 + 51.0)), vec3(2.2));
+        vec3 grass = pow(mix(vec3(0.33, 0.38, 0.2), vec3(0.45, 0.5, 0.27), shN(q * 0.9 + 61.0)), vec3(2.2));
+        bank = mix(earth, grass, smoothstep(0.35, 0.7, shF(q * 0.35 + 71.0) + (vShoreUp - 0.85) * 1.5));
+        bank = mix(bank, diffuseColor.rgb, 0.45) * (0.75 + 0.5 * shN(q * 3.3 + 81.0) * nearF + 0.25 * (1.0 - nearF));
+      }
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(bank, granite, outcrop), cover);
+    }
+    // and above the tides on any land, close up, the photo's blur broken by tufts and shadows a metre or less across
+    if (nearF * isGround > 0.0) diffuseColor.rgb *= 1.0 - nearF * (1.0 - k) * (0.5 * shN(q * 2.1 + 91.0) - 0.25) * (1.0 - cover * outcrop);
     diffuseColor.rgb = mix(diffuseColor.rgb, shore, k);
     diffuseColor.rgb *= 1.0 - 0.5 * (1.0 - smoothstep(rockTop - 0.45, rockTop - 0.1, y)) * smoothstep(rockTop - 0.95, rockTop - 0.7, y) * (0.4 + 0.6 * shF(q * 0.8 + 2.0)) * (1.0 - beach);   // the black zone (lichen), just above the barnacles
-  }`);
+  }`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  #ifndef USE_INSTANCING
+  {   // (v1257) a steep bank isn't smooth: lumps of ledge and earth catch the light and throw small shadows (a bump from the
+      // same noise, in the world; fading out with distance, and on level ground)
+    vec3 P = vShoreW; float dd = length(fwidth(P.xz)), st = 1.0 - smoothstep(0.8, 0.96, vShoreUp);
+    float amt = st * (1.0 - smoothstep(0.15, 1.2, dd)) * step(0.3, P.y);
+    if (amt > 0.0) {
+      #define BH(p) (shN((p).xz * 0.7) * 0.8 + shN(vec2(((p).x + (p).z) * 0.5, (p).y * 1.4)) * 0.9 + shN((p).xz * 2.6 + (p).y) * 0.25)
+      const float e = 0.2; float b0 = BH(P);
+      vec3 gw = vec3(BH(P + vec3(e, 0, 0)) - b0, BH(P + vec3(0, e, 0)) - b0, BH(P + vec3(0, 0, e)) - b0) / e;
+      normal = normalize(normal - (viewMatrix * vec4(gw, 0.0)).xyz * 0.9 * amt);
+    }
+  }
+  #endif`);
   };
   m.customProgramCacheKey = () => (wasKey ? wasKey.call(m) : '') + '+shore';
   return m;
@@ -453,13 +495,56 @@ export function shoreRocks(dem, keep, seed = 1, opts = {}) {   // opts (v1245, N
   }
   return out;
 }
+// (v1257) the scrub along a Maine shore, between the rocks and the spruce: bayberry, wild rose, alder. A lumpy low mound,
+// unit size, its top lit and its underside in shade (vertex shade, for spruce()'s material)
+let SHRUB = null;
+export function shrub() {
+  if (SHRUB) return SHRUB;
+  const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position, c = [];
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), j = 0.8 + 0.35 * Math.abs(Math.sin(x * 5.1 + y * 3.7) * Math.cos(z * 4.3 - y * 2.9));
+    p.setXYZ(i, x * j, Math.max(-0.2, y) * j * 0.75 + 0.15, z * j); const k = 0.35 + 0.65 * Math.max(0, (y + 0.3) / 1.3) * (j - 0.55) / 0.6; c.push(k, k, k);
+  }
+  g.deleteAttribute('uv'); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals();
+  return (SHRUB = g);
+}
 let SPRUCE = null;
 export function spruce() {
   if (SPRUCE) return SPRUCE;
-  const prof = [[0.06, 0], [1, 0.12], [0.45, 0.33], [0.72, 0.35], [0.3, 0.6], [0.48, 0.62], [0.02, 1]];   // tiered spruce (radius, height)
-  const detailed = new THREE.LatheGeometry(prof.map(([r, h]) => new THREE.Vector2(r, h)), 6);
-  const simple = new THREE.ConeGeometry(0.8, 1, 5); simple.translate(0, 0.5, 0);
-  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  // (v1257, asked: "trees ... look fake": the old one was a smooth six-sided lathe of three cones, its flared skirt a point
+  // underneath) a red spruce as it stands on a Maine shore: a bare trunk at the foot, then eight tiers of branches, each a
+  // ring of ragged points drooping at the tips, narrowing to a spire. Vertex shade: the sunlit tips full, in toward the trunk
+  // darker, the undersides darkest. Flat-faceted, so the light breaks up like needles, not a cone's smooth sweep.
+  let sd = 4243; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const pos = [], col = [];
+  const tri = (a, b, c, ka, kb, kc) => { pos.push(...a, ...b, ...c); col.push(ka, ka, ka, kb, kb, kb, kc, kc, kc); };
+  const TIERS = 7, RIM = 10, base = 0.13;   // (~110 triangles: there are tens of thousands near a route)
+  for (let k = 0; k < TIERS; k++) {
+    const f = k / TIERS, h0 = base + f * (0.9 - base), th = (0.9 - base) / TIERS * 1.75;
+    const R = 0.98 * (1 - f) ** 0.85 * (0.85 + 0.3 * rnd()) + 0.05, apex = [0, h0 + th, 0], under = [0, h0 + th * 0.35, 0];
+    const rim = []; const a0 = rnd() * 6.28;
+    for (let s = 0; s < RIM; s++) {
+      const a = a0 + s / RIM * 6.283 + (rnd() - 0.5) * 0.25, tip = s % 2 === 0, r = R * (tip ? 0.9 + 0.25 * rnd() : 0.55 + 0.15 * rnd());
+      rim.push([Math.cos(a) * r, h0 - (tip ? 0.035 + 0.04 * rnd() : -0.01) * (0.6 + R), Math.sin(a) * r, tip ? 1.0 : 0.62]);
+    }
+    for (let s = 0; s < RIM; s++) {
+      const p = rim[s], q = rim[(s + 1) % RIM];
+      tri(apex, [q[0], q[1], q[2]], [p[0], p[1], p[2]], 0.42, q[3], p[3]);   // the top of the tier
+      if (k < 3) tri(under, [p[0], p[1], p[2]], [q[0], q[1], q[2]], 0.2, p[3] * 0.45, q[3] * 0.45);   // its underside, in its own shade (only the low tiers': higher ones are seen from below only past their neighbours)
+    }
+  }
+  { const top = [0, 1, 0]; for (let s = 0; s < 3; s++) { const a = s / 3 * 6.283, b = (s + 1) / 3 * 6.283, r = 0.05;   // the leader
+    tri(top, [Math.cos(b) * r, 0.86, Math.sin(b) * r], [Math.cos(a) * r, 0.86, Math.sin(a) * r], 0.8, 0.5, 0.5); } }
+  for (let s = 0; s < 4; s++) { const a = s / 4 * 6.283, b = (s + 1) / 4 * 6.283, r = 0.035, c = 1.9;   // the trunk (shade over 1: the bark reads lighter than needles under the same tint)
+    const A0 = [Math.cos(a) * r, -0.1, Math.sin(a) * r], B0 = [Math.cos(b) * r, -0.1, Math.sin(b) * r], A1 = [A0[0] * 0.7, base + 0.05, A0[2] * 0.7], B1 = [B0[0] * 0.7, base + 0.05, B0[2] * 0.7];
+    tri(A0, B1, B0, c, c, c); tri(A0, A1, B1, c, c, c); }
+  const detailed = new THREE.BufferGeometry();
+  detailed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); detailed.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  detailed.computeVertexNormals();
+  const simple = new THREE.ConeGeometry(0.8, 1, 6, 1, true); simple.translate(0, 0.5, 0);   // (far off: a plain cone, darker at its foot)
+  { const p = simple.attributes.position, c = []; for (let i = 0; i < p.count; i++) { const k = 0.45 + 0.4 * p.getY(i); c.push(k, k, k); }
+    simple.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); }
+  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
   return (SPRUCE = { detailed, simple, mat });
 }
 

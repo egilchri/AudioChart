@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-12 — Real spruce, scrub and broken banks; Megunticook Falls (v1257)
+
+- Asked, with a helm screenshot through the binoculars: "Trees and embankment look fake". The trees were six-sided lathed cones, all alike, set at their 10 m cell's height, so on a bank the bottom tier hung out over the slope as a point. The bank was v1252's "bare ledge" rule: every steep slope under ~6 m one smooth granite grey.
+- Spruce (helm and Bird's-eye): a trunk at the foot, then seven tiers of ragged, drooping points narrowing to a leader, lit tips and dark undersides, flat-faceted; each leaning a little. In the helm view each sits on the ground under its own trunk (bilinear, sunk a little more on a slope), on the 10 m ground and on the 3 m shore patches. The full tree within 300 m of the route, a plain cone past it.
+- Banks: ledge only in outcrops, with its sheeting and cracks and pale lichen; between them earth and grass with the photo's own colour through it. Steep ground has a bump (lumps catch the light), and close up all land above the tides gets fine mottling, faded out with distance so it can't shimmer.
+- Scrub (helm view): mounds of bayberry, rose and alder on land within three cells of the water, within 350 m of the route.
+- Camden round 8: Megunticook Falls. The river leaves its mill pond behind the Main Street blocks over a granite weir and runs down two ledge cascades round a wooded islet into the head of the harbour (lines traced from the NAIP photo, heights from the lidar: pond 7.4 m, down to the tide). Animated foam that streams downhill, whiter where it's steeper, wet rock breaking through. landmarks3d.js "falls", camden.json.
+- Speed: helm at the live v1256's frame rate (fewer triangles than before: 12.1 M against 13.1 M near Curtis Island); Bird's-eye 60 fps. Renders: design/pending/camden/r9*.png.
+
 ## 2026-12-11 — Camden round 7: downtown in brick, as rebuilt after the 1892 fire (v1256)
 
 - "keep going on camden hyper realism". Downtown Camden burned in November 1892 and was rebuilt in 1893 in brick and stone (Wikipedia: Camden, Maine; Camden Great Fire Historic District, from the Opera House north nearly to Atlantic Avenue, both sides of Main Street; Camden Opera House Block: "a rectangular brick three-story structure"). It had been drawn as white clapboard houses.

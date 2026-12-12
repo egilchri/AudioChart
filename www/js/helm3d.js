@@ -9,7 +9,7 @@ import { attachPadTips } from './padtips.js';
 import { depthAtFrom } from './depth.js';
 import { makeMoorings } from './moorings3d.js';
 import { LIGHTHOUSES } from './landmarks3d.js';
-import { LON0, LAT0, MX, MY, wx, wz, cachedFetch, readDem, readTopobathy, photo, photoAtCells, addCanopy, gridMesh, photoMat, buildTown, spruce, shoreRocks, tlog, tmark, TOWN_NIGHT } from './terrain3d.js';
+import { LON0, LAT0, MX, MY, wx, wz, cachedFetch, readDem, readTopobathy, photo, photoAtCells, addCanopy, gridMesh, photoMat, buildTown, spruce, shrub, shoreRocks, tlog, tmark, TOWN_NIGHT } from './terrain3d.js';
 import { makeWildlife, ledgesFrom } from './wildlife3d.js';
 import { makeAngelique, ANGELIQUE, makeBowdoin, BOWDOIN } from './angelique3d.js';
 import { callsOn, ferryLine, cruiseShipModel, launchModel, ferryModelSimple, cblModel } from './vessels.js';
@@ -167,19 +167,51 @@ function dressTile(T, gen, ph) {
     if (rd[i] > CORRIDOR + FADE * rnd() || dem.elev[i] <= 0.6 || dem.canopy[i] < 0.45) continue;
     const lon = dem.west + (x + rnd()) * dem.dx, lat = dem.north - (y + rnd()) * dem.dy;
     if (lon < T.w || lon >= T.e || lat < T.s || lat >= T.n) continue;   // the overlap belongs to the neighbour
-    spots.push([wx(lon), dem.elev[i], wz(lat), rd[i] < DETAIL]);
+    // (v1257) on the ground under its own trunk, not its 10 m cell's level: on a bank that was a tier hung out over the slope
+    const fx = Math.min(dem.w - 1.001, Math.max(0, (lon - dem.west) / dem.dx - 0.5)), fy = Math.min(dem.h - 1.001, Math.max(0, (dem.north - lat) / dem.dy - 0.5)), ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy, E = dem.elev, k0 = iy * dem.w + ix;
+    const gy = (E[k0] * (1 - tx) + E[k0 + 1] * tx) * (1 - ty) + (E[k0 + dem.w] * (1 - tx) + E[k0 + dem.w + 1] * tx) * ty;
+    const slope = Math.hypot(E[i + 1] - E[i - 1], E[i + dem.w] - E[i - dem.w]) / (2 * dem.dx * MX);
+    if (gy <= 0.6) continue;
+    spots.push([wx(lon), gy, wz(lat), rd[i] < 300, Math.min(1.2, slope)]);   // (the full spruce within 300 m of the route: past that it's a few pixels, and there are tens of thousands)
   }
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pv = new THREE.Vector3(), col = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), lean = new THREE.Quaternion(), ax = new THREE.Vector3(), sc = new THREE.Vector3(), pv = new THREE.Vector3(), col = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
   for (const detail of [true, false]) {
     const set = spots.filter(sp => sp[3] === detail); if (!set.length) continue;
     const trees = new THREE.InstancedMesh(detail ? SPRUCE_DETAILED : SPRUCE_SIMPLE, TREE_MAT, set.length);
-    set.forEach(([x, y, z], j) => {
+    set.forEach(([x, y, z, , sl], j) => {
       const hgt = 9 + rnd() * 10, r = hgt * (0.19 + rnd() * 0.08);
-      pv.set(x, y - 0.5, z); sc.set(r, hgt, r); q.setFromAxisAngle(up, rnd() * 6.28);
+      pv.set(x, y - 0.5 - sl * r * 0.3, z); sc.set(r, hgt, r); q.setFromAxisAngle(up, rnd() * 6.28);
+      lean.setFromAxisAngle(ax.set(rnd() - 0.5, 0, rnd() - 0.5).normalize(), rnd() * 0.07); q.premultiply(lean);   // (none quite plumb)
       trees.setMatrixAt(j, m4.compose(pv, q, sc));
       col.setRGB(0.055 + rnd() * 0.035, 0.09 + rnd() * 0.05, 0.07 + rnd() * 0.03); trees.setColorAt(j, col);
     });
     T.trees.push(trees);
+  }
+  // (v1257) and scrub along the shore near the route: on land within three cells of the water, below the spruce line, mounds
+  // of bayberry and rose a metre or two high, in clumps
+  { const bush = [];
+    for (let y = 3; y < dem.h - 3; y++) for (let x = 3; x < dem.w - 3; x++) {
+      const i = y * dem.w + x, e = dem.elev[i]; if (e <= 0.9 || e > 9 || rd[i] > 350) continue;
+      let wet = false; for (let dy = -3; dy <= 3 && !wet; dy++) for (let dx = -3; dx <= 3; dx++) if (dem.elev[i + dy * dem.w + dx] <= 0.6) { wet = true; break; }
+      if (!wet || rnd() > 0.9) continue;
+      for (let n = 3 + Math.floor(rnd() * 7); n--; ) {
+        const lon = dem.west + (x + rnd()) * dem.dx, lat = dem.north - (y + rnd()) * dem.dy;
+        if (lon < T.w || lon >= T.e || lat < T.s || lat >= T.n) continue;
+        const fx = (lon - dem.west) / dem.dx - 0.5, fy = (dem.north - lat) / dem.dy - 0.5, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy, E = dem.elev, k0 = iy * dem.w + ix;
+        const gy = (E[k0] * (1 - tx) + E[k0 + 1] * tx) * (1 - ty) + (E[k0 + dem.w] * (1 - tx) + E[k0 + dem.w + 1] * tx) * ty;
+        if (gy > 1.3) bush.push([wx(lon), gy, wz(lat)]);
+      }
+    }
+    if (bush.length) {
+      const sh = new THREE.InstancedMesh(shrub(), TREE_MAT, bush.length); sh.userData.shrub = true;
+      bush.forEach(([x, y, z], j) => {
+        const r = 1.0 + rnd() * rnd() * 2.4, hgt = r * (0.6 + rnd() * 0.5);
+        pv.set(x, y - 0.25 * hgt, z); sc.set(r * (0.8 + rnd() * 0.5), hgt, r * (0.8 + rnd() * 0.5)); q.setFromAxisAngle(up, rnd() * 6.28);
+        sh.setMatrixAt(j, m4.compose(pv, q, sc));
+        const t = rnd(); col.setRGB(0.07 + 0.06 * t + rnd() * 0.03, 0.12 + 0.05 * t + rnd() * 0.04, 0.05 + rnd() * 0.02); sh.setColorAt(j, col);   // (bayberry dark, rose and alder lighter)
+      });
+      T.trees.push(sh);
+    }
   }
   // granite boulders and ledge along the waterline within 600 m of the route (v1243; farther, a boulder is under a pixel), plainer past 350 m, the overlap left to the neighbour
   const rocks = shoreRocks(dem, (x, y) => { const lon = dem.west + (x + 0.5) * dem.dx, lat = dem.north - (y + 0.5) * dem.dy;
@@ -253,7 +285,7 @@ async function loadPatch(T, P) {
       for (let i = 0; i < im.count; i++) {
         im.getMatrixAt(i, m4); const x = m4.elements[12], z = m4.elements[14]; if (!inP(x, z)) continue;
         if (rock) { im.setMatrixAt(i, zero); hit = true; continue; }
-        const y = at(x, z); if (y < 1.2) im.setMatrixAt(i, zero); else { m4.elements[13] = y - 0.5; im.setMatrixAt(i, m4); } hit = true;
+        const y = at(x, z); if (y < 1.2) im.setMatrixAt(i, zero); else if (im.userData.shrub) { m4.elements[13] = y - 0.25 * Math.hypot(m4.elements[4], m4.elements[5], m4.elements[6]); im.setMatrixAt(i, m4); } else { const sl = Math.min(1.2, Math.hypot(at(x + 2, z) - at(x - 2, z), at(x, z + 2) - at(x, z - 2)) / 4), r = Math.hypot(m4.elements[0], m4.elements[1], m4.elements[2]); m4.elements[13] = y - 0.5 - sl * r * 0.3; im.setMatrixAt(i, m4); } hit = true;   // (v1257: sunk a little more on a slope, so the low tier doesn't hang out over it)
       }
       if (hit) im.instanceMatrix.needsUpdate = true;
     }

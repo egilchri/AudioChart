@@ -165,5 +165,81 @@ function buildStoneTower(b, wx, wz) {
   return g;
 }
 
-const BUILDERS = { met: buildMet, steeple: buildSteeple, lighthouse: buildLighthouse, stonetower: buildStoneTower };
+// Megunticook Falls (Camden round 8): the river leaves its mill pond behind the Main Street blocks over a granite weir
+// and runs down two ledge cascades, either side of a wooded islet, into the head of the harbour. Their lines are traced
+// from the NAIP photo, their heights from the lidar (b.ch: per cascade, [lon, lat, surface NAVD88 m, width m] down
+// the stream; b.g the pond's level; b.p the pond; b.weir the crest's two ends). The water runs: foam streams downhill,
+// faster and whiter where it's steep, darker tea-brown where it slides.
+function buildFalls(b, wx, wz) {
+  const g = new THREE.Group(); g.name = b.n || 'falls';
+  const U = { uTime: { value: 0 } };
+  const foam = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
+  foam.onBeforeCompile = s => {
+    s.uniforms.uTime = U.uTime;
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+      attribute vec4 aFlow; varying vec4 vFlow;`).replace('#include <begin_vertex>', `#include <begin_vertex>
+      vFlow = aFlow;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      uniform float uTime; varying vec4 vFlow;
+      float fh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float fn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(fh(i), fh(i + vec2(1, 0)), f.x), mix(fh(i + vec2(0, 1)), fh(i + vec2(1, 1)), f.x), f.y); }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      { float u = vFlow.x, v = vFlow.y, st = vFlow.z, sp = 0.6 + 2.4 * st;
+        // streaks drawn out along the flow, two layers sliding at different speeds, and fine churn over them
+        float n = fn(vec2(u * 9.0, v * 0.45 - uTime * sp)) * 0.5 + fn(vec2(u * 17.0 + 3.0, v * 0.9 - uTime * sp * 1.6)) * 0.3
+                + fn(vec2(u * 40.0, v * 2.5 - uTime * sp * 2.5)) * 0.2;
+        float edge = abs(u - 0.5) * 2.0;
+        // wet granite breaking through (still: the rocks don't move), the water piling white round each one
+        float rk = fn(vec2(u * 9.0 + 13.0, v * 0.7)) * 0.6 + fn(vec2(u * 19.0, v * 1.6 + 5.0)) * 0.4 + edge * edge * 0.3;
+        float rock = smoothstep(0.72, 0.76, rk), ring = smoothstep(0.6, 0.71, rk) * (1.0 - rock);
+        float fm = clamp(smoothstep(0.38, 0.78, n * 0.9 + st * 0.35 + 0.02 - edge * 0.2) * 0.9 + ring * 0.6, 0.0, 1.0);
+        vec3 tea = mix(vec3(0.14, 0.11, 0.07), vec3(0.32, 0.27, 0.18), fn(vec2(u * 6.0, v * 0.5 - uTime * sp * 0.7))), white = vec3(0.9, 0.92, 0.93);
+        diffuseColor.rgb = mix(tea, white, fm) * (0.9 + 0.1 * fn(vec2(u * 30.0, v * 4.0 - uTime * sp * 3.0)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.17, 0.13) * (0.6 + 0.7 * fn(vec2(u * 25.0, v * 3.0))), rock);
+        diffuseColor.a = max(mix(0.7, 0.98, fm), rock) * (1.0 - smoothstep(0.75, 1.0, edge)) * (1.0 - smoothstep(0.86, 1.0, vFlow.w)); }`);
+  };
+  foam.customProgramCacheKey = () => 'falls';
+  for (const line of b.ch || []) {
+    const pts = line.map(([lo, la, h]) => new THREE.Vector3(wx(lo), h + 0.3, wz(la)));   // (a hand over the lidar's rock: the coarser ground mustn't swallow it)
+    const ws = line.map(l => l[3]);
+    const cur = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+    const len = cur.getLength(), N = Math.max(8, Math.ceil(len / 0.4)), A = 6;   // (A: across)
+    const pos = [], flow = [], idx = [];
+    let run = 0, prev = null;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, p = cur.getPointAt(t), d = cur.getTangentAt(t);
+      if (prev) run += p.distanceTo(prev); prev = p;
+      const hl = Math.hypot(d.x, d.z) || 1, nx = -d.z / hl, nz = d.x / hl;
+      const steep = Math.min(1, Math.max(0, -d.y / Math.max(0.05, hl)) * 4);   // (drop per metre along: a quarter is a cascade)
+      const f = t * (ws.length - 1), k = Math.min(ws.length - 2, Math.floor(f)), w = ws[k] + (ws[k + 1] - ws[k]) * (f - k);
+      for (let j = 0; j <= A; j++) {
+        const s = j / A - 0.5, bulge = 0.12 * (1 - 4 * s * s);   // (the water heaps a little mid-stream)
+        pos.push(p.x + nx * s * w, p.y + bulge, p.z + nz * s * w); flow.push(j / A, run, steep, t);
+      }
+      if (i) for (let j = 0; j < A; j++) { const a = (i - 1) * (A + 1) + j, c = a + A + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('aFlow', new THREE.Float32BufferAttribute(flow, 4));
+    geo.setIndex(idx); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, foam); m.renderOrder = 2;
+    m.onBeforeRender = () => { U.uTime.value = (performance.now() / 1000) % 3600; };
+    g.add(m);
+  }
+  // the pond, dark and still, at its level
+  if (b.p && b.g != null) {
+    const shape = new THREE.Shape(b.p.map(([lo, la]) => new THREE.Vector2(wx(lo), -wz(la))));
+    const pg = new THREE.ShapeGeometry(shape); pg.rotateX(-Math.PI / 2); pg.translate(0, b.g, 0);
+    g.add(new THREE.Mesh(pg, mat([58, 60, 52])));
+  }
+  // the weir's granite crest
+  if (b.weir) {
+    const [[lo0, la0], [lo1, la1]] = b.weir, x0 = wx(lo0), z0 = wz(la0), x1 = wx(lo1), z1 = wz(la1), L = Math.hypot(x1 - x0, z1 - z0);
+    const crest = new THREE.Mesh(new THREE.BoxGeometry(0.9, 3.2, L), mat([150, 146, 138]));
+    crest.position.set((x0 + x1) / 2, b.g - 1.5, (z0 + z1) / 2); crest.rotation.y = Math.atan2(x1 - x0, z1 - z0); g.add(crest);
+  }
+  return g;
+}
+
+const BUILDERS = { met: buildMet, steeple: buildSteeple, lighthouse: buildLighthouse, stonetower: buildStoneTower, falls: buildFalls };
 export function buildLandmark(b, wx, wz) { const f = BUILDERS[b.lm]; return f ? f(b, wx, wz) : null; }
