@@ -42,7 +42,8 @@ const BINDINGS = [[110, 30, 32], [70, 22, 26], [28, 42, 78], [22, 30, 52], [32, 
 // → { group, room: { x0, x1, z0, z1 } (where you can stand), blocks: [[x0, x1, z0, z1], ...] (the furniture), floor (y) }
 // W × D: the walls' outsides; floor, ceil: heights over the frame's origin; doors: [{ side: 'x-'|'x+'|'z-'|'z+', at, w,
 // h }]; windows: [{ side, at, y0, h, w }] (as the outside draws them, so the light comes in at the same places)
-export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], seed = 3 }) {
+export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], seed = 3, book = null }) {
+  const special = book ? { ...book } : null;
   const g = new THREE.Group(); g.name = 'interior';
   let sd = seed * 7919 + 1; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const T = 0.35, xi = W / 2 - T, zi = D / 2 - T, H = ceil - floor;   // (the inside faces of the walls)
@@ -183,7 +184,15 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
       const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.42, 12, 1, false, Math.PI / 2, Math.PI), green); sh.material.side = THREE.DoubleSide; sh.rotation.x = Math.PI / 2; sh.position.set(x, floor + 1.06, z); g.add(sh);   // (its upper half, lying along the table)
       put(lamp, x, floor + 1.02, z, 0.1, 0.02, 0.36);
       // and open books and a stack here and there on the table
-      for (const side of [-1, 1]) if (rnd() < 0.7) {
+      if (special && !special.mesh && k === 1) {   // (v1273) the one book you can open: Millay's Renascence, red cloth, open at its first page, a ribbon, a glow
+        const bx = x - 0.32, cov = mat([128, 26, 30], 0.35), pg = new THREE.MeshLambertMaterial({ color: col([246, 238, 216]), emissive: col([60, 54, 40]) });
+        put(cov, bx, floor + 0.77, z, 0.32, 0.008, 0.46); const pages = put(pg, bx, floor + 0.778, z, 0.3, 0.018, 0.44);
+        put(mat([200, 160, 60], 0.4), bx + 0.02, floor + 0.797, z + 0.12, 0.012, 0.002, 0.3);   // (the ribbon)
+        const glow = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32), new THREE.MeshBasicMaterial({ color: col([255, 224, 150]), transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }));
+        glow.rotation.x = -Math.PI / 2; glow.position.set(bx, floor + 0.8, z); g.add(glow);
+        special.mesh = pages; special.glow = glow; special.u = bx; special.v = z; special.stand = { u: x - TW / 2 - 1.05, v: z };
+      }
+      for (const side of [-1, 1]) if (!(special && special.u === x - 0.32 && special.v === z && side === -1) && rnd() < 0.7) {
         const bx = x + side * 0.32, c = BINDINGS[rnd() * BINDINGS.length | 0];
         if (rnd() < 0.6) { put(white, bx, floor + 0.775, z + (rnd() - 0.5) * 0.3, 0.26, 0.02, 0.36); put(mat(c, 0.3), bx, floor + 0.77, z, 0.27, 0.006, 0.37); }   // (open: its pages)
         else for (let s = 0, y = floor + 0.775; s < 2 + (rnd() * 3 | 0); s++) { const h = 0.03 + rnd() * 0.03; const k = put(mat(BINDINGS[rnd() * BINDINGS.length | 0], 0.3), bx, y, z + (rnd() - 0.5) * 0.3, 0.17 + rnd() * 0.05, h, 0.24 + rnd() * 0.04); k.rotation.y = (rnd() - 0.5) * 0.4; y += h; }
@@ -252,5 +261,5 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
   if (mast.length) inst(mast, mat([240, 238, 232], 0.6), false);
   // the windows, for a tap on one (bay3d.js indoorTap): the opening at the wall's inner face, and where to stand at it
   const wins = windows.map(w => { const [, , nx, nz] = WALLS[w.side], [x, z] = onWall(w.side, w.at, 0), [fx, fz] = onWall(w.side, w.at, 1.2); return { x, z, nx, nz, half: w.w / 2, y0: w.y0, y1: w.y0 + w.h, stand: { u: fx, v: fz } }; });
-  return { group: g, room: { x0: -xi + 0.45, x1: xi - 0.45, z0: -zi + 0.45, z1: zi - 0.45 }, blocks, floor, wins, books: books.length };
+  return { group: g, room: { x0: -xi + 0.45, x1: xi - 0.45, z0: -zi + 0.45, z1: zi - 0.45 }, blocks, floor, wins, books: books.length, book: special?.mesh ? special : null };
 }

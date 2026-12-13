@@ -1,5 +1,11 @@
 # Changelog
 
+## v1273: Go inside a book: Millay's "Renascence" on Mount Battie
+
+- Asked: "now let me go inside a book". On the first reading table in the Camden library's Reading Room lies one book you can open, marked with a soft glow: Edna St. Vincent Millay's *Renascence* (1912). Tap it and you walk to the chair beside it, and the book opens on screen: a title page and the whole poem, 214 lines, in pages (‹ Page ›, or the arrow keys; Esc closes). The text is Project Gutenberg's eBook #109, *Renascence and Other Poems*, which is public domain. It is in www/data/renascence.json.
+- ✦ Step into the poem: the page fades and you're standing on Mount Battie's summit by the tower, where the poem's opening view is (a plaque there carries its first lines). The lines come up one couplet at a time. You face the three long mountains (Ragged and Bald to the west, then the wood), turn the other way to the islands in the bay, and turn right round the horizon to where you started. Arrow keys or a drag take over at any time. After that you can walk about up there; 📖 Back to the book puts you back at the table with the book open where you left it.
+- The summit's ledge is clear of trees for 45 m round the tower, as it is in life, so the view out isn't through a wood.
+
 ## v1272: Walk around the Reading Room and look out its windows
 
 - Asked: "I want to be able to move around the main reading room, and also look out the windows". The windows were solid panels; now they are openings in the wall, with a deep plaster reveal, the sash's muntins and almost-clear glass. While you're inside, the outside glass and frames are hidden so you see Camden through them: Main Street and the church steeple one way, Mount Battie, the amphitheatre and the harbour side the others. Three windows that the harbour-side wing is built against are bookcases inside instead of looking into its brick.

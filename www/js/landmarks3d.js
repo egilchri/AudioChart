@@ -155,6 +155,7 @@ function buildLighthouse(b, wx, wz) {
 function buildStoneTower(b, wx, wz) {
   const g = new THREE.Group(); g.name = b.n || 'tower';
   const G = b.g, x = wx(b.at[0]), z = wz(b.at[1]), H = b.h || 7.2, R = b.rad || 2.65;
+  clear(x, z, b.clear || 45);   // (v1273: the summit's open ledge round it, no trees standing on it, the view out as from the top)
   // fieldstone: a canvas of irregular grey and buff stones, mortar between
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const c = cv.getContext('2d');
   c.fillStyle = '#7f7a70'; c.fillRect(0, 0, 256, 128);
@@ -304,10 +305,10 @@ function buildLibrary(b, wx, wz) {
     sides.push({ side: 'x+', at: 0 }); for (const x of [-3.4, 0, 3.4]) sides.push({ side: 'z-', at: x }, { side: 'z+', at: x });
     // (v1272) a window the harbour-side wing is built against looks into its brick: wall, inside
     const walled = o => b.wing && o.side === 'x+' && o.at > b.wing[1] - b.wing[3] / 2 && o.at < b.wing[1] + b.wing[3] / 2;
-    const I = buildInterior({ W, D, floor: 1.1, ceil: E - 0.8, doors: [{ side: 'x-', at: 0, w: 1.7, h: 2.7 }], windows: sides.filter(o => !walled(o)).map(o => ({ ...o, y0: 1.6, h: 3.0, w: 1.3 })) });
+    const I = buildInterior({ W, D, floor: 1.1, ceil: E - 0.8, doors: [{ side: 'x-', at: 0, w: 1.7, h: 2.7 }], windows: sides.filter(o => !walled(o)).map(o => ({ ...o, y0: 1.6, h: 3.0, w: 1.3 })), book: { title: 'Renascence' } });
     I.group.visible = false; L.add(I.group);
     const name = b.n || 'the library', i = INTERIORS.findIndex(e => e.name === name);
-    const e = { name, label: 'the Reading Room', panes, frame: L, inside: I.group, room: I.room, blocks: I.blocks, floor: I.floor, wins: I.wins, door: { x: -W / 2, z: 0, w: 1.7, out: -1 } };
+    const e = { name, label: 'the Reading Room', panes, frame: L, inside: I.group, room: I.room, blocks: I.blocks, floor: I.floor, wins: I.wins, book: I.book, door: { x: -W / 2, z: 0, w: 1.7, out: -1 } };
     if (i >= 0) INTERIORS[i] = e; else INTERIORS.push(e); }
   // the cupola: a square base on the ridge, an octagonal lantern with arched openings, a dome and the weathervane
   const cz = b.cz || 0;

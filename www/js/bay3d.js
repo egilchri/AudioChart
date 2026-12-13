@@ -2130,6 +2130,16 @@ function indoorTap(cx, cy) {
   // a window tapped: to stand before it, looking straight out
   I.frame.updateWorldMatrix(true, false);
   const lo = I.frame.worldToLocal(o.clone()), ld = I.frame.worldToLocal(o.clone().add(d)).sub(lo);
+  const B = I.book;   // (v1273) the book on the table tapped: to the chair beside it, and open it
+  if (B && ld.y < -1e-3) {
+    const t = (I.floor + 0.79 - lo.y) / ld.y, bu = lo.x + ld.x * t, bv = lo.z + ld.z * t;
+    if (t > 0 && Math.hypot(bu - B.u, bv - B.v) < 0.55) {
+      const face = azOf(I, B.u - B.stand.u, B.v - B.stand.v);
+      if (Math.hypot(p.x - B.stand.u, p.z - B.stand.v) < 0.8) { eye.az = face; eye.pitch = -32; openBook(); return; }
+      const path = roomPath(I, p.x, p.z, B.stand.u, B.stand.v); if (path) { eye.goal = { path, face, then: () => { eye.pitch = -32; openBook(); } }; walkKeys.clear(); }
+      return;
+    }
+  }
   let win = null, wt = Infinity;
   for (const w of I.wins || []) {
     const den = ld.x * -w.nx + ld.z * -w.nz; if (den <= 1e-4) continue;   // (heading out through it)
@@ -2143,6 +2153,136 @@ function indoorTap(cx, cy) {
   const path = roomPath(I, p.x, p.z, tu, tv);
   if (path) { eye.goal = { path, face: azOf(I, hx, hz) }; walkKeys.clear(); }
 }
+// ── (v1273, asked: "now let me go inside a book") the one book on the reading table you can open: Edna St. Vincent
+// Millay's "Renascence" (1912; the text is Project Gutenberg's, public domain), begun, the story goes, looking out from
+// Mount Battie over Camden, and its opening lines are on a plaque at the summit. Open, its pages turn; ✦ Step into the
+// poem, and you're stood there on the summit as its first lines come: the three long mountains (Ragged, Bald, Megunticook,
+// west to north), then turned the other way to the islands in the bay, then right round the horizon back to where you
+// started. You can walk about up there; 📖 takes you back to the table.
+const POEM = { file: 'data/renascence.json', lon: -69.06912, lat: 44.22262, mountains: 285, islands: 128 };   // (just south of the tower, on the summit ledge)
+let poem = null, bookEl = null, bookAt = 0, poemTrip = null;
+const PAPER = '#f4ecd6';
+function bookPages() {   // the poem in pages of ~22 lines, a stanza's gap counted as a line; page 0 its title page
+  const pages = [null]; let cur = [];
+  for (const [i, st] of poem.stanzas.entries()) for (const [j, l] of st.entries()) {
+    if (cur.length >= 22) { pages.push(cur); cur = []; }
+    if (j === 0 && i && cur.length) cur.push('');
+    cur.push(l);
+  }
+  if (cur.length) pages.push(cur); return pages;
+}
+async function openBook() {
+  if (!poem) poem = await fetch(POEM.file).then(r => r.json()).catch(() => null);
+  if (!poem || !eye?.inside) return;
+  if (!bookEl) {
+    bookEl = document.createElement('div'); bookEl.id = 'book';
+    bookEl.innerHTML = `<style>
+#book{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(20,14,10,.55);font-family:Georgia,'Times New Roman',serif}
+#book .spread{display:flex;gap:0;background:#7a1a1e;padding:10px;border-radius:6px;box-shadow:0 12px 40px rgba(0,0,0,.6);max-width:94vw;max-height:88vh}
+#book .pg{background:${PAPER};color:#2a2118;width:min(380px,44vw);height:min(600px,74vh);padding:26px 30px;box-sizing:border-box;overflow:hidden;font-size:clamp(12px,1.9vh,16px);line-height:1.45}
+#book .pg.l{box-shadow:inset -14px 0 18px -14px rgba(60,40,20,.5)} #book .pg.r{box-shadow:inset 14px 0 18px -14px rgba(60,40,20,.5)}
+#book .pg p{margin:0;white-space:pre} #book .pg .gap{height:.9em} #book .pg .n{text-align:center;font-size:.8em;color:#8a7a62;margin-top:10px}
+#book .ttl{text-align:center;margin-top:30%} #book .ttl h2{font-weight:normal;letter-spacing:.18em;font-size:1.7em;margin:0 0 .6em} #book .ttl div{font-style:italic}
+#book .ctl{position:absolute;bottom:4vh;left:0;right:0;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#book button{font:inherit;font-size:15px;padding:8px 14px;border-radius:18px;border:1px solid #c9b48a;background:${PAPER};color:#2a2118;cursor:pointer}
+#book button.go{background:#7a1a1e;color:#fbeed0;border-color:#7a1a1e}
+@media (max-width:700px){#book .pg.r{display:none}#book .pg{width:86vw}}
+</style><div class="spread"><div class="pg l"></div><div class="pg r"></div></div>
+<div class="ctl"><button type="button" class="prev" title="Back a page (←)">‹ Page</button><button type="button" class="next" title="Turn the page (→)">Page ›</button><button type="button" class="go" title="Stand where the poem stands: the summit of Mount Battie">✦ Step into the poem</button><button type="button" class="shut" title="Close the book (Esc)">✕ Close</button></div>`;
+    bookEl.querySelector('.prev').onclick = () => turnBook(-1); bookEl.querySelector('.next').onclick = () => turnBook(1);
+    bookEl.querySelector('.go').onclick = () => stepIntoPoem(); bookEl.querySelector('.shut').onclick = () => closeBook();
+    bookEl.addEventListener('pointerdown', e => e.stopPropagation()); bookEl.addEventListener('wheel', e => e.stopPropagation());
+    document.body.appendChild(bookEl);
+  }
+  bookEl.hidden = false; walkKeys.clear(); drawBook();
+}
+const twoUp = () => innerWidth > 700;
+function drawBook() {
+  const P = bookPages(), n = twoUp() ? 2 : 1; bookAt = Math.max(0, Math.min(bookAt - bookAt % n, P.length - 1));
+  const page = k => {
+    const L = P[k]; if (k >= P.length) return '';
+    if (!L) return `<div class="ttl"><h2>RENASCENCE</h2><div>${poem.author}</div><div style="margin-top:.4em">${poem.year}</div><div style="margin-top:3em;font-size:.75em;font-style:normal;color:#8a7a62">from <i>Renascence and Other Poems</i>; text from Project Gutenberg, public domain</div></div>`;
+    return L.map(l => l ? `<p>${l.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>` : '<div class="gap"></div>').join('') + `<div class="n">${k}</div>`;
+  };
+  bookEl.querySelector('.l').innerHTML = page(bookAt); bookEl.querySelector('.r').innerHTML = page(bookAt + 1);
+  bookEl.querySelector('.prev').disabled = bookAt === 0; bookEl.querySelector('.next').disabled = bookAt + n >= P.length;
+}
+function turnBook(d) { if (!poem) return; const n = twoUp() ? 2 : 1; bookAt = Math.max(0, bookAt + d * n); drawBook(); }
+function closeBook() { if (bookEl) bookEl.hidden = true; }
+addEventListener('keydown', e => {
+  if (!bookEl || bookEl.hidden) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') turnBook(1); else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') turnBook(-1); else if (e.key === 'Escape') closeBook(); else return;
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true);
+function veil(on, ms = 900) {   // the page-coloured fade between the room and the summit
+  let v = document.getElementById('veil');
+  if (!v) { v = document.createElement('div'); v.id = 'veil'; v.style.cssText = `position:fixed;inset:0;z-index:59;background:${PAPER};opacity:0;pointer-events:none;transition:opacity ${ms}ms`; document.body.appendChild(v); }
+  v.style.transitionDuration = ms + 'ms'; requestAnimationFrame(() => { v.style.opacity = on ? 1 : 0; });
+  return new Promise(r => setTimeout(r, ms + 30));
+}
+function poemCaption(lines, hint) {   // the lines across the foot of the view, in the book's type
+  let c = document.getElementById('poemcap');
+  if (!c) {
+    c = document.createElement('div'); c.id = 'poemcap';
+    c.style.cssText = 'position:fixed;left:50%;bottom:12vh;transform:translateX(-50%);z-index:58;text-align:center;font-family:Georgia,serif;font-style:italic;font-size:clamp(17px,2.8vh,26px);color:#fff;text-shadow:0 1px 3px #000,0 0 14px rgba(0,0,0,.7);pointer-events:none;transition:opacity .8s;max-width:92vw;line-height:1.4';
+    document.body.appendChild(c);
+  }
+  c.style.opacity = 0;
+  return new Promise(r => setTimeout(() => { c.innerHTML = lines.map(l => `<div>${l}</div>`).join('') + (hint ? `<div style="font-style:normal;font-size:.62em;margin-top:.6em;opacity:.9">${hint}</div>` : ''); c.style.opacity = lines.length || hint ? 1 : 0; r(); }, 500));
+}
+function poemChips(on) {   // up there: back to the book, or the rest of the poem
+  let k = document.getElementById('poemchips');
+  if (!k && on) {
+    k = document.createElement('div'); k.id = 'poemchips';
+    k.style.cssText = 'position:fixed;left:50%;bottom:calc(12vh - 46px);transform:translateX(-50%);z-index:58;display:flex;gap:8px';
+    k.innerHTML = `<button type="button" class="back" style="font:15px Georgia,serif;padding:7px 14px;border-radius:18px;border:1px solid #c9b48a;background:${PAPER};color:#2a2118;cursor:pointer">📖 Back to the book</button>`;
+    k.querySelector('.back').onclick = () => backToBook();
+    document.body.appendChild(k);
+  }
+  if (k) k.hidden = !on;
+}
+const poemWait = ms => new Promise(r => setTimeout(r, ms));
+async function poemTurn(to, secs, trip) {   // turning on the spot, the way the poem turns (counter-clockwise), unless you take over
+  const from = eye.az, d = -(((from - to) % 360) + 360) % 360, t0 = performance.now();
+  for (;;) {
+    await new Promise(r => requestAnimationFrame(r));
+    if (poemTrip !== trip || !eye || walkKeys.size) return false;
+    const k = Math.min(1, (performance.now() - t0) / (secs * 1000)), e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+    eye.az = (from + d * e + 360) % 360; if (k >= 1) return true;
+  }
+}
+async function stepIntoPoem() {
+  const I = eye?.inside, B = I?.book; if (!I || !ground) return;
+  closeBook(); const trip = poemTrip = { I }; await veil(true);
+  if (poemTrip !== trip || !eye) { veil(false); return; }
+  I.inside.visible = false; for (const m of I.panes || []) m.visible = true; eye.inside = null; eye.goal = null;
+  ground.endRoute?.(); ground.mode = 'walk'; ground.turnTo = null; ground.pending = null;
+  eye.lon = POEM.lon; eye.lat = POEM.lat; eye.az = POEM.mountains; eye.pitch = 1; ground.sync?.(); signT = 0;
+  for (let i = 0; i < 40 && !(heightAt(POEM.lon, POEM.lat) > 150); i++) await poemWait(200);   // (the summit's ground in, under you)
+  await poemWait(600); await veil(false, 1400);
+  const S = poem.stanzas[0], go = async (lines, ms) => { if (poemTrip !== trip) return false; await poemCaption(lines); await poemWait(ms); return poemTrip === trip; };
+  if (!await go(S.slice(0, 2), 4200)) return;
+  if (!await go(S.slice(2, 3), 300)) return;
+  if (await poemTurn(POEM.islands, 7, trip)) {
+    if (!await go(S.slice(2, 4), 4200)) return;
+    if (!await go(S.slice(4, 6), 300)) return;
+    if (await poemTurn(POEM.islands - 120, 6, trip)) {
+      if (!await go(S.slice(6, 8), 300)) return;
+      if (await poemTurn(POEM.mountains, 6, trip) && !await go(S.slice(8, 10), 4800)) return;
+    }
+  }
+  if (poemTrip !== trip) return;
+  await poemCaption([], 'Mount Battie, Camden · walk about up here, or go back to the book'); poemChips(true);
+  setTimeout(() => { if (poemTrip === trip) poemCaption([]); }, 9000);
+}
+async function backToBook() {
+  const T = poemTrip; if (!T || !ground || !eye) { endPoem(); return; }
+  poemChips(false); poemCaption([]); await veil(true);
+  const I = T.I, B = I.book; endPoem(); if (!eye || !ground) { veil(false); return; }
+  goInside(I); const w = inWorld(I, B.stand.u, 0, B.stand.v); eye.lon = lonOf(w.x); eye.lat = latOf(w.z); eye.az = azOf(I, B.u - B.stand.u, B.v - B.stand.v); eye.pitch = -32;
+  await poemWait(300); await veil(false); openBook();
+}
+function endPoem() { poemTrip = null; closeBook(); poemChips(false); const c = document.getElementById('poemcap'); if (c) c.style.opacity = 0; const v = document.getElementById('veil'); if (v) v.style.opacity = 0; }
 // the way across the room from (u0, v0) to the free spot nearest (u1, v1): a breadth-first search over 25 cm squares,
 // then cut short wherever there's a clear straight line → [{ u, v }, ...]
 function roomPath(I, u0, v0, u1, v1) {
@@ -2197,7 +2337,7 @@ function stepWalk(dt) {
     const want = dist > 0.08 ? azOf(I, du, dv) : G.face, off = ((want - eye.az + 540) % 360) - 180, st = 160 * dt;
     eye.az = Math.abs(off) <= st ? want : (eye.az + Math.sign(off) * st + 360) % 360;
     if (dist > 0.08) { if (Math.abs(off) < 50) { const k = Math.min(dist, GROUND_SPEEDS[ground.speed[ground.mode]] * dt) / dist, w = inWorld(I, p.x + du * k, 0, p.z + dv * k); eye.lon = lonOf(w.x); eye.lat = latOf(w.z); } }
-    else if (Math.abs(off) <= st) eye.goal = null;
+    else if (Math.abs(off) <= st) { eye.goal = null; G.then?.(); }
     return;
   }
   if (eye.goal) eye.goal = null;   // (an arrow key takes over)
@@ -4650,7 +4790,7 @@ const meDot = (() => {
   }
   function upAgain() {
     if (!ground) return;
-    endRoute(); for (const I of INTERIORS) { I.inside.visible = false; for (const m of I.panes || []) m.visible = true; } const prev = ground.prev; ground = null; eye = null; gbar.hidden = true; walkKeys.clear(); droneMesh.visible = false;
+    endRoute(); endPoem(); for (const I of INTERIORS) { I.inside.visible = false; for (const m of I.panes || []) m.visible = true; } const prev = ground.prev; ground = null; eye = null; gbar.hidden = true; walkKeys.clear(); droneMesh.visible = false;
     document.getElementById('labels').style.visibility = ''; document.body.classList.remove('atground');
     camera.fov = 50; camera.near = 1; camera.updateProjectionMatrix();
     Object.assign(view, prev); clampView(); placeCamera();
@@ -4726,7 +4866,7 @@ const meDot = (() => {
     gbar.querySelector('#gspeed').textContent = `${mph(ms)} mph`;
     const P = ground.pending;
     if (walkNote || R) { gbar.querySelector('#ghelp').textContent = walkNote || (R.arrived ? `You've arrived: ${R.name}` : `${m === 'drone' ? 'Flying' : 'Walking'} to ${R.name} · ${farTxt(R.len - R.s)} to go · an arrow key takes over`); droneMesh.visible = m === 'drone'; return; }
-    if (eye?.inside) { gbar.querySelector('#ghelp').textContent = 'Tap the floor or a window to walk there · ↑↓ walk · ←→ turn · drag to look round · out by the door'; droneMesh.visible = false; return; }
+    if (eye?.inside) { gbar.querySelector('#ghelp').textContent = 'Tap the floor or a window to walk there · tap the glowing book to open it · ↑↓ walk · ←→ turn · drag to look round · out by the door'; droneMesh.visible = false; return; }
     gbar.querySelector('#ghelp').textContent = m === 'drone' ? (P ? `Turning ${P.delta < 0 ? 'left' : 'right'}${P.name ? ` at ${P.name}` : ' at the corner'} · ↑ to get there` : '↑ fly ahead · ← → turn at the corner · ↓ turn round · drag: height') : '↑↓ walk · ←→ turn · Shift faster · drag to look round';
     droneMesh.visible = m === 'drone';
   }
@@ -5626,6 +5766,7 @@ window.__bay3d = {   // for AudioChart (returning to the chart where you were) a
   standInside: (lx, lz, lookX, lookZ, k = 0) => {   // (v1272, for tests) at street level: stand in a room (INTERIORS[k]) at (lx, lz) in its frame, looking (lookX, lookZ)
     const I = INTERIORS[k]; if (!I || !ground || !eye) return false; goInside(I);
     const w = inWorld(I, lx, 0, lz); eye.lon = lonOf(w.x); eye.lat = latOf(w.z); eye.az = azOf(I, lookX, lookZ); eye.pitch = 0; return true; },
+  bookSpot: (k = 0) => { const I = INTERIORS[k], B = I?.book; if (!B) return null; const v = B.mesh.getWorldPosition(new THREE.Vector3()).project(camera), r = renderer.domElement.getBoundingClientRect(); return { u: B.u, v: B.v, stand: B.stand, sx: r.left + (v.x + 1) / 2 * r.width, sy: r.top + (1 - v.y) / 2 * r.height }; },   // (v1273, for tests)
   walkEye: e => { eye = e || null; document.getElementById('labels').style.visibility = eye ? 'hidden' : ''; if (!eye) { camera.fov = 50; camera.updateProjectionMatrix(); placeCamera(); } },   // (no place names floating over the street)   // (v1205) see eyeCamera
   // (v1205, for the Brooklyn-to-the-Met tour video) the live ships, in short, and ride one by her MMSI
   liveShips: () => live.filter(v => v.A).map(v => ({ mmsi: v.mmsi, name: v.A.name || '', what: v.what || v.model || '', L: v.L, lat: latOf(v.z), lon: lonOf(v.x), sog: v.A.sog, cog: v.A.cog, age: v.A.age, on: !!v.on })),
