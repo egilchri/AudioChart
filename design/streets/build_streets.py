@@ -1,6 +1,6 @@
 # A building area's streets (v1193, asked riding an M5 bus: "recursively improve the various views of the bus. Like how
 # the roads look"): OpenStreetMap's roads in the area's box, for bay3d.js to lay on the ground as asphalt, with their
-# sidewalks and markings (streets3d.js). Bridges and tunnels are left out (the ground can't carry them), as are
+# sidewalks and markings (streets3d.js). Tunnels are left out, and bridges but a village's short ones (b: 1), as are
 # parking aisles, driveways, footways and paths.
 #
 #   python3 build_streets.py <building tile id> ...      (ids from ../../www/data/buildings/index.json)
@@ -46,6 +46,10 @@ def fetch_osmapi(S, W, N, E):
 # only where OpenStreetMap says so (sidewalk=both/left/right) or the road's middle is in a DOWNTOWN box (w,s,e,n;
 # several split by ';'), where they have parking too; the drawer (streets3d.js) leaves out the rest of the city kit.
 VILLAGE = os.environ.get('STYLE') == 'village'
+ADD_BRIDGES = os.environ.get('ADD_BRIDGES') == '1'
+if ADD_BRIDGES: VILLAGE = True
+def seglen(tg):   # a way's length (m)
+    return sum(math.hypot((b['lon'] - a['lon']) * 111320 * math.cos(math.radians(a['lat'])), (b['lat'] - a['lat']) * 110540) for a, b in zip(tg, tg[1:]))
 DOWNTOWN = [tuple(map(float, b.split(','))) for b in os.environ.get('DOWNTOWN', '').split(';') if b.strip()]
 if VILLAGE: DEF.update({k: (2, 0) for k in ('primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'trunk')})
 
@@ -75,12 +79,27 @@ for tid in sys.argv[1:]:
         if e['tags']['highway'] == 'service': continue
         key = e['tags'].get('name') or e['tags'].get('ref') or e['id']
         for nd in e.get('nodes', []): d = at.setdefault(nd, {}); d[key] = max(d.get(key, 0), width(e['tags'], e)[0])
+    # (v1269) ADD_BRIDGES=1: only the bridges, added to the area's file as built (its DOWNTOWN boxes not needed again):
+    # a bridge's sidewalks and width those of the same street at either end
+    OLD = []
+    if ADD_BRIDGES:
+        OLD = [r for r in json.load(open(os.path.join(HERE, '..', '..', 'www', 'data', 'streets', tid + '.json')))['ways'] if not r.get('b')]
+    def swOf(rec):
+        ends = {tuple(rec['p'][0]), tuple(rec['p'][-1])}
+        for r in OLD:
+            if r.get('n') == rec.get('n') and ({tuple(r['p'][0]), tuple(r['p'][-1])} & ends): return {'w': r['w'], **({'sw': r['sw']} if r.get('sw') else {})}
+        return {}
     out = []
     for e in ways:
         g, tg = e['tags'], e['geometry']
         hw = g['highway'].replace('_link', '')
-        if g.get('bridge') not in (None, 'no') or g.get('tunnel') not in (None, 'no') or g.get('covered') == 'yes': continue
-        if g.get('layer', '0') not in ('0', '') and not g.get('layer', '0').startswith('-0'): continue
+        if g.get('tunnel') not in (None, 'no') or g.get('covered') == 'yes': continue
+        bridge = g.get('bridge') not in (None, 'no')
+        # (v1269) a village's short road bridge (a river crossing, 150 m at most) is kept, marked b: streets3d.js lays it
+        # level from bank to bank, not down into the gorge (before, the road stopped at the bank: Pascal Avenue, Rockport)
+        if bridge and not (VILLAGE and hw != 'service' and seglen(tg) <= 150): continue
+        if not bridge and g.get('layer', '0') not in ('0', '') and not g.get('layer', '0').startswith('-0'): continue
+        if ADD_BRIDGES and not bridge: continue
         if hw == 'service' and (g.get('service') in ('parking_aisle', 'driveway', 'drive-through') or g.get('access') == 'private'): continue
         if g.get('area') == 'yes': continue
         mx = sum(p['lon'] for p in tg) / len(tg); my = sum(p['lat'] for p in tg) / len(tg)
@@ -95,13 +114,16 @@ for tid in sys.argv[1:]:
         if oneway: rec['o'] = 1
         if jx: rec['j'] = jx
         if g.get('name'): rec['n'] = g['name']
+        if bridge: rec['b'] = 1
         if VILLAGE and hw != 'service':   # its sidewalks: as tagged, else the downtown's both sides
             sw = g.get('sidewalk') or g.get('sidewalk:both') or ('left' if g.get('sidewalk:left') in ('yes', 'separate') else 'right' if g.get('sidewalk:right') in ('yes', 'separate') else None)
             code = {'both': 'b', 'left': 'l', 'right': 'r', 'yes': 'b', 'separate': 'b'}.get(sw or '', '')
             minor = re.search(r'\b(Lane|Place|Court|Way|Terrace|Wharf|Slip|Crossing|Plaza|Meadows|Field|Square)$', g.get('name', '')) or hw == 'unclassified'
             if not code and sw != 'no' and downtown(e) and not minor: code = 'b'   # (the downtown's streets, not its lanes and wharf roads)
             if code: rec['sw'] = code
+            if bridge and ADD_BRIDGES: rec.pop('sw', None); rec.update(swOf(rec))
         out.append(rec)
     dst = os.path.join(HERE, '..', '..', 'www', 'data', 'streets', tid + '.json'); os.makedirs(os.path.dirname(dst), exist_ok=True)
+    if ADD_BRIDGES: out = OLD + out   # (the area's other streets as they were, its bridges after them)
     json.dump({'credit': 'Streets © OpenStreetMap contributors (ODbL)', **({'style': 'village'} if VILLAGE else {}), 'ways': out}, open(dst, 'w'), separators=(',', ':'))
     print(tid, len(out), 'roads', round(os.path.getsize(dst) / 1024), 'KB'); time.sleep(5)

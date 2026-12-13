@@ -211,7 +211,20 @@ export function makeStreets({ data, wx, wz, hAt, lonOf, latOf, furn = null }) {
   const M = mats(), lift = { walk: 0.45, road: 0.3, paint: 0.36, mall: 0.47 };   // (v1199: the sidewalks 15 cm over the roadway, on their kerbs)
   const trees = [], benches = [], lights = [], hydrants = [], meters = [], bins = [];
   const B = { walk: [[], [], []], road: [[], [], []], paint: [[], [], [], []], mall: [[], [], []], curb: [[], [], []] };   // positions, uvs or colours, indices
-  const yAt = (x, z, up) => hAt(lonOf(x), latOf(z)) + up;
+  // (v1269) a village's short bridges (r.b, build_streets.py): level from bank to bank, the deck straight from one end's
+  // ground to the other's, not draped down into the river's gorge; anything within one's width rides on it
+  const decks = data.ways.filter(r => r.b && r.p.length >= 2).map(r => {
+    const a = r.p[0], b = r.p.at(-1), ax = wx(a[0]), az = wz(a[1]), bx = wx(b[0]), bz = wz(b[1]), L = Math.hypot(bx - ax, bz - az) || 1;
+    return { ax, az, dx: (bx - ax) / L, dz: (bz - az) / L, L, half: r.w / 2 + (r.sw ? SIDEWALK : 0) + 0.6, ha: hAt(a[0], a[1]), hb: hAt(b[0], b[1]) };
+  });
+  const deckAt = (x, z) => {
+    for (const d of decks) {
+      const t = (x - d.ax) * d.dx + (z - d.az) * d.dz, o = Math.abs((x - d.ax) * d.dz - (z - d.az) * d.dx);
+      if (t >= -0.5 && t <= d.L + 0.5 && o <= d.half) return d.ha + (d.hb - d.ha) * Math.max(0, Math.min(1, t / d.L));
+    }
+    return null;
+  };
+  const yAt = (x, z, up) => ((decks.length ? deckAt(x, z) : null) ?? hAt(lonOf(x), latOf(z))) + up;
   // a strip along Q between offsets o0 and o1 (m, + right), from s0 to s1 along it
   // (up1: the o1 edge's own height: o0 = o1 and up1 above up is a wall, a kerb's face)
   function strip(buf, Q, N, o0, o1, s0, s1, up, colour = null, up1 = up) {
@@ -298,6 +311,11 @@ export function makeStreets({ data, wx, wz, hAt, lonOf, latOf, furn = null }) {
       }
     }
     strip(B.road, Q, N, -hwL, hw, 0, L, lift.road);
+    if (r.b) {   // (v1269) a bridge's sides: a concrete fascia under the deck's edge and a parapet a metre up, each side
+      const e = hw + (r.sw ? SIDEWALK : 0) + 0.25;
+      for (const o of [-e, e]) { strip(B.curb, Q, N, o, o, 0, L, -1.1, null, lift.walk + 0.9); strip(B.curb, Q, N, o, o + Math.sign(o) * 0.3, 0, L, lift.walk + 0.9); }
+      strip(B.curb, Q, N, -e, e, 0, L, -1.1);   // (its underside)
+    }
     if (svc || L < 12) continue;
     // the markings, in the runs between junctions, each kept back from the junction past the crossing street's kerb and
     // its crosswalk

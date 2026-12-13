@@ -1,5 +1,9 @@
 # Changelog
 
+## v1269: Village bridges drawn level across the river
+
+- Reported from a screenshot of Rockport: Pascal Avenue ran down into the Goose River gorge and stopped at the bank. The streets build had left out every bridge. Now a village's short road bridges (150 m at most) are kept, marked `b`, and streets3d.js lays each one level from bank to bank, with a concrete fascia, underside and a parapet each side. 13 bridges in Rockport, Camden, Belfast, Bar Harbor and Lincolnville Beach. design/streets/build_streets.py keeps them in a full build; `ADD_BRIDGES=1` adds them to a town's file as already built.
+
 ## v1268: Roads for Lincolnville Beach and Islesford
 
 - Village-style streets from OpenStreetMap (Atlantic Highway at the Beach; Islesford's 23 island roads), with no sidewalks.
