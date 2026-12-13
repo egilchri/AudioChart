@@ -1,5 +1,9 @@
 # Changelog
 
+## v1267: Roads for Northeast Harbor
+
+- Village-style streets from OpenStreetMap, with sidewalks on the Main Street and Sea Street block and where OpenStreetMap tags them. Manset's roads have been drawn since v1264, as part of Southwest Harbor.
+
 ## v1266: Roads for Rockport and North Haven
 
 - Village-style streets from OpenStreetMap. Rockport has sidewalks at the village centre (Main, Central, Pascal). North Haven village has none, as on the ground.
