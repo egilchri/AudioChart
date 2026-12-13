@@ -1,5 +1,9 @@
 # Changelog
 
+## v1268: Roads for Lincolnville Beach and Islesford
+
+- Village-style streets from OpenStreetMap (Atlantic Highway at the Beach; Islesford's 23 island roads), with no sidewalks.
+
 ## v1267: Roads for Northeast Harbor
 
 - Village-style streets from OpenStreetMap, with sidewalks on the Main Street and Sea Street block and where OpenStreetMap tags them. Manset's roads have been drawn since v1264, as part of Southwest Harbor.
