@@ -1,5 +1,9 @@
 # Changelog
 
+## v1265: Roads for Stonington, Castine and Searsport
+
+- Village-style streets from OpenStreetMap, with sidewalks along each town's Main Street business blocks.
+
 ## v1264: Roads for Rockland, Belfast, Bar Harbor, Southwest Harbor and Bass Harbor
 
 - Village-style streets from OpenStreetMap in five more towns, with sidewalks on each downtown's streets. Lanes, places, courts and wharf roads stay bare.
