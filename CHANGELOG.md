@@ -1,5 +1,10 @@
 # Changelog
 
+## v1271: The Camden library's Reading Room as it is today
+
+- Asked: "Can't we do today's version of the library?" The room behind the Main Street door is now the library's Reading Room as it is today: the 1928 building is the library's third floor, and most of the books are in the 1996 Centennial Wing below it. From the library's own page: "tables and window seats for quiet reading, and computers for research and reference ... periodicals and newspapers". From Yankee's 2013 piece (via PenBay Pilot): comfortable armchairs, soaring ceilings, the harbour windows, and new carpet and paint. So the room now has carpet instead of oak boards, a cushioned seat in every window, two computer tables, display racks of magazines on the end wall, a newspaper rack, and two pairs of armchairs. The circulation desk is gone.
+- Not from a source (guesses): where each thing stands, the colours, the wall bookcases, the green lamps and the hanging globes. The bar now says "In Camden Public Library: the Reading Room". The door is painted and panelled inside.
+
 ## v1270: Walk into the Camden Public Library
 
 - Asked: "What if we walked up to a library, like the Camden library, and went inside? We could see books on the wall, or on tables." At street level by the library, 🚪 Go in (or walk up its Main Street steps to the door) takes you into its main-floor reading room. Inside: oak bookcases holding thousands of books between the tall windows, two long reading tables with green-shaded lamps, chairs and open books, the circulation desk by the door, and globe lights. Walk with the arrow keys (you're kept off the walls and furniture). Leave through the door you came in by, or with 🚪 Go out. The room is a furnished reading room in the building's style, not a survey of today's layout.

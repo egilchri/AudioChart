@@ -1235,7 +1235,7 @@ function walkSigns() {
   const x = wx(eye.lon), z = wz(eye.lat), h = eye.az, hx = Math.sin(h * DEG), hz = -Math.cos(h * DEG), on = streetOf(x, z, h), out = [];
   const I = eye.inside, nd = I ? null : ground?.mode === 'walk' ? doorNear(x, z) : null, db = document.querySelector('#groundbar .door');   // (v1270)
   if (db) { db.hidden = !I && !nd; db.textContent = I ? '🚪 Go out' : nd ? `🚪 Go in: ${nd.name}` : ''; db.door = nd; }
-  const gt = groundTxt(); if (gt) { const t = I ? `In ${I.name}` : on ? `On ${shortSt(on)}` : 'At street level'; if (gt.textContent !== t) gt.textContent = t; }
+  const gt = groundTxt(); if (gt) { const t = I ? `In ${I.name}${I.label ? `: ${I.label}` : ''}` : on ? `On ${shortSt(on)}` : 'At street level'; if (gt.textContent !== t) gt.textContent = t; }
   if (I) return [];
   for (const t of townList) if (t.junctions) for (const j of t.junctions) {
     const dx = j.x - x, dz = j.z - z, d = Math.hypot(dx, dz); if (d > (ground?.mode === 'drone' ? 380 : 220)) continue;   // (by drone, further: v1213)

@@ -296,15 +296,15 @@ function buildLibrary(b, wx, wz) {
     put(brick, wxc, -3.5, wzc, ww, we + 3.5, wl); put(white, wxc, we - 0.6, wzc, ww + 0.4, 0.6, wl + 0.4);
     const wr2 = hipRoof(ww + 0.7, wl + 0.7, wr - we, slate); wr2.position.set(wxc, we, wzc); L.add(wr2);
     for (const z of [-3.5, 0, 3.5]) win(wxc + ww / 2, wzc + z, 1, 0, -1.2, 2.6, 1.2); }
-  // (v1270, asked: "walk up to a library, like the Camden library, and went inside") its main floor's reading room, in
-  // through the Main Street door (interior3d.js); hidden till a walker's near, bay3d.js
+  // (v1270, asked: "walk up to a library, like the Camden library, and went inside") the 1928 building's floor, today the
+  // library's Reading Room (v1271), in through the Main Street door (interior3d.js); hidden till you're inside, bay3d.js
   { const sides = [];
     for (const z of [-7.6, -4.2, 4.2, 7.6]) sides.push({ side: 'x-', at: z }, { side: 'x+', at: z });
     sides.push({ side: 'x+', at: 0 }); for (const x of [-3.4, 0, 3.4]) sides.push({ side: 'z-', at: x }, { side: 'z+', at: x });
     const I = buildInterior({ W, D, floor: 1.1, ceil: E - 0.8, doors: [{ side: 'x-', at: 0, w: 1.7, h: 2.7 }], windows: sides.map(o => ({ ...o, y0: 1.6, h: 3.0, w: 1.3 })) });
     I.group.visible = false; L.add(I.group);
     const name = b.n || 'the library', i = INTERIORS.findIndex(e => e.name === name);
-    const e = { name, frame: L, inside: I.group, room: I.room, blocks: I.blocks, floor: I.floor, door: { x: -W / 2, z: 0, w: 1.7, out: -1 } };
+    const e = { name, label: 'the Reading Room', frame: L, inside: I.group, room: I.room, blocks: I.blocks, floor: I.floor, door: { x: -W / 2, z: 0, w: 1.7, out: -1 } };
     if (i >= 0) INTERIORS[i] = e; else INTERIORS.push(e); }
   // the cupola: a square base on the ridge, an octagonal lantern with arched openings, a dome and the weathervane
   const cz = b.cz || 0;
