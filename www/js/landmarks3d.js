@@ -272,10 +272,11 @@ function buildLibrary(b, wx, wz) {
   put(white, 0, E - 0.7, 0, W + 0.5, 0.7, D + 0.5);   // the cornice
   const roof = hipRoof(W + 0.9, D + 0.9, H - E, slate); roof.position.y = E; L.add(roof);
   // tall sash windows in white frames, a flat arch over each; on the long sides between the corners, on the ends three
+  const panes = [];   // (v1272: the main floor's glass, hidden while you're inside looking out)
   const win = (x, z, nx, nz, y0 = 1.6, h = 3.0, w = 1.3) => {
     const ax = Math.abs(nx) > 0, fw = ax ? 0.12 : w + 0.3, fd = ax ? w + 0.3 : 0.12, gw = ax ? 0.1 : w, gd = ax ? w : 0.1;
-    put(white, x + nx * 0.04, y0 - 0.2, z + nz * 0.04, fw, h + 0.4, fd);
-    put(glass, x + nx * 0.1, y0, z + nz * 0.1, gw, h, gd);
+    const fp = put(white, x + nx * 0.04, y0 - 0.2, z + nz * 0.04, fw, h + 0.4, fd); if (y0 > 0) panes.push(fp);   // (its frame's a solid block behind the glass: out of the way too, inside)
+    const gp = put(glass, x + nx * 0.1, y0, z + nz * 0.1, gw, h, gd); if (y0 > 0) panes.push(gp);
     put(white, x + nx * 0.12, y0 + h * 0.62, z + nz * 0.12, ax ? 0.04 : w, 0.07, ax ? w : 0.04);   // (the meeting rail)
     put(white, x + nx * 0.06, y0 + h + 0.2, z + nz * 0.06, ax ? 0.14 : w + 0.5, 0.45, ax ? w + 0.5 : 0.14);   // the lintel
   };
@@ -301,10 +302,12 @@ function buildLibrary(b, wx, wz) {
   { const sides = [];
     for (const z of [-7.6, -4.2, 4.2, 7.6]) sides.push({ side: 'x-', at: z }, { side: 'x+', at: z });
     sides.push({ side: 'x+', at: 0 }); for (const x of [-3.4, 0, 3.4]) sides.push({ side: 'z-', at: x }, { side: 'z+', at: x });
-    const I = buildInterior({ W, D, floor: 1.1, ceil: E - 0.8, doors: [{ side: 'x-', at: 0, w: 1.7, h: 2.7 }], windows: sides.map(o => ({ ...o, y0: 1.6, h: 3.0, w: 1.3 })) });
+    // (v1272) a window the harbour-side wing is built against looks into its brick: wall, inside
+    const walled = o => b.wing && o.side === 'x+' && o.at > b.wing[1] - b.wing[3] / 2 && o.at < b.wing[1] + b.wing[3] / 2;
+    const I = buildInterior({ W, D, floor: 1.1, ceil: E - 0.8, doors: [{ side: 'x-', at: 0, w: 1.7, h: 2.7 }], windows: sides.filter(o => !walled(o)).map(o => ({ ...o, y0: 1.6, h: 3.0, w: 1.3 })) });
     I.group.visible = false; L.add(I.group);
     const name = b.n || 'the library', i = INTERIORS.findIndex(e => e.name === name);
-    const e = { name, label: 'the Reading Room', frame: L, inside: I.group, room: I.room, blocks: I.blocks, floor: I.floor, door: { x: -W / 2, z: 0, w: 1.7, out: -1 } };
+    const e = { name, label: 'the Reading Room', panes, frame: L, inside: I.group, room: I.room, blocks: I.blocks, floor: I.floor, wins: I.wins, door: { x: -W / 2, z: 0, w: 1.7, out: -1 } };
     if (i >= 0) INTERIORS[i] = e; else INTERIORS.push(e); }
   // the cupola: a square base on the ridge, an octagonal lantern with arched openings, a dome and the weathervane
   const cz = b.cz || 0;

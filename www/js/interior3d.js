@@ -47,7 +47,8 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
   let sd = seed * 7919 + 1; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const T = 0.35, xi = W / 2 - T, zi = D / 2 - T, H = ceil - floor;   // (the inside faces of the walls)
   const plaster = mat([232, 222, 196], 0.45), wood = mat([92, 58, 34], 0.3), woodL = mat([128, 86, 50], 0.3), ceilM = mat([244, 240, 228], 0.55);
-  const brass = mat([190, 150, 70], 0.4), green = mat([30, 92, 58], 0.5), leather = mat([96, 40, 28], 0.3), sky = new THREE.MeshBasicMaterial({ color: col([214, 230, 240]) });
+  const brass = mat([190, 150, 70], 0.4), green = mat([30, 92, 58], 0.5), leather = mat([96, 40, 28], 0.3), sky = new THREE.MeshBasicMaterial({ color: col([214, 230, 240]) }),
+    glassM = new THREE.MeshBasicMaterial({ color: col([200, 220, 230]), transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide });
   const white = mat([236, 234, 226], 0.5), lamp = new THREE.MeshBasicMaterial({ color: col([255, 236, 190]) });
   const put = (m, x, y, z, w, h, d, parent = g) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.position.set(x, y + h / 2, z); parent.add(k); return k; };
   // the floor, ceiling and walls (facing in)
@@ -57,7 +58,14 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
   // a wall: its middle at (x, z), facing (nx, nz) into the room, its length L
   const WALLS = { 'x-': [-xi, 0, 1, 0, 2 * zi], 'x+': [xi, 0, -1, 0, 2 * zi], 'z-': [0, -zi, 0, 1, 2 * xi], 'z+': [0, zi, 0, -1, 2 * xi] };
   for (const [side, [x, z, nx, nz, L]] of Object.entries(WALLS)) {
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(L, H), plaster); p.position.set(x, floor + H / 2, z); p.rotation.y = Math.atan2(nx, nz); g.add(p);
+    // (v1272, asked: "look out the windows") the wall with its windows cut out of it: you see out through them
+    const th = Math.atan2(nx, nz), sgn = nx ? -Math.sin(th) : Math.cos(th), sh = new THREE.Shape();
+    sh.moveTo(-L / 2, -H / 2); sh.lineTo(L / 2, -H / 2); sh.lineTo(L / 2, H / 2); sh.lineTo(-L / 2, H / 2); sh.lineTo(-L / 2, -H / 2);
+    for (const w of windows) if (w.side === side) {
+      const u = w.at * sgn, v0 = w.y0 - floor - H / 2, hole = new THREE.Path();
+      hole.moveTo(u - w.w / 2, v0); hole.lineTo(u - w.w / 2, v0 + w.h); hole.lineTo(u + w.w / 2, v0 + w.h); hole.lineTo(u + w.w / 2, v0); hole.lineTo(u - w.w / 2, v0); sh.holes.push(hole);
+    }
+    const p = new THREE.Mesh(new THREE.ShapeGeometry(sh), plaster); p.position.set(x, floor + H / 2, z); p.rotation.y = th; g.add(p);
     // the oak wainscot, up to the windows' sills, and its moulding; the cornice at the ceiling
     const along = nx ? [0.06, 0.32, L] : [L, 0.32, 0.06];
     put(wood, x + nx * 0.03, floor, z + nz * 0.03, ...along);
@@ -69,10 +77,15 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
   // the windows: daylight in white frames, a sill, the sash's meeting rail and its muntins
   for (const w of windows) {
     const [, , nx] = WALLS[w.side], [x, z] = onWall(w.side, w.at, 0.04), ax = !!nx;
-    const pane = new THREE.Mesh(new THREE.PlaneGeometry(w.w, w.h), sky); pane.position.set(x, w.y0 + w.h / 2, z); pane.rotation.y = Math.atan2(nx || 0, WALLS[w.side][3]); g.add(pane);
+    // its glass, out at the wall's outer face, all but clear; and the reveal, the wall's thickness, lining the opening
+    { const [gx, gz] = onWall(w.side, w.at, -T + 0.08), pane = new THREE.Mesh(new THREE.PlaneGeometry(w.w, w.h), glassM); pane.position.set(gx, w.y0 + w.h / 2, gz); pane.rotation.y = Math.atan2(nx || 0, WALLS[w.side][3]); pane.renderOrder = 2; g.add(pane); }
+    for (const k of [-1, 1]) { const [rx, rz] = onWall(w.side, w.at + k * (w.w / 2 + 0.02), -T / 2); put(plaster, rx, w.y0, rz, ax ? T : 0.04, w.h, ax ? 0.04 : T); }
+    for (const yy of [w.y0 - 0.04, w.y0 + w.h]) { const [rx, rz] = onWall(w.side, w.at, -T / 2); put(plaster, rx, yy, rz, ax ? T : w.w + 0.08, 0.04, ax ? w.w + 0.08 : T); }
+    // the sash: its meeting rail and muntins (six over six), out in the opening
+    { const fr2 = (dx, dy, sx, sy) => { const [px, pz] = onWall(w.side, w.at + dx, -T + 0.12); put(white, px, w.y0 + dy, pz, ax ? 0.05 : sx, sy, ax ? sx : 0.05); };
+      fr2(0, w.h * 0.6, w.w, 0.06); for (const k of [-1, 1]) fr2(k * w.w / 6, 0, 0.03, w.h); for (const f of [0.3, 0.85]) fr2(0, w.h * f, w.w, 0.03); }
     const fr = (dx, dy, sx, sy) => { const [px, pz] = onWall(w.side, w.at + dx, 0.07); put(white, px, w.y0 + dy, pz, ax ? 0.06 : sx, sy, ax ? sx : 0.06); };
     fr(0, -0.12, w.w + 0.3, 0.12); fr(0, w.h, w.w + 0.3, 0.14); fr(-w.w / 2 - 0.07, -0.12, 0.14, w.h + 0.26); fr(w.w / 2 + 0.07, -0.12, 0.14, w.h + 0.26);
-    fr(0, w.h * 0.62, w.w, 0.06); for (const k of [-1, 1]) fr(k * w.w / 6, 0, 0.035, w.h); for (const f of [0.31, 0.81]) fr(0, w.h * f, w.w, 0.035);
     { const [px, pz] = onWall(w.side, w.at, 0.16); put(woodL, px, w.y0 - 0.16, pz, ax ? 0.3 : w.w + 0.4, 0.05, ax ? w.w + 0.4 : 0.3); }   // the sill
   }
   // the doors from inside: dark green panels, a fanlight, a white surround
@@ -237,5 +250,7 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
   if (books.length) inst(books, new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: col([50, 44, 36]) }), true);
   if (bands.length) inst(bands, mat([196, 160, 72], 0.5), false);
   if (mast.length) inst(mast, mat([240, 238, 232], 0.6), false);
-  return { group: g, room: { x0: -xi + 0.45, x1: xi - 0.45, z0: -zi + 0.45, z1: zi - 0.45 }, blocks, floor, books: books.length };
+  // the windows, for a tap on one (bay3d.js indoorTap): the opening at the wall's inner face, and where to stand at it
+  const wins = windows.map(w => { const [, , nx, nz] = WALLS[w.side], [x, z] = onWall(w.side, w.at, 0), [fx, fz] = onWall(w.side, w.at, 1.2); return { x, z, nx, nz, half: w.w / 2, y0: w.y0, y1: w.y0 + w.h, stand: { u: fx, v: fz } }; });
+  return { group: g, room: { x0: -xi + 0.45, x1: xi - 0.45, z0: -zi + 0.45, z1: zi - 0.45 }, blocks, floor, wins, books: books.length };
 }

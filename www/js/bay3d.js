@@ -419,7 +419,7 @@ addEventListener('blur', () => walkKeys.clear());
 sceneEl.addEventListener('contextmenu', e => e.preventDefault());
 let tap0 = null;   // a tap (down and up, hardly moved) picks a live vessel: her AIS card (v988)
 sceneEl.addEventListener('pointerdown', e => {
-  if (ground) { sceneEl.setPointerCapture(e.pointerId); ground.drag = { x: e.clientX, y: e.clientY }; return; }   // (at street level: drag to look round)
+  if (ground) { sceneEl.setPointerCapture(e.pointerId); ground.drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() }; return; }   // (at street level: drag to look round)
   tap0 = pointers.size ? null : { x: e.clientX, y: e.clientY, t: performance.now() };
   if (nest.on) { sceneEl.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); nest.drag = pointers.size === 1 ? { x: e.clientX, y: e.clientY } : { pinch: pinchState(), zoom: nest.zoom }; return; }   // in the crow's nest: look round
   anim = null; fly?.pause(); sceneEl.setPointerCapture(e.pointerId);   // (following stops when you drag, not on a tap: v988; a flyover pauses)
@@ -468,7 +468,9 @@ sceneEl.addEventListener('pointermove', e => {
   }
 });
 const endPointer = e => {
-  if (ground) { ground.drag = null; return; }
+  if (ground) { const g = ground.drag; ground.drag = null;   // (v1272: inside, a tap walks you there)
+    if (g && eye?.inside && e.type === 'pointerup' && Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < 7 && performance.now() - g.t < 600) indoorTap(e.clientX, e.clientY);
+    return; }
   pointers.delete(e.pointerId);
   if (tap0 && e.type === 'pointerup' && !pointers.size && Math.hypot(e.clientX - tap0.x, e.clientY - tap0.y) < 7 && performance.now() - tap0.t < 600) tapAt(e.clientX, e.clientY);
   tap0 = null;
@@ -2104,21 +2106,67 @@ function goInside(I) {
   if (!ground || !eye) return;
   ground.endRoute?.(); ground.mode = 'walk'; ground.turnTo = null; ground.pending = null;
   const D = I.door, p = inWorld(I, D.x - D.out * 1.3, 0, D.z);
-  eye.lon = lonOf(p.x); eye.lat = latOf(p.z); eye.az = azOf(I, -D.out, 0); eye.pitch = 2; eye.inside = I;
-  for (const J of INTERIORS) J.inside.visible = J === I;
+  eye.lon = lonOf(p.x); eye.lat = latOf(p.z); eye.az = azOf(I, -D.out, 0); eye.pitch = 2; eye.inside = I; eye.goal = null;
+  for (const J of INTERIORS) { J.inside.visible = J === I; for (const m of J.panes || []) m.visible = J !== I; }   // (v1272: its outside glass out of the way of the view out)
   ground.sync?.(); signT = 0;
 }
 function goOutside() {
   const I = eye?.inside; if (!I) return;
   const D = I.door, p = inWorld(I, D.x + D.out * 3.4, 0, D.z);
-  eye.lon = lonOf(p.x); eye.lat = latOf(p.z); eye.az = azOf(I, D.out, 0); eye.pitch = 4; eye.inside = null; I.inside.visible = false;
+  eye.lon = lonOf(p.x); eye.lat = latOf(p.z); eye.az = azOf(I, D.out, 0); eye.pitch = 4; eye.inside = null; eye.goal = null; I.inside.visible = false; for (const m of I.panes || []) m.visible = true;
   ground?.sync?.(); signT = 0;
+}
+const freeIn = (I, u, v) => { const R = I.room; return u >= R.x0 && u <= R.x1 && v >= R.z0 && v <= R.z1 && !I.blocks.some(b => u > b[0] - 0.4 && u < b[1] + 0.4 && v > b[2] - 0.4 && v < b[3] + 0.4); };
+// (v1272, asked: "I want to be able to move around the main reading room, and also look out the windows") a tap or click
+// inside: you walk that way, as far as the floor goes or the furniture lets you, and end facing where you tapped; tap a
+// window and you're at it, looking out
+const _ray = new THREE.Raycaster(), _ndc = new THREE.Vector2();
+function indoorTap(cx, cy) {
+  const I = eye?.inside; if (!I) return;
+  const r = renderer.domElement.getBoundingClientRect(); _ndc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  _ray.setFromCamera(_ndc, camera); const o = _ray.ray.origin, d = _ray.ray.direction;
+  const p = inLocal(I, o.x, o.z), q = inLocal(I, o.x + d.x, o.z + d.z), hx = q.x - p.x, hz = q.z - p.z, hl = Math.hypot(hx, hz); if (hl < 1e-3) return;
+  const fy = inWorld(I, 0, I.floor, 0).y, far = d.y < -0.01 ? Math.min(30, (fy - o.y) / d.y * hl) : 30;   // (how far along the floor the tap lands)
+  // a window tapped: to stand before it, looking straight out
+  I.frame.updateWorldMatrix(true, false);
+  const lo = I.frame.worldToLocal(o.clone()), ld = I.frame.worldToLocal(o.clone().add(d)).sub(lo);
+  let win = null, wt = Infinity;
+  for (const w of I.wins || []) {
+    const den = ld.x * -w.nx + ld.z * -w.nz; if (den <= 1e-4) continue;   // (heading out through it)
+    const t = ((w.x - lo.x) * -w.nx + (w.z - lo.z) * -w.nz) / den; if (t <= 0 || t >= wt) continue;
+    const hx2 = lo.x + ld.x * t, hy = lo.y + ld.y * t, hz2 = lo.z + ld.z * t, along = Math.abs((hx2 - w.x) * w.nz - (hz2 - w.z) * w.nx);
+    if (along <= w.half + 0.15 && hy >= w.y0 - 0.2 && hy <= w.y1 + 0.2) { win = w; wt = t; }
+  }
+  if (win) { const path = roomPath(I, p.x, p.z, win.stand.u, win.stand.v); if (path) { eye.goal = { path, face: azOf(I, -win.nx, -win.nz) }; eye.pitch = 0; walkKeys.clear(); } return; }
+  const R = I.room; let tu = p.x, tv = p.z;   // (where the tap lands, or the room's edge that way)
+  for (let s = 0.1; s <= far; s += 0.1) { const u = p.x + hx / hl * s, v = p.z + hz / hl * s; if (u < R.x0 || u > R.x1 || v < R.z0 || v > R.z1) break; tu = u; tv = v; }
+  const path = roomPath(I, p.x, p.z, tu, tv);
+  if (path) { eye.goal = { path, face: azOf(I, hx, hz) }; walkKeys.clear(); }
+}
+// the way across the room from (u0, v0) to the free spot nearest (u1, v1): a breadth-first search over 25 cm squares,
+// then cut short wherever there's a clear straight line → [{ u, v }, ...]
+function roomPath(I, u0, v0, u1, v1) {
+  const R = I.room, C = 0.25, nx = Math.ceil((R.x1 - R.x0) / C) + 1, nz = Math.ceil((R.z1 - R.z0) / C) + 1;
+  const cu = i => R.x0 + i * C, cv = j => R.z0 + j * C, free = new Uint8Array(nx * nz);
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) free[i * nz + j] = freeIn(I, cu(i), cv(j)) ? 1 : 0;
+  const near = (u, v) => { let b = -1, bd = Infinity; for (let k = 0; k < free.length; k++) if (free[k]) { const d = (cu(k / nz | 0) - u) ** 2 + (cv(k % nz) - v) ** 2; if (d < bd) { bd = d; b = k; } } return b; };
+  const s = near(u0, v0), t = near(u1, v1); if (s < 0 || t < 0) return null;
+  const prev = new Int32Array(free.length).fill(-1); prev[s] = s; const Q = [s];
+  for (let h = 0; h < Q.length && prev[t] < 0; h++) { const k = Q[h], i = k / nz | 0, j = k % nz;
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const ii = i + a, jj = j + b, kk = ii * nz + jj;
+      if (ii < 0 || jj < 0 || ii >= nx || jj >= nz || !free[kk] || prev[kk] >= 0) continue; if (a && b && !(free[ii * nz + j] && free[i * nz + jj])) continue; prev[kk] = k; Q.push(kk); } }
+  if (prev[t] < 0) return null;
+  const cells = []; for (let k = t; k !== s; k = prev[k]) cells.push({ u: cu(k / nz | 0), v: cv(k % nz) }); cells.reverse();
+  const clear = (a, b) => { const L = Math.hypot(b.u - a.u, b.v - a.v); for (let d = 0; d <= L; d += 0.1) if (!freeIn(I, a.u + (b.u - a.u) * d / L, a.v + (b.v - a.v) * d / L)) return false; return true; };
+  const out = []; let from = { u: u0, v: v0 };
+  for (let k = 0; k < cells.length; k++) if (k === cells.length - 1 || !clear(from, cells[k + 1])) { out.push(cells[k]); from = cells[k]; }
+  return out;
 }
 function walkInside(I, step) {
   const a = eye.az * DEG, x = wx(eye.lon), z = wz(eye.lat), p = inLocal(I, x, z), q = inLocal(I, x + Math.sin(a) * step, z - Math.cos(a) * step);
   const R = I.room, D = I.door;
   if ((q.x - p.x) * D.out > 0 && (q.x - D.x) * D.out > -0.95 && Math.abs(q.z - D.z) < D.w / 2 + 0.3) { goOutside(); return; }   // (out through the door)
-  const free = (u, v) => u >= R.x0 && u <= R.x1 && v >= R.z0 && v <= R.z1 && !I.blocks.some(b => u > b[0] - 0.6 && u < b[1] + 0.6 && v > b[2] - 0.6 && v < b[3] + 0.6);
+  const free = (u, v) => freeIn(I, u, v);
   let u = q.x, v = q.z;
   if (!free(u, v)) { if (free(u, p.z)) v = p.z; else if (free(p.x, v)) u = p.x; else return; }
   const w = inWorld(I, u, 0, v); eye.lon = lonOf(w.x); eye.lat = latOf(w.z);
@@ -2142,6 +2190,17 @@ function stepWalk(dt) {
     if (R.arrived || performance.now() - (R.synced || 0) > 500) { R.synced = performance.now(); ground.sync?.(); }
     return;
   }
+  if (eye.inside && eye.goal && !walkKeys.size) {   // (v1272) walking to where you tapped, then turning to face it
+    const I = eye.inside, G = eye.goal, x = wx(eye.lon), z = wz(eye.lat), p = inLocal(I, x, z), N = G.path[0];
+    while (G.path.length > 1 && Math.hypot(G.path[0].u - p.x, G.path[0].v - p.z) < 0.08) G.path.shift();
+    const du = (N ? G.path[0].u : p.x) - p.x, dv = (N ? G.path[0].v : p.z) - p.z, dist = Math.hypot(du, dv);
+    const want = dist > 0.08 ? azOf(I, du, dv) : G.face, off = ((want - eye.az + 540) % 360) - 180, st = 160 * dt;
+    eye.az = Math.abs(off) <= st ? want : (eye.az + Math.sign(off) * st + 360) % 360;
+    if (dist > 0.08) { if (Math.abs(off) < 50) { const k = Math.min(dist, GROUND_SPEEDS[ground.speed[ground.mode]] * dt) / dist, w = inWorld(I, p.x + du * k, 0, p.z + dv * k); eye.lon = lonOf(w.x); eye.lat = latOf(w.z); } }
+    else if (Math.abs(off) <= st) eye.goal = null;
+    return;
+  }
+  if (eye.goal) eye.goal = null;   // (an arrow key takes over)
   if (!walkKeys.size) return;
   const run = walkKeys.has('Shift') || walkKeys.shiftHeld, turn = (walkKeys.has('ArrowRight') ? 1 : 0) - (walkKeys.has('ArrowLeft') ? 1 : 0), go = (walkKeys.has('ArrowUp') ? 1 : 0) - (walkKeys.has('ArrowDown') ? 1 : 0);
   if (turn) eye.az = (eye.az + turn * 75 * dt + 360) % 360;
@@ -4591,7 +4650,7 @@ const meDot = (() => {
   }
   function upAgain() {
     if (!ground) return;
-    endRoute(); for (const I of INTERIORS) I.inside.visible = false; const prev = ground.prev; ground = null; eye = null; gbar.hidden = true; walkKeys.clear(); droneMesh.visible = false;
+    endRoute(); for (const I of INTERIORS) { I.inside.visible = false; for (const m of I.panes || []) m.visible = true; } const prev = ground.prev; ground = null; eye = null; gbar.hidden = true; walkKeys.clear(); droneMesh.visible = false;
     document.getElementById('labels').style.visibility = ''; document.body.classList.remove('atground');
     camera.fov = 50; camera.near = 1; camera.updateProjectionMatrix();
     Object.assign(view, prev); clampView(); placeCamera();
@@ -4667,7 +4726,7 @@ const meDot = (() => {
     gbar.querySelector('#gspeed').textContent = `${mph(ms)} mph`;
     const P = ground.pending;
     if (walkNote || R) { gbar.querySelector('#ghelp').textContent = walkNote || (R.arrived ? `You've arrived: ${R.name}` : `${m === 'drone' ? 'Flying' : 'Walking'} to ${R.name} · ${farTxt(R.len - R.s)} to go · an arrow key takes over`); droneMesh.visible = m === 'drone'; return; }
-    if (eye?.inside) { gbar.querySelector('#ghelp').textContent = '↑↓ walk · ←→ turn · drag to look round · out by the door you came in'; droneMesh.visible = false; return; }
+    if (eye?.inside) { gbar.querySelector('#ghelp').textContent = 'Tap the floor or a window to walk there · ↑↓ walk · ←→ turn · drag to look round · out by the door'; droneMesh.visible = false; return; }
     gbar.querySelector('#ghelp').textContent = m === 'drone' ? (P ? `Turning ${P.delta < 0 ? 'left' : 'right'}${P.name ? ` at ${P.name}` : ' at the corner'} · ↑ to get there` : '↑ fly ahead · ← → turn at the corner · ↓ turn round · drag: height') : '↑↓ walk · ←→ turn · Shift faster · drag to look round';
     droneMesh.visible = m === 'drone';
   }
@@ -5454,7 +5513,7 @@ let lastInput = performance.now();
 const woke = () => { lastInput = performance.now(); };
 for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart']) addEventListener(ev, woke, { passive: true, capture: true });
 const IDLE_MS = 4000, IDLE_STEP = 1000 / 12;
-const busy = () => !!(drag || anim || follow || nest.on || fly?.on() || picking || walkKeys.size || ground?.turnTo != null || (ground?.route && !ground.route.arrived)) || performance.now() - lastInput < IDLE_MS;
+const busy = () => !!(eye?.goal || drag || anim || follow || nest.on || fly?.on() || picking || walkKeys.size || ground?.turnTo != null || (ground?.route && !ground.route.arrived)) || performance.now() - lastInput < IDLE_MS;
 const nextFrame = () => busy() ? requestAnimationFrame(frame) : setTimeout(() => requestAnimationFrame(frame), IDLE_STEP - 16);
 function frame(now) {
   if (++fpsN === 60) { window.__fps = Math.round(60000 / (performance.now() - fpsT)); fpsN = 0; fpsT = performance.now(); }
@@ -5564,6 +5623,9 @@ window.__bay3d = {   // for AudioChart (returning to the chart where you were) a
   // (v1201, for the bus video, design/pending/bus-video) ride a train or bus by her id ('mta:9752'), in a ride mode; leave
   rideMover: (id, mode = 'helm') => { const v = rail.items().find(p => p.id === id); if (!v) return null; ride(v, mode); return id; },
   leaveRide: () => { if (nest.on) leaveRide(); if (follow) stopFollow(); },
+  standInside: (lx, lz, lookX, lookZ, k = 0) => {   // (v1272, for tests) at street level: stand in a room (INTERIORS[k]) at (lx, lz) in its frame, looking (lookX, lookZ)
+    const I = INTERIORS[k]; if (!I || !ground || !eye) return false; goInside(I);
+    const w = inWorld(I, lx, 0, lz); eye.lon = lonOf(w.x); eye.lat = latOf(w.z); eye.az = azOf(I, lookX, lookZ); eye.pitch = 0; return true; },
   walkEye: e => { eye = e || null; document.getElementById('labels').style.visibility = eye ? 'hidden' : ''; if (!eye) { camera.fov = 50; camera.updateProjectionMatrix(); placeCamera(); } },   // (no place names floating over the street)   // (v1205) see eyeCamera
   // (v1205, for the Brooklyn-to-the-Met tour video) the live ships, in short, and ride one by her MMSI
   liveShips: () => live.filter(v => v.A).map(v => ({ mmsi: v.mmsi, name: v.A.name || '', what: v.what || v.model || '', L: v.L, lat: latOf(v.z), lon: lonOf(v.x), sog: v.A.sog, cog: v.A.cog, age: v.A.age, on: !!v.on })),

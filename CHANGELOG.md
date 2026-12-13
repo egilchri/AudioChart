@@ -1,5 +1,11 @@
 # Changelog
 
+## v1272: Walk around the Reading Room and look out its windows
+
+- Asked: "I want to be able to move around the main reading room, and also look out the windows". The windows were solid panels; now they are openings in the wall, with a deep plaster reveal, the sash's muntins and almost-clear glass. While you're inside, the outside glass and frames are hidden so you see Camden through them: Main Street and the church steeple one way, Mount Battie, the amphitheatre and the harbour side the others. Three windows that the harbour-side wing is built against are bookcases inside instead of looking into its brick.
+- Tap or click inside to walk there. A path is found round the tables and chairs. Tap a window and you walk to stand before it, looking straight out. Arrow keys still work and take over from a tap. You can get closer to the furniture than before.
+- Tests: `__bay3d.standInside(x, z, lookX, lookZ)` stands you in the room (its own frame) for screenshots.
+
 ## v1271: The Camden library's Reading Room as it is today
 
 - Asked: "Can't we do today's version of the library?" The room behind the Main Street door is now the library's Reading Room as it is today: the 1928 building is the library's third floor, and most of the books are in the 1996 Centennial Wing below it. From the library's own page: "tables and window seats for quiet reading, and computers for research and reference ... periodicals and newspapers". From Yankee's 2013 piece (via PenBay Pilot): comfortable armchairs, soaring ceilings, the harbour windows, and new carpet and paint. So the room now has carpet instead of oak boards, a cushioned seat in every window, two computer tables, display racks of magazines on the end wall, a newspaper rack, and two pairs of armchairs. The circulation desk is gone.
