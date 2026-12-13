@@ -1,5 +1,9 @@
 # Changelog
 
+## v1266: Roads for Rockport and North Haven
+
+- Village-style streets from OpenStreetMap. Rockport has sidewalks at the village centre (Main, Central, Pascal). North Haven village has none, as on the ground.
+
 ## v1265: Roads for Stonington, Castine and Searsport
 
 - Village-style streets from OpenStreetMap, with sidewalks along each town's Main Street business blocks.
