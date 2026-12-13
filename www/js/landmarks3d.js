@@ -4,6 +4,7 @@
 // front's central pavilion (Richard Morris Hunt's, 1902: three great arches between paired Corinthian columns, the
 // uncarved blocks over them, the cornice), its banners, the steps down to the avenue, and the two fountains.
 import * as THREE from 'three';
+import { buildInterior } from './interior3d.js';
 
 const mat = (rgb, extra = {}) => new THREE.MeshLambertMaterial({ color: new THREE.Color().setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace), ...extra });
 
@@ -102,6 +103,9 @@ function buildMet(b, wx, wz) {
 export const LIGHTHOUSES = [];
 // (v1260) clearings the views' trees keep out of (the photo's canopy put spruce on the amphitheatre's lawn): world x/z, radius
 export const CLEARINGS = [];
+// (v1270) the rooms you can walk into: { name, frame (its Group: local x across, z along), inside (the room's group), room,
+// blocks, floor (local y), door: { x, z, w, out (the way out along local x) } }
+export const INTERIORS = [];
 const clear = (x, z, r) => { if (!CLEARINGS.some(c => c.x === x && c.z === z)) CLEARINGS.push({ x, z, r }); };   // (a town built again adds none twice)
 export const inClearing = (x, z) => { for (const c of CLEARINGS) if ((x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r) return true; return false; };
 
@@ -292,6 +296,16 @@ function buildLibrary(b, wx, wz) {
     put(brick, wxc, -3.5, wzc, ww, we + 3.5, wl); put(white, wxc, we - 0.6, wzc, ww + 0.4, 0.6, wl + 0.4);
     const wr2 = hipRoof(ww + 0.7, wl + 0.7, wr - we, slate); wr2.position.set(wxc, we, wzc); L.add(wr2);
     for (const z of [-3.5, 0, 3.5]) win(wxc + ww / 2, wzc + z, 1, 0, -1.2, 2.6, 1.2); }
+  // (v1270, asked: "walk up to a library, like the Camden library, and went inside") its main floor's reading room, in
+  // through the Main Street door (interior3d.js); hidden till a walker's near, bay3d.js
+  { const sides = [];
+    for (const z of [-7.6, -4.2, 4.2, 7.6]) sides.push({ side: 'x-', at: z }, { side: 'x+', at: z });
+    sides.push({ side: 'x+', at: 0 }); for (const x of [-3.4, 0, 3.4]) sides.push({ side: 'z-', at: x }, { side: 'z+', at: x });
+    const I = buildInterior({ W, D, floor: 1.1, ceil: E - 0.8, doors: [{ side: 'x-', at: 0, w: 1.7, h: 2.7 }], windows: sides.map(o => ({ ...o, y0: 1.6, h: 3.0, w: 1.3 })) });
+    I.group.visible = false; L.add(I.group);
+    const name = b.n || 'the library', i = INTERIORS.findIndex(e => e.name === name);
+    const e = { name, frame: L, inside: I.group, room: I.room, blocks: I.blocks, floor: I.floor, door: { x: -W / 2, z: 0, w: 1.7, out: -1 } };
+    if (i >= 0) INTERIORS[i] = e; else INTERIORS.push(e); }
   // the cupola: a square base on the ridge, an octagonal lantern with arched openings, a dome and the weathervane
   const cz = b.cz || 0;
   put(white, 0, H - 1.2, cz, 2.6, 2.4, 2.6);

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1270: Walk into the Camden Public Library
+
+- Asked: "What if we walked up to a library, like the Camden library, and went inside? We could see books on the wall, or on tables." At street level by the library, 🚪 Go in (or walk up its Main Street steps to the door) takes you into its main-floor reading room. Inside: oak bookcases holding thousands of books between the tall windows, two long reading tables with green-shaded lamps, chairs and open books, the circulation desk by the door, and globe lights. Walk with the arrow keys (you're kept off the walls and furniture). Leave through the door you came in by, or with 🚪 Go out. The room is a furnished reading room in the building's style, not a survey of today's layout.
+- New www/js/interior3d.js builds the room inside a landmark's walls. landmarks3d.js INTERIORS lists the rooms you can enter, and bay3d.js handles the door, the floor height and walking inside. Added to How do I….
+
 ## v1269: Village bridges drawn level across the river
 
 - Reported from a screenshot of Rockport: Pascal Avenue ran down into the Goose River gorge and stopped at the bank. The streets build had left out every bridge. Now a village's short road bridges (150 m at most) are kept, marked `b`, and streets3d.js lays each one level from bank to bank, with a concrete fascia, underside and a parapet each side. 13 bridges in Rockport, Camden, Belfast, Bar Harbor and Lincolnville Beach. design/streets/build_streets.py keeps them in a full build; `ADD_BRIDGES=1` adds them to a town's file as already built.

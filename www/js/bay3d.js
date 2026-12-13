@@ -17,7 +17,7 @@ import { makeSailboat, fleetType } from './sailboat3d.js';
 import { makeAngelique, makeBowdoin } from './angelique3d.js';
 import { makeWildlife, ledgesFrom } from './wildlife3d.js';
 import { makeMoorings } from './moorings3d.js';
-import { LIGHTHOUSES, CLEARINGS, inClearing } from './landmarks3d.js';
+import { LIGHTHOUSES, CLEARINGS, inClearing, INTERIORS } from './landmarks3d.js';
 import { callsOn, trackOf, alongTrack, cruiseState, ferryState, ferryDepartures, ferryLine, ferrySlipModel, terminalLot, terminalHouse, cruiseShipModel, ferryModelSimple, launchModel, cblModel, mins } from './vessels.js';
 import { REGIONS3D, REGION3D_KEY, regions3dOffered } from './regions3d.js';
 import { setRegionTZ, minOfDay, bayMs, bayDay, bayTime, bayDayTime } from './regiontime.js';
@@ -1233,7 +1233,10 @@ function crossingsAhead(x, z, hx, hz, R) {
 const groundTxt = () => document.getElementById('groundtxt');
 function walkSigns() {
   const x = wx(eye.lon), z = wz(eye.lat), h = eye.az, hx = Math.sin(h * DEG), hz = -Math.cos(h * DEG), on = streetOf(x, z, h), out = [];
-  const gt = groundTxt(); if (gt) { const t = on ? `On ${shortSt(on)}` : 'At street level'; if (gt.textContent !== t) gt.textContent = t; }
+  const I = eye.inside, nd = I ? null : ground?.mode === 'walk' ? doorNear(x, z) : null, db = document.querySelector('#groundbar .door');   // (v1270)
+  if (db) { db.hidden = !I && !nd; db.textContent = I ? '🚪 Go out' : nd ? `🚪 Go in: ${nd.name}` : ''; db.door = nd; }
+  const gt = groundTxt(); if (gt) { const t = I ? `In ${I.name}` : on ? `On ${shortSt(on)}` : 'At street level'; if (gt.textContent !== t) gt.textContent = t; }
+  if (I) return [];
   for (const t of townList) if (t.junctions) for (const j of t.junctions) {
     const dx = j.x - x, dz = j.z - z, d = Math.hypot(dx, dz); if (d > (ground?.mode === 'drone' ? 380 : 220)) continue;   // (by drone, further: v1213)
     if (d > 12 && (dx * hx + dz * hz) / d < -0.2) continue;   // (behind you: drag or turn round to see it)
@@ -2085,6 +2088,41 @@ function clearOfRoofs(at, D, el, az0) {
 // eye on the sidewalk: { lon, lat, az (looking, 0 = north), pitch (degrees up), h (eye height, 1.7 m), fov }; set by
 // __bay3d.walkEye (null to give the camera back), placed after everything has moved, every frame
 let eye = null;
+// (v1270, asked: "walk up to a library, like the Camden library, and went inside") a room you can walk into (INTERIORS,
+// landmarks3d.js: the Camden Public Library's reading room): walk up its front steps to the door, or 🚪 Go in, and you're
+// inside (eye.inside), on its floor, kept off its walls and furniture; out the way you came in, or 🚪 Go out
+const _iv = new THREE.Vector3();
+const inLocal = (I, x, z) => { I.frame.updateWorldMatrix(true, false); const v = I.frame.worldToLocal(_iv.set(x, 0, z)); return { x: v.x, z: v.z }; };
+const inWorld = (I, x, y, z) => { I.frame.updateWorldMatrix(true, false); const v = I.frame.localToWorld(_iv.set(x, y, z)); return { x: v.x, y: v.y, z: v.z }; };
+const azOf = (I, lx, lz) => { const a = inWorld(I, 0, 0, 0), b = inWorld(I, lx, 0, lz); return (Math.atan2(b.x - a.x, -(b.z - a.z)) / DEG + 360) % 360; };   // (a way in its frame, as a bearing)
+function doorNear(x, z, r = 25) {   // the nearest door within r m, outside
+  let best = null, bd = r;
+  for (const I of INTERIORS) { const D = I.door, a = inWorld(I, D.x + D.out * 2.5, 0, D.z), d = Math.hypot(a.x - x, a.z - z); if (d < bd) { bd = d; best = I; } }
+  return best;
+}
+function goInside(I) {
+  if (!ground || !eye) return;
+  ground.endRoute?.(); ground.mode = 'walk'; ground.turnTo = null; ground.pending = null;
+  const D = I.door, p = inWorld(I, D.x - D.out * 1.3, 0, D.z);
+  eye.lon = lonOf(p.x); eye.lat = latOf(p.z); eye.az = azOf(I, -D.out, 0); eye.pitch = 2; eye.inside = I;
+  for (const J of INTERIORS) J.inside.visible = J === I;
+  ground.sync?.(); signT = 0;
+}
+function goOutside() {
+  const I = eye?.inside; if (!I) return;
+  const D = I.door, p = inWorld(I, D.x + D.out * 3.4, 0, D.z);
+  eye.lon = lonOf(p.x); eye.lat = latOf(p.z); eye.az = azOf(I, D.out, 0); eye.pitch = 4; eye.inside = null; I.inside.visible = false;
+  ground?.sync?.(); signT = 0;
+}
+function walkInside(I, step) {
+  const a = eye.az * DEG, x = wx(eye.lon), z = wz(eye.lat), p = inLocal(I, x, z), q = inLocal(I, x + Math.sin(a) * step, z - Math.cos(a) * step);
+  const R = I.room, D = I.door;
+  if ((q.x - p.x) * D.out > 0 && (q.x - D.x) * D.out > -0.95 && Math.abs(q.z - D.z) < D.w / 2 + 0.3) { goOutside(); return; }   // (out through the door)
+  const free = (u, v) => u >= R.x0 && u <= R.x1 && v >= R.z0 && v <= R.z1 && !I.blocks.some(b => u > b[0] - 0.6 && u < b[1] + 0.6 && v > b[2] - 0.6 && v < b[3] + 0.6);
+  let u = q.x, v = q.z;
+  if (!free(u, v)) { if (free(u, p.z)) v = p.z; else if (free(p.x, v)) u = p.x; else return; }
+  const w = inWorld(I, u, 0, v); eye.lon = lonOf(w.x); eye.lat = latOf(w.z);
+}
 // (v1211) walking at street level: ↑ ahead, ↓ back, ← → turn, Shift to hurry; a wall stops you, or you slide along it
 function stepWalk(dt) {
   if (!ground || !eye) return;
@@ -2093,6 +2131,7 @@ function stepWalk(dt) {
     if (Math.abs(off) <= st) { eye.az = ground.turnTo; ground.turnTo = null; } else eye.az = (eye.az + Math.sign(off) * st + 360) % 360;
   }
   const R = ground.route;
+  if (R && eye.inside) goOutside();   // (v1270: a walk somewhere starts at the door)
   if (R) {   // (v1214) walking (or flying) the way to an address: along it at the speed you've set, looking 8 m ahead
     if (R.arrived) return;
     R.s = Math.min(R.len, R.s + GROUND_SPEEDS[ground.speed[ground.mode]] * (walkKeys.shiftHeld ? 2 : 1) * dt);
@@ -2107,6 +2146,7 @@ function stepWalk(dt) {
   const run = walkKeys.has('Shift') || walkKeys.shiftHeld, turn = (walkKeys.has('ArrowRight') ? 1 : 0) - (walkKeys.has('ArrowLeft') ? 1 : 0), go = (walkKeys.has('ArrowUp') ? 1 : 0) - (walkKeys.has('ArrowDown') ? 1 : 0);
   if (turn) eye.az = (eye.az + turn * 75 * dt + 360) % 360;
   if (!go) return;
+  if (eye.inside) { walkInside(eye.inside, GROUND_SPEEDS[ground.speed[ground.mode]] * (run ? 2 : 1) * go * dt); return; }
   let x = wx(eye.lon), z = wz(eye.lat);
   // walking roughly along a named street (within 25° of it), you're kept on it: turned gently onto its line, and drawn
   // back in off its edge, so a long walk follows the street instead of drifting into the buildings (v1211)
@@ -2121,6 +2161,10 @@ function stepWalk(dt) {
   const sp = GROUND_SPEEDS[ground.speed[ground.mode]] * (run ? 2 : 1) * go * dt, a = eye.az * DEG, dx = Math.sin(a) * sp, dz = -Math.cos(a) * sp;
   const ok = (px, pz) => { const m = Math.hypot(px - x, pz - z) || 1; return !inBuilding(px + (px - x) / m * 1.5, pz + (pz - z) / m * 1.5); };   // (stopping 1.5 m short of a wall, not nose to it)
   let nx = x + dx, nz = z + dz;
+  if (go > 0 && ground.mode === 'walk') for (const I of INTERIORS) {   // (v1270) up the steps and in at the door
+    const D = I.door, p = inLocal(I, x, z), q = inLocal(I, nx, nz), out = (q.x - D.x) * D.out;
+    if (out > -0.2 && out < 5.5 && Math.abs(q.z - D.z) < D.w / 2 + 0.8 && (q.x - p.x) * D.out < 0) { goInside(I); return; }
+  }
   if (!ok(nx, nz)) { if (ok(x + dx, z)) nz = z; else if (ok(x, z + dz)) nx = x; else return; }
   eye.lon = lonOf(nx); eye.lat = latOf(nz);
   const P = ground.pending;   // (a turn waiting for its corner: there, or just past it, onto the cross street at the corner itself)
@@ -2131,6 +2175,7 @@ function stepWalk(dt) {
 }
 addEventListener('keydown', e => { walkKeys.shiftHeld = e.shiftKey; }, true); addEventListener('keyup', e => { walkKeys.shiftHeld = e.shiftKey; }, true);
 function eyeCamera() {
+  if (ground?.mode === 'drone' && eye.inside) goOutside();   // (v1270: the drone's outdoors)
   if (ground?.mode === 'drone') {   // (v1213) by drone: behind her and over her, looking down the street ahead
     const x = wx(eye.lon), z = wz(eye.lat), g = Math.max(0, heightAt(eye.lon, eye.lat)), a = eye.az * DEG, H = ground.droneH, sx = Math.sin(a), sz = -Math.cos(a);
     camera.position.set(x - sx * H * 0.9, g + H, z - sz * H * 0.9);
@@ -2139,7 +2184,8 @@ function eyeCamera() {
     ground.drone?.position.set(x, g + H * 0.55, z); ground.drone?.rotation.set(0, -a, 0); for (const r of ground.drone?.rotors || []) r.rotation.y += 0.9;
     view.x = x; view.z = z; view.az = a; view.dist = 900; return;
   }
-  const x = wx(eye.lon), z = wz(eye.lat), y = Math.max(0, heightAt(eye.lon, eye.lat)) + (eye.h ?? 1.7), a = eye.az * DEG, p = (eye.pitch ?? 0) * DEG;
+  const x = wx(eye.lon), z = wz(eye.lat), a = eye.az * DEG, p = (eye.pitch ?? 0) * DEG;
+  const y = (eye.inside ? inWorld(eye.inside, 0, eye.inside.floor, 0).y : Math.max(0, heightAt(eye.lon, eye.lat))) + (eye.h ?? 1.7);   // (v1270: inside, on its floor)
   camera.position.set(x, y, z);
   camera.lookAt(x + Math.sin(a) * Math.cos(p) * 10, y + Math.sin(p) * 10, z - Math.cos(a) * Math.cos(p) * 10);
   camera.fov = eye.fov ?? 62; camera.near = 0.3; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
@@ -4545,18 +4591,19 @@ const meDot = (() => {
   }
   function upAgain() {
     if (!ground) return;
-    endRoute(); const prev = ground.prev; ground = null; eye = null; gbar.hidden = true; walkKeys.clear(); droneMesh.visible = false;
+    endRoute(); for (const I of INTERIORS) I.inside.visible = false; const prev = ground.prev; ground = null; eye = null; gbar.hidden = true; walkKeys.clear(); droneMesh.visible = false;
     document.getElementById('labels').style.visibility = ''; document.body.classList.remove('atground');
     camera.fov = 50; camera.near = 1; camera.updateProjectionMatrix();
     Object.assign(view, prev); clampView(); placeCamera();
   }
   const gbar = document.createElement('div'); gbar.id = 'groundbar'; gbar.hidden = true;
   gbar.innerHTML = '<b id="groundtxt">At street level</b><span class="gmode"><button type="button" data-m="walk" title="On foot, at eye height">🚶 Walk</button><button type="button" data-m="drone" title="A drone over the street, the camera behind it">🚁 Drone</button></span>'
-    + '<span class="gspd"><button type="button" data-d="-1" title="Slower (-)">−</button><em id="gspeed"></em><button type="button" data-d="1" title="Faster (+)">+</button></span><span id="ghelp"></span><button type="button" class="walkto" title="Type an address or a place, and walk there along the sidewalks">📍 Walk to…</button><button type="button" class="stop" hidden>■ Stop</button><button type="button" class="back">◀ Back up</button>';
+    + '<span class="gspd"><button type="button" data-d="-1" title="Slower (-)">−</button><em id="gspeed"></em><button type="button" data-d="1" title="Faster (+)">+</button></span><span id="ghelp"></span><button type="button" class="door" hidden title="Walk in at its front door (or walk up its steps to it)"></button><button type="button" class="walkto" title="Type an address or a place, and walk there along the sidewalks">📍 Walk to…</button><button type="button" class="stop" hidden>■ Stop</button><button type="button" class="back">◀ Back up</button>';
   gbar.querySelector('.back').addEventListener('click', upAgain);
   for (const b of gbar.querySelectorAll('.gmode button')) b.addEventListener('click', () => { if (!ground) return; ground.mode = b.dataset.m; ground.turnTo = null; ground.pending = null; walkKeys.clear(); if (ground.mode === 'walk') eye.pitch = 4; syncGbar(); b.blur(); });
   for (const b of gbar.querySelectorAll('.gspd button')) b.addEventListener('click', () => { setGroundSpeed(+b.dataset.d); b.blur(); });
   gbar.querySelector('.walkto').addEventListener('click', e => { e.currentTarget.blur(); openWalkTo(); });
+  gbar.querySelector('.door').addEventListener('click', e => { const b = e.currentTarget; b.blur(); if (eye?.inside) goOutside(); else if (b.door) goInside(b.door); });
   gbar.querySelector('.stop').addEventListener('click', e => { e.currentTarget.blur(); endRoute(); });
   // ── 📍 Walk to… (v1214, asked: "I should be able to put in address and 'walk there on the sidewalk'"): 🔍 Search's box
   // (search3d.js: the stations, the chart's places, OpenStreetMap's addresses), then the way there along the streets
@@ -4620,6 +4667,7 @@ const meDot = (() => {
     gbar.querySelector('#gspeed').textContent = `${mph(ms)} mph`;
     const P = ground.pending;
     if (walkNote || R) { gbar.querySelector('#ghelp').textContent = walkNote || (R.arrived ? `You've arrived: ${R.name}` : `${m === 'drone' ? 'Flying' : 'Walking'} to ${R.name} · ${farTxt(R.len - R.s)} to go · an arrow key takes over`); droneMesh.visible = m === 'drone'; return; }
+    if (eye?.inside) { gbar.querySelector('#ghelp').textContent = '↑↓ walk · ←→ turn · drag to look round · out by the door you came in'; droneMesh.visible = false; return; }
     gbar.querySelector('#ghelp').textContent = m === 'drone' ? (P ? `Turning ${P.delta < 0 ? 'left' : 'right'}${P.name ? ` at ${P.name}` : ' at the corner'} · ↑ to get there` : '↑ fly ahead · ← → turn at the corner · ↓ turn round · drag: height') : '↑↓ walk · ←→ turn · Shift faster · drag to look round';
     droneMesh.visible = m === 'drone';
   }
