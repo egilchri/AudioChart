@@ -2116,7 +2116,7 @@ function goOutside() {
   eye.lon = lonOf(p.x); eye.lat = latOf(p.z); eye.az = azOf(I, D.out, 0); eye.pitch = 4; eye.inside = null; eye.goal = null; I.inside.visible = false; for (const m of I.panes || []) m.visible = true;
   ground?.sync?.(); signT = 0;
 }
-const freeIn = (I, u, v) => { const R = I.room; return u >= R.x0 && u <= R.x1 && v >= R.z0 && v <= R.z1 && !I.blocks.some(b => u > b[0] - 0.4 && u < b[1] + 0.4 && v > b[2] - 0.4 && v < b[3] + 0.4); };
+const freeIn = (I, u, v) => { const R = I.room; return (I.area ? I.area(u, v) : u >= R.x0 && u <= R.x1 && v >= R.z0 && v <= R.z1) && !I.blocks.some(b => u > b[0] - 0.4 && u < b[1] + 0.4 && v > b[2] - 0.4 && v < b[3] + 0.4); };
 // (v1272, asked: "I want to be able to move around the main reading room, and also look out the windows") a tap or click
 // inside: you walk that way, as far as the floor goes or the furniture lets you, and end facing where you tapped; tap a
 // window and you're at it, looking out
@@ -4866,7 +4866,7 @@ const meDot = (() => {
     gbar.querySelector('#gspeed').textContent = `${mph(ms)} mph`;
     const P = ground.pending;
     if (walkNote || R) { gbar.querySelector('#ghelp').textContent = walkNote || (R.arrived ? `You've arrived: ${R.name}` : `${m === 'drone' ? 'Flying' : 'Walking'} to ${R.name} · ${farTxt(R.len - R.s)} to go · an arrow key takes over`); droneMesh.visible = m === 'drone'; return; }
-    if (eye?.inside) { gbar.querySelector('#ghelp').textContent = 'Tap the floor or a window to walk there · tap the glowing book to open it · ↑↓ walk · ←→ turn · drag to look round · out by the door'; droneMesh.visible = false; return; }
+    if (eye?.inside) { gbar.querySelector('#ghelp').textContent = (eye.inside.book ? 'Tap the floor or a window to walk there · tap the glowing book to open it · ' : 'Tap the floor or a window to walk there · ') + '↑↓ walk · ←→ turn · drag to look round · out by the door'; droneMesh.visible = false; return; }
     gbar.querySelector('#ghelp').textContent = m === 'drone' ? (P ? `Turning ${P.delta < 0 ? 'left' : 'right'}${P.name ? ` at ${P.name}` : ' at the corner'} · ↑ to get there` : '↑ fly ahead · ← → turn at the corner · ↓ turn round · drag: height') : '↑↓ walk · ←→ turn · Shift faster · drag to look round';
     droneMesh.visible = m === 'drone';
   }
@@ -5764,7 +5764,7 @@ window.__bay3d = {   // for AudioChart (returning to the chart where you were) a
   rideMover: (id, mode = 'helm') => { const v = rail.items().find(p => p.id === id); if (!v) return null; ride(v, mode); return id; },
   leaveRide: () => { if (nest.on) leaveRide(); if (follow) stopFollow(); },
   standInside: (lx, lz, lookX, lookZ, k = 0) => {   // (v1272, for tests) at street level: stand in a room (INTERIORS[k]) at (lx, lz) in its frame, looking (lookX, lookZ)
-    const I = INTERIORS[k]; if (!I || !ground || !eye) return false; goInside(I);
+    const I = typeof k === 'string' ? INTERIORS.find(e => e.name === k) : INTERIORS[k]; if (!I || !ground || !eye) return false; goInside(I);
     const w = inWorld(I, lx, 0, lz); eye.lon = lonOf(w.x); eye.lat = latOf(w.z); eye.az = azOf(I, lookX, lookZ); eye.pitch = 0; return true; },
   bookSpot: (k = 0) => { const I = INTERIORS[k], B = I?.book; if (!B) return null; const v = B.mesh.getWorldPosition(new THREE.Vector3()).project(camera), r = renderer.domElement.getBoundingClientRect(); return { u: B.u, v: B.v, stand: B.stand, sx: r.left + (v.x + 1) / 2 * r.width, sy: r.top + (1 - v.y) / 2 * r.height }; },   // (v1273, for tests)
   walkEye: e => { eye = e || null; document.getElementById('labels').style.visibility = eye ? 'hidden' : ''; if (!eye) { camera.fov = 50; camera.updateProjectionMatrix(); placeCamera(); } },   // (no place names floating over the street)   // (v1205) see eyeCamera

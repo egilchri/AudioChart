@@ -696,7 +696,25 @@ function wallMat() {
 export const BAY_M = 2.8, STOREY_M = 2.9, SHINGLE_M = 2.2;
 export function buildTown(T) {   // → a Group of the town's buildings and wharves, in world coordinates
   const group = new THREE.Group(); group.name = T.name;
-  const wall = { pos: [], uv: [], col: [], hs: [] }, roof = { pos: [], uv: [], col: [] }, chim = { pos: [], uv: [], col: [] };
+  let wall = { pos: [], uv: [], col: [], hs: [] }, roof = { pos: [], uv: [], col: [] }, chim = { pos: [], uv: [], col: [] };
+  // (v1274) a landmark with userData.ownBody: its body drawn as the others are, but into meshes of its own, handed to it
+  // (ownBody(meshes)), so it can hide them (a library you've walked into: its walls out of the way of its windows)
+  const town = { wall, roof, chim }, LIST = T.buildings.slice(); let owning = null;
+  const meshesOf = (Gs, into) => {
+    const out = [];
+    for (const [G, map] of Gs) {
+      if (!G.pos.length) continue;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(G.pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(G.uv, 2));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(G.col, 3));
+      if (G.hs) geo.setAttribute('house', new THREE.Float32BufferAttribute(G.hs, 1));
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, map === WALL_TEX ? wallMat() : new THREE.MeshLambertMaterial({ vertexColors: true, ...(map ? { map } : {}) })); into.add(m); out.push(m);
+    }
+    return out;
+  };
+  const ownDone = () => { if (!owning) return; const lg = owning; owning = null; lg.userData.ownBody(meshesOf([[wall, WALL_TEX], [roof, ROOF_TEX], [chim, null]], lg)); ({ wall, roof, chim } = town); };
   let curHouse = 0;   // (v1250) the building being drawn is a house: its walls get shutters
   const lin = (rgb, f = 1) => { const c = new THREE.Color().setRGB(rgb[0] / 255 * f, rgb[1] / 255 * f, rgb[2] / 255 * f, THREE.SRGBColorSpace); return [c.r, c.g, c.b]; };
   // a quad a-b-c-d (counter-clockwise seen from outside), uv per corner
@@ -715,8 +733,10 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
     const L = Math.hypot(bx - ax, bz - az), u1 = L / bay, v0 = (y0 - g) / storey, v1 = (y1 - g) / storey;
     quad(wall, [ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], [0, v0], [u1, v0], [u1, v1], [0, v1], col);
   }
-  for (const b of T.buildings) {
-    if (b.lm) { const lg = buildLandmark(b, wx, wz); if (lg) { group.add(lg); if (!lg.userData.keepBody) continue; } }   // (a steeple keeps its church's body: v1248)   // (v1205) modelled by hand: landmarks3d.js
+  for (let b of LIST) {
+    ownDone();
+    if (b.ownOf) { owning = b.lg; wall = { pos: [], uv: [], col: [], hs: [] }; roof = { pos: [], uv: [], col: [] }; chim = { pos: [], uv: [], col: [] }; b = b.ownOf; }
+    else if (b.lm) { const lg = buildLandmark(b, wx, wz); if (lg) { group.add(lg); if (lg.userData.ownBody) { LIST.push({ ownOf: b, lg }); continue; } if (!lg.userData.keepBody) continue; } }   // (a steeple keeps its church's body: v1248)   // (v1205) modelled by hand: landmarks3d.js
     const g = b.g ?? 2.5, foot = g - 3, eave = g + b.e, ridge = g + b.r;
     const wc = lin(b.wc, 1.12), rc = lin(b.rc, 1.08);
     let P = b.p.map(([lo, la]) => [wx(lo), wz(la)]);
@@ -833,16 +853,8 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
       }
     }
   }
-  for (const [G, map] of [[wall, WALL_TEX], [roof, ROOF_TEX], [chim, null]]) {
-    if (!G.pos.length) continue;
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(G.pos, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(G.uv, 2));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(G.col, 3));
-    if (G.hs) geo.setAttribute('house', new THREE.Float32BufferAttribute(G.hs, 1));
-    geo.computeVertexNormals();
-    group.add(new THREE.Mesh(geo, map === WALL_TEX ? wallMat() : new THREE.MeshLambertMaterial({ vertexColors: true, ...(map ? { map } : {}) })));
-  }
+  ownDone();
+  meshesOf([[wall, WALL_TEX], [roof, ROOF_TEX], [chim, null]], group);
   // wharves and piers: a plank deck at the lidar's deck height on pilings; breakwaters in granite
   const deckMat = new THREE.MeshLambertMaterial({ color: 0x8a7a64 }), pileMat = new THREE.MeshLambertMaterial({ color: 0x4b4136 }), stoneMat = new THREE.MeshLambertMaterial({ color: 0x8d877f });
   const pileGeo = new THREE.CylinderGeometry(0.18, 0.18, 1, 6), piles = [];

@@ -374,5 +374,36 @@ function buildAmphitheatre(b, wx, wz) {
   return g;
 }
 
-const BUILDERS = { met: buildMet, steeple: buildSteeple, lighthouse: buildLighthouse, stonetower: buildStoneTower, falls: buildFalls, library: buildLibrary, amphitheatre: buildAmphitheatre };
+// (v1274, asked: "let's go do Rockland Library and after that, North Haven Library, and after that, Southwest Harbor
+// Library, then Northeast Harbor Library. Actually, do Northeast Harbor first.") a library you can walk into whose outside
+// is the town's own drawing of it (its footprint, lidar heights, wall colours): its body's meshes handed back here
+// (terrain3d buildTown, userData.ownBody) to be hidden while you're inside, so its room's windows look out on the town.
+// b.in: { at: [lon, lat] (the room's middle), turn, w × l (x across, z along: the room's walls' outsides), fl, ce (its floor
+// and ceiling over b.g), door: { side: 'x-'|'x+', at, w, h }, wins: [{ side, at, w?, h? }], bay, style, label }
+function buildLibroom(b, wx, wz) {
+  const S = b.in, g = new THREE.Group(); g.name = b.n || 'library';
+  const L = new THREE.Group(); L.position.set(wx(S.at[0]), b.g, wz(S.at[1])); L.rotation.y = S.turn || 0; g.add(L);
+  const W = S.w, D = S.l, fl = S.fl ?? 0.45, ce = S.ce ?? 3.4, dr = { w: 1.8, h: 2.4, ...S.door }, out = dr.side === 'x+' ? 1 : -1, x0 = out * W / 2;
+  // its front door, on the outside: white trim, a pair of doors, a little gable over them, a granite step up
+  const white = mat([240, 238, 230]), door = mat([66, 86, 74]), granite = mat([150, 146, 138]), roofM = mat([74, 76, 82]);
+  const put = (m, x, y, z, w, h, d) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.position.set(x, y + h / 2, z); L.add(k); return k; };
+  put(white, x0 + out * 0.06, fl - 0.05, dr.at, 0.12, dr.h + 0.35, dr.w + 0.4);
+  put(door, x0 + out * 0.13, fl, dr.at, 0.06, dr.h, dr.w);
+  put(mat([36, 44, 52]), x0 + out * 0.17, fl + dr.h * 0.45, dr.at - dr.w / 4, 0.02, dr.h * 0.45, dr.w * 0.36); put(mat([36, 44, 52]), x0 + out * 0.17, fl + dr.h * 0.45, dr.at + dr.w / 4, 0.02, dr.h * 0.45, dr.w * 0.36);   // (their glass)
+  { const s = new THREE.Shape(); s.moveTo(-(dr.w / 2 + 0.6), 0); s.lineTo(dr.w / 2 + 0.6, 0); s.lineTo(0, 0.9); s.lineTo(-(dr.w / 2 + 0.6), 0);
+    const pd = new THREE.ExtrudeGeometry(s, { depth: 1.3, bevelEnabled: false }); pd.rotateY(out > 0 ? Math.PI / 2 : -Math.PI / 2); pd.translate(x0, fl + dr.h + 0.35, dr.at); L.add(new THREE.Mesh(pd, roofM));
+    for (const k of [-1, 1]) put(white, x0 + out * 1.15, -0.3, dr.at + k * (dr.w / 2 + 0.45), 0.16, fl + dr.h + 0.65, 0.16); }   // (its posts)
+  put(granite, x0 + out * 0.9, -0.4, dr.at, 1.6, fl + 0.4 - 0.02, dr.w + 1.6);   // the step, up to the floor
+  // its room, inside (interior3d.js), hidden till you're in
+  const I = buildInterior({ W, D, floor: fl, ceil: ce, doors: [{ side: dr.side, at: dr.at, w: dr.w, h: dr.h }], style: S.style || 'neh', bay: S.bay || null,
+    windows: (S.wins || []).map(o => ({ side: o.side, at: o.at, w: o.w || 1.1, h: o.h || 1.9, y0: fl + (o.y0 ?? 0.8) })), seed: 5 });
+  I.group.visible = false; L.add(I.group);
+  const name = b.n || 'the library', i = INTERIORS.findIndex(e => e.name === name);
+  const e = { name, label: S.label || 'the reading room', panes: [], frame: L, inside: I.group, room: I.room, area: I.area, blocks: I.blocks, floor: I.floor, wins: I.wins, book: I.book, door: { x: x0, z: dr.at, w: dr.w, out } };
+  if (i >= 0) INTERIORS[i] = e; else INTERIORS.push(e);
+  g.userData.ownBody = meshes => { e.panes.push(...meshes); for (const m of meshes) m.visible = !e.inside.visible; };
+  return g;
+}
+
+const BUILDERS = { met: buildMet, steeple: buildSteeple, lighthouse: buildLighthouse, stonetower: buildStoneTower, falls: buildFalls, library: buildLibrary, libroom: buildLibroom, amphitheatre: buildAmphitheatre };
 export function buildLandmark(b, wx, wz) { const f = BUILDERS[b.lm]; return f ? f(b, wx, wz) : null; }

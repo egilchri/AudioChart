@@ -1,5 +1,12 @@
 # Changelog
 
+## v1274: Walk into the Northeast Harbor Library
+
+- Asked: "let's go do Rockland Library and after that, North Haven Library, and after that, Southwest Harbor Library, then Northeast Harbor Library. Actually, do Northeast Harbor first." At street level by the Northeast Harbor Library on Joy Road there's now a front door with a little gabled porch and a granite step. 🚪 Go in, or walk up to it, and you're in its reading room. Tap to walk about, as at Camden.
+- What's sourced: the building is the 2007 one, on the site of the 1951 Cape Cod-style house (Hops and Skips' guide to the MDI libraries). From a 2016 visit (libraryvisitsproject.blogspot.com): a curved window wall that "embraces a couch and easy chairs", reference shelves under its windows, five computers round "a hexagonal table in the center of the space", and a room with a fireplace and newspapers hung on sticks. From the Bangor Daily News (2024): twenty paintings of birds of Mount Desert Island by Carroll Tyson in the reading room. The rounded east end of the building's OpenStreetMap footprint is the curved window wall: it's drawn as a glazed half-round bay you can walk into and look out of.
+- Guessed: where the front door is (on the Joy Road side), the room's size and layout, putting the fireplace room and the computers in the same room, the oak floor, the colours, and the birds in the paintings, which are drawn here and are not Tyson's.
+- How: the building's outside is still the town's own drawing of it (OpenStreetMap outline, lidar heights), but its meshes are now kept apart (terrain3d.js, `userData.ownBody`) so they can be hidden while you're inside and the windows look out on the village. interior3d.js takes a `style` ('camden' or 'neh') and a `bay` (a glazed half-round bay out of one wall, walkable). The record's room spec is in `overrides.json` so a buildings rebuild keeps it.
+
 ## v1273: Go inside a book: Millay's "Renascence" on Mount Battie
 
 - Asked: "now let me go inside a book". On the first reading table in the Camden library's Reading Room lies one book you can open, marked with a soft glow: Edna St. Vincent Millay's *Renascence* (1912). Tap it and you walk to the chair beside it, and the book opens on screen: a title page and the whole poem, 214 lines, in pages (‹ Page ›, or the arrow keys; Esc closes). The text is Project Gutenberg's eBook #109, *Renascence and Other Poems*, which is public domain. It is in www/data/renascence.json.
