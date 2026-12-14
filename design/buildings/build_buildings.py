@@ -94,7 +94,11 @@ for e in els:
     ll = [(p['lon'], p['lat']) for p in g]
     if tags.get('name') in SKIP: continue   # modelled by hand in helm3d.js (Rockland's breakwater and light)
     if 'building' in tags and tags.get('name') in OVERRIDES:
-        B.extend(OVERRIDES[tags['name']]['buildings']); continue
+        ov = OVERRIDES[tags['name']]
+        # (v1275) 'near': [lon, lat]: only the way of that name within 300 m of it (a name like "Public Library" is in many towns)
+        nr = ov.get('near')
+        if not nr or math.hypot((ll[0][0] - nr[0]) * 111320 * math.cos(math.radians(nr[1])), (ll[0][1] - nr[1]) * 111120) < 300:
+            B.extend(ov['buildings']); continue
     if 'building' in tags:
         # Underground (v1214): OSM maps some subway stations' whole concourses as buildings (34th St–Herald Square,
         # Powell Street under Market St); built, they stood as blocks across the street. Hand-removed from the

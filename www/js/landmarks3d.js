@@ -387,13 +387,44 @@ function buildLibroom(b, wx, wz) {
   // its front door, on the outside: white trim, a pair of doors, a little gable over them, a granite step up
   const white = mat([240, 238, 230]), door = mat([66, 86, 74]), granite = mat([150, 146, 138]), roofM = mat([74, 76, 82]);
   const put = (m, x, y, z, w, h, d) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.position.set(x, y + h / 2, z); L.add(k); return k; };
+  if (S.front === 'carnegie') {
+    // (v1275) Rockland's front, as its National Register nomination (1979) gives it: a gabled projection, granite, holding
+    // the recessed entrance; a double door with clear glass, sidelights, a pair of Doric columns in the recess; tall narrow
+    // windows either side; "PUBLIC LIBRARY" in raised letters on the lintel; an arched window with a keystone in the gable;
+    // an acroterion at each corner and the peak. Steps up to the main floor (over its full basement).
+    const gran = mat(S.stone || [176, 172, 164]), dark = mat([34, 40, 46]), PW = 5.6, PD = 1.1, E = S.eave ?? 5.2, ox = x0 + out * PD / 2;
+    const pz = dr.at, rw = 2.7;   // (the recess's width)
+    for (const k of [-1, 1]) put(gran, ox, -0.3, pz + k * (rw / 2 + (PW - rw) / 4), PD, E + 0.3, (PW - rw) / 2);   // its two sides
+    put(gran, ox, fl + dr.h + 0.9, pz, PD, E - fl - dr.h - 0.9, rw);   // over the recess
+    { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 64; const c = cv.getContext('2d'); c.fillStyle = '#b0aca4'; c.fillRect(0, 0, 512, 64);
+      c.font = 'bold 40px Georgia, serif'; c.textAlign = 'center'; c.fillStyle = '#6e6a62'; c.fillText('PUBLIC LIBRARY', 258, 48); c.fillStyle = '#d6d2ca'; c.fillText('PUBLIC LIBRARY', 255, 45);
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+      const lt = new THREE.Mesh(new THREE.PlaneGeometry(rw + 0.6, 0.42), new THREE.MeshLambertMaterial({ map: t })); lt.position.set(x0 + out * (PD + 0.01), fl + dr.h + 1.2, pz); lt.rotation.y = out * Math.PI / 2; L.add(lt); }
+    // the gable over it, and its arched window with a keystone
+    { const sh = new THREE.Shape(); sh.moveTo(-PW / 2 - 0.2, 0); sh.lineTo(PW / 2 + 0.2, 0); sh.lineTo(0, 2.1); sh.lineTo(-PW / 2 - 0.2, 0);
+      const gg = new THREE.ExtrudeGeometry(sh, { depth: PD + 0.2, bevelEnabled: false }); gg.rotateY(out > 0 ? Math.PI / 2 : -Math.PI / 2); gg.translate(x0 - out * 0.1, E, pz); L.add(new THREE.Mesh(gg, mat([86, 88, 94])));
+      const tri = new THREE.Shape(); tri.moveTo(-PW / 2, 0); tri.lineTo(PW / 2, 0); tri.lineTo(0, 1.95); tri.lineTo(-PW / 2, 0);
+      const tg = new THREE.ShapeGeometry(tri); tg.rotateY(out * Math.PI / 2); tg.translate(x0 + out * (PD + 0.005), E, pz); L.add(new THREE.Mesh(tg, gran));
+      const aw = new THREE.Shape(); aw.moveTo(-0.45, 0); aw.lineTo(0.45, 0); aw.lineTo(0.45, 0.55); aw.absarc(0, 0.55, 0.45, 0, Math.PI, false); aw.lineTo(-0.45, 0);
+      const ag = new THREE.ShapeGeometry(aw); ag.rotateY(out * Math.PI / 2); ag.translate(x0 + out * (PD + 0.01), E - 1.25, pz); L.add(new THREE.Mesh(ag, dark));
+      put(gran, x0 + out * (PD + 0.03), E - 0.28, pz, 0.08, 0.32, 0.22);   // the keystone
+      for (const [az2, ay] of [[-PW / 2, E], [PW / 2, E], [0, E + 2.0]]) put(gran, x0 + out * PD / 2, ay, pz + az2, 0.4, 0.55, 0.35); }   // the acroteria
+    // in the recess: the double door, its sidelights, the columns
+    put(mat([70, 52, 34]), x0 + out * 0.05, fl, pz, 0.08, dr.h, dr.w); for (const k of [-1, 1]) put(dark, x0 + out * 0.1, fl + 0.9, pz + k * dr.w / 4, 0.02, dr.h - 1.2, dr.w * 0.34);
+    for (const k of [-1, 1]) put(dark, x0 + out * 0.06, fl + 0.4, pz + k * (dr.w / 2 + 0.3), 0.06, dr.h - 0.4, 0.4);   // the sidelights
+    for (const k of [-1, 1]) { const col = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.23, dr.h + 0.6, 16), gran); col.position.set(x0 + out * (PD - 0.3), fl + (dr.h + 0.6) / 2, pz + k * (rw / 2 - 0.4)); L.add(col);
+      put(gran, x0 + out * (PD - 0.3), fl + dr.h + 0.6, pz + k * (rw / 2 - 0.4), 0.55, 0.14, 0.55); put(gran, x0 + out * (PD - 0.3), fl, pz + k * (rw / 2 - 0.4), 0.55, 0.12, 0.55); }
+    for (const k of [-1, 1]) put(dark, x0 + out * (PD + 0.01), fl + 0.4, pz + k * (rw / 2 + (PW - rw) / 4), 0.02, 2.6, 0.45);   // the tall narrow windows
+    for (let i2 = 0; i2 < 5; i2++) { const h2 = fl * (1 - i2 / 5), dp = 0.38 * (i2 + 1); put(gran, x0 + out * (PD + dp / 2), -0.3, pz, dp, h2 + 0.3 - 0.02, rw + 1.2); }   // the steps, up to the main floor
+  } else {
   put(white, x0 + out * 0.06, fl - 0.05, dr.at, 0.12, dr.h + 0.35, dr.w + 0.4);
-  put(door, x0 + out * 0.13, fl, dr.at, 0.06, dr.h, dr.w);
-  put(mat([36, 44, 52]), x0 + out * 0.17, fl + dr.h * 0.45, dr.at - dr.w / 4, 0.02, dr.h * 0.45, dr.w * 0.36); put(mat([36, 44, 52]), x0 + out * 0.17, fl + dr.h * 0.45, dr.at + dr.w / 4, 0.02, dr.h * 0.45, dr.w * 0.36);   // (their glass)
-  { const s = new THREE.Shape(); s.moveTo(-(dr.w / 2 + 0.6), 0); s.lineTo(dr.w / 2 + 0.6, 0); s.lineTo(0, 0.9); s.lineTo(-(dr.w / 2 + 0.6), 0);
+    put(door, x0 + out * 0.13, fl, dr.at, 0.06, dr.h, dr.w);
+    put(mat([36, 44, 52]), x0 + out * 0.17, fl + dr.h * 0.45, dr.at - dr.w / 4, 0.02, dr.h * 0.45, dr.w * 0.36); put(mat([36, 44, 52]), x0 + out * 0.17, fl + dr.h * 0.45, dr.at + dr.w / 4, 0.02, dr.h * 0.45, dr.w * 0.36);   // (their glass)
+    { const s = new THREE.Shape(); s.moveTo(-(dr.w / 2 + 0.6), 0); s.lineTo(dr.w / 2 + 0.6, 0); s.lineTo(0, 0.9); s.lineTo(-(dr.w / 2 + 0.6), 0);
     const pd = new THREE.ExtrudeGeometry(s, { depth: 1.3, bevelEnabled: false }); pd.rotateY(out > 0 ? Math.PI / 2 : -Math.PI / 2); pd.translate(x0, fl + dr.h + 0.35, dr.at); L.add(new THREE.Mesh(pd, roofM));
     for (const k of [-1, 1]) put(white, x0 + out * 1.15, -0.3, dr.at + k * (dr.w / 2 + 0.45), 0.16, fl + dr.h + 0.65, 0.16); }   // (its posts)
-  put(granite, x0 + out * 0.9, -0.4, dr.at, 1.6, fl + 0.4 - 0.02, dr.w + 1.6);   // the step, up to the floor
+    put(granite, x0 + out * 0.9, -0.4, dr.at, 1.6, fl + 0.4 - 0.02, dr.w + 1.6);   // the step, up to the floor
+  }
   // its room, inside (interior3d.js), hidden till you're in
   const I = buildInterior({ W, D, floor: fl, ceil: ce, doors: [{ side: dr.side, at: dr.at, w: dr.w, h: dr.h }], style: S.style || 'neh', bay: S.bay || null,
     windows: (S.wins || []).map(o => ({ side: o.side, at: o.at, w: o.w || 1.1, h: o.h || 1.9, y0: fl + (o.y0 ?? 0.8) })), seed: 5 });

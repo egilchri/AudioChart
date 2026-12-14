@@ -1,5 +1,12 @@
 # Changelog
 
+## v1275: Walk into the Rockland Public Library
+
+- Next of the four libraries asked for. The Rockland Public Library (1903, Clough & Wardner of Boston, a Carnegie library) now has its front from the National Register nomination (1979). It faces east across its lawn to Union Street: a gabled granite projection holding the recessed double door, a pair of Doric columns in the recess, tall narrow windows either side, "PUBLIC LIBRARY" on the lintel, an arched window with a keystone in the gable, acroteria, and steps up to the main floor over its full basement. The 1903 block's south end is drawn as the nomination's seven-faced apse (OpenStreetMap had it square), and the walls and roof are granite and slate. 🚪 Go in, or walk up the steps.
+- Inside, the 1903 block is one room. Windows are where the nomination puts them: three north of the entrance, five south of it, and two bays in the north end. The apse has a 6/6 window in each of its seven faces, with pilasters between. Under one of the two end chimneys the nomination mentions is a fireplace in the north wall. There's a delivery desk facing the door, four reading tables, a round table in the apse, and globe lights.
+- No source describing the interior was found (the library's own site wasn't reachable), so the furniture, the floor and the colours are guesses. The 2000–01 wing to the west (Wikipedia: H-shaped, joined by a wide hyphen) isn't entered.
+- interior3d.js: style 'rockland'; a bay can have `n` faces, a window of `win` width in each with a pilaster between, and its own `sill`/`head`. landmarks3d buildLibroom: `front: 'carnegie'`. build_buildings.py: an override can carry `near: [lon, lat]`, so one keyed by a common name ("Public Library") only replaces the building of that name near there.
+
 ## v1274: Walk into the Northeast Harbor Library
 
 - Asked: "let's go do Rockland Library and after that, North Haven Library, and after that, Southwest Harbor Library, then Northeast Harbor Library. Actually, do Northeast Harbor first." At street level by the Northeast Harbor Library on Joy Road there's now a front door with a little gabled porch and a granite step. 🚪 Go in, or walk up to it, and you're in its reading room. Tap to walk about, as at Camden.
