@@ -1,5 +1,23 @@
 # Changelog
 
+## v1277: The Rockland library's fireplace room and hall, from the user's own photographs
+
+- Asked: the chairs in the fireplace room "are placed in strange ways. Several should be oriented towards the fireplace"; "make the painting over the fireplace be an image of what is actually there"; "you overdid the iron work. Seems like a jail"; "there is an information desk when you first walk in the door". The user sent two photographs, one of the fireplace room today and one from the information desk looking back across the hall.
+  - **The fireplace room now matches the user's photograph.** The walls are pale blue with white trim, and a half-round window sits over each tall window. A white chimney breast rises over the mahogany chimneypiece, whose fluted pilasters have Ionic capitals. Its furniture:
+    - two flowered armchairs either side of the hearth, a low table between them, and an oxblood leather sofa facing the fire;
+    - grey armchairs before the windows, with floor lamps;
+    - the long table with Mission chairs;
+    - a wooden settee with a striped cushion, and a side table;
+    - a pale runner rug before the hearth.
+  - **The painting over the fire** is now the one that hangs there: a bay at sunset, a dark headland, schooners, and spruce on the near shore.
+  - **The busts** are Lincoln (left) and Longfellow (right).
+  - **The ironwork** is now just an iron gateway (posts and an arch of scrollwork) in each opening. The full-width grilles and their stone dado are gone.
+  - **The hall** now has walls to either side, each with one wide opening into its room. It has a barrel vault, a red marble wainscot, a stone floor, portraits in gilt frames, a ship print, a framed document and a clock.
+  - **The information desk** is a U of banded mahogany with a green counter, just inside the front door. You see the librarian's side as you come in. It has a hutch of binders, a computer and a chair.
+  - **The west arch** has a fanlight and shows the 2001 wing beyond. You can't walk into the wing.
+  - **Outside**, the north gable shows the two half-round windows.
+- Still read off the photographs by eye: exact sizes and positions. The stacks and the apse are unchanged from v1276, and their wall colour is still the older cream.
+
 ## v1276: The Rockland library's real rooms, and finding the libraries
 
 - Asked: "I can't even find the Rockland Public Library". The libraries you can go into are now easy to find:

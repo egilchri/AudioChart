@@ -440,6 +440,8 @@ function buildLibroom(b, wx, wz) {
       if (ax) owin(sg * W / 2, o.at, sg, 0, w2, y0, h2); else owin(o.at, sg * D / 2, 0, sg, w2, y0, h2); }
     if (S.bay?.win) { const n = S.bay.n || 7, R1 = S.bay.w / 2, cz = D / 2 + (S.bay.s || 0); for (let k = 0; k < n; k++) { const a = -Math.PI / 2 + Math.PI * (k + 0.5) / n, rr = R1 * Math.cos(Math.PI / 2 / n);
       owin(Math.sin(a) * rr, cz + Math.cos(a) * rr, Math.sin(a), Math.cos(a), S.bay.win, fl + (S.bay.sill ?? 0.75), (S.ce ?? 3.4) - fl - (S.bay.head ?? 0.45) - (S.bay.sill ?? 0.75)); } }
+    for (const u of [-2.0, 2.0]) { const G2 = new THREE.Group(); G2.position.set(u, fl + 3.78, -D / 2 - 0.03); G2.rotation.y = Math.PI; OUT.add(G2);   // (v1277) the two half-round windows over the north room's tall ones
+      G2.add(new THREE.Mesh(new THREE.CircleGeometry(0.62, 24, 0, Math.PI), dark)); const rg2 = new THREE.Mesh(new THREE.RingGeometry(0.64, 0.9, 24, 1, 0, Math.PI), gran); rg2.position.z = 0.02; G2.add(rg2); }
     outside.push(OUT); S._outside = outside;
   } else {
   put(white, x0 + out * 0.06, fl - 0.05, dr.at, 0.12, dr.h + 0.35, dr.w + 0.4);
