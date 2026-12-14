@@ -546,7 +546,7 @@ async function addTowns() {
     try { const T = await getJSON(`./data/buildings/${town.file}`); scene.add(buildTown(T)); townCredit(T);
       if (CLEARINGS.length) { const m4 = new THREE.Matrix4(), zero = new THREE.Matrix4().makeScale(0, 0, 0);   // (v1260) trees already standing on a landmark's lawn: gone
         for (const t of tiles) for (const im of t.trees || []) { let hit = false; for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, m4); if (inClearing(m4.elements[12], m4.elements[14])) { im.setMatrixAt(i, zero); hit = true; } } if (hit) im.instanceMatrix.needsUpdate = true; } }
-      for (const b of T.buildings) if (b.lbl) { const [lo, la] = b.at || b.ch?.[0]?.[0] || b.p[0]; lmLabels.push({ n: b.n, t: 'LM', w: [wx(lo), wz(la)], h: (b.g || 0) + Math.max(b.r || 0, 4) - 2 }); }   // (v1260: its landmarks' names, close in)
+      for (const b of T.buildings) if (b.lbl) { const [lo, la] = b.at || b.in?.at || b.ch?.[0]?.[0] || b.p[0]; lmLabels.push({ n: b.n, t: 'LM', w: [wx(lo), wz(la)], h: (b.g || 0) + Math.max(b.r || 0, 4) - 2 }); }   // (v1260: its landmarks' names, close in)
       for (const pr of T.piers) for (let i = 1; i < pr.p.length; i++) helmPiers.push([wx(pr.p[i - 1][0]), wz(pr.p[i - 1][1]), wx(pr.p[i][0]), wz(pr.p[i][1]), (pr.w || 3) / 2, !!(pr.fl && !pr.area)]);
       seatLights();
       for (const h of moorings?.harbors || []) if (h.lon > T.bbox[0] - 0.01 && h.lon < T.bbox[2] + 0.01 && h.lat > T.bbox[1] - 0.01 && h.lat < T.bbox[3] + 0.01) moorings.relayout(h); console.log(`[helm3d] ${T.name}: ${T.buildings.length} buildings, ${T.piers.length} piers`); } catch (err) { console.warn('[helm3d] buildings', town.file, err); }

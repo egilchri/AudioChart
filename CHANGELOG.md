@@ -1,5 +1,35 @@
 # Changelog
 
+## v1276: The Rockland library's real rooms, and finding the libraries
+
+- Asked: "I can't even find the Rockland Public Library". The libraries you can go into are now easy to find:
+  - The Bird's-eye panel has a "Libraries you can go inside" list (Camden, Northeast Harbor, Rockland). Pick one and you're stood at its front door at street level, facing it; then 🚪 Go in.
+  - 🔍 Search and 📍 Walk to… know their names.
+  - Each library has a floating name label, which sits over the reading room.
+- Asked: "I find it unacceptable that you have to guess about the interior of the library. It's very beautiful". The 1903 rooms are now drawn from the City of Rockland's own photographs of the library (rocklandmaine.gov Photo Gallery, album 4). v1275's single room of guessed furniture is gone. The rooms are:
+  - **The entrance hall.** Inside the door, the mahogany vestibule with its glass doors and sidelights stands under a great half-round fanlight. There's a dark wainscot, a curved mahogany desk and a ship in a gilt frame.
+  - **The iron screens.** Ornate cast-iron screens with arched gateways and urn finials, on a dado of red stone, divide the hall from the rooms either side.
+  - **The fireplace reading room, to the north.** Its features:
+    - an oak floor
+    - a carved mahogany chimneypiece: an iron fireplace, a mantel on brackets, and fluted pilasters framing a landscape in the overmantel
+    - a half-round window above all that, and a tall dark-cased window either side
+    - plaster busts on the corner bookcases
+    - four green leather club chairs round a low table on an oriental rug
+    - red armchairs by the windows, a long oak table with spindle-back chairs, a brown leather settee and a fern
+    - white glass bowl pendants
+  - **The stacks, to the south.** Oak ranges stand either side of a middle aisle on a green patterned carpet, with step stools. They run down to the apse's arch, which has a gilt cartouche at its crown.
+- What's still read off the photographs by eye: the sizes and places, the paintings' subjects and the busts' sitters.
+- The outside now matches the city's photograph of the front:
+  - The big half-round fanlight sits over the "PUBLIC LIBRARY" lintel. Before, a small arched window overlapped the lettering.
+  - The walls are rough granite ashlar (a new wall finish, `gr`), and the eaves are at the right height.
+  - There's a slate gable roof with a half-cone over the apse, and a granite chimney at each end.
+  - Its windows from outside stand where the rooms have them. They are hidden while you're inside, so they don't block the view out.
+- Code:
+  - interior3d.js: Rockland's own block of furniture. Its windows are cased in mahogany. halfRound() draws a fanlight.
+  - landmarks3d.js: the Carnegie front's fanlight, the roof, the chimneys and the outside windows.
+  - terrain3d.js: house type 3 (granite).
+  - bay3d.js: the LIBRARIES list and goLibrary(). Landmark labels sit at `in.at`.
+
 ## v1275: Walk into the Rockland Public Library
 
 - Next of the four libraries asked for. The Rockland Public Library (1903, Clough & Wardner of Boston, a Carnegie library) now has its front from the National Register nomination (1979). It faces east across its lawn to Union Street: a gabled granite projection holding the recessed double door, a pair of Doric columns in the recess, tall narrow windows either side, "PUBLIC LIBRARY" on the lintel, an arched window with a keystone in the gable, acroteria, and steps up to the main floor over its full basement. The 1903 block's south end is drawn as the nomination's seven-faced apse (OpenStreetMap had it square), and the walls and roof are granite and slate. 🚪 Go in, or walk up the steps.

@@ -1105,7 +1105,7 @@ async function loadTown(t) {
     t.group = buildTown(slips.length ? { ...T, piers: T.piers.filter(pr => !near(pr)) } : T);
     for (const h of moorings?.harbors || []) if (h.spots && Math.hypot(h.x - t.x, h.z - t.z) < 4000) moorings.relayout(h);   // lay them out again clear of its piers
     if (T.buildings.some(b => b.lm)) treesDirty = true;   // (its landmarks' clearings, v1260)
-    t.lmLbl = T.buildings.filter(b => b.lbl).map(b => { const [lo, la] = b.at || b.ch?.[0]?.[0] || b.p[0]; return { text: b.n, x: wx(lo), y: (b.g || 0) + Math.max(b.r || 0, 4) + 6, z: wz(la) }; });   // (v1260: its landmarks' names, close in)
+    t.lmLbl = T.buildings.filter(b => b.lbl).map(b => { const [lo, la] = b.at || b.in?.at || b.ch?.[0]?.[0] || b.p[0]; return { text: b.n, x: wx(lo), y: (b.g || 0) + Math.max(b.r || 0, 4) + 6, z: wz(la) }; });   // (v1260: its landmarks' names, close in)
     t.roofs = roofGrid(T);   // (for the ride cameras, v1140)
     t.foot = footIndex(T);   // (v1194: a bus's street cameras, wall by wall)
     t.credit = T.credit || ''; scene.add(t.group); t.state = 'ready'; updateCredit();
@@ -2152,6 +2152,19 @@ function indoorTap(cx, cy) {
   for (let s = 0.1; s <= far; s += 0.1) { const u = p.x + hx / hl * s, v = p.z + hz / hl * s; if (u < R.x0 || u > R.x1 || v < R.z0 || v > R.z1) break; tu = u; tv = v; }
   const path = roomPath(I, p.x, p.z, tu, tv);
   if (path) { eye.goal = { path, face: azOf(I, hx, hz) }; walkKeys.clear(); }
+}
+// (v1276, asked: "I can't even find the Rockland Public Library") the libraries you can walk into, for 🔍 Search and
+// 📍 Walk to…: where to stand outside each one's door. Chosen, you're stood there facing it (or walked there).
+const LIBRARIES = [
+  { name: 'Camden Public Library', lon: -69.06478, lat: 44.21155 },
+  { name: 'Northeast Harbor Library', lon: -68.2912883, lat: 44.2941109 },
+  { name: 'Rockland Public Library', lon: -69.1120613, lat: 44.1053538 },
+];
+async function goLibrary(L) {
+  if (!await window.__meDot?.groundAt(L.lon, L.lat, 'walk', true)) return;
+  const I = INTERIORS.find(e => e.name === L.name); if (!I || !eye) return;
+  const d = inWorld(I, I.door.x, 0, I.door.z), x = wx(eye.lon), z = wz(eye.lat);
+  eye.az = (Math.atan2(d.x - x, -(d.z - z)) / DEG + 360) % 360; eye.pitch = 4; ground?.sync?.();
 }
 // ── (v1273, asked: "now let me go inside a book") the one book on the reading table you can open: Edna St. Vincent
 // Millay's "Renascence" (1912; the text is Project Gutenberg's, public domain), begun, the story goes, looking out from
@@ -3619,6 +3632,7 @@ if (liveBtn && !EMPTY) {   // (the relay listens to both bays: relay/ais/core.mj
   if (sb && WANT_AC && !EMPTY) {
     sb.hidden = false;
     const places = () => [
+      ...LIBRARIES.map(L => ({ name: L.name, kind: 'Library: go inside', go: () => goLibrary(L) })),
       ...townList.map(t => ({ name: t.name, kind: 'Neighbourhood', go: () => goTown(t) })),
       ...(bridges?.places || []).map(b => ({ name: b.name, kind: 'Bridge', go: () => { markCurrent(null); flyTo(bridgeView(b), 3200); } })),
       ...placesGJ.features.filter(f => f.geometry?.type === 'Point' && f.properties?.name && inBay(f.geometry.coordinates)).map(f => ({ name: f.properties.name, kind: 'Place', lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] })),
@@ -4811,7 +4825,7 @@ const meDot = (() => {
   // the street signs as ever, and the distance left in the bar. An arrow key, ■ Stop or Esc gives you back the controls.
   let routeMod = null, routeG = null, routeKey = '', routeLine = null, walkNote = '';
   function openWalkTo() {
-    import('./search3d.js').then(m => m.openSearch({ button: gbar.querySelector('.walkto'), box: OVERVIEW, places: () => placesGJ.features.filter(f => f.geometry?.type === 'Point' && f.properties?.name && inBay(f.geometry.coordinates)).map(f => ({ name: f.properties.name, kind: 'Place', lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] })),
+    import('./search3d.js').then(m => m.openSearch({ button: gbar.querySelector('.walkto'), box: OVERVIEW, places: () => [...LIBRARIES.map(L => ({ ...L, kind: 'Library: its door' })), ...placesGJ.features.filter(f => f.geometry?.type === 'Point' && f.properties?.name && inBay(f.geometry.coordinates)).map(f => ({ name: f.properties.name, kind: 'Place', lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }))],
       go: r => walkTo(r), platformsUrl: REG.rail ? `./data/rail/${REG.rail}-platforms.json` : null })).catch(err => console.warn('[bay3d] walk to', err));
   }
   async function walkTo(r) {
@@ -5368,6 +5382,17 @@ const clock = new THREE.Clock();
       placeView.set(id, { name: l.name, at: { x: l.x, z: l.z }, spot: null, low: true });
     }
     document.getElementById('lakesect').hidden = false; lblTick = 0; showRow(); sync();
+  }
+  // (v1276, asked: "I can't even find the Rockland Public Library") the libraries you can walk into: one tap and you're at
+  // its front door, at street level, facing it
+  if (!EMPTY) {
+    const [w0, s0, e0, n0] = OVERVIEW, libUl = document.getElementById('libs'), here = LIBRARIES.filter(L => L.lon > w0 && L.lon < e0 && L.lat > s0 && L.lat < n0);
+    for (const L of here) {
+      const li = document.createElement('li'), b = document.createElement('button');
+      b.type = 'button'; b.textContent = L.name; b.title = `Stand at the front door of ${L.name}, at street level (then 🚪 Go in)`;
+      b.addEventListener('click', () => { foldPanel(true); goLibrary(L); }); li.append(b); libUl.appendChild(li);
+    }
+    if (here.length) document.getElementById('libsect').hidden = false;
   }
   landAdd.addEventListener('click', () => startPick('touch'));
   // My places (v1071): kept for each bay; a tick makes it a stop (on land, she can land there: the Flight plan)

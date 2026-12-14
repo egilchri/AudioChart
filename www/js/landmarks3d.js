@@ -395,27 +395,52 @@ function buildLibroom(b, wx, wz) {
     const gran = mat(S.stone || [176, 172, 164]), dark = mat([34, 40, 46]), PW = 5.6, PD = 1.1, E = S.eave ?? 5.2, ox = x0 + out * PD / 2;
     const pz = dr.at, rw = 2.7;   // (the recess's width)
     for (const k of [-1, 1]) put(gran, ox, -0.3, pz + k * (rw / 2 + (PW - rw) / 4), PD, E + 0.3, (PW - rw) / 2);   // its two sides
-    put(gran, ox, fl + dr.h + 0.9, pz, PD, E - fl - dr.h - 0.9, rw);   // over the recess
+    const RT = fl + dr.h + 0.25;   // (the recess's top: the lintel over it, the fanlight over that, as the photographs show)
+    put(gran, ox, RT, pz, PD, E - RT, rw);   // over the recess
     { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 64; const c = cv.getContext('2d'); c.fillStyle = '#b0aca4'; c.fillRect(0, 0, 512, 64);
       c.font = 'bold 40px Georgia, serif'; c.textAlign = 'center'; c.fillStyle = '#6e6a62'; c.fillText('PUBLIC LIBRARY', 258, 48); c.fillStyle = '#d6d2ca'; c.fillText('PUBLIC LIBRARY', 255, 45);
       const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-      const lt = new THREE.Mesh(new THREE.PlaneGeometry(rw + 0.6, 0.42), new THREE.MeshLambertMaterial({ map: t })); lt.position.set(x0 + out * (PD + 0.01), fl + dr.h + 1.2, pz); lt.rotation.y = out * Math.PI / 2; L.add(lt); }
+      const lt = new THREE.Mesh(new THREE.PlaneGeometry(rw + 0.6, 0.42), new THREE.MeshLambertMaterial({ map: t })); lt.position.set(x0 + out * (PD + 0.01), RT + 0.24, pz); lt.rotation.y = out * Math.PI / 2; L.add(lt); }
     // the gable over it, and its arched window with a keystone
     { const sh = new THREE.Shape(); sh.moveTo(-PW / 2 - 0.2, 0); sh.lineTo(PW / 2 + 0.2, 0); sh.lineTo(0, 2.1); sh.lineTo(-PW / 2 - 0.2, 0);
       const gg = new THREE.ExtrudeGeometry(sh, { depth: PD + 0.2, bevelEnabled: false }); gg.rotateY(out > 0 ? Math.PI / 2 : -Math.PI / 2); gg.translate(x0 - out * 0.1, E, pz); L.add(new THREE.Mesh(gg, mat([86, 88, 94])));
       const tri = new THREE.Shape(); tri.moveTo(-PW / 2, 0); tri.lineTo(PW / 2, 0); tri.lineTo(0, 1.95); tri.lineTo(-PW / 2, 0);
       const tg = new THREE.ShapeGeometry(tri); tg.rotateY(out * Math.PI / 2); tg.translate(x0 + out * (PD + 0.005), E, pz); L.add(new THREE.Mesh(tg, gran));
-      const aw = new THREE.Shape(); aw.moveTo(-0.45, 0); aw.lineTo(0.45, 0); aw.lineTo(0.45, 0.55); aw.absarc(0, 0.55, 0.45, 0, Math.PI, false); aw.lineTo(-0.45, 0);
-      const ag = new THREE.ShapeGeometry(aw); ag.rotateY(out * Math.PI / 2); ag.translate(x0 + out * (PD + 0.01), E - 1.25, pz); L.add(new THREE.Mesh(ag, dark));
-      put(gran, x0 + out * (PD + 0.03), E - 0.28, pz, 0.08, 0.32, 0.22);   // the keystone
+      // (v1276) the great fanlight over the lintel: dark glass, white radiating bars, a ring of voussoirs, the keystone
+      const FR = 1.15, FY = RT + 0.55, F = new THREE.Group(); F.position.set(x0 + out * (PD + 0.012), FY, pz); F.rotation.y = out * Math.PI / 2; L.add(F);
+      F.add(new THREE.Mesh(new THREE.CircleGeometry(FR, 32, 0, Math.PI), dark));
+      for (let k = 1; k < 8; k++) { const a = Math.PI * k / 8, bar = new THREE.Mesh(new THREE.BoxGeometry(0.05, FR, 0.03), white); bar.position.set(Math.cos(a) * FR / 2, Math.sin(a) * FR / 2, 0.01); bar.rotation.z = a - Math.PI / 2; F.add(bar); }
+      for (const [r0, r1, m] of [[FR * 0.3, FR * 0.36, white], [FR - 0.05, FR, white], [FR, FR + 0.32, mat([160, 152, 144])]]) { const rg = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 32, 1, 0, Math.PI), m); rg.position.z = 0.012; F.add(rg); }
+      { const sl = new THREE.Mesh(new THREE.BoxGeometry(2 * FR + 0.7, 0.1, 0.06), white); sl.position.set(0, -0.02, 0.02); F.add(sl); }
+      { const ks = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.42, 0.1), gran); ks.position.set(0, FR + 0.16, 0.04); F.add(ks); }   // the keystone
       for (const [az2, ay] of [[-PW / 2, E], [PW / 2, E], [0, E + 2.0]]) put(gran, x0 + out * PD / 2, ay, pz + az2, 0.4, 0.55, 0.35); }   // the acroteria
     // in the recess: the double door, its sidelights, the columns
     put(mat([70, 52, 34]), x0 + out * 0.05, fl, pz, 0.08, dr.h, dr.w); for (const k of [-1, 1]) put(dark, x0 + out * 0.1, fl + 0.9, pz + k * dr.w / 4, 0.02, dr.h - 1.2, dr.w * 0.34);
     for (const k of [-1, 1]) put(dark, x0 + out * 0.06, fl + 0.4, pz + k * (dr.w / 2 + 0.3), 0.06, dr.h - 0.4, 0.4);   // the sidelights
-    for (const k of [-1, 1]) { const col = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.23, dr.h + 0.6, 16), gran); col.position.set(x0 + out * (PD - 0.3), fl + (dr.h + 0.6) / 2, pz + k * (rw / 2 - 0.4)); L.add(col);
-      put(gran, x0 + out * (PD - 0.3), fl + dr.h + 0.6, pz + k * (rw / 2 - 0.4), 0.55, 0.14, 0.55); put(gran, x0 + out * (PD - 0.3), fl, pz + k * (rw / 2 - 0.4), 0.55, 0.12, 0.55); }
-    for (const k of [-1, 1]) put(dark, x0 + out * (PD + 0.01), fl + 0.4, pz + k * (rw / 2 + (PW - rw) / 4), 0.02, 2.6, 0.45);   // the tall narrow windows
+    for (const k of [-1, 1]) { const CH = RT - fl - 0.14, col = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.23, CH, 16), gran); col.position.set(x0 + out * (PD - 0.3), fl + CH / 2, pz + k * (rw / 2 - 0.4)); L.add(col);
+      put(gran, x0 + out * (PD - 0.3), RT - 0.14, pz + k * (rw / 2 - 0.4), 0.55, 0.14, 0.55); put(gran, x0 + out * (PD - 0.3), fl, pz + k * (rw / 2 - 0.4), 0.55, 0.12, 0.55); }
+    for (const k of [-1, 1]) { const wz2 = pz + k * (rw / 2 + (PW - rw) / 4); put(white, x0 + out * (PD + 0.01), fl + 0.35, wz2, 0.03, 2.7, 0.55); put(dark, x0 + out * (PD + 0.02), fl + 0.42, wz2, 0.03, 2.56, 0.43); put(white, x0 + out * (PD + 0.03), fl + 1.7, wz2, 0.03, 0.05, 0.45); }   // the tall narrow windows, white-framed
     for (let i2 = 0; i2 < 5; i2++) { const h2 = fl * (1 - i2 / 5), dp = 0.38 * (i2 + 1); put(gran, x0 + out * (PD + dp / 2), -0.3, pz, dp, h2 + 0.3 - 0.02, rw + 1.2); }   // the steps, up to the main floor
+    // (v1276) its slate roof (the generic body's top is flat): a gable down the long block, the apse's half-cone at the
+    // south, a granite chimney at each end; and its windows from outside, where the rooms have them (hidden while you're in)
+    const RIDGE = E + W / 2 * 0.84, slate = new THREE.MeshLambertMaterial({ color: new THREE.Color().setRGB(...(S.roof || [78, 80, 88]).map(v => (v / 255) ** 2.2)), side: THREE.DoubleSide });
+    { const oh = 0.4, xa = W / 2 + oh, ya = E - oh * 0.84, z0 = -D / 2 - 0.3, z1 = D / 2, pos = [];
+      for (const sx of [-1, 1]) pos.push(sx * xa, ya, z0, sx * xa, ya, z1, 0, RIDGE, z1, sx * xa, ya, z0, 0, RIDGE, z1, 0, RIDGE, z0);
+      const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.computeVertexNormals(); L.add(new THREE.Mesh(rg, slate));
+      const tri = new THREE.Shape(); tri.moveTo(-W / 2, 0); tri.lineTo(W / 2, 0); tri.lineTo(0, RIDGE - E); tri.lineTo(-W / 2, 0);   // the north gable, granite
+      const tg = new THREE.ShapeGeometry(tri); tg.rotateY(Math.PI); tg.translate(0, E, -D / 2 - 0.01); L.add(new THREE.Mesh(tg, gran)); }
+    if (S.bay) { const R0 = S.bay.w / 2 + 0.4, cone = new THREE.Mesh(new THREE.ConeGeometry(R0, RIDGE - E + 0.34, (S.bay.n || 7) * 2, 1, true, -Math.PI / 2, Math.PI), slate); cone.position.set(0, E - 0.34 + (RIDGE - E + 0.34) / 2, D / 2 + (S.bay.s || 0)); L.add(cone); }
+    for (const cz of [-D / 2 + 0.45, D / 2 - 0.7]) put(gran, 0, E, cz, 1.3, RIDGE - E + 1.3, 0.8);
+    const outside = [], OUT = new THREE.Group(); L.add(OUT);
+    const owin = (x, z, nx, nz, w2, y0, h2) => { const G2 = new THREE.Group(); G2.position.set(x + nx * 0.03, 0, z + nz * 0.03); G2.rotation.y = Math.atan2(nx, nz); OUT.add(G2);
+      const bx = (m, u, y, ww, hh, d = 0.04) => { const k = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, d), m); k.position.set(u, y + hh / 2, d / 2); G2.add(k); };
+      bx(dark, 0, y0, w2, h2, 0.02); bx(white, 0, y0 - 0.05, w2 + 0.16, 0.08); bx(white, 0, y0 + h2 - 0.03, w2 + 0.16, 0.08); for (const k of [-1, 1]) bx(white, k * (w2 / 2 + 0.04), y0, 0.08, h2);
+      bx(white, 0, y0 + h2 * 0.5, w2, 0.05); bx(white, 0, y0 + h2 * 0.8, w2, 0.05); bx(gran, 0, y0 + h2 + 0.05, w2 + 0.5, 0.32, 0.1); bx(gran, 0, y0 - 0.16, w2 + 0.3, 0.12, 0.14); };
+    for (const o of S.wins || []) { const ax = o.side[0] === 'x', sg = o.side[1] === '+' ? 1 : -1, w2 = o.w || 1.1, h2 = o.h || 1.9, y0 = fl + (o.y0 ?? 0.8);
+      if (ax) owin(sg * W / 2, o.at, sg, 0, w2, y0, h2); else owin(o.at, sg * D / 2, 0, sg, w2, y0, h2); }
+    if (S.bay?.win) { const n = S.bay.n || 7, R1 = S.bay.w / 2, cz = D / 2 + (S.bay.s || 0); for (let k = 0; k < n; k++) { const a = -Math.PI / 2 + Math.PI * (k + 0.5) / n, rr = R1 * Math.cos(Math.PI / 2 / n);
+      owin(Math.sin(a) * rr, cz + Math.cos(a) * rr, Math.sin(a), Math.cos(a), S.bay.win, fl + (S.bay.sill ?? 0.75), (S.ce ?? 3.4) - fl - (S.bay.head ?? 0.45) - (S.bay.sill ?? 0.75)); } }
+    outside.push(OUT); S._outside = outside;
   } else {
   put(white, x0 + out * 0.06, fl - 0.05, dr.at, 0.12, dr.h + 0.35, dr.w + 0.4);
     put(door, x0 + out * 0.13, fl, dr.at, 0.06, dr.h, dr.w);
@@ -432,6 +457,7 @@ function buildLibroom(b, wx, wz) {
   const name = b.n || 'the library', i = INTERIORS.findIndex(e => e.name === name);
   const e = { name, label: S.label || 'the reading room', panes: [], frame: L, inside: I.group, room: I.room, area: I.area, blocks: I.blocks, floor: I.floor, wins: I.wins, book: I.book, door: { x: x0, z: dr.at, w: dr.w, out } };
   if (i >= 0) INTERIORS[i] = e; else INTERIORS.push(e);
+  if (S._outside) { e.panes.push(...S._outside); delete S._outside; }   // (v1276: its windows from outside, out of the way of the view out)
   g.userData.ownBody = meshes => { e.panes.push(...meshes); for (const m of meshes) m.visible = !e.inside.visible; };
   return g;
 }
