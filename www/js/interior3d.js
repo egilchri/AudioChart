@@ -70,11 +70,11 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
   let sd = seed * 7919 + 1; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const T = 0.35, xi = W / 2 - T, zi = D / 2 - T, H = ceil - floor;   // (the inside faces of the walls)
   const SWH = style === 'swh';
-  const plaster = SWH ? cypress() : mat(style === 'rockland' ? [172, 186, 220] : style === 'nh' ? [242, 242, 236] : [232, 222, 196], 0.45), wood = mat([92, 58, 34], 0.3), woodL = mat([128, 86, 50], 0.3), ceilM = mat([244, 240, 228], 0.55);
+  const plaster = SWH ? cypress() : mat(style === 'rockland' ? [172, 186, 220] : style === 'nh' ? [242, 242, 236] : style === 'neh' ? [210, 208, 178] : [232, 222, 196], 0.45), wood = mat([92, 58, 34], 0.3), woodL = mat([128, 86, 50], 0.3), ceilM = mat([244, 240, 228], 0.55);
   const brass = mat([190, 150, 70], 0.4), green = mat([30, 92, 58], 0.5), leather = mat([96, 40, 28], 0.3), sky = new THREE.MeshBasicMaterial({ color: col([214, 230, 240]) }),
     glassM = new THREE.MeshBasicMaterial({ color: col([200, 220, 230]), transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide });
   const OAKB = mat([150, 110, 70], 0.3), white = mat([236, 234, 226], 0.5), lamp = new THREE.MeshBasicMaterial({ color: col([255, 236, 190]) });
-  const MAH = mat([86, 40, 24], 0.3), trim = style === 'rockland' ? MAH : SWH ? mat([150, 100, 58], 0.32) : white;   // (Southwest Harbor: cased in stained wood, the sashes white)   // (Rockland: its windows cased in dark mahogany, as the photographs show)
+  const MAH = mat([86, 40, 24], 0.3), PINE = mat([200, 148, 86], 0.32), trim = style === 'rockland' ? MAH : style === 'neh' ? PINE : SWH ? mat([150, 100, 58], 0.32) : white;   // (Southwest Harbor: cased in stained wood, the sashes white)   // (Rockland: its windows cased in dark mahogany, as the photographs show)
   const put = (m, x, y, z, w, h, d, parent = g) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.position.set(x, y + h / 2, z); parent.add(k); return k; };
   // the floor, ceiling and walls (facing in)
   // (v1274) the floor's outline: the room, and a bay's half circle out of one side → a Shape in (x, -z)
@@ -89,7 +89,7 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
     return { ring, r, cx, cz, ox, oz, ux, uz, c0, sgn };
   })();
   const inPoly = (x, z, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi1, zi1] = P[i], [xj, zj] = P[j]; if ((zi1 > z) !== (zj > z) && x < (xj - xi1) * (z - zi1) / (zj - zi1) + xi1) c = !c; } return c; };
-  { const tex = style !== 'camden' && !SWH ? planks() : carpet(), FM = mat(SWH ? [200, 196, 190] : [255, 255, 255], 0.3, { map: tex });   // (v1279: Southwest Harbor's grey carpet)   // (Camden: the carpet laid c. 2011; Northeast Harbor: oak boards, a guess)
+  { const tex = style !== 'camden' && style !== 'neh' && !SWH ? planks() : carpet(), FM = mat(SWH ? [200, 196, 190] : style === 'neh' ? [222, 212, 190] : [255, 255, 255], 0.3, { map: tex });   // (v1284: Northeast Harbor's beige carpet, from photographs)   // (v1279: Southwest Harbor's grey carpet)   // (Camden: the carpet laid c. 2011; Northeast Harbor: oak boards, a guess)
     const outline = [[-xi, -zi], [xi, -zi], [xi, zi], [-xi, zi]];
     const shp = new THREE.Shape(outline.map(([x, z]) => new THREE.Vector2(x, -z)));
     const parts = [shp]; if (BAY) parts.push(new THREE.Shape(BAY.ring.map(([x, z]) => new THREE.Vector2(x, -z))));
@@ -179,7 +179,7 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
     { const [px, pz] = onWall(d.side, d.at + d.w * 0.35, 0.12); put(brass, px, floor + 1.0, pz, 0.06, 0.06, 0.06); }
   }
   // ── (v1274) the bay: its sides and its half circle glazed, a low shelf of books under the glass, windows to tap
-  const bayWins = [];
+  const bayWins = [], bayPrints = [];
   if (BAY) {
     const SILL = floor + (bay.sill ?? 0.75), HEAD = ceil - (bay.head ?? 0.45), R = BAY.ring, spines = (() => {   // the shelf's face: book spines, drawn once
       const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const c = cv.getContext('2d'); c.fillStyle = '#4a3020'; c.fillRect(0, 0, 256, 64);
@@ -192,19 +192,21 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
       if ((BAY.cx - BAY.ox * (BAY.r + 1) - mx) * nx + (BAY.cz - BAY.oz * (BAY.r + 1) - mz) * nz < 0) { nx = -nx; nz = -nz; }   // (facing in)
       const th = Math.atan2(nx, nz), band = (y0, y1, m) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(L + 0.01, y1 - y0), m); q.position.set(mx, (y0 + y1) / 2, mz); q.rotation.y = th; g.add(q); return q; };
       band(floor, SILL, plaster); band(HEAD, ceil, plaster);
-      const ww = bay.win ? Math.min(bay.win, L - 0.5) : L;   // (v1275, Rockland: a 6/6 window in each face, a pilaster between)
-      if (bay.win) {
-        const tx = (bx0 - ax0) / L, tz = (bz0 - az0) / L, side = (L - ww) / 2;
+      const ww = bay.win ? Math.min(bay.win, L - 0.5) : style === 'neh' ? Math.min(0.8, L - 0.6) : L;   // (v1284, Northeast Harbor: a sash window in each face, bird prints between)   // (v1275, Rockland: a 6/6 window in each face, a pilaster between)
+      if (bay.win || style === 'neh') {
+        const tx = (bx0 - ax0) / L, tz = (bz0 - az0) / L, side = (L - ww) / 2, MU = style === 'neh' ? PINE : white;
+        if (style === 'neh') { bayPrints.push([ax0 + nx * 0.02, az0 + nz * 0.02, nx, nz]);   // (the casing: pine, round the window)
+          for (const k of [-1, 1]) { const q = new THREE.Mesh(new THREE.BoxGeometry(0.09, HEAD - SILL + 0.16, 0.05), PINE); q.position.set(mx + tx * k * (ww / 2 + 0.045) + nx * 0.03, (SILL + HEAD) / 2, mz + tz * k * (ww / 2 + 0.045) + nz * 0.03); q.rotation.y = th; g.add(q); } }
         for (const k of [-1, 1]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(side + 0.01, HEAD - SILL), plaster); q.position.set(mx + tx * k * (ww + side) / 2, (SILL + HEAD) / 2, mz + tz * k * (ww + side) / 2); q.rotation.y = th; g.add(q); }
-        const pl = new THREE.Mesh(new THREE.BoxGeometry(0.34, ceil - floor - 0.35, 0.14), white); pl.position.set(ax0 + nx * 0.07, floor + (ceil - floor - 0.35) / 2, az0 + nz * 0.07); pl.rotation.y = th; g.add(pl);   // the Doric pilaster
-        for (const f of [1 / 3, 2 / 3]) for (const yy of [SILL + (HEAD - SILL) * 0.25, SILL + (HEAD - SILL) * 0.75]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.03, (HEAD - SILL) / 2, 0.03), white); m.position.set(mx + tx * (f - 0.5) * ww, yy, mz + tz * (f - 0.5) * ww); g.add(m); }   // (its muntins)
-        { const m = new THREE.Mesh(new THREE.BoxGeometry(ww, 0.05, 0.05), white); m.position.set(mx, (SILL + HEAD) / 2, mz); m.rotation.y = th; g.add(m); }
+        if (bay.win) { const pl = new THREE.Mesh(new THREE.BoxGeometry(0.34, ceil - floor - 0.35, 0.14), white); pl.position.set(ax0 + nx * 0.07, floor + (ceil - floor - 0.35) / 2, az0 + nz * 0.07); pl.rotation.y = th; g.add(pl); }   // the Doric pilaster
+        for (const f of [1 / 3, 2 / 3]) for (const yy of [SILL + (HEAD - SILL) * 0.25, SILL + (HEAD - SILL) * 0.75]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.03, (HEAD - SILL) / 2, 0.03), MU); m.position.set(mx + tx * (f - 0.5) * ww, yy, mz + tz * (f - 0.5) * ww); g.add(m); }   // (its muntins)
+        { const m = new THREE.Mesh(new THREE.BoxGeometry(ww, 0.05, 0.05), MU); m.position.set(mx, (SILL + HEAD) / 2, mz); m.rotation.y = th; g.add(m); }
       }
       const gp = new THREE.Mesh(new THREE.PlaneGeometry(ww, HEAD - SILL), glassM); gp.position.set(mx, (SILL + HEAD) / 2, mz); gp.rotation.y = th; gp.renderOrder = 2; g.add(gp);
-      if (!bay.win) put(white, ax0, SILL, az0, 0.09, HEAD - SILL, 0.09);   // the mullion
-      { const hd = new THREE.Mesh(new THREE.BoxGeometry(L + 0.04, 0.1, 0.08), white); hd.position.set(mx, HEAD, mz); hd.rotation.y = th; g.add(hd); }   // (the head)
+      if (!bay.win && style !== 'neh') put(white, ax0, SILL, az0, 0.09, HEAD - SILL, 0.09);   // the mullion
+      { const hd = new THREE.Mesh(new THREE.BoxGeometry(L + 0.04, 0.1, 0.08), style === 'neh' ? PINE : white); hd.position.set(mx, HEAD, mz); hd.rotation.y = th; g.add(hd); }   // (the head)
       // the shelf of reference books under it: its top, and its face of spines
-      const top = new THREE.Mesh(new THREE.BoxGeometry(L + 0.02, 0.04, 0.38), OAKB); top.position.set(mx + nx * 0.19, SILL - 0.06, mz + nz * 0.19); top.rotation.y = th; g.add(top);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(L + 0.02, 0.04, 0.38), style === 'neh' ? PINE : OAKB); top.position.set(mx + nx * 0.19, SILL - 0.06, mz + nz * 0.19); top.rotation.y = th; g.add(top);
       const face = new THREE.Mesh(new THREE.PlaneGeometry(L, SILL - floor - 0.14), shelfM); face.position.set(mx + nx * 0.38, floor + (SILL - floor - 0.14) / 2 + 0.06, mz + nz * 0.38); face.rotation.y = th; g.add(face);
       spines.repeat.set(1, 1);
       bayWins.push({ x: mx, z: mz, nx, nz, half: ww / 2, y0: SILL, y1: HEAD, stand: { u: mx + nx * 1.3, v: mz + nz * 1.3 } });
@@ -222,7 +224,7 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
     blocks.push(ax ? [x - 0.3, x + 0.3, z - w.w / 2 - 0.1, z + w.w / 2 + 0.1] : [x - w.w / 2 - 0.1, x + w.w / 2 + 0.1, z - 0.3, z + 0.3]);
   }
   // ── the bookcases: wherever a wall has 0.9 m clear between its windows and doors, floor to 2.5 m, seven shelves
-  const CASE_W = style === 'nh' || style === 'camden' ? mat([236, 236, 230], 0.45) : SWH ? mat([140, 92, 52], 0.32) : wood, CASE_WL = style === 'nh' || style === 'camden' ? mat([244, 244, 238], 0.45) : SWH ? mat([166, 114, 66], 0.32) : woodL, CASE_B = style === 'nh' || style === 'camden' ? mat([214, 216, 210], 0.4) : mat([70, 44, 26], 0.25);   // (v1278: North Haven's are white, built in)
+  const CASE_W = style === 'neh' ? PINE : style === 'nh' || style === 'camden' ? mat([236, 236, 230], 0.45) : SWH ? mat([140, 92, 52], 0.32) : wood, CASE_WL = style === 'neh' ? mat([214, 164, 100], 0.32) : style === 'nh' || style === 'camden' ? mat([244, 244, 238], 0.45) : SWH ? mat([166, 114, 66], 0.32) : woodL, CASE_B = style === 'nh' || style === 'camden' ? mat([214, 216, 210], 0.4) : mat([70, 44, 26], 0.25);   // (v1278: North Haven's are white, built in)
   const CASE_H = style === 'neh' ? 1.55 : style === 'rockland' ? 2.1 : style === 'nh' ? 2.35 : SWH ? 1.2 : style === 'camden' ? 2.1 : 2.5, CASE_D = 0.34, SHELVES = style === 'neh' ? 5 : style === 'rockland' ? 6 : SWH ? 4 : 7;   // (Southwest Harbor: low cases, things stood on them)   // (Northeast Harbor: lower, the bird paintings over them)
   function bookcase(side, u0, u1, art = false) {
     const [, , nx, nz] = WALLS[side], ax = !!nx, L = u1 - u0, um = (u0 + u1) / 2;
@@ -256,8 +258,9 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
   // (v1274) a framed painting of a bird: the reading room's Carroll Tyson birds of Mount Desert Island (in spirit: drawn here,
   // not his), each a different bird on a cream ground, in a gilt-and-black frame
   let birdN = 0;
-  function birdPrint(side, u, y) {
-    const [, , nx, nz] = WALLS[side], [x, z] = onWall(side, u, 0.03), k = birdN++;
+  function birdPrint(side, u, y, fw = 0.62, fh = 0.78) { const [, , nx, nz] = WALLS[side], [x, z] = onWall(side, u, 0.03); birdAt(x, z, nx, nz, y, fw, fh); }
+  function birdAt(x, z, nx, nz, y, fw, fh) {
+    const k = birdN++;
     const cv = document.createElement('canvas'); cv.width = 96; cv.height = 120; const c = cv.getContext('2d');
     c.fillStyle = '#efe6cf'; c.fillRect(0, 0, 96, 120);
     c.strokeStyle = '#6b5a40'; c.lineWidth = 3; c.beginPath(); c.moveTo(8, 92 - (k % 3) * 6); c.quadraticCurveTo(50, 80, 90, 96); c.stroke();   // the branch
@@ -269,10 +272,9 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
     c.fillStyle = '#d0a030'; c.beginPath(); c.moveTo(75, 44); c.lineTo(86, 47); c.lineTo(75, 50); c.fill();   // beak
     c.fillStyle = '#111'; c.beginPath(); c.arc(69, 44, 1.8, 0, Math.PI * 2); c.fill();
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-    const fw = 0.62, fh = 0.78, ax = !!nx;
-    put(mat([40, 34, 28], 0.3), x, y, z, ax ? 0.04 : fw + 0.1, fh + 0.1, ax ? fw + 0.1 : 0.04);   // the frame
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(fw + 0.08, fh + 0.08, 0.03), mat([24, 22, 20], 0.3)); fr.position.set(x, y + 0.05 + fh / 2, z); fr.rotation.y = Math.atan2(nx, nz); g.add(fr);   // the frame, black
     const pic = new THREE.Mesh(new THREE.PlaneGeometry(fw, fh), new THREE.MeshLambertMaterial({ map: t, emissive: col([90, 86, 76]), emissiveMap: t }));
-    pic.position.set(x + nx * 0.025, y + 0.05 + fh / 2, z + nz * 0.025); pic.rotation.y = Math.atan2(nx, nz); g.add(pic);
+    pic.position.set(x + nx * 0.02, y + 0.05 + fh / 2, z + nz * 0.02); pic.rotation.y = Math.atan2(nx, nz); g.add(pic);
   }
   const keepClear = [];   // (wall lengths a room keeps for other things: Northeast Harbor's fireplace; Rockland's, v1276)
   const FIRE = { side: 'x-', at: 0, w: 6.0, rack: true };
@@ -422,17 +424,30 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
   // computers on "a hexagonal table in the center of the space", a room with a fireplace and newspapers hung on "classic
   // library newspaper sticks". From the Bangor Daily News (2024): in the reading room, twenty paintings of birds of Mount
   // Desert Island by Carroll Tyson. Gathered here in one room; where each thing stands, the colours and the floor: guesses.
-  const SOFA = mat([70, 88, 104], 0.3), SOFA2 = mat([84, 104, 122], 0.3), OAK = mat([150, 110, 70], 0.3);
+  // (v1284) and now from photographs (travelertina.blog, "The Libraries of Mount Desert Island", 2023): the curved window
+  // wall a row of pine-cased sash windows, bird prints in black frames two high between them, low pine shelves under; a
+  // brown leather sectional and armchairs, ginger-jar lamps, big plants; sage walls, beige carpet, pine cases; the
+  // fireplace a pine chimneypiece, a painted map of Mount Desert Island over the mantel, decoys on it, a glass-fronted fire
+  const SOFA = mat([112, 62, 36], 0.28), SOFA2 = mat([126, 72, 42], 0.28), OAK = PINE;
+  for (const [x, z, nx, nz] of bayPrints) for (const y of [floor + 0.95, floor + 1.62]) birdAt(x, z, nx, nz, y, 0.36, 0.48);
+  const pillow = (c, x, y, z, m) => { const q = put(m, x, y, z, 0.42, 0.38, 0.12, c); q.rotation.x = -0.25; };
+  const stripeT = (() => { const cv = document.createElement('canvas'); cv.width = 32; cv.height = 32; const c = cv.getContext('2d'); for (let y = 0; y < 32; y += 4) { c.fillStyle = (y / 4) % 2 ? '#2a3448' : '#e6e2d6'; c.fillRect(0, y, 32, 4); } const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const PILS = [new THREE.MeshLambertMaterial({ map: stripeT }), mat([176, 196, 70], 0.4), mat([232, 226, 206], 0.45)];
+  const jarLamp = (x, z) => { put(PINE, x, floor, z, 0.5, 0.55, 0.5); const j = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), mat([226, 232, 240], 0.5)); j.scale.set(1, 1.25, 1); j.position.set(x, floor + 0.7, z); g.add(j);
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.2, 0.24, 16, 1, true), lamp); sh.position.set(x, floor + 1.0, z); g.add(sh); blocks.push([x - 0.3, x + 0.3, z - 0.3, z + 0.3]); };
+  const plant = (x, z, s3 = 1) => { put(mat([120, 96, 70], 0.3), x, floor, z, 0.4 * s3, 0.42 * s3, 0.4 * s3); const LF = mat([58, 104, 52], 0.4);
+    for (let k = 0; k < 9; k++) { const a = k * 2.4, l = new THREE.Mesh(new THREE.SphereGeometry(0.28 * s3, 8, 6), LF); l.scale.set(1, 0.55, 0.8); l.position.set(x + Math.cos(a) * 0.25 * s3, floor + (0.6 + (k % 3) * 0.3) * s3, z + Math.sin(a) * 0.25 * s3); g.add(l); } blocks.push([x - 0.35, x + 0.35, z - 0.35, z + 0.35]); };
   const easy = (x, z, face, m = SOFA) => {
     const c = new THREE.Group(); c.position.set(x, floor, z); c.rotation.y = face; g.add(c);
     put(m, 0, 0.08, 0, 0.84, 0.34, 0.84, c); put(SOFA2, 0, 0.42, -0.04, 0.6, 0.1, 0.64, c);
     put(m, 0, 0.08, 0.34, 0.84, 0.86, 0.16, c); for (const s2 of [-1, 1]) put(m, s2 * 0.35, 0.08, 0, 0.14, 0.56, 0.84, c);
-    return c;
+    pillow(c, 0, 0.5, 0.18, PILS[(x * 7 | 0) & 1 ? 0 : 2]); return c;
   };
   const sofa = (x, z, face) => {
     const c = new THREE.Group(); c.position.set(x, floor, z); c.rotation.y = face; g.add(c);
     put(SOFA, 0, 0.08, 0, 2.1, 0.34, 0.9, c); for (const s2 of [-0.5, 0.5]) put(SOFA2, s2, 0.42, -0.05, 0.98, 0.1, 0.68, c);
     put(SOFA, 0, 0.08, 0.37, 2.1, 0.84, 0.18, c); for (const s2 of [-1, 1]) put(SOFA, s2 * 0.98, 0.08, 0, 0.16, 0.58, 0.9, c);
+    for (const [px, k] of [[-0.6, 1], [-0.15, 0], [0.3, 2], [0.7, 1]]) pillow(c, px, 0.52, 0.22, PILS[k]);
   };
   const chairAt = (x, z, face) => {
     const c = new THREE.Group(); c.position.set(x, floor, z); c.rotation.y = face; g.add(c);
@@ -442,12 +457,13 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
   // the curved window wall: its shelves of reference books under the windows, a couch and easy chairs in its embrace
   if (BAY) {
     const { cx, cz, ox, oz, ux, uz, r } = BAY;
-    sofa(cx - ox * 0.2, cz - oz * 0.2, Math.atan2(-ox, -oz));   // (facing out, to the windows)
-    for (const s2 of [-1, 1]) easy(cx + ux * s2 * 2.1 + ox * 1.4, cz + uz * s2 * 2.1 + oz * 1.4, Math.atan2(s2 * ux - ox * 0.3, s2 * uz - oz * 0.3));   // (facing each other across the table)
-    const tb = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 24), OAK); tb.position.set(cx + ox * 1.3, floor + 0.42, cz + oz * 1.3); g.add(tb); put(OAK, cx + ox * 1.3, floor, cz + oz * 1.3, 0.08, 0.4, 0.08);
-    put(mat(BINDINGS[2], 0.3), cx + ox * 1.3, floor + 0.44, cz + oz * 1.3, 0.22, 0.03, 0.3);   // (a book of birds left open on it)
-    const xs = [cx - ox * 0.2, cx + ox * 1.3, cx + ux * 2.1 + ox * 1.4, cx - ux * 2.1 + ox * 1.4, cx + ux * 1.2 - ox * 0.2, cx - ux * 1.2 - ox * 0.2];
-    const zs = [cz - oz * 0.2, cz + oz * 1.3, cz + uz * 2.1 + oz * 1.4, cz - uz * 2.1 + oz * 1.4, cz + uz * 1.2 - oz * 0.2, cz - uz * 1.2 - oz * 0.2];
+    sofa(cx + ox * 2.7, cz + oz * 2.7, Math.atan2(ox, oz));   // (its back to the windows, facing into the room, as photographed)
+    for (const s2 of [-1, 1]) easy(cx + ux * s2 * 1.75 + ox * 1.5, cz + uz * s2 * 1.75 + oz * 1.5, Math.atan2(s2 * ux, s2 * uz));   // (facing each other across the table)
+    { const tb = put(mat([70, 40, 26], 0.3), cx + ox * 1.6, floor + 0.38, cz + oz * 1.6, 1.2, 0.05, 0.6); tb.rotation.y = Math.atan2(ux, uz) + Math.PI / 2; for (const s2 of [-1, 1]) put(mat([60, 34, 22], 0.3), cx + ox * 1.6 + ux * s2 * 0.5, floor, cz + oz * 1.6 + uz * s2 * 0.5, 0.06, 0.38, 0.06); }   // (the coffee table, dark wood, magazines on it)
+    for (const s2 of [-1, 1]) { jarLamp(cx + ux * s2 * 1.4 + ox * 2.75, cz + uz * s2 * 1.4 + oz * 2.75); plant(cx + ux * s2 * 3.0 + ox * 2.2, cz + uz * s2 * 3.0 + oz * 2.2, 1.4); }
+    put(mat(BINDINGS[2], 0.3), cx + ox * 1.6, floor + 0.43, cz + oz * 1.6, 0.22, 0.02, 0.3); put(white, cx + ox * 1.6 + ux * 0.3, floor + 0.43, cz + oz * 1.6 + uz * 0.3, 0.22, 0.015, 0.3);
+    const xs = [cx + ox * 2.7, cx + ox * 1.6, cx + ux * 1.75 + ox * 1.5, cx - ux * 1.75 + ox * 1.5, cx + ux * 0.8 + ox * 2.7, cx - ux * 0.8 + ox * 2.7];
+    const zs = [cz + oz * 2.7, cz + oz * 1.6, cz + uz * 1.75 + oz * 1.5, cz - uz * 1.75 + oz * 1.5, cz + uz * 0.8 + oz * 2.7, cz - uz * 0.8 + oz * 2.7];
     for (let i = 0; i < xs.length; i++) blocks.push([xs[i] - 0.55, xs[i] + 0.55, zs[i] - 0.55, zs[i] + 0.55]);
   }
   // the computers: five round a hexagonal table, its middle, near the door
@@ -464,12 +480,25 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
     blocks.push([dx0 - 1.7, dx0 + 1.7, dz0 - 1.7, dz0 + 1.7]); }
   // the fireplace: brick, a white mantel, a fire laid and lit; two easy chairs before it; the newspapers on their sticks by it
   { const fs = FIRE.side, [fx, fz] = onWall(fs, FIRE.at, 0), [, , nx, nz] = WALLS[fs], ax = !!nx, along = (o, u2, y, w2, h2, d2, m) => { const [px, pz] = onWall(fs, FIRE.at + u2, o); return put(m, px, y, pz, ax ? d2 : w2, h2, ax ? w2 : d2); };
-    const BRICK = mat([150, 74, 56], 0.3);
-    along(0.25, 0, floor, 2.0, 1.35, 0.5, BRICK); along(0.52, 0, floor + 0.12, 0.95, 0.85, 0.04, mat([18, 14, 12], 0.1));   // the chimney breast, its opening
-    along(0.55, 0, floor + 0.14, 0.7, 0.22, 0.03, new THREE.MeshBasicMaterial({ color: col([255, 140, 50]) })); along(0.56, 0, floor + 0.14, 0.4, 0.4, 0.02, new THREE.MeshBasicMaterial({ color: col([255, 200, 90]) }));   // the fire's glow
-    along(0.55, 0, floor + 1.35, 2.3, 0.08, 0.6, white); along(0.25, 0, floor + 1.43, 1.6, ceil - floor - 1.43, 0.5, plaster);   // the mantel, the breast up to the ceiling
-    along(0.8, 0, floor, 2.1, 0.03, 0.6, mat([60, 58, 56], 0.3));   // the hearth
-    for (const s2 of [-1, 1]) { const [px, pz] = onWall(fs, FIRE.at + s2 * 1.1, 2.3); easy(px, pz, Math.atan2(nx * 0.8 + (ax ? 0 : s2 * 0.6), nz * 0.8 + (ax ? s2 * 0.6 : 0)), mat([128, 62, 48], 0.3)); blocks.push([px - 0.55, px + 0.55, pz - 0.55, pz + 0.55]); }   // (facing the fire, a little in)
+    // (v1284, the photograph) a pine chimney breast boxed up to the ceiling, a crown; the black surround, a glass-fronted fire;
+    // the mantel shelf on a carved frieze, two decoys on it; over it a painted map of Mount Desert Island in a pine frame
+    const BLK = mat([22, 22, 24], 0.2), FW = 1.9;
+    along(0.22, 0, floor, FW, ceil - floor, 0.44, PINE); along(0.45, 0, ceil - 0.22, FW + 0.3, 0.16, 0.1, mat([214, 164, 100], 0.32));
+    along(0.45, 0, floor, 1.25, 1.05, 0.03, BLK); along(0.47, 0, floor + 0.12, 0.8, 0.62, 0.02, mat([10, 8, 8], 0.05));
+    along(0.49, 0, floor + 0.16, 0.6, 0.2, 0.02, new THREE.MeshBasicMaterial({ color: col([255, 150, 60]) })); along(0.5, 0, floor + 0.2, 0.36, 0.26, 0.01, new THREE.MeshBasicMaterial({ color: col([255, 210, 110]) }));
+    along(0.48, 0, floor + 1.12, FW - 0.1, 0.16, 0.06, mat([180, 130, 74], 0.3)); along(0.56, 0, floor + 1.28, FW + 0.15, 0.06, 0.26, mat([214, 164, 100], 0.32));   // the frieze, the shelf
+    along(0.9, 0, floor, FW + 0.2, 0.02, 0.9, BLK);   // the hearth
+    { const mapT = (() => { const cv = document.createElement('canvas'); cv.width = 200; cv.height = 140; const c = cv.getContext('2d'); c.fillStyle = '#7fb4d0'; c.fillRect(0, 0, 200, 140);
+        c.fillStyle = '#9ccbe0'; for (let k = 0; k < 40; k++) c.fillRect((k * 53) % 200, (k * 31) % 140, 14, 2);
+        c.fillStyle = '#b8c88a'; c.beginPath(); c.moveTo(40, 20); c.quadraticCurveTo(110, 4, 160, 30); c.quadraticCurveTo(176, 70, 150, 104); c.lineTo(108, 88); c.lineTo(100, 122); c.quadraticCurveTo(60, 116, 44, 92); c.quadraticCurveTo(24, 60, 40, 20); c.fill();
+        c.fillStyle = '#7fb4d0'; c.beginPath(); c.moveTo(102, 120); c.lineTo(106, 60); c.lineTo(112, 92); c.fill();   // (Somes Sound)
+        c.fillStyle = '#8aa070'; for (const [x2, y2, r2] of [[70, 50, 12], [128, 48, 14], [86, 80, 9], [140, 78, 8]]) { c.beginPath(); c.arc(x2, y2, r2, 0, Math.PI * 2); c.fill(); }
+        c.fillStyle = '#c8d4a4'; for (const [x2, y2] of [[170, 120], [30, 124], [150, 126], [20, 40]]) { c.beginPath(); c.ellipse(x2, y2, 10, 5, 0.3, 0, Math.PI * 2); c.fill(); }
+        const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+      along(0.45, 0, floor + 1.55, 1.2, 0.86, 0.04, mat([214, 164, 100], 0.32)); const [px, pz] = onWall(fs, FIRE.at, 0.475), q = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 0.74), new THREE.MeshLambertMaterial({ map: mapT, emissive: col([70, 70, 66]), emissiveMap: mapT })); q.position.set(px, floor + 1.98, pz); q.rotation.y = Math.atan2(nx, nz); g.add(q); }
+    for (const s2 of [-1, 1]) { const [dx2, dz2] = onWall(fs, FIRE.at + s2 * 0.78, 0.6), D2 = new THREE.Group(); D2.position.set(dx2, floor + 1.34, dz2); D2.rotation.y = Math.atan2(nx, nz) + s2 * 1.2; g.add(D2);   // a decoy
+      const bd = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), mat([40, 34, 30], 0.3)); bd.scale.set(0.7, 0.6, 1.4); bd.position.y = 0.06; D2.add(bd); const hd = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), BLK); hd.position.set(0, 0.17, 0.1); D2.add(hd); }
+    for (const s2 of [-1, 1]) { const [px, pz] = onWall(fs, FIRE.at + s2 * 1.1, 2.3); easy(px, pz, Math.atan2(nx * 0.8 + (ax ? 0 : s2 * 0.6), nz * 0.8 + (ax ? s2 * 0.6 : 0)), SOFA); blocks.push([px - 0.55, px + 0.55, pz - 0.55, pz + 0.55]); }   // (facing the fire, a little in)
     const [b0x, b0z] = onWall(fs, FIRE.at - 1.25, 0), [b1x, b1z] = onWall(fs, FIRE.at + 1.25, 0.9); blocks.push([Math.min(b0x, b1x), Math.max(b0x, b1x), Math.min(b0z, b1z), Math.max(b0z, b1z)]);
     // the newspaper rack, sticks hung over it
     if (FIRE.rack) { const [nx0, nz0] = onWall(fs, FIRE.at + 2.6, 0.5), R = new THREE.Group(); R.position.set(nx0, floor, nz0); R.rotation.y = Math.atan2(nx, nz); g.add(R);

@@ -1,5 +1,13 @@
 # Changelog
 
+## v1284: Northeast Harbor library's reading room from photographs
+
+- Asked: "search for Northeast Harbor reading room photos". The source is travelertina.blog, "The Libraries of Mount Desert Island" (2023): photos of the reading room, the fireplace, the lobby and the Maine Studies room. The room had been built (v1274) from written descriptions only.
+- **The curved window wall:** separate sash windows cased in honey pine (it was one band of glass), with bird prints in black frames two high between them and low pine shelves under them.
+- **The seating:** a brown leather sectional with its back to the windows, leather armchairs facing each other, a dark coffee table, ginger-jar lamps, striped and green pillows, and two big potted plants.
+- **The fireplace:** a pine chimneypiece boxed up to the ceiling, a black surround with a glass-fronted fire, a carved frieze under the shelf, two decoys on it, and a painted map of Mount Desert Island over the mantel. It was a brick breast.
+- **Room finishes:** sage walls, beige carpet (it was oak boards), honey-pine bookcases and tables.
+
 ## v1283: Rockland library from its Google Maps photographs; Northeast Harbor and North Haven checked
 
 - Viewed in the user's Chrome: Rockland's 39 Google Maps photographs (2023–25). The fireplace room already matched the user's photographs, and those details are kept.
