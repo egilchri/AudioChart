@@ -561,5 +561,136 @@
     }
    }
   ]
+ },
+ "North Haven Library": {
+  "why": "v1278: North Haven Library (1939, Cora A. Spaulding's bequest; restored 2025), the library you can walk into (landmarks3d buildLibroom). OSM's outline (the way has no name, so 'match_at' finds it by place) with its lidar heights; plain clapboard walls (cb) and its room's spec (lm, in).",
+  "match_at": [
+   -68.8736481,
+   44.12781295
+  ],
+  "buildings": [
+   {
+    "p": [
+     [
+      -68.8737725,
+      44.1277702
+     ],
+     [
+      -68.8737671,
+      44.1278629
+     ],
+     [
+      -68.8735237,
+      44.1278557
+     ],
+     [
+      -68.8735291,
+      44.127763
+     ]
+    ],
+    "e": 3.7,
+    "r": 7.1,
+    "s": "gable",
+    "rc": [
+     139,
+     146,
+     148
+    ],
+    "wc": [
+     236,
+     234,
+     226
+    ],
+    "g": 8.41,
+    "ax": [
+     0.9992,
+     -0.0409
+    ],
+    "n": "North Haven Library",
+    "lm": "libroom",
+    "lbl": 1,
+    "cb": 1,
+    "in": {
+     "at": [
+      -68.8736481,
+      44.12781295
+     ],
+     "turn": -1.6127,
+     "w": 10.33,
+     "l": 19.47,
+     "fl": 1.0,
+     "ce": 3.9,
+     "ridge": 6.75,
+     "part": -4.6,
+     "front": "nh",
+     "door": {
+      "side": "x+",
+      "at": -6.4,
+      "w": 1.05,
+      "h": 2.2
+     },
+     "wins": [
+      {
+       "side": "x+",
+       "at": 6.9,
+       "w": 1.05,
+       "h": 1.85,
+       "y0": 0.7
+      },
+      {
+       "side": "x+",
+       "at": 3.6,
+       "w": 1.0,
+       "h": 1.85,
+       "y0": 0.7
+      },
+      {
+       "side": "x+",
+       "at": 2.3,
+       "w": 1.35,
+       "h": 1.85,
+       "y0": 0.7
+      },
+      {
+       "side": "x+",
+       "at": 1.0,
+       "w": 1.0,
+       "h": 1.85,
+       "y0": 0.7
+      },
+      {
+       "side": "x+",
+       "at": -2.4,
+       "w": 1.05,
+       "h": 1.85,
+       "y0": 0.7
+      },
+      {
+       "side": "x-",
+       "at": 6.9,
+       "w": 1.05,
+       "h": 1.85,
+       "y0": 0.7
+      },
+      {
+       "side": "z+",
+       "at": 0,
+       "w": 1.6,
+       "h": 2.45,
+       "y0": 0.03
+      },
+      {
+       "side": "z-",
+       "at": 0,
+       "w": 1.0,
+       "h": 1.8,
+       "y0": 0.7
+      }
+     ],
+     "style": "nh",
+     "label": "the reading room"
+    }
+   }
+  ]
  }
 }

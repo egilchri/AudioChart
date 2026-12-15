@@ -443,6 +443,29 @@ function buildLibroom(b, wx, wz) {
     for (const u of [-2.0, 2.0]) { const G2 = new THREE.Group(); G2.position.set(u, fl + 3.78, -D / 2 - 0.03); G2.rotation.y = Math.PI; OUT.add(G2);   // (v1277) the two half-round windows over the north room's tall ones
       G2.add(new THREE.Mesh(new THREE.CircleGeometry(0.62, 24, 0, Math.PI), dark)); const rg2 = new THREE.Mesh(new THREE.RingGeometry(0.64, 0.9, 24, 1, 0, Math.PI), gran); rg2.position.z = 0.02; G2.add(rg2); }
     outside.push(OUT); S._outside = outside;
+  } else if (S.front === 'nh') {
+    // (v1278) North Haven's front, as the library's photograph of it shows: white clapboard (terrain3d's plain wall, b.cb),
+    // its 9-over-12 sash windows in white frames, the middle of the triple a fixed sash; the entrance a little enclosed porch
+    // of its own, white, pilastered, a flat roof, the door glazed, sidelights and a transom; granite steps up, black rails
+    const dark = mat([40, 46, 54]), white2 = mat([246, 246, 240]), PD = 1.5, PW = 2.8, PH = fl + 2.62, outside = [], OUT = new THREE.Group(); L.add(OUT);
+    put(white2, x0 + out * PD / 2, -0.3, dr.at, PD, PH + 0.3, PW);
+    put(white2, x0 + out * (PD / 2 + 0.05), PH, dr.at, PD + 0.2, 0.22, PW + 0.3); put(mat([90, 92, 96]), x0 + out * (PD / 2 + 0.05), PH + 0.22, dr.at, PD + 0.22, 0.05, PW + 0.32);   // its cornice, its roof
+    for (const k of [-1, 1]) put(white2, x0 + out * (PD + 0.02), -0.3, dr.at + k * (PW / 2 - 0.08), 0.06, PH + 0.3, 0.2);   // pilasters
+    const F = x0 + out * (PD + 0.03);
+    put(white2, F, fl, dr.at, 0.04, 2.2, 0.95); put(dark, F + out * 0.01, fl + 1.2, dr.at, 0.03, 0.8, 0.6);   // the door, its glass
+    for (const k of [-1, 1]) put(dark, F, fl + 0.5, dr.at + k * 0.72, 0.03, 1.65, 0.32);   // sidelights
+    put(dark, F, fl + 2.24, dr.at, 0.03, 0.28, 1.75); for (let i = 1; i < 5; i++) put(white2, F + out * 0.01, fl + 2.24, dr.at - 0.875 + i * 0.35, 0.02, 0.28, 0.03);   // the transom, its bars
+    for (let i = 0; i < 4; i++) { const h2 = fl * (1 - i / 4), dp = 0.34 * (i + 1); put(granite, x0 + out * (PD + dp / 2), -0.4, dr.at, dp, h2 + 0.4 - 0.02, 1.9); }   // the steps
+    for (const k of [-1, 1]) { const rz = dr.at + k * 0.9; put(dark, x0 + out * (PD + 0.7), fl - 0.3, rz, 1.4, 0.04, 0.04).rotation.z = out * 0.45; put(dark, x0 + out * (PD + 1.3), -0.2, rz, 0.04, 0.9, 0.04); }   // the rails
+    const owin = (x, z, nx, nz, w2, y0, h2, cols, rows) => { const G2 = new THREE.Group(); G2.position.set(x + nx * 0.03, 0, z + nz * 0.03); G2.rotation.y = Math.atan2(nx, nz); OUT.add(G2);
+      const bx = (m, u, y, ww, hh, d = 0.04) => { const k = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, d), m); k.position.set(u, y + hh / 2, d / 2); G2.add(k); };
+      bx(dark, 0, y0, w2, h2, 0.02); bx(white2, 0, y0 - 0.08, w2 + 0.26, 0.1, 0.06); bx(white2, 0, y0 + h2, w2 + 0.26, 0.14, 0.06); for (const k of [-1, 1]) bx(white2, k * (w2 / 2 + 0.06), y0, 0.12, h2, 0.06);
+      for (let i = 1; i < cols; i++) bx(white2, -w2 / 2 + w2 * i / cols, y0, 0.025, h2, 0.03); for (let j = 1; j < rows; j++) bx(white2, 0, y0 + h2 * j / rows, w2, j === rows * 3 / 7 ? 0.05 : 0.025, 0.03); };
+    for (const o of S.wins || []) { const ax = o.side[0] === 'x', sg = o.side[1] === '+' ? 1 : -1, w2 = o.w || 1.1, h2 = o.h || 1.9, y0 = fl + (o.y0 ?? 0.8), fixed = (o.w || 1.1) > 1.2, fd = h2 > 2.2, cols = fd ? 4 : fixed ? 5 : 3, rows = fd ? 5 : fixed ? 4 : 7;
+      if (ax) owin(sg * W / 2, o.at, sg, 0, w2, y0, h2, cols, rows); else owin(o.at, sg * D / 2, 0, sg, w2, y0, h2, cols, rows); }
+    { const G2 = new THREE.Group(); G2.position.set(0, fl + 2.85, D / 2 + 0.03); OUT.add(G2); G2.add(new THREE.Mesh(new THREE.CircleGeometry(0.55, 24, 0, Math.PI), dark));   // the west gable's half-round window
+      const rg2 = new THREE.Mesh(new THREE.RingGeometry(0.56, 0.7, 24, 1, 0, Math.PI), white2); rg2.position.z = 0.02; G2.add(rg2); }
+    outside.push(OUT); S._outside = outside;
   } else {
   put(white, x0 + out * 0.06, fl - 0.05, dr.at, 0.12, dr.h + 0.35, dr.w + 0.4);
     put(door, x0 + out * 0.13, fl, dr.at, 0.06, dr.h, dr.w);
@@ -453,7 +476,7 @@ function buildLibroom(b, wx, wz) {
     put(granite, x0 + out * 0.9, -0.4, dr.at, 1.6, fl + 0.4 - 0.02, dr.w + 1.6);   // the step, up to the floor
   }
   // its room, inside (interior3d.js), hidden till you're in
-  const I = buildInterior({ W, D, floor: fl, ceil: ce, doors: [{ side: dr.side, at: dr.at, w: dr.w, h: dr.h }], style: S.style || 'neh', bay: S.bay || null,
+  const I = buildInterior({ W, D, floor: fl, ceil: ce, doors: [{ side: dr.side, at: dr.at, w: dr.w, h: dr.h }], style: S.style || 'neh', bay: S.bay || null, ridge: S.ridge ?? null, part: S.part ?? null,
     windows: (S.wins || []).map(o => ({ side: o.side, at: o.at, w: o.w || 1.1, h: o.h || 1.9, y0: fl + (o.y0 ?? 0.8) })), seed: 5 });
   I.group.visible = false; L.add(I.group);
   const name = b.n || 'the library', i = INTERIORS.findIndex(e => e.name === name);

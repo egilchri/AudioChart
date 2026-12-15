@@ -88,11 +88,16 @@ SKIP = {'Rockland Breakwater', 'Rockland Breakwater Lighthouse'}
 # hand-fitted stand-ins (overrides.json) for named buildings whose OSM outline or roof the lidar contradicts
 OVERRIDES = {k: v for k, v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'overrides.json'))).items() if not k.startswith('_')}
 B, PIERS, stats = [], [], {'measured':0,'default':0}
+AT_OVERRIDES = [v for v in OVERRIDES.values() if v.get('match_at')]   # (v1278) for an OSM way with no name: matched by place, its centre within 6 m
 for e in els:
     tags = e.get('tags', {}); g = e.get('geometry')
     if not g: continue
     ll = [(p['lon'], p['lat']) for p in g]
     if tags.get('name') in SKIP: continue   # modelled by hand in helm3d.js (Rockland's breakwater and light)
+    if 'building' in tags and not tags.get('name') and AT_OVERRIDES:
+        ring = ll[:-1] if ll[0] == ll[-1] else ll; cx0, cy0 = sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring)
+        hit = next((ov for ov in AT_OVERRIDES if math.hypot((cx0 - ov['match_at'][0]) * 111320 * math.cos(math.radians(cy0)), (cy0 - ov['match_at'][1]) * 111120) < 6), None)
+        if hit: B.extend(hit['buildings']); continue
     if 'building' in tags and tags.get('name') in OVERRIDES:
         ov = OVERRIDES[tags['name']]
         # (v1275) 'near': [lon, lat]: only the way of that name within 300 m of it (a name like "Public Library" is in many towns)

@@ -2159,6 +2159,7 @@ const LIBRARIES = [
   { name: 'Camden Public Library', lon: -69.06478, lat: 44.21155 },
   { name: 'Northeast Harbor Library', lon: -68.2912883, lat: 44.2941109 },
   { name: 'Rockland Public Library', lon: -69.1120613, lat: 44.1053538 },
+  { name: 'North Haven Library', lon: -68.8735708, lat: 44.1277282 },
 ];
 async function goLibrary(L) {
   if (!await window.__meDot?.groundAt(L.lon, L.lat, 'walk', true)) return;

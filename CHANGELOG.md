@@ -1,5 +1,25 @@
 # Changelog
 
+## v1278: Walk into the North Haven Library
+
+- Asked: "go on with North Haven Library". Its interior is built from photographs, not guessed:
+  - the library's own photos (northhavenlibrary.org, home and gallery pages);
+  - the user's photo of the reading room's west end (July 2026).
+- **Finding it.** The building is OSM's unnamed outline at 33 Main Street, on the corner of Mullins Lane: 19.5 × 10.3 m, gabled, with lidar heights. It is now named, labelled, in the "Libraries you can go inside" list and in Search. The front faces south onto Main Street.
+- **Outside, from the library's photo of its front.** White clapboard (a new plain wall type, `cb`, with no made-up windows and no chimneys). The real 9-over-12 sash windows are in place, including the triple window with its fixed middle sash. The entrance is a small pilastered porch with a glazed door, sidelights and a transom, granite steps and black rails. The west gable has a half-round window.
+- **The reading room.**
+  - It is open to the roof, with sage-green queen-post trusses (posts, a straining beam, a king post, diagonals), white walls, white built-in bookcases all round and a pine floor.
+  - Milk-glass cone pendants hang on long rods.
+  - The west end has glazed double doors to the lawn under a plaster arch, the half-round window high in the gable, and a ship model on each run of cases.
+  - The furniture:
+    - a blue oriental rug with a round dark table and two slat-back chairs;
+    - the tan wing chair, Windsor chairs and a slanted magazine rack;
+    - the black tufted Chesterfield under the triple window, a tall standing desk;
+    - a slant-top desk with the big dictionary open on it, and a book cart.
+- **The east end.** A cross wall of bookcases has a doorway into the small room by the front door. That room has a flat ceiling, shelves round its one window, and the library's plaque, with its words as written on it (1939, Cora A. Spaulding's bequest).
+- **The data.** `design/buildings/build_buildings.py` can now match an override to an OSM way that has no name, by place (`match_at`). The library's record is in overrides.json.
+- Still read off the photographs by eye: sizes and positions; the east room's layout and the plaque's place; the north wall's windows (only one seen).
+
 ## v1277: The Rockland library's fireplace room and hall, from the user's own photographs
 
 - Asked: the chairs in the fireplace room "are placed in strange ways. Several should be oriented towards the fireplace"; "make the painting over the fireplace be an image of what is actually there"; "you overdid the iron work. Seems like a jail"; "there is an information desk when you first walk in the door". The user sent two photographs, one of the fireplace room today and one from the information desk looking back across the hall.
