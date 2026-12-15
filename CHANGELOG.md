@@ -1,5 +1,10 @@
 # Changelog
 
+## v1286 — Northeast Harbor Library, recognizable outside and cozier in
+- Outside, from the 2021 lidar and the photographs: light grey cedar-shingle masses with grey hip roofs (two storeys, peaks ~12 m), a one-storey front range, and the reading room's half-round bay under a low roof at the east end. Replaces OSM's single flat slab.
+- The entrance as photographed: a gabled porch with a broad white arch, red double doors with sidelights, granite steps with black rails, lamp posts, a brick walk, the library's sign, and the four-window hip-roofed bay over the porch.
+- Inside in two rooms: a lobby by the porch (chartreuse armchairs and a grey sofa round a low table, lamps, a painted shore screen, ship pictures) and, through a pine-cased opening, a smaller reading room: the bird prints round the bay, the leather sofa, the pine chimneypiece and fire, pine ceiling beams, warm lamplight, pendant lights, a magazine rack.
+
 ## v1285: the Renascence book taken out of the Camden library
 
 - Asked: "take the Renascence book out of Camden". The Reading Room no longer has the glowing book, so there is no step-into-the-poem sequence. Its How-do-I entry is removed too. The reader code in bay3d.js is left in place, unused.

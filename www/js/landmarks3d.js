@@ -522,6 +522,57 @@ function buildLibroom(b, wx, wz) {
     for (const o of S.wins || []) { const ax = o.side[0] === 'x', sg = o.side[1] === '+' ? 1 : -1, w2 = o.w || 1.1, h2 = o.h || 1.9, y0 = fl + (o.y0 ?? 0.8);
       if (ax) owin(sg * W / 2, o.at, sg, 0, w2, y0, h2); else owin(o.at, sg * D / 2, 0, sg, w2, y0, h2); }
     outside.push(OUT); S._outside = outside;
+  } else if (S.front === 'neh') {
+    // (v1286) Northeast Harbor's entrance, as the photographs show it (travelertina.blog 2023; Google Maps 2023-24): grey
+    // cedar shingles (terrain3d's wall, b.sh), white trim; a gabled porch out of the one-storey front range, a broad white
+    // segmental arch over its recess, the pediment boxed in white, shingles in it; red double doors with glass and
+    // sidelights, set back; granite steps up, black rails, lamp posts. Over the porch, out of the two-storey mass, a
+    // hip-roofed bay of four windows. The reading room's half-round bay at the east end under a low half cone of roof
+    const dark = mat([40, 46, 54]), white2 = mat([246, 246, 242]), shing = mat([196, 196, 192]), roofN = mat([128, 128, 126]), red = mat([110, 30, 34]), outside = [], OUT = new THREE.Group(); L.add(OUT);
+    const E = S.eave ?? 4.4, PD = 4.0, PW = 4.4, at = dr.at, xf = x0 + out * PD, PH = fl + 3.25, RH = 1.7;
+    // the porch's sides, shingled, white corner boards
+    for (const k of [-1, 1]) { put(shing, x0 + out * PD / 2, -0.3, at + k * (PW / 2 - 0.3), PD, PH + 0.3, 0.6); put(white2, xf - out * 0.06, -0.3, at + k * (PW / 2 - 0.06), 0.14, PH + 0.3, 0.14); }
+    // its front: a white arch over the recess (segmental), shingles over it to the cornice
+    { const AW = PW - 1.2, SP = fl + 2.35, AR = 0.55, sh = new THREE.Shape(); sh.moveTo(-PW / 2 + 0.6, 0); sh.lineTo(PW / 2 - 0.6, 0); sh.lineTo(PW / 2 - 0.6, PH - SP + 0.01); sh.lineTo(-PW / 2 + 0.6, PH - SP + 0.01); sh.lineTo(-PW / 2 + 0.6, 0);
+      const hole = new THREE.Path(); const R = (AW * AW / 4 + AR * AR) / (2 * AR), c0 = AR - R, a0 = Math.asin(AW / 2 / R); hole.moveTo(-AW / 2 + 0.001, -0.01); hole.absarc(0, c0, R, Math.PI / 2 + a0, Math.PI / 2 - a0, true); hole.lineTo(AW / 2 - 0.001, -0.01); hole.lineTo(-AW / 2 + 0.001, -0.01);
+      sh.holes.push(hole); const fg = new THREE.ShapeGeometry(sh, 24); fg.rotateY(out * Math.PI / 2); fg.translate(xf, SP, at); const fm = new THREE.Mesh(fg, shing); fm.material.side = THREE.DoubleSide; L.add(fm);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(R - 0.02, R + 0.24, 32, 1, Math.PI / 2 - a0, 2 * a0), white2); ring.rotation.y = out * Math.PI / 2; ring.position.set(xf + out * 0.03, SP + c0, at); L.add(ring);
+      for (const k of [-1, 1]) put(white2, xf + out * 0.03, -0.3, at + k * (AW / 2 + 0.14), 0.08, SP + 0.3, 0.28); }   // (the arch's jambs)
+    put(white2, x0 + out * PD / 2, PH, at, PD + 0.2, 0.3, PW + 0.25);   // the cornice
+    // the pediment: shingles in a white box, its roof back into the range
+    { const sh = new THREE.Shape(); sh.moveTo(-PW / 2 - 0.25, 0); sh.lineTo(PW / 2 + 0.25, 0); sh.lineTo(0, RH); sh.lineTo(-PW / 2 - 0.25, 0);
+      const gg = new THREE.ExtrudeGeometry(sh, { depth: PD + 0.3, bevelEnabled: false }); gg.rotateY(out > 0 ? Math.PI / 2 : -Math.PI / 2); gg.translate(x0 - out * 0.1, PH + 0.3, at); L.add(new THREE.Mesh(gg, roofN));
+      const tri = new THREE.Shape(); tri.moveTo(-PW / 2, 0); tri.lineTo(PW / 2, 0); tri.lineTo(0, RH - 0.14); tri.lineTo(-PW / 2, 0);
+      const tg = new THREE.ShapeGeometry(tri); tg.rotateY(out * Math.PI / 2); tg.translate(xf + out * 0.22, PH + 0.3, at); L.add(new THREE.Mesh(tg, shing));
+      for (const k of [-1, 1]) { const rk = put(white2, xf + out * 0.24, PH + 0.3 + RH / 2 - 0.12, at + k * PW / 4, 0.1, 0.24, Math.hypot(PW / 2, RH) + 0.3); rk.rotation.x = k * Math.atan2(RH, PW / 2); } }
+    // in the recess: its ceiling, floor; the red doors and their glass, the sidelights, a transom
+    put(white2, x0 + out * (PD / 2 + 0.5), fl + 2.9, at, PD - 1.0, 0.08, PW - 1.2); put(mat([150, 146, 138]), x0 + out * PD / 2, fl - 0.08, at, PD, 0.08, PW - 0.6);
+    { const F = x0 + out * 1.4; put(white2, F, fl, at, 0.12, 2.75, PW - 1.2); put(red, F + out * 0.07, fl, at, 0.04, 2.25, 1.7);
+      for (const k of [-1, 1]) { put(dark, F + out * 0.095, fl + 0.9, at + k * 0.42, 0.02, 1.15, 0.5); put(dark, F + out * 0.07, fl + 0.3, at + k * 1.1, 0.03, 1.95, 0.36); put(red, F + out * 0.065, fl, at + k * 1.1, 0.04, 2.25, 0.46); put(dark, F + out * 0.09, fl + 0.3, at + k * 1.1, 0.02, 1.85, 0.3); }
+      put(dark, F + out * 0.07, fl + 2.32, at, 0.03, 0.36, 2.9); put(mat([200, 170, 80]), F + out * 0.1, fl + 1.05, at - 0.1, 0.04, 0.3, 0.03); }
+    // the granite steps down to the brick walk, black rails, two lamp posts
+    for (let i = 0; i < 4; i++) { const h2 = fl * (1 - (i + 1) / 5), dp = 0.34 * (i + 1); put(mat([170, 168, 162]), xf + out * dp / 2, -0.4, at, dp, h2 + 0.4, 2.6); }
+    for (const k of [-1, 1]) { const rz = at + k * 1.25, run = 1.4; put(mat([170, 168, 162]), xf + out * run / 2, -0.4, rz + k * 0.12, run, 0.7, 0.3);
+      const rl = put(dark, xf + out * run / 2, fl + 0.55, rz, Math.hypot(run, fl) + 0.15, 0.05, 0.05); rl.rotation.z = out * Math.atan2(fl, run); rl.position.y = fl * 0.5 + 0.75;
+      put(dark, xf + out * 0.1, fl, rz, 0.05, 0.9, 0.05); put(dark, xf + out * (run + 0.1), 0, rz, 0.05, 0.9, 0.05);
+      put(dark, xf + out * (run + 1.0), -0.2, at + k * 2.2, 0.22, 1.1, 0.22); put(mat([255, 236, 190]), xf + out * (run + 1.0), 0.85, at + k * 2.2, 0.18, 0.12, 0.18); }
+    put(mat([150, 92, 76]), xf + out * 4.0, -0.25, at, 5.0, 0.27, 2.4);   // the brick walk
+    // the sign by the walk: white, an arched top, "NORTHEAST HARBOR LIBRARY / WELCOME"
+    { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 192; const c = cv.getContext('2d'); c.fillStyle = '#9aa4ae'; c.beginPath(); c.moveTo(6, 186); c.lineTo(6, 40); c.quadraticCurveTo(128, -8, 250, 40); c.lineTo(250, 186); c.fill();
+      c.fillStyle = '#f2f2ee'; c.beginPath(); c.moveTo(16, 176); c.lineTo(16, 46); c.quadraticCurveTo(128, 4, 240, 46); c.lineTo(240, 176); c.fill(); c.fillStyle = '#2c3e5a'; c.textAlign = 'center';
+      c.font = 'bold 24px Georgia, serif'; c.fillText('NORTHEAST HARBOR', 128, 76); c.font = 'bold 40px Georgia, serif'; c.fillText('LIBRARY', 128, 124); c.font = '18px Georgia, serif'; c.fillText('WELCOME', 128, 160);
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.98), new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.1, side: THREE.DoubleSide }));
+      const sx = xf + out * 3.2, sz = at - 3.0; sg.position.set(sx, 1.3, sz); sg.rotation.y = out * Math.PI / 2; L.add(sg); put(white2, sx, -0.2, sz, 0.1, 1.05, 0.1); }
+    // over the porch, out of the two-storey mass: the bay of four windows, shingled, its own hip roof
+    { const BW = 4.0, BD = 1.0, Y0 = E, Y1 = E + 3.1, xb = x0 + out * BD / 2;
+      put(shing, xb, Y0, at, BD, Y1 - Y0, BW); put(white2, xb, Y0 - 0.05, at, BD + 0.1, 0.2, BW + 0.1); put(white2, xb, Y1 - 0.3, at, BD + 0.06, 0.3, BW + 0.06);
+      for (let i = 0; i < 4; i++) { const zz = at - BW / 2 + 0.5 + i * (BW - 1.0) / 3, F = x0 + out * (BD + 0.01); put(white2, F, Y0 + 0.75, zz, 0.04, 1.55, 0.82); put(dark, F + out * 0.02, Y0 + 0.83, zz, 0.03, 1.39, 0.66); put(white2, F + out * 0.035, Y0 + 1.5, zz, 0.03, 0.05, 0.66); }
+      const hr = hipRoof(BD + 0.6, BW + 0.6, 0.9, roofN); hr.position.set(xb, Y1, at); L.add(hr); }
+    // the reading room's bay: a low half cone of roof over its half circle; white trim at the eaves
+    if (S.bay) { const R0 = S.bay.w / 2 + 0.3, h = 1.5, zc = -(D / 2 + (S.bay.s || 0) + 0.25), cone = new THREE.Mesh(new THREE.ConeGeometry(R0, h, 24, 1, true, Math.PI / 2, Math.PI), roofN); cone.material.side = THREE.DoubleSide;
+      cone.position.set(-S.bay.at * 0 + (S.bay.at || 0) * 0, E + h / 2, zc); cone.position.x = S.bay.at || 0; L.add(cone);
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(R0 - 0.3, R0 - 0.3, 0.3, 24, 1, true, Math.PI / 2, Math.PI), white2); band.material.side = THREE.DoubleSide; band.position.set(S.bay.at || 0, E - 0.3, zc); L.add(band); }
+    outside.push(OUT); S._outside = outside;
   } else {
   put(white, x0 + out * 0.06, fl - 0.05, dr.at, 0.12, dr.h + 0.35, dr.w + 0.4);
     put(door, x0 + out * 0.13, fl, dr.at, 0.06, dr.h, dr.w);
