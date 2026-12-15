@@ -282,7 +282,12 @@ function buildLibrary(b, wx, wz) {
     put(white, x + nx * 0.06, y0 + h + 0.2, z + nz * 0.06, ax ? 0.14 : w + 0.5, 0.45, ax ? w + 0.5 : 0.14);   // the lintel
   };
   for (const z of [-7.6, -4.2, 4.2, 7.6]) { win(-W / 2, z, -1, 0); win(W / 2, z, 1, 0); win(W / 2, z, 1, 0, -1.6, 1.4, 1.1); }   // (and the lower floor's, to the harbour)
-  for (const x of [-3.4, 0, 3.4]) { win(x, -D / 2, 0, -1); win(x, D / 2, 0, 1); }
+  // (v1282) the ends, as the library's map of the floor and the photographs show them: north, a window either side of the
+  // fireplace; south, to the harbour, a round-arched window between two tall ones
+  for (const x of [-2.9, 2.9]) win(x, -D / 2, 0, -1);
+  win(0, D / 2, 0, 1, 1.6, 2.7, 1.5); for (const x of [-1.45, 1.45]) win(x, D / 2, 0, 1, 1.6, 2.7, 0.85);
+  { const ar = new THREE.Mesh(new THREE.CircleGeometry(0.75, 24, 0, Math.PI), glass); ar.position.set(0, 1.6 + 2.7, D / 2 + 0.11); L.add(ar); panes.push(ar);
+    const rim = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.95, 24, 1, 0, Math.PI), white); rim.position.set(0, 1.6 + 2.7, D / 2 + 0.12); L.add(rim); }
   win(W / 2, 0, 1, 0);
   // the Main Street door: a white surround with pilasters and a pediment, a fanlight, granite steps up to it
   const x0 = -W / 2;
@@ -302,10 +307,10 @@ function buildLibrary(b, wx, wz) {
   // library's Reading Room (v1271), in through the Main Street door (interior3d.js); hidden till you're inside, bay3d.js
   { const sides = [];
     for (const z of [-7.6, -4.2, 4.2, 7.6]) sides.push({ side: 'x-', at: z }, { side: 'x+', at: z });
-    sides.push({ side: 'x+', at: 0 }); for (const x of [-3.4, 0, 3.4]) sides.push({ side: 'z-', at: x }, { side: 'z+', at: x });
+    sides.push({ side: 'x+', at: 0 }); for (const x of [-2.9, 2.9]) sides.push({ side: 'z-', at: x });
     // (v1272) a window the harbour-side wing is built against looks into its brick: wall, inside
     const walled = o => b.wing && o.side === 'x+' && o.at > b.wing[1] - b.wing[3] / 2 && o.at < b.wing[1] + b.wing[3] / 2;
-    const I = buildInterior({ W, D, floor: 1.1, ceil: E - 0.8, doors: [{ side: 'x-', at: 0, w: 1.7, h: 2.7 }], windows: sides.filter(o => !walled(o)).map(o => ({ ...o, y0: 1.6, h: 3.0, w: 1.3 })), book: { title: 'Renascence' } });
+    const I = buildInterior({ W, D, floor: 1.1, ceil: E - 1.9, doors: [{ side: 'x-', at: 0, w: 1.7, h: 2.7 }], windows: [...sides.filter(o => !walled(o)).map(o => ({ ...o, y0: 1.6, h: 2.75, w: 1.3 })), { side: 'z+', at: 0, y0: 1.6, h: 2.3, w: 1.5, arch: true }, { side: 'z+', at: -1.45, y0: 1.6, h: 2.55, w: 0.85 }, { side: 'z+', at: 1.45, y0: 1.6, h: 2.55, w: 0.85 }], book: { title: 'Renascence' }, vault: 1.1 });   // (v1282: the vault under the cornice's slab, E - 0.7)
     I.group.visible = false; L.add(I.group);
     const name = b.n || 'the library', i = INTERIORS.findIndex(e => e.name === name);
     const e = { name, label: 'the Reading Room', panes, frame: L, inside: I.group, room: I.room, blocks: I.blocks, floor: I.floor, wins: I.wins, book: I.book, door: { x: -W / 2, z: 0, w: 1.7, out: -1 } };

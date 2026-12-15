@@ -1,5 +1,20 @@
 # Changelog
 
+## v1282: Camden library's Reading Room from its Google Maps photographs and the library's own floor map
+
+- Asked: "do the same with Google Maps photos for the other libraries". Viewed in the user's Chrome: 181 Google Maps photographs (2018–2026), including the library's "3rd Floor Reading Room" map on its stand.
+- **The ceiling is a barrel vault** (not flat), lit from along the cornice. **Two brass chandeliers** hang from it. The vault was kept under the outside cornice, so the walls are a little lower than before.
+- **The harbour (south) end:** a round-arched window between two tall ones, over the window seat, with ship models on the cases either side.
+- **The north end:** a white fireplace with black slips, a clock on the shelf and a ship painting over it, with a window either side (the end walls had three windows each).
+- **The Main Street doorway** is in a white pavilion: pilasters and a pediment. **Across from it is the stair alcove** behind two columns, with the elevator.
+- **The bookcases are white and low,** with ship paintings over them.
+- **The furniture, where the map puts it:**
+  - two armchair groups on red oriental rugs;
+  - round tables with Windsor chairs (Newspapers, Biography);
+  - the long computer table (Special Collections);
+  - the L-shaped reference desk by the alcove.
+  - These replace the two long tables with green lamps, which were a guess. The Renascence book now lies on the round table by the Main Street windows.
+
 ## v1281: Southwest Harbor library from its Google Maps photographs (a 360° panorama of the reading room)
 
 - Asked: "Can you view the photos at this url?" (the library's Google Maps photographs). Viewed in the user's Chrome:
