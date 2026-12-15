@@ -310,7 +310,7 @@ function buildLibrary(b, wx, wz) {
     sides.push({ side: 'x+', at: 0 }); for (const x of [-2.9, 2.9]) sides.push({ side: 'z-', at: x });
     // (v1272) a window the harbour-side wing is built against looks into its brick: wall, inside
     const walled = o => b.wing && o.side === 'x+' && o.at > b.wing[1] - b.wing[3] / 2 && o.at < b.wing[1] + b.wing[3] / 2;
-    const I = buildInterior({ W, D, floor: 1.1, ceil: E - 1.9, doors: [{ side: 'x-', at: 0, w: 1.7, h: 2.7 }], windows: [...sides.filter(o => !walled(o)).map(o => ({ ...o, y0: 1.6, h: 2.75, w: 1.3 })), { side: 'z+', at: 0, y0: 1.6, h: 2.3, w: 1.5, arch: true }, { side: 'z+', at: -1.45, y0: 1.6, h: 2.55, w: 0.85 }, { side: 'z+', at: 1.45, y0: 1.6, h: 2.55, w: 0.85 }], book: { title: 'Renascence' }, vault: 1.1 });   // (v1282: the vault under the cornice's slab, E - 0.7)
+    const I = buildInterior({ W, D, floor: 1.1, ceil: E - 1.9, doors: [{ side: 'x-', at: 0, w: 1.7, h: 2.7 }], windows: [...sides.filter(o => !walled(o)).map(o => ({ ...o, y0: 1.6, h: 2.75, w: 1.3 })), { side: 'z+', at: 0, y0: 1.6, h: 2.3, w: 1.5, arch: true }, { side: 'z+', at: -1.45, y0: 1.6, h: 2.55, w: 0.85 }, { side: 'z+', at: 1.45, y0: 1.6, h: 2.55, w: 0.85 }], vault: 1.1 });   // (v1285: the Renascence book taken out, asked)   // (v1282: the vault under the cornice's slab, E - 0.7)
     I.group.visible = false; L.add(I.group);
     const name = b.n || 'the library', i = INTERIORS.findIndex(e => e.name === name);
     const e = { name, label: 'the Reading Room', panes, frame: L, inside: I.group, room: I.room, blocks: I.blocks, floor: I.floor, wins: I.wins, book: I.book, door: { x: -W / 2, z: 0, w: 1.7, out: -1 } };

@@ -1,5 +1,9 @@
 # Changelog
 
+## v1285: the Renascence book taken out of the Camden library
+
+- Asked: "take the Renascence book out of Camden". The Reading Room no longer has the glowing book, so there is no step-into-the-poem sequence. Its How-do-I entry is removed too. The reader code in bay3d.js is left in place, unused.
+
 ## v1284: Northeast Harbor library's reading room from photographs
 
 - Asked: "search for Northeast Harbor reading room photos". The source is travelertina.blog, "The Libraries of Mount Desert Island" (2023): photos of the reading room, the fireplace, the lobby and the Maine Studies room. The room had been built (v1274) from written descriptions only.
