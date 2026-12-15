@@ -1,1 +1,1 @@
-var APP_VERSION = 'v1280';
+var APP_VERSION = 'v1281';

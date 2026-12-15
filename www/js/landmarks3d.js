@@ -483,8 +483,16 @@ function buildLibroom(b, wx, wz) {
     const PD = 2.0, PW = 3.3, PT = fl + 2.5, at = dr.at, xf = x0 + out * PD;
     put(mat([150, 146, 140]), x0 + out * PD / 2, fl - 0.1, at, PD, 0.1, PW);   // its floor
     put(mat([214, 210, 200]), x0 + out * PD / 2, -0.3, at, PD - 0.1, fl + 0.2, PW - 0.1);   // the lattice skirt (pale)
+    // (v1280) the porch is closed in (a 2022 photograph on Google Maps; the 2016 panorama from inside): white boarded walls, a window in each side,
+    // the glazed door in its front between two tall narrow windows, round columns at its front corners
     const colm = (x, z) => { const k = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, PT - fl, 16), white2); k.position.set(x, fl + (PT - fl) / 2, z); L.add(k); put(white2, x, fl, z, 0.34, 0.1, 0.34); put(white2, x, PT - 0.08, z, 0.32, 0.08, 0.32); };
-    for (const k of [-1, 1]) { colm(xf - out * 0.2, at + k * (PW / 2 - 0.2)); colm(xf - out * 0.6, at + k * (PW / 2 - 0.2)); put(white2, x0 + out * 0.08, fl, at + k * (PW / 2 - 0.2), 0.16, PT - fl, 0.3); }
+    const pane = (x, z, ax, w2, y0, h2) => { put(dark, x, y0, z, ax ? 0.03 : w2, h2, ax ? w2 : 0.03); put(white2, x, y0 - 0.08, z, ax ? 0.06 : w2 + 0.16, 0.08, ax ? w2 + 0.16 : 0.06); put(white2, x, y0 + h2, z, ax ? 0.06 : w2 + 0.16, 0.1, ax ? w2 + 0.16 : 0.06);
+      for (const k of [-1, 1]) put(white2, ax ? x : x + k * (w2 / 2 + 0.04), y0, ax ? z + k * (w2 / 2 + 0.04) : z, ax ? 0.06 : 0.08, h2, ax ? 0.08 : 0.06); put(white2, x, y0 + h2 / 2, z, ax ? 0.05 : w2, 0.03, ax ? w2 : 0.05); };
+    put(white2, xf - out * 0.06, fl, at, 0.1, PT - fl, PW - 0.1);   // the front wall
+    for (const k of [-1, 1]) { put(white2, x0 + out * PD / 2, fl, at + k * (PW / 2 - 0.06), PD - 0.1, PT - fl, 0.1); pane(x0 + out * PD / 2, at + k * (PW / 2 + 0.0), false, 0.6, fl + 1.0, 0.95);
+      colm(xf - out * 0.02, at + k * (PW / 2 - 0.05)); pane(xf + out * 0.01, at + k * 0.92, true, 0.42, fl + 0.85, 1.2); }
+    { const F = xf + out * 0.01; put(white2, F, fl, at, 0.06, 2.1, 0.95); put(dark, F + out * 0.035, fl + 1.2, at, 0.02, 0.72, 0.6); for (const y of [1.44, 1.68]) put(white2, F + out * 0.045, fl + y, at, 0.02, 0.025, 0.6);
+      for (const y of [0.25, 0.7]) put(white2, F + out * 0.04, fl + y, at, 0.02, 0.36, 0.6); put(mat([200, 170, 80]), F + out * 0.05, fl + 1.0, at - 0.38, 0.04, 0.05, 0.05); }
     put(white2, x0 + out * PD / 2, PT, at, PD + 0.1, 0.36, PW + 0.1);   // the entablature
     { const RH = 1.15, sh = new THREE.Shape(); sh.moveTo(-PW / 2 - 0.15, 0); sh.lineTo(PW / 2 + 0.15, 0); sh.lineTo(0, RH); sh.lineTo(-PW / 2 - 0.15, 0);   // the pediment, its roof back to the main one
       const gg = new THREE.ExtrudeGeometry(sh, { depth: PD + 0.1, bevelEnabled: false }); gg.rotateY(out > 0 ? Math.PI / 2 : -Math.PI / 2); gg.translate(x0 + out * 0.02, PT + 0.36, at); L.add(new THREE.Mesh(gg, roofS));
@@ -492,17 +500,15 @@ function buildLibroom(b, wx, wz) {
       const tg = new THREE.ShapeGeometry(tri); tg.rotateY(out * Math.PI / 2); tg.translate(xf + out * 0.11, PT + 0.36, at); L.add(new THREE.Mesh(tg, shing));
       for (const k of [-1, 1]) { const rk = put(white2, xf + out * 0.12, PT + 0.36 + RH / 2 - 0.06, at + k * PW / 4, 0.08, 0.1, Math.hypot(PW / 2, RH) + 0.1); rk.rotation.x = k * Math.atan2(RH, PW / 2); }
       const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; const c = cv.getContext('2d'); c.fillStyle = '#f4f0dc'; c.fillRect(0, 0, 512, 96); c.strokeStyle = '#222'; c.lineWidth = 6; c.strokeRect(4, 4, 504, 88);
-      c.fillStyle = '#e8c840'; c.fillRect(14, 14, 484, 68); c.font = 'bold 54px Georgia, serif'; c.textAlign = 'center'; c.fillStyle = '#141414'; c.fillText('PUBLIC LIBRARY', 256, 68);
+      c.fillStyle = '#f6f4ee'; c.fillRect(14, 14, 484, 68); c.font = 'bold 54px Georgia, serif'; c.textAlign = 'center'; c.fillStyle = '#141414'; c.fillText('PUBLIC LIBRARY', 256, 68);
       const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.36), new THREE.MeshLambertMaterial({ map: t })); sg.position.set(xf + out * 0.14, PT + 0.36 + 0.32, at); sg.rotation.y = out * Math.PI / 2; L.add(sg); }
-    // the door, white, its glass; sidelights
-    { const F = x0 + out * 0.03; put(white2, F, fl, at, 0.05, 2.15, 0.95); put(dark, F + out * 0.03, fl + 1.05, at, 0.02, 0.9, 0.62); for (const y of [1.35, 1.65]) put(white2, F + out * 0.04, fl + y, at, 0.02, 0.03, 0.62);
-      for (const k of [-1, 1]) { put(white2, F, fl, at + k * 0.78, 0.05, 2.15, 0.5); put(dark, F + out * 0.03, fl + 0.75, at + k * 0.78, 0.02, 1.25, 0.36); put(white2, F + out * 0.04, fl + 1.35, at + k * 0.78, 0.02, 0.03, 0.36); } }
-    // the steps down, wooden, white rails with square balusters
-    for (let i = 0; i < 4; i++) { const h2 = fl * (1 - i / 4), dp = 0.3 * (i + 1); put(mat([128, 124, 118]), xf + out * dp / 2, -0.3, at, dp, h2 + 0.3 - 0.02, 1.45); }
-    for (const k of [-1, 1]) { const rz = at + k * 0.78, run = 1.2;
-      const rl = put(white2, xf + out * run / 2, fl + 0.55, rz, Math.hypot(run, fl) + 0.1, 0.07, 0.07); rl.rotation.z = out * Math.atan2(fl, run) * 1; rl.position.y = fl * 0.5 + 0.62;
-      put(white2, xf + out * (run + 0.05), -0.2, rz, 0.1, 1.05, 0.1); for (let b = 1; b < 5; b++) { const xb = run * b / 5, yb = fl * (1 - b / 5); put(white2, xf + out * xb, yb, rz, 0.035, 0.85, 0.035); }
-      put(white2, x0 + out * PD / 2, fl, at + k * (PW / 2 - 0.2), PD - 0.5, 0.8, 0.04); put(white2, x0 + out * PD / 2, fl + 0.8, at + k * (PW / 2 - 0.2), PD - 0.5, 0.06, 0.08); }   // (the porch rails)
+    // the landing before the door, the steps down, wooden; white rails with square balusters
+    const LD = 0.9, xs = xf + out * LD; put(mat([128, 124, 118]), xf + out * LD / 2, fl - 0.1, at, LD, 0.1, 1.7); put(mat([214, 210, 200]), xf + out * LD / 2, -0.3, at, LD - 0.06, fl + 0.2, 1.64);
+    for (let i = 0; i < 4; i++) { const h2 = fl * (1 - (i + 1) / 5), dp = 0.3 * (i + 1); put(mat([128, 124, 118]), xs + out * dp / 2, -0.3, at, dp, h2 + 0.3, 1.45); }
+    for (const k of [-1, 1]) { const rz = at + k * 0.8, run = 1.2;
+      put(white2, xf + out * LD / 2, fl, rz, LD, 0.85, 0.04); put(white2, xf + out * LD / 2, fl + 0.85, rz, LD + 0.1, 0.06, 0.08); put(white2, xs, -0.2, rz, 0.1, fl + 1.1, 0.1);
+      const rl = put(white2, xs + out * run / 2, fl + 0.55, rz, Math.hypot(run, fl) + 0.1, 0.07, 0.07); rl.rotation.z = out * Math.atan2(fl, run); rl.position.y = fl * 0.5 + 0.5;
+      put(white2, xs + out * (run + 0.05), -0.2, rz, 0.1, 1.05, 0.1); for (let b = 1; b < 5; b++) { const xb = run * b / 5, yb = fl * (1 - b / 5); put(white2, xs + out * xb, yb, rz, 0.035, 0.85, 0.035); } }
     // its windows from outside: white-cased six-over-six, dark glass
     const owin = (x, z, nx, nz, w2, y0, h2) => { const G2 = new THREE.Group(); G2.position.set(x + nx * 0.03, 0, z + nz * 0.03); G2.rotation.y = Math.atan2(nx, nz); OUT.add(G2);
       const bx = (m, u, y, ww, hh, d = 0.04) => { const k = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, d), m); k.position.set(u, y + hh / 2, d / 2); G2.add(k); };

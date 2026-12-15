@@ -37,7 +37,7 @@ function planks() {   // a floor of narrow oak boards, 8 cm wide, ends staggered
 
 // (v1279) Southwest Harbor's reading room: walls of narrow cypress boards laid level, honey-brown, a groove between each,
 // the grain and the tone a little different board to board. One metre square, repeating (wall UVs are in metres).
-function cypress(slope = false) {
+function cypress(slope = false, upright = false) {   // (upright, v1280: Southwest Harbor's beaded boards stood on end below the window heads)
   const cv = document.createElement('canvas'); cv.width = cv.height = 256; const c = cv.getContext('2d');
   let sd = slope ? 23 : 17; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const BH = 256 / 7;
@@ -48,7 +48,8 @@ function cypress(slope = false) {
     c.fillStyle = 'rgba(60,34,14,0.75)'; c.fillRect(0, r * BH, 256, 2.2);   // (the groove)
     c.fillStyle = 'rgba(255,220,170,0.18)'; c.fillRect(0, r * BH + 2.2, 256, 1.2);
   }
-  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  let src = cv; if (upright) { src = document.createElement('canvas'); src.width = src.height = 256; const c2 = src.getContext('2d'); c2.translate(256, 0); c2.rotate(Math.PI / 2); c2.drawImage(cv, 0, 0); }
+  const t = new THREE.CanvasTexture(src); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return new THREE.MeshLambertMaterial({ map: t, emissive: col([120, 100, 80]), emissiveMap: t, side: THREE.DoubleSide });
 }
 
@@ -283,8 +284,8 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
   // vestibule, the desk and a painting
   // (v1279, Southwest Harbor) the chimney breast on the south wall; the way through to the newer rooms in the west wall,
   // and the carved board beside it
-  const SWF = 0, SWO = 1.2, SWP = 2.95, SWC = -3.15;   // (v1280: the fireplace in the middle of the south wall, as the photographs show it; the glass case under the west window)
-  if (SWH) keepClear.push({ side: 'z+', at: SWF, w: 3.1 }, { side: 'z+', at: SWC, w: 1.45 }, { side: 'x-', at: SWO, w: 1.5 }, { side: 'x-', at: SWP, w: 0.8 });
+  const SWF = 0, SWO = 1.2, SWP = 3.55, SWC = -3.15, SWOW = 1.6;   // (v1280: the fireplace in the middle of the south wall, as the photographs show it; the glass case under the west window)
+  if (SWH) keepClear.push({ side: 'z+', at: SWF, w: 3.1 }, { side: 'z+', at: SWC, w: 1.45 }, { side: 'x-', at: SWO, w: SWOW + 0.2 }, { side: 'x-', at: SWP, w: 1.0 });
   if (style === 'rockland') keepClear.push({ side: 'z-', at: 0, w: 2 * xi }, { side: 'x-', at: (RZN + RZS) / 2, w: RZS - RZN }, { side: 'x+', at: (RZN + RZS) / 2, w: RZS - RZN });
   // the periodicals: display shelves of magazines face out, five sloping tiers, each with a masthead along its top
   const mast = [];
@@ -890,16 +891,20 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
     put(mat([60, 58, 56], 0.3), SWC + 0.25, floor + 0.55, cz2, 0.3, 0.06, 0.04); put(mat([120, 90, 60], 0.3), SWC - 0.3, floor + 0.55, cz2, 0.5, 0.08, 0.12);
     blocks.push([SWC - 0.75, SWC + 0.75, zi - 0.65, zi]); }
   // ── the way through to the newer rooms (west wall): the white stacks beyond, cased in oak; the carved board beside it
-  { const OW = 1.3, OH = 2.25, view = tex(128, 224, (c, w, h) => { c.fillStyle = '#e9e7e1'; c.fillRect(0, 0, w, h); c.fillStyle = '#b8b6ae'; c.fillRect(0, h - 40, w, 40);
+  { const OW = SWOW, OH = 2.3, view = tex(128, 224, (c, w, h) => { c.fillStyle = '#e9e7e1'; c.fillRect(0, 0, w, h); c.fillStyle = '#b8b6ae'; c.fillRect(0, h - 40, w, 40);
       c.fillStyle = '#f8f6ee'; c.fillRect(30, 8, 68, 6); let s3 = 5; const r3 = () => (s3 = (s3 * 16807) % 2147483647) / 2147483647;
       for (const [x0, x1, y0, y1] of [[0, 34, 40, 190], [94, 128, 40, 190], [40, 88, 90, 176]]) { c.fillStyle = '#d6c8b0'; c.fillRect(x0, y0, x1 - x0, y1 - y0);
         for (let y = y0 + 4; y < y1 - 10; y += 22) for (let x = x0 + 2; x < x1 - 2; ) { const t2 = 2 + r3() * 3; c.fillStyle = `rgb(${BINDINGS[r3() * BINDINGS.length | 0]})`; c.fillRect(x, y + 4 + r3() * 4, t2, 14); x += t2 + 0.5; } } });
     const [vx, vz] = onWall('x-', SWO, 0.012); flat(view, OW, OH, vx, floor + OH / 2, vz, Math.PI / 2);
     for (const k of [-1, 1]) { const [px, pz] = onWall('x-', SWO + k * (OW / 2 + 0.06), 0.04); put(OAKS, px, floor, pz, 0.08, OH + 0.1, 0.12); }
     { const [px, pz] = onWall('x-', SWO, 0.04); put(OAKS, px, floor + OH, pz, 0.08, 0.14, OW + 0.26); }
-    const board = tex(64, 220, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#a86a32'; c.beginPath(); c.moveTo(4, h); c.lineTo(4, 30); c.quadraticCurveTo(4, 2, w / 2, 2); c.quadraticCurveTo(w - 4, 2, w - 4, 30); c.lineTo(w - 4, h); c.fill();
-      for (let k = 0; k < 9; k++) for (const ox of [18, 46]) { c.fillStyle = '#6a3a18'; c.beginPath(); c.ellipse(ox, 34 + k * 21, 9, 7, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = '#c8884a'; c.beginPath(); c.ellipse(ox, 32 + k * 21, 6, 4, 0, 0, Math.PI * 2); c.fill(); } });
-    const [bx2, bz2] = onWall('x-', SWP, 0.05); flat(board, 0.6, 2.05, bx2, floor + 1.03, bz2, Math.PI / 2, { transparent: true, alphaTest: 0.5 }); }
+    // the board "Endowing The Future Of The Library": a gold field, a great carved leaf (a canoe's shape) down its middle, the donors' oval plaques either side
+    const board = tex(120, 280, (c, w, h) => { c.fillStyle = '#5a3a1e'; c.fillRect(0, 0, w, h); c.fillStyle = '#d8b878'; c.fillRect(4, 4, w - 8, h - 8); c.fillStyle = '#6a4424'; c.fillRect(4, 4, w - 8, 18);
+      c.fillStyle = '#f0e0b0'; c.font = 'bold 7px Georgia, serif'; c.textAlign = 'center'; c.fillText('Endowing The Future Of The Library', w / 2, 16);
+      const lg = c.createLinearGradient(w / 2 - 22, 0, w / 2 + 22, 0); lg.addColorStop(0, '#5a2e10'); lg.addColorStop(0.5, '#b8682c'); lg.addColorStop(1, '#5a2e10'); c.fillStyle = lg;
+      c.beginPath(); c.moveTo(w / 2, 34); c.quadraticCurveTo(w / 2 + 30, h / 2, w / 2, h - 30); c.quadraticCurveTo(w / 2 - 30, h / 2, w / 2, 34); c.fill();
+      for (let k = 0; k < 13; k++) for (const ox of [14, 30, w - 30, w - 14]) { c.fillStyle = '#7a4a22'; c.beginPath(); c.ellipse(ox, 38 + k * 18, 6, 3.4, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = '#c89a5a'; c.beginPath(); c.ellipse(ox, 37.5 + k * 18, 4, 2, 0, 0, Math.PI * 2); c.fill(); } });
+    const [bx2, bz2] = onWall('x-', SWP, 0.05); flat(board, 0.95, 2.2, bx2, floor + 1.2, bz2, Math.PI / 2); }
   // ── on the cases north of the front door: a bronze bust (a bearded man); a hooked rug of roosters over them
   { const BZ = mat([86, 68, 46], 0.25), y0 = floor + CASE_H + 0.1, bx = xi - 0.2, bz = -0.9;
     put(BZ, bx, y0, bz, 0.42, 0.06, 0.26); const sh2 = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), BZ); sh2.scale.set(1.1, 0.7, 0.6); sh2.position.set(bx, y0 + 0.06, bz); g.add(sh2);
@@ -913,6 +918,24 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
         c.strokeStyle = '#3a2a18'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y + 14 * s); c.lineTo(x, y + 26 * s); c.stroke(); };
       bird(58, 70, 1.0, '#3a3230', '#2a5a40'); bird(108, 62, 1.1, '#9a4a26', '#3a6a48'); });
     const [px, pz] = onWall('x+', 0.1, 0.03); put(mat([40, 30, 22], 0.3), px, floor + CASE_H + 0.5, pz, 0.03, 0.84, 1.02); flat(roost, 0.95, 0.76, px - 0.025, floor + CASE_H + 0.92, pz, -Math.PI / 2); }
+  // ── (v1280) the walls below the window heads: the same cypress, beaded boards stood on end (the 2016 panorama, the 2023 photograph)
+  { const VB = cypress(false, true), YV = floor + 2.15, gaps = side => { const L = WALLS[side][4], cuts = [];
+      for (const w of windows) if (w.side === side) cuts.push([w.at - w.w / 2 - 0.08, w.at + w.w / 2 + 0.08, w.y0 - 0.06]);
+      for (const d of doors) if (d.side === side) cuts.push([d.at - d.w / 2 - 0.2, d.at + d.w / 2 + 0.2, floor]);
+      if (side === 'x-') cuts.push([SWO - SWOW / 2 - 0.12, SWO + SWOW / 2 + 0.12, floor]);
+      cuts.sort((a, b) => a[0] - b[0]); const out = []; let u = -L / 2;
+      for (const [a, b, y] of cuts) { if (a > u) out.push([u, a, YV]); if (y > floor + 0.05) out.push([a, b, y]); u = Math.max(u, b); }
+      if (u < L / 2) out.push([u, L / 2, YV]); return out; };
+    for (const side of ['x-', 'x+', 'z-', 'z+']) { const [, , nx, nz] = WALLS[side];
+      for (const [a, b, y] of gaps(side)) { const wl = b - a, hh = y - floor; if (wl < 0.02 || hh < 0.05) continue; const geo = new THREE.PlaneGeometry(wl, hh), uv = geo.attributes.uv;
+        for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * wl, uv.getY(i) * hh); const q = new THREE.Mesh(geo, VB), [px, pz] = onWall(side, (a + b) / 2, 0.012);
+        q.position.set(px, floor + hh / 2, pz); q.rotation.y = Math.atan2(nx, nz); g.add(q); }
+      const L = WALLS[side][4], [cx2, cz2] = onWall(side, 0, 0.03); put(CORN, cx2, YV - 0.02, cz2, nx ? 0.05 : L, 0.05, nx ? L : 0.05); } }
+  // the brass light hung from the peak: four milk-glass bowls on curved arms (the 2016 panorama)
+  { const BR = mat([180, 140, 70], 0.4), MG = new THREE.MeshBasicMaterial({ color: col([250, 244, 228]) }), yc = floor + 2.75; put(BR, 0, yc + 0.3, 0, 0.025, top - yc - 0.3, 0.025); put(BR, 0, yc, 0, 0.05, 0.32, 0.05);
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4, ax = Math.cos(a) * 0.36, az = Math.sin(a) * 0.36; put(BR, ax / 2, yc + 0.12, az / 2, Math.abs(ax) + 0.02, 0.02, Math.abs(az) + 0.02);
+      const bw = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), MG); bw.position.set(ax, yc + 0.08, az); g.add(bw); put(BR, ax, yc + 0.08, az, 0.3, 0.015, 0.3); }
+    const bw = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), MG); bw.position.set(0, yc - 0.06, 0); g.add(bw); }
   // ── the windows' maroon shades, part drawn
   const MAROON = mat([110, 36, 40], 0.3);
   for (const w of windows) { const [, , nx] = WALLS[w.side], ax = !!nx, [px, pz] = onWall(w.side, w.at, -0.06); put(MAROON, px, w.y0 + w.h * 0.68, pz, ax ? 0.02 : w.w, w.h * 0.32, ax ? w.w : 0.02); put(OAKD, px, w.y0 + w.h * 0.66, pz, ax ? 0.03 : w.w, 0.025, ax ? w.w : 0.03); }

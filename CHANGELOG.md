@@ -1,5 +1,23 @@
 # Changelog
 
+## v1281: Southwest Harbor library from its Google Maps photographs (a 360° panorama of the reading room)
+
+- Asked: "Can you view the photos at this url?" (the library's Google Maps photographs). Viewed in the user's Chrome:
+  - **a 2016 360° panorama of the reading room** (Wayne Sturm), which shows all four walls;
+  - **a 2022 photograph of the front** (Joy Liu);
+  - a photograph of the pair of windows over the low cases (Wendy Powers, about 2018).
+- **The porch is closed in, not open on columns.** It has white boarded walls with a window in each side, and a glazed white door in its front between two tall narrow windows. Round columns stand at its front corners. There is a small deck before the door, then the steps. The "PUBLIC LIBRARY" sign is white with dark letters (it was drawn yellow).
+- **The walls:** the cypress is beaded boards stood on end up to the window heads (~2.15 m), and level boards above, with a moulding between.
+- **The north wall has a pair of high windows**, east of its middle. The windows north of the porch in the east wall are set higher and shorter, as the 2022 photograph shows.
+- **A brass light hangs from the peak**, with four milk-glass bowls and one under them.
+- **The west wall, south to north:**
+  - a bookcase;
+  - the "Endowing The Future Of The Library" board (a gold field, a great carved leaf down its middle, the donors' oval plaques), drawn larger;
+  - a bookcase;
+  - the wide opening (1.6 m) to the newer rooms;
+  - the shelves.
+- The panorama's furniture (a floral Mission sofa, two long tables) is from 2016. The 2023 and 2025 photographs win where they differ, so the black sofa stays.
+
 ## v1280: The Southwest Harbor reading room's fireplace wall, from more photographs
 
 - Asked: "please scour the internet for photos of the interior of the Southwest Harbor library". Found and used:
