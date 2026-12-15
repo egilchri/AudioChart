@@ -1,5 +1,15 @@
 # Changelog
 
+## v1283: Rockland library from its Google Maps photographs; Northeast Harbor and North Haven checked
+
+- Viewed in the user's Chrome: Rockland's 39 Google Maps photographs (2023–25). The fireplace room already matched the user's photographs, and those details are kept.
+- **Walls:** blue throughout; the hall and the stacks had been cream. The photographs that showed cream are older, from before the rooms were repainted.
+- **The hall's barrel vault:** white, with **a coffered arch across each end**. Each arch has two rows of square coffers with a rosette in each.
+- **A full-length portrait** in a gilt frame hangs on the reading room's side of the hall wall, west of the iron gateway (its sitter is not identified).
+- **The stacks' carpet** is slate blue (it was green).
+- **Northeast Harbor:** its Google Maps photographs show only the art gallery, not the reading room, so nothing changed.
+- **North Haven:** it has no Google Maps photographs, so nothing changed.
+
 ## v1282: Camden library's Reading Room from its Google Maps photographs and the library's own floor map
 
 - Asked: "do the same with Google Maps photos for the other libraries". Viewed in the user's Chrome: 181 Google Maps photographs (2018–2026), including the library's "3rd Floor Reading Room" map on its stand.

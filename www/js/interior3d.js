@@ -70,7 +70,7 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
   let sd = seed * 7919 + 1; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const T = 0.35, xi = W / 2 - T, zi = D / 2 - T, H = ceil - floor;   // (the inside faces of the walls)
   const SWH = style === 'swh';
-  const plaster = SWH ? cypress() : mat(style === 'rockland' ? [240, 226, 184] : style === 'nh' ? [242, 242, 236] : [232, 222, 196], 0.45), wood = mat([92, 58, 34], 0.3), woodL = mat([128, 86, 50], 0.3), ceilM = mat([244, 240, 228], 0.55);
+  const plaster = SWH ? cypress() : mat(style === 'rockland' ? [172, 186, 220] : style === 'nh' ? [242, 242, 236] : [232, 222, 196], 0.45), wood = mat([92, 58, 34], 0.3), woodL = mat([128, 86, 50], 0.3), ceilM = mat([244, 240, 228], 0.55);
   const brass = mat([190, 150, 70], 0.4), green = mat([30, 92, 58], 0.5), leather = mat([96, 40, 28], 0.3), sky = new THREE.MeshBasicMaterial({ color: col([214, 230, 240]) }),
     glassM = new THREE.MeshBasicMaterial({ color: col([200, 220, 230]), transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide });
   const OAKB = mat([150, 110, 70], 0.3), white = mat([236, 234, 226], 0.5), lamp = new THREE.MeshBasicMaterial({ color: col([255, 236, 190]) });
@@ -498,17 +498,19 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
   // with spindle-back chairs, red armchairs by the windows, white glass pendants. The hall: cream walls over a dark
   // wainscot, the vestibule under its great fanlight, a curved mahogany desk, a ship in a gilt frame. South, through a
   // second screen: oak stacks on a green patterned carpet down to the apse's arch, a gilt cartouche over it.
+  // (v1282) Google Maps photographs (2023-25): the walls blue throughout now, the vault white, coffered arches at its ends,
+  // a full-length portrait by the reading room's gateway, the stacks' carpet slate blue.
   // Not from the photographs: exact sizes and places (read off them by eye), the paintings' subjects, the busts' sitters.
   const OAK = mat([178, 130, 78], 0.32), OAKD = mat([150, 104, 60], 0.3), IRONM = mat([26, 26, 28], 0.15), CREAM = mat([246, 238, 210], 0.5);
   const tex = (w, h, draw, alpha = false) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'); draw(c, w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   const flat = (t, w, h, x, y, z, rx = 0, ry = 0, m = null) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m || new THREE.MeshLambertMaterial({ map: t, emissive: col([70, 66, 60]), emissiveMap: t })); q.position.set(x, y, z); q.rotation.set(rx, ry, 0, 'YXZ'); g.add(q); return q; };
-  // the green carpet of the hall and the stacks: deep green, a small lighter leaf in a half-drop
-  const greenT = tex(128, 128, c => { c.fillStyle = '#284236'; c.fillRect(0, 0, 128, 128); let s2 = 9; const r2 = () => (s2 = (s2 * 16807) % 2147483647) / 2147483647;
-    for (let k = 0; k < 3000; k++) { c.fillStyle = `rgba(20,40,32,${r2() * 0.5})`; c.fillRect(r2() * 128, r2() * 128, 1, 1); }
-    c.strokeStyle = 'rgba(120,150,120,0.55)'; c.lineWidth = 1.5;
+  // the carpet of the stacks: slate blue (v1282, Google Maps photographs 2023-25; it was green)
+  const greenT = tex(128, 128, c => { c.fillStyle = '#4a5c80'; c.fillRect(0, 0, 128, 128); let s2 = 9; const r2 = () => (s2 = (s2 * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 3000; k++) { c.fillStyle = `rgba(20,28,48,${r2() * 0.5})`; c.fillRect(r2() * 128, r2() * 128, 1, 1); }
+    c.strokeStyle = 'rgba(70,90,124,0.0)'; c.lineWidth = 1.5;
     for (const [x0, y0] of [[16, 16], [80, 16], [48, 80], [112, 80], [16, 144 - 128], [-16, 80]]) { c.beginPath(); c.ellipse(x0, y0, 7, 3, 0.7, 0, Math.PI * 2); c.stroke(); c.beginPath(); c.ellipse(x0 + 4, y0 + 6, 6, 2.5, -0.7, 0, Math.PI * 2); c.stroke(); } });
   greenT.wrapS = greenT.wrapT = THREE.RepeatWrapping;
-  const GREENM = new THREE.MeshLambertMaterial({ map: greenT, emissive: col([40, 50, 44]), emissiveMap: greenT, polygonOffset: true, polygonOffsetFactor: -2 });
+  const GREENM = new THREE.MeshLambertMaterial({ map: greenT, emissive: col([40, 44, 56]), emissiveMap: greenT, polygonOffset: true, polygonOffsetFactor: -2 });
   { const shp = new THREE.Shape([[-xi, RZS], [xi, RZS], [xi, zi + 0.01], [-xi, zi + 0.01]].map(([x, z]) => new THREE.Vector2(x, -z)));
     const parts = [shp]; if (BAY) parts.push(new THREE.Shape(BAY.ring.map(([x, z]) => new THREE.Vector2(x, -z))));
     for (const sh of parts) { const fg = new THREE.ShapeGeometry(sh); fg.rotateX(-Math.PI / 2); const uv = fg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 1.4, uv.getY(i) / 1.4); const f = new THREE.Mesh(fg, GREENM); f.position.y = floor + 0.006; g.add(f); } }
@@ -641,7 +643,26 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
   const ARM = new THREE.MeshLambertMaterial({ map: archT, color: col([22, 22, 24]), emissive: col([6, 6, 6]), alphaTest: 0.5, side: THREE.DoubleSide });
   for (const zs of [RZN, RZS]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(2 * OP - 0.1, 0.78), ARM); q.position.set(0, floor + 2.6 + 0.39, zs); g.add(q); }
   { const r = (RZS - RZN) / 2 - 0.15, vg = new THREE.CylinderGeometry(r, r, 2 * xi, 28, 1, true, 0, Math.PI); vg.rotateZ(Math.PI / 2); vg.scale(1, (ceil - SPRING) / r, 1);
-    const v = new THREE.Mesh(vg, new THREE.MeshLambertMaterial({ color: col([242, 234, 206]), emissive: col([150, 144, 126]), side: THREE.DoubleSide })); v.position.set(0, SPRING, (RZN + RZS) / 2); g.add(v); }
+    const v = new THREE.Mesh(vg, new THREE.MeshLambertMaterial({ color: col([244, 244, 240]), emissive: col([150, 150, 146]), side: THREE.DoubleSide })); v.position.set(0, SPRING, (RZN + RZS) / 2); g.add(v);
+    // (v1282, the Google Maps photographs) a coffered arch across each end of the vault: a white soffit, two rows of square
+    // coffers, a gilt-brown rosette in each
+    const cofT = tex(256, 128, (c, w, h) => { c.fillStyle = '#f2f2ee'; c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 2; i++) for (let j = 0; j < 4; j++) { const x0 = j * 64 + 8, y0 = i * 64 + 8; c.fillStyle = '#d8d8d2'; c.fillRect(x0, y0, 48, 48); c.fillStyle = '#e8e8e2'; c.fillRect(x0 + 5, y0 + 5, 38, 38);
+        c.fillStyle = '#9a7442'; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; c.beginPath(); c.ellipse(x0 + 24 + Math.cos(a) * 9, y0 + 24 + Math.sin(a) * 9, 7, 4, a, 0, Math.PI * 2); c.fill(); }
+        c.fillStyle = '#6a4a26'; c.beginPath(); c.arc(x0 + 24, y0 + 24, 6, 0, Math.PI * 2); c.fill(); } });
+    cofT.wrapS = THREE.RepeatWrapping; cofT.repeat.set(4, 1);
+    const COF = new THREE.MeshLambertMaterial({ map: cofT, emissive: col([120, 116, 108]), emissiveMap: cofT, side: THREE.DoubleSide });
+    for (const sx of [-1, 1]) { const cg2 = new THREE.CylinderGeometry(r - 0.16, r - 0.16, 0.62, 28, 1, true, 0, Math.PI); cg2.rotateZ(Math.PI / 2); cg2.scale(1, (ceil - SPRING - 0.16) / (r - 0.16), 1);
+      const a2 = new THREE.Mesh(cg2, COF); a2.position.set(sx * (xi - 0.55), SPRING, (RZN + RZS) / 2); g.add(a2);
+      for (const f of [-0.31, 0.31]) { const rg = new THREE.RingGeometry(r - 0.16, r + 0.02, 28, 1, 0, Math.PI); rg.rotateY(Math.PI / 2); rg.scale(1, (ceil - SPRING) / r, 1); const fm = new THREE.Mesh(rg, white); fm.material.side = THREE.DoubleSide; fm.position.set(sx * (xi - 0.55) + f, SPRING, (RZN + RZS) / 2); g.add(fm); }
+      for (const zz of [RZN + 0.14, RZS - 0.14]) put(white, sx * (xi - 0.55), SPRING - 0.3, zz, 0.7, 0.3, 0.28); } }
+  // (v1282) the full-length portrait in its gilt frame, on the reading room's side of the hall wall, west of the gateway
+  // (Google Maps photographs, 2023-25): a man standing in a black coat, a landscape behind
+  { const t = tex(120, 220, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5a5a48'); gr.addColorStop(0.6, '#7a6c4c'); gr.addColorStop(1, '#3a3022'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+      c.fillStyle = '#111014'; c.beginPath(); c.moveTo(36, 200); c.lineTo(40, 120); c.quadraticCurveTo(34, 70, 44, 60); c.lineTo(76, 60); c.quadraticCurveTo(88, 70, 80, 120); c.lineTo(84, 200); c.lineTo(64, 200); c.lineTo(60, 140); c.lineTo(56, 200); c.fill();
+      c.fillStyle = '#e8e2d4'; c.beginPath(); c.moveTo(54, 60); c.lineTo(66, 60); c.lineTo(62, 92); c.lineTo(58, 92); c.fill(); c.fillStyle = '#d0a888'; c.beginPath(); c.ellipse(60, 46, 9, 12, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#2a2018'; c.beginPath(); c.ellipse(60, 38, 10, 6, 0, Math.PI, 0); c.fill(); c.fillStyle = '#1a1612'; c.fillRect(82, 118, 10, 14); });
+    put(mat([186, 148, 64], 0.45), -3.2, floor + 1.25, RZN - 0.17, 1.12, 2.1, 0.06); flat(t, 0.9, 1.88, -3.2, floor + 1.36 + 0.94, RZN - 0.205, 0, Math.PI); }
   // ── the hall: its red marble wainscot each side of the vestibule and of the west arch; portraits in gilt frames, a ship
   // print, a framed document, a clock (all as in the user's photograph from the desk)
   for (const [side, u0, u1] of [['x-', RZN + 0.15, -3.1 - 1.15], ['x-', -3.1 + 1.15, RZS - 0.15], ['x+', RZN + 0.15, -3.1 - 1.45], ['x+', -3.1 + 1.45, RZS - 0.15]]) { const [, , nx] = WALLS[side], um = (u0 + u1) / 2, [x, z] = onWall(side, um, 0.02); put(mat([104, 56, 50], 0.18), x, floor, z, 0.04, 1.25, u1 - u0); put(mat([130, 74, 64], 0.2), x + nx * 0.02, floor + 1.25, z, 0.07, 0.04, u1 - u0); }
