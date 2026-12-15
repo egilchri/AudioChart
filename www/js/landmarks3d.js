@@ -466,6 +466,51 @@ function buildLibroom(b, wx, wz) {
     { const G2 = new THREE.Group(); G2.position.set(0, fl + 2.85, D / 2 + 0.03); OUT.add(G2); G2.add(new THREE.Mesh(new THREE.CircleGeometry(0.55, 24, 0, Math.PI), dark));   // the west gable's half-round window
       const rg2 = new THREE.Mesh(new THREE.RingGeometry(0.56, 0.7, 24, 1, 0, Math.PI), white2); rg2.position.z = 0.02; G2.add(rg2); }
     outside.push(OUT); S._outside = outside;
+  } else if (S.front === 'swh') {
+    // (v1279) Southwest Harbor's 1895 library, as the library's photographs show it (1896, 1898, its 2020 snow picture):
+    // weathered cedar shingles (terrain3d's wall, b.sh), white trim, a hip roof (its shape the 2021 lidar's: eaves ~4 m, the
+    // peak ~7.85 m, a short ridge); a brick chimney through the south slope; the entrance a white gabled portico on round
+    // columns, "PUBLIC LIBRARY" on its pediment, a glazed white door with sidelights, wooden steps with white rails
+    const dark = mat([36, 42, 50]), white2 = mat([244, 242, 236]), shing = mat([132, 122, 112]), outside = [], OUT = new THREE.Group(); L.add(OUT);
+    const E = S.eave ?? 3.95, PK = S.peak ?? 7.85, roofS = mat(S.roof || [66, 68, 74]);
+    { const hr = hipRoof(W + 0.8, D + 0.8, PK - E + 0.1, roofS); hr.position.y = E - 0.1; L.add(hr); }
+    for (const sx of [-1, 1]) put(white2, sx * (W / 2 + 0.02), E - 0.3, 0, 0.05, 0.3, D + 0.08);   // the frieze boards at the eaves
+    for (const sz of [-1, 1]) put(white2, 0, E - 0.3, sz * (D / 2 + 0.02), W + 0.08, 0.3, 0.05);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) put(white2, sx * (W / 2 - 0.05), -0.3, sz * (D / 2 - 0.05), 0.2, E + 0.3, 0.2);   // corner boards
+    { const cx = S.chimney?.[0] ?? 1.0, cz = S.chimney?.[1] ?? 4.45, ctop = S.chimney?.[2] ?? 7.4, BR = mat([150, 72, 56]);   // (from the roof up, clear of the room's ceiling)
+      put(BR, cx, E + 0.85, cz, 0.85, ctop - E - 0.85, 0.55); put(mat([110, 54, 42]), cx, ctop - 0.12, cz, 0.95, 0.12, 0.65); }
+    // the portico
+    const PD = 2.0, PW = 3.3, PT = fl + 2.5, at = dr.at, xf = x0 + out * PD;
+    put(mat([150, 146, 140]), x0 + out * PD / 2, fl - 0.1, at, PD, 0.1, PW);   // its floor
+    put(mat([214, 210, 200]), x0 + out * PD / 2, -0.3, at, PD - 0.1, fl + 0.2, PW - 0.1);   // the lattice skirt (pale)
+    const colm = (x, z) => { const k = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, PT - fl, 16), white2); k.position.set(x, fl + (PT - fl) / 2, z); L.add(k); put(white2, x, fl, z, 0.34, 0.1, 0.34); put(white2, x, PT - 0.08, z, 0.32, 0.08, 0.32); };
+    for (const k of [-1, 1]) { colm(xf - out * 0.2, at + k * (PW / 2 - 0.2)); colm(xf - out * 0.6, at + k * (PW / 2 - 0.2)); put(white2, x0 + out * 0.08, fl, at + k * (PW / 2 - 0.2), 0.16, PT - fl, 0.3); }
+    put(white2, x0 + out * PD / 2, PT, at, PD + 0.1, 0.36, PW + 0.1);   // the entablature
+    { const RH = 1.15, sh = new THREE.Shape(); sh.moveTo(-PW / 2 - 0.15, 0); sh.lineTo(PW / 2 + 0.15, 0); sh.lineTo(0, RH); sh.lineTo(-PW / 2 - 0.15, 0);   // the pediment, its roof back to the main one
+      const gg = new THREE.ExtrudeGeometry(sh, { depth: PD + 0.1, bevelEnabled: false }); gg.rotateY(out > 0 ? Math.PI / 2 : -Math.PI / 2); gg.translate(x0 + out * 0.02, PT + 0.36, at); L.add(new THREE.Mesh(gg, roofS));
+      const tri = new THREE.Shape(); tri.moveTo(-PW / 2, 0); tri.lineTo(PW / 2, 0); tri.lineTo(0, RH - 0.12); tri.lineTo(-PW / 2, 0);
+      const tg = new THREE.ShapeGeometry(tri); tg.rotateY(out * Math.PI / 2); tg.translate(xf + out * 0.11, PT + 0.36, at); L.add(new THREE.Mesh(tg, shing));
+      for (const k of [-1, 1]) { const rk = put(white2, xf + out * 0.12, PT + 0.36 + RH / 2 - 0.06, at + k * PW / 4, 0.08, 0.1, Math.hypot(PW / 2, RH) + 0.1); rk.rotation.x = k * Math.atan2(RH, PW / 2); }
+      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; const c = cv.getContext('2d'); c.fillStyle = '#f4f0dc'; c.fillRect(0, 0, 512, 96); c.strokeStyle = '#222'; c.lineWidth = 6; c.strokeRect(4, 4, 504, 88);
+      c.fillStyle = '#e8c840'; c.fillRect(14, 14, 484, 68); c.font = 'bold 54px Georgia, serif'; c.textAlign = 'center'; c.fillStyle = '#141414'; c.fillText('PUBLIC LIBRARY', 256, 68);
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.36), new THREE.MeshLambertMaterial({ map: t })); sg.position.set(xf + out * 0.14, PT + 0.36 + 0.32, at); sg.rotation.y = out * Math.PI / 2; L.add(sg); }
+    // the door, white, its glass; sidelights
+    { const F = x0 + out * 0.03; put(white2, F, fl, at, 0.05, 2.15, 0.95); put(dark, F + out * 0.03, fl + 1.05, at, 0.02, 0.9, 0.62); for (const y of [1.35, 1.65]) put(white2, F + out * 0.04, fl + y, at, 0.02, 0.03, 0.62);
+      for (const k of [-1, 1]) { put(white2, F, fl, at + k * 0.78, 0.05, 2.15, 0.5); put(dark, F + out * 0.03, fl + 0.75, at + k * 0.78, 0.02, 1.25, 0.36); put(white2, F + out * 0.04, fl + 1.35, at + k * 0.78, 0.02, 0.03, 0.36); } }
+    // the steps down, wooden, white rails with square balusters
+    for (let i = 0; i < 4; i++) { const h2 = fl * (1 - i / 4), dp = 0.3 * (i + 1); put(mat([128, 124, 118]), xf + out * dp / 2, -0.3, at, dp, h2 + 0.3 - 0.02, 1.45); }
+    for (const k of [-1, 1]) { const rz = at + k * 0.78, run = 1.2;
+      const rl = put(white2, xf + out * run / 2, fl + 0.55, rz, Math.hypot(run, fl) + 0.1, 0.07, 0.07); rl.rotation.z = out * Math.atan2(fl, run) * 1; rl.position.y = fl * 0.5 + 0.62;
+      put(white2, xf + out * (run + 0.05), -0.2, rz, 0.1, 1.05, 0.1); for (let b = 1; b < 5; b++) { const xb = run * b / 5, yb = fl * (1 - b / 5); put(white2, xf + out * xb, yb, rz, 0.035, 0.85, 0.035); }
+      put(white2, x0 + out * PD / 2, fl, at + k * (PW / 2 - 0.2), PD - 0.5, 0.8, 0.04); put(white2, x0 + out * PD / 2, fl + 0.8, at + k * (PW / 2 - 0.2), PD - 0.5, 0.06, 0.08); }   // (the porch rails)
+    // its windows from outside: white-cased six-over-six, dark glass
+    const owin = (x, z, nx, nz, w2, y0, h2) => { const G2 = new THREE.Group(); G2.position.set(x + nx * 0.03, 0, z + nz * 0.03); G2.rotation.y = Math.atan2(nx, nz); OUT.add(G2);
+      const bx = (m, u, y, ww, hh, d = 0.04) => { const k = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, d), m); k.position.set(u, y + hh / 2, d / 2); G2.add(k); };
+      bx(dark, 0, y0, w2, h2, 0.02); bx(white2, 0, y0 - 0.08, w2 + 0.26, 0.1, 0.06); bx(white2, 0, y0 + h2, w2 + 0.26, 0.14, 0.06); for (const k of [-1, 1]) bx(white2, k * (w2 / 2 + 0.06), y0, 0.12, h2, 0.06);
+      for (let i = 1; i < 3; i++) bx(white2, -w2 / 2 + w2 * i / 3, y0, 0.025, h2, 0.03); for (let j = 1; j < 4; j++) bx(white2, 0, y0 + h2 * j / 4, w2, j === 2 ? 0.05 : 0.025, 0.03); };
+    for (const o of S.wins || []) { const ax = o.side[0] === 'x', sg = o.side[1] === '+' ? 1 : -1, w2 = o.w || 1.1, h2 = o.h || 1.9, y0 = fl + (o.y0 ?? 0.8);
+      if (ax) owin(sg * W / 2, o.at, sg, 0, w2, y0, h2); else owin(o.at, sg * D / 2, 0, sg, w2, y0, h2); }
+    outside.push(OUT); S._outside = outside;
   } else {
   put(white, x0 + out * 0.06, fl - 0.05, dr.at, 0.12, dr.h + 0.35, dr.w + 0.4);
     put(door, x0 + out * 0.13, fl, dr.at, 0.06, dr.h, dr.w);
@@ -476,7 +521,7 @@ function buildLibroom(b, wx, wz) {
     put(granite, x0 + out * 0.9, -0.4, dr.at, 1.6, fl + 0.4 - 0.02, dr.w + 1.6);   // the step, up to the floor
   }
   // its room, inside (interior3d.js), hidden till you're in
-  const I = buildInterior({ W, D, floor: fl, ceil: ce, doors: [{ side: dr.side, at: dr.at, w: dr.w, h: dr.h }], style: S.style || 'neh', bay: S.bay || null, ridge: S.ridge ?? null, part: S.part ?? null,
+  const I = buildInterior({ W, D, floor: fl, ceil: ce, doors: [{ side: dr.side, at: dr.at, w: dr.w, h: dr.h }], style: S.style || 'neh', bay: S.bay || null, ridge: S.ridge ?? null, part: S.part ?? null, hip: S.hip ?? null,
     windows: (S.wins || []).map(o => ({ side: o.side, at: o.at, w: o.w || 1.1, h: o.h || 1.9, y0: fl + (o.y0 ?? 0.8) })), seed: 5 });
   I.group.visible = false; L.add(I.group);
   const name = b.n || 'the library', i = INTERIORS.findIndex(e => e.name === name);

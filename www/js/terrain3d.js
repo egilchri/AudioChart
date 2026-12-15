@@ -657,7 +657,14 @@ function wallMat() {
     // stands on a band of grey granite a couple of feet high
     sh.vertexShader = 'attribute float house;\nvarying float vHouse;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vHouse = house;');
     sh.fragmentShader = 'uniform float townNight;\nuniform sampler2D shutTex;\nvarying float vHouse;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      if (vHouse > 3.5) {   // (v1278) plain white clapboard, a granite underpinning (a landmark that draws its own windows: North Haven's library)
+      if (vHouse > 4.5) {   // (v1279) weathered cedar shingles, grey-brown, 13 cm courses, a granite underpinning (Southwest Harbor's 1895 library)
+        vec2 mm = vec2(vMapUv.x * ${BAY_M.toFixed(3)}, vMapUv.y * ${STOREY_M.toFixed(3)}); float row = floor(mm.y / 0.13), off = fract(sin(row * 12.9898) * 43758.55);
+        vec2 bq = vec2((mm.x + off * 0.5) / 0.21, mm.y / 0.13), f = fract(bq), fw = fwidth(bq); float far = smoothstep(0.25, 0.7, max(fw.x, fw.y));
+        float hb = fract(sin(dot(floor(bq), vec2(12.99, 78.23))) * 43758.55);
+        float butt = (1.0 - smoothstep(0.0, 0.2, f.y)) * (1.0 - far), joint = (1.0 - smoothstep(0.0, 0.06, min(f.x, 1.0 - f.x))) * (1.0 - far);
+        vec3 c = vColor.rgb * mix(0.8 + 0.34 * hb, 1.0, far) * (1.0 - 0.32 * butt) * (1.0 - 0.28 * joint);
+        diffuseColor.rgb = mix(c, vec3(0.42, 0.41, 0.39), 1.0 - smoothstep(0.17, 0.2, vMapUv.y));
+      } else if (vHouse > 3.5) {   // (v1278) plain white clapboard, a granite underpinning (a landmark that draws its own windows: North Haven's library)
         float cy = vMapUv.y * ${STOREY_M.toFixed(3)} / 0.13, fc = fract(cy), far = smoothstep(0.3, 0.8, fwidth(cy));
         vec3 c = vColor.rgb * mix(0.86 + 0.14 * smoothstep(0.0, 0.9, fc), 0.95, far);
         diffuseColor.rgb = mix(c, vec3(0.42, 0.41, 0.39), 1.0 - smoothstep(0.17, 0.2, vMapUv.y));
@@ -756,7 +763,7 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
     let A = 0; for (let i = 0; i < P.length; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % P.length]; A += x1 * z2 - x2 * z1; }
     bay = b.cw ? BAY_M * 3.2 : Math.abs(A) / 2 > 350 ? BAY_M * 2 : BAY_M;   // (cw: a curtain wall, big panes on tall floors: an airport's terminals, v1111)
     storey = b.cw ? STOREY_M * 1.7 : STOREY_M;
-    curHouse = b.cb ? 4 : b.gr ? 3 : b.bk ? 2 : !b.cw && !b.lm && Math.abs(A) / 2 < 260 && b.e < 9 ? 1 : 0;
+    curHouse = b.sh ? 5 : b.cb ? 4 : b.gr ? 3 : b.bk ? 2 : !b.cw && !b.lm && Math.abs(A) / 2 < 260 && b.e < 9 ? 1 : 0;
     if (b.bk) {   // (v1256) brick, red-brown, a little different block to block; taller floors, wider bays
       const h = Math.abs(Math.sin(P[0][0] * 7.13 + P[0][1] * 3.71) * 43758.5453) % 1;
       wc.splice(0, 3, ...lin([168 + h * 24, 102 + h * 16, 84 + h * 10], 1.1));   // (old brick: brown-red, not fire-engine)
@@ -788,7 +795,7 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
         tri(wall, [P1[0], eave, P1[1]], [P2[0], eave, P2[1]], [m[0], ridge, m[1]], [0, vE], [2 * half / bay, vE], [half / bay, vR], wc);
       }
       // (v1250) a house's brick chimney or two, astride the ridge, placed by a hash of where it stands
-      if (curHouse && curHouse < 3 && a1 - a0 < 22) {   // (not on a landmark that draws its own: v1278)
+      if (curHouse && curHouse < 3 && a1 - a0 < 22 && !b.nch) {   // (nch: none, v1279: Southwest Harbor library's newer wings)   // (not on a landmark that draws its own: v1278)
         const hsh = Math.abs(Math.sin(P[0][0] * 12.9898 + P[0][1] * 78.233) * 43758.5453) % 1, n = a1 - a0 > 13 ? 2 : 1;
         const bc = lin(hsh > 0.8 ? [236, 234, 226] : [128 + hsh * 30, 62 + hsh * 12, 48], 1);   // (now and then painted white)
         for (let i = 0; i < n; i++) {

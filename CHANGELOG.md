@@ -1,5 +1,27 @@
 # Changelog
 
+## v1279: Walk into the Southwest Harbor Public Library
+
+- Asked: "go on with Southwest Harbor Library", the last of the four libraries. Built from photographs, not guessed:
+  - the library's own site (swhplibrary.org: its history page, the 1898 photograph, the 2020 snow picture of the front);
+  - its annual reports for 2023, 2024 and 2025 (photographs of programs held in the reading room, and the 1896 photograph);
+  - the 2021 lidar (ME_MidCoast_1_2021) for the building's shape.
+- **Finding it.** OSM drew the whole library as one 9 m flat slab. The lidar shows its parts, now drawn separately:
+  - the 1895 hip-roofed room at the Main Street end (eaves ~4 m, peak ~7.85 m, a short ridge), with its chimney rising through the south slope;
+  - a lower gabled link west of it (eaves 4.2, ridge 6.0);
+  - the 2001 wing's gables (eaves 6.7, ridge 9.8) with a flat entry block.
+  These sit in the lidar's frame, turned 8.455° north of east. The pieces are in overrides.json; the link and wing draw no made-up chimneys (`nch`).
+- **Outside, from the 1896 and 2020 photographs.** Weathered cedar shingles (a new wall type, `sh`) with white trim and corner boards, under a dark hip roof. A brick chimney rises on the south. The white gabled portico stands south of centre on round columns, with "PUBLIC LIBRARY" on its pediment, a glazed white door with sidelights, and wooden steps with white rails. The pair of six-over-six windows is to its right.
+- **The reading room**, "the area under the cypress-paneled hip roof" (the library's history):
+  - walls of narrow cypress boards laid level, and the boarded hip ceiling rising to its peak;
+  - a cornice round the walls, lit from on top;
+  - in the south wall, a brick chimney breast with an arched fireplace, a panelled oak mantel and the clock on it, and a hooked rug of a schooner hung on the brick;
+  - low oak bookcases, a bronze bust and a painting of roosters over them;
+  - maroon shades in the windows;
+  - Mission rockers and a grey armchair by the fire, and a long oak table with captain's chairs;
+  - in the west wall, the way through to the newer rooms (white stacks beyond), with the tall carved board of ovals beside it.
+- Still read off by eye: sizes, and where the furniture stands. Where the windows and doors are comes from the outside photographs and the lidar. One program photograph seems to show a doorway and a pair of windows in a different order beside the chimney, so the north and west walls are the least certain.
+
 ## v1278: Walk into the North Haven Library
 
 - Asked: "go on with North Haven Library". Its interior is built from photographs, not guessed:
