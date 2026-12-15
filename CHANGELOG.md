@@ -1,5 +1,21 @@
 # Changelog
 
+## v1280: The Southwest Harbor reading room's fireplace wall, from more photographs
+
+- Asked: "please scour the internet for photos of the interior of the Southwest Harbor library". Found and used:
+  - **Traveler Tina, "The Libraries of Mount Desert Island" (December 2023):** a photograph straight at the reading room's fireplace wall, and others of the stacks, the children's room, the stained glass and a schooner model over the biographies;
+  - **the library's history page:** a 1940s photograph ("Book Week") of the same wall;
+  - its 2015 and 2022 annual reports and the Bar Harbor Story's 130th-anniversary article (no more of the reading room).
+- **They settle v1279's open question.** The 2023 photograph, the 1940s one and the 2025 program photograph agree. The front door is at the south end of the east (Main Street) wall. The chimney breast is in the middle of the south wall, with a pair of high windows east of it and one west.
+- **The fireplace wall, rebuilt to the 2023 photograph's proportions:**
+  - painted brick, wide below and curving in to a stack that runs up into the boarded ceiling;
+  - an arched fireplace, an oak shelf with a panelled band over it and the clock in the middle;
+  - the framed schooner (as in 2025) on the brick, and the wall cooling unit;
+  - the high windows over low oak cases (1.2 m), and a glass case under the west window.
+- **The room's furniture:** a black sofa facing the fire, the Mission rockers behind it, a table with slat-back chairs by the glass case, and the grey book return inside the front door. The bronze bust and the hooked rug of roosters (it is a rug, not a painting) are now over the cases north of the door, as the 2025 photograph shows. The grey armchair is gone.
+- Still read off by eye: sizes, the north and west walls' layout, and the furniture's places.
+- Blocked to plain downloads, so not seen: the library's digital archive (swhplibrary.net / swhpl.digitalarchive.us: "Interior Views", 1941 and 1990 photographs), Maine Memory Network, Yelp and Tripadvisor.
+
 ## v1279: Walk into the Southwest Harbor Public Library
 
 - Asked: "go on with Southwest Harbor Library", the last of the four libraries. Built from photographs, not guessed:
