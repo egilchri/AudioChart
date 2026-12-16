@@ -664,6 +664,11 @@ body.embed #wxpanel { top: auto; bottom: calc(176px + env(safe-area-inset-bottom
 body.embed #exagbox { top: calc(94px + env(safe-area-inset-top, 0px)); }
 /* underground (v1149): no street names or place marks over the tunnel */
 body.underground #labels, body.underground #livemarks { display: none; }
+  #libs li.libtown { font-size: 11px; opacity: .7; padding: 4px 0 0 6px; }
+  #insidemenu { position: fixed; z-index: 60; background: rgba(30,40,52,.96); border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 2px; min-width: 220px; box-shadow: 0 4px 16px rgba(0,0,0,.4); }
+  #insidemenu .imtown { color: #f0c060; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding: 6px 8px 2px; }
+  #insidemenu button { text-align: left; background: none; border: 0; color: #fff; font: inherit; padding: 6px 10px; border-radius: 5px; cursor: pointer; }
+  #insidemenu button:hover, #insidemenu button:focus { background: rgba(255,255,255,.14); outline: none; }
 </style>
 </head>
 <body>
@@ -692,7 +697,7 @@ body.underground #labels, body.underground #livemarks { display: none; }
     <button class="whole" id="bridgetour" type="button" hidden title="Fly over the bay's big bridges by helicopter, the nearest first">✈ Bridges tour</button>
     <div class="sect" id="lakesect" hidden>Lakes and ponds</div>
     <ul id="lakes"></ul>
-    <div class="sect" id="libsect" hidden>Libraries you can go inside</div>
+    <div class="sect" id="libsect" hidden>Go inside a building</div>
     <ul id="libs"></ul>
     <div class="sect" id="landsect" hidden>Landing spots</div>
     <ul id="landings"></ul>

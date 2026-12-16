@@ -1,5 +1,9 @@
 # Changelog
 
+## v1291 — Go inside a building, by town
+- The Bird's-eye panel's "Go inside a building" list (was "Libraries you can go inside") is grouped by town, and a tap puts you straight inside, by the door, instead of outside it.
+- At street level, 🏛 Inside… opens the same list with the nearest town first: one tap and you're inside that building, from anywhere.
+
 ## v1290 — Southwest Harbor library's wing: its west side, the entrance, from Street View
 - The wing's west side, facing Village Green Way, as Street View shows it (2018): upstairs, two pairs of windows; a low pair under the white band; the entrance with double doors and sidelights on a granite base between two pairs of white columns, "SOUTHWEST HARBOR PUBLIC LIBRARY" on the band over it; over that a cross gable with an arched three-part window; north of the entrance a porch set in under the upper floor behind a white rail.
 - Fixed: v1289's porch at the south-west corner was these entrance columns misread; it's gone. The generic texture windows are off this wing (`nwa`).

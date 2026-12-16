@@ -2156,12 +2156,36 @@ function indoorTap(cx, cy) {
 // (v1276, asked: "I can't even find the Rockland Public Library") the libraries you can walk into, for 🔍 Search and
 // 📍 Walk to…: where to stand outside each one's door. Chosen, you're stood there facing it (or walked there).
 const LIBRARIES = [
-  { name: 'Camden Public Library', lon: -69.06478, lat: 44.21155 },
-  { name: 'Northeast Harbor Library', lon: -68.2912883, lat: 44.2941109 },
-  { name: 'Rockland Public Library', lon: -69.1120613, lat: 44.1053538 },
-  { name: 'North Haven Library', lon: -68.8735708, lat: 44.1277282 },
-  { name: 'Southwest Harbor Public Library', lon: -68.3261153, lat: 44.2801188 },
+  { name: 'Camden Public Library', town: 'Camden', lon: -69.06478, lat: 44.21155 },
+  { name: 'Northeast Harbor Library', town: 'Northeast Harbor', lon: -68.2912883, lat: 44.2941109 },
+  { name: 'Rockland Public Library', town: 'Rockland', lon: -69.1120613, lat: 44.1053538 },
+  { name: 'North Haven Library', town: 'North Haven', lon: -68.8735708, lat: 44.1277282 },
+  { name: 'Southwest Harbor Public Library', town: 'Southwest Harbor', lon: -68.3261153, lat: 44.2801188 },
 ];
+// (v1291, asked: "a menu of buildings in a certain town, that you can get teleported inside") the buildings you can go
+// into, by town (the nearest town first when you're at street level); chosen, you're straight inside, by its door
+function insideTowns() {
+  const T = new Map(); for (const L of LIBRARIES) { if (!T.has(L.town)) T.set(L.town, []); T.get(L.town).push(L); }
+  const d = L => eye ? Math.hypot(wx(L.lon) - wx(eye.lon), wz(L.lat) - wz(eye.lat)) : 0;
+  return [...T].map(([town, Ls]) => ({ town, Ls, d: Math.min(...Ls.map(d)) })).sort((a, b) => eye ? a.d - b.d : a.town.localeCompare(b.town));
+}
+async function teleportInside(L) {
+  await goLibrary(L); const I = INTERIORS.find(e => e.name === L.name); if (I && eye) goInside(I);
+}
+function openInsideMenu(btn) {
+  let m = document.getElementById('insidemenu'); if (m) { m.remove(); return; }
+  m = document.createElement('div'); m.id = 'insidemenu'; m.setAttribute('role', 'menu');
+  for (const { town, Ls } of insideTowns()) {
+    const h = document.createElement('div'); h.className = 'imtown'; h.textContent = town; m.appendChild(h);
+    for (const L of Ls) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.textContent = L.name;
+      b.addEventListener('click', () => { m.remove(); teleportInside(L); }); m.appendChild(b); }
+  }
+  const r = btn.getBoundingClientRect(); m.style.left = `${Math.max(8, r.left)}px`; m.style.top = `${r.bottom + 6}px`;
+  document.body.appendChild(m); m.querySelector('button')?.focus();
+  const off = e => { if (!m.contains(e.target) && e.target !== btn) { m.remove(); document.removeEventListener('pointerdown', off, true); } };
+  document.addEventListener('pointerdown', off, true);
+  m.addEventListener('keydown', e => { if (e.key === 'Escape') { m.remove(); btn.focus(); } });
+}
 async function goLibrary(L) {
   if (!await window.__meDot?.groundAt(L.lon, L.lat, 'walk', true)) return;
   const I = INTERIORS.find(e => e.name === L.name); if (!I || !eye) return;
@@ -4813,11 +4837,12 @@ const meDot = (() => {
   }
   const gbar = document.createElement('div'); gbar.id = 'groundbar'; gbar.hidden = true;
   gbar.innerHTML = '<b id="groundtxt">At street level</b><span class="gmode"><button type="button" data-m="walk" title="On foot, at eye height">🚶 Walk</button><button type="button" data-m="drone" title="A drone over the street, the camera behind it">🚁 Drone</button></span>'
-    + '<span class="gspd"><button type="button" data-d="-1" title="Slower (-)">−</button><em id="gspeed"></em><button type="button" data-d="1" title="Faster (+)">+</button></span><span id="ghelp"></span><button type="button" class="door" hidden title="Walk in at its front door (or walk up its steps to it)"></button><button type="button" class="walkto" title="Type an address or a place, and walk there along the sidewalks">📍 Walk to…</button><button type="button" class="stop" hidden>■ Stop</button><button type="button" class="back">◀ Back up</button>';
+    + '<span class="gspd"><button type="button" data-d="-1" title="Slower (-)">−</button><em id="gspeed"></em><button type="button" data-d="1" title="Faster (+)">+</button></span><span id="ghelp"></span><button type="button" class="door" hidden title="Walk in at its front door (or walk up its steps to it)"></button><button type="button" class="inside" title="Go straight inside a building you can walk into, by town (nearest first)">🏛 Inside…</button><button type="button" class="walkto" title="Type an address or a place, and walk there along the sidewalks">📍 Walk to…</button><button type="button" class="stop" hidden>■ Stop</button><button type="button" class="back">◀ Back up</button>';
   gbar.querySelector('.back').addEventListener('click', upAgain);
   for (const b of gbar.querySelectorAll('.gmode button')) b.addEventListener('click', () => { if (!ground) return; ground.mode = b.dataset.m; ground.turnTo = null; ground.pending = null; walkKeys.clear(); if (ground.mode === 'walk') eye.pitch = 4; syncGbar(); b.blur(); });
   for (const b of gbar.querySelectorAll('.gspd button')) b.addEventListener('click', () => { setGroundSpeed(+b.dataset.d); b.blur(); });
   gbar.querySelector('.walkto').addEventListener('click', e => { e.currentTarget.blur(); openWalkTo(); });
+  gbar.querySelector('.inside').addEventListener('click', e => openInsideMenu(e.currentTarget));
   gbar.querySelector('.door').addEventListener('click', e => { const b = e.currentTarget; b.blur(); if (eye?.inside) goOutside(); else if (b.door) goInside(b.door); });
   gbar.querySelector('.stop').addEventListener('click', e => { e.currentTarget.blur(); endRoute(); });
   // ── 📍 Walk to… (v1214, asked: "I should be able to put in address and 'walk there on the sidewalk'"): 🔍 Search's box
@@ -5388,11 +5413,15 @@ const clock = new THREE.Clock();
   // (v1276, asked: "I can't even find the Rockland Public Library") the libraries you can walk into: one tap and you're at
   // its front door, at street level, facing it
   if (!EMPTY) {
-    const [w0, s0, e0, n0] = OVERVIEW, libUl = document.getElementById('libs'), here = LIBRARIES.filter(L => L.lon > w0 && L.lon < e0 && L.lat > s0 && L.lat < n0);
-    for (const L of here) {
-      const li = document.createElement('li'), b = document.createElement('button');
-      b.type = 'button'; b.textContent = L.name; b.title = `Stand at the front door of ${L.name}, at street level (then 🚪 Go in)`;
-      b.addEventListener('click', () => { foldPanel(true); goLibrary(L); }); li.append(b); libUl.appendChild(li);
+    const [w0, s0, e0, n0] = OVERVIEW, libUl = document.getElementById('libs'), inBox = L => L.lon > w0 && L.lon < e0 && L.lat > s0 && L.lat < n0, here = LIBRARIES.filter(inBox);
+    for (const { town, Ls } of insideTowns()) {   // (v1291) by town, and straight inside
+      const mine = Ls.filter(inBox); if (!mine.length) continue;
+      const hl = document.createElement('li'); hl.className = 'libtown'; hl.textContent = town; libUl.appendChild(hl);
+      for (const L of mine) {
+        const li = document.createElement('li'), b = document.createElement('button');
+        b.type = 'button'; b.textContent = L.name; b.title = `Go inside ${L.name}`;
+        b.addEventListener('click', () => { foldPanel(true); teleportInside(L); }); li.append(b); libUl.appendChild(li);
+      }
     }
     if (here.length) document.getElementById('libsect').hidden = false;
   }
