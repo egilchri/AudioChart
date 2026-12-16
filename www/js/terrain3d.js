@@ -792,7 +792,9 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
       const k = [at(a0, c0), at(a1, c0), at(a1, c1), at(a0, c1)];
       let ar = 0; for (let i = 0; i < 4; i++) { const [x1, z1] = k[i], [x2, z2] = k[(i + 1) % 4]; ar += x1 * z2 - x2 * z1; }
       if (ar < 0) k.reverse();
-      for (let i = 0; i < 4; i++) wallStrip(k[i][0], k[i][1], k[(i + 1) % 4][0], k[(i + 1) % 4][1], foot, eave, g, wc);
+      const hv = curHouse, endHv = b.nwe && hv === 6 ? 5 : hv;   // (v1289, b.nwe: no windows of the texture's on its ends; a landmark draws the real ones: Southwest Harbor library's wing)
+      for (let i = 0; i < 4; i++) { const short = Math.abs(Math.hypot(k[(i + 1) % 4][0] - k[i][0], k[(i + 1) % 4][1] - k[i][1]) - (c1 - c0)) < 0.01; curHouse = short ? endHv : hv; wallStrip(k[i][0], k[i][1], k[(i + 1) % 4][0], k[(i + 1) % 4][1], foot, eave, g, wc); }
+      curHouse = endHv;
       // gable ends: triangles on the two short sides
       const half = (c1 - c0) / 2, cm = (c0 + c1) / 2, rise = ridge - eave, vE = (eave - g) / STOREY_M, vR = (ridge - g) / STOREY_M;
       for (const a of [a0, a1]) {
@@ -804,6 +806,7 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
           tri(wall, [B1[0], yb, B1[1]], [B2[0], yb, B2[1]], [m[0], ridge, m[1]], [bk / bay, vB], [(2 * half - bk) / bay, vB], [half / bay, vR], wc);
         } else tri(wall, [P1[0], eave, P1[1]], [P2[0], eave, P2[1]], [m[0], ridge, m[1]], [0, vE], [2 * half / bay, vE], [half / bay, vR], wc);
       }
+      curHouse = hv;
       // (v1250) a house's brick chimney or two, astride the ridge, placed by a hash of where it stands
       if (curHouse && curHouse < 3 && a1 - a0 < 22 && !b.nch) {   // (nch: none, v1279: Southwest Harbor library's newer wings)   // (not on a landmark that draws its own: v1278)
         const hsh = Math.abs(Math.sin(P[0][0] * 12.9898 + P[0][1] * 78.233) * 43758.5453) % 1, n = a1 - a0 > 13 ? 2 : 1;

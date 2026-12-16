@@ -1,5 +1,11 @@
 # Changelog
 
+## v1289 — Southwest Harbor library's wing: its arched window and porch
+- The 2001 wing's south gable end over the parking lot, as Street View shows it: white trim up the gambrel and at the corners; at the second floor an arched many-paned window between two narrow ones; a white band at the first floor with a bay of three tall windows between white posts under it; the brick chimney near this end of the ridge.
+- Round the corner on the west side, the porch: a deck on white columns with a rail, steps, a low roof back to the wall, and its door.
+- The wing's walls a shade darker, nearer the photographs' grey, so the white trim shows. Its ends no longer carry the generic texture windows (`nwe`).
+- For tests: `__bay3d.standAt(lon, lat, bearing)` puts the street-level walker anywhere.
+
 ## v1288 — Southwest Harbor library's outside from current photographs
 - Asked whether the outside had had a real effort: only the 1895 building had, from 1890s photographs. Now checked against the Google Maps photographs (2019-24) and Street View from Main Street and Village Green Way (2018, 2023).
 - The 2001 wing: Shingle Style, light grey cedar shingles all over with white-cased windows, and gambrel roofs. The town buildings can now have gambrel roofs (`gb`) and shingled walls with their own windows (`sh: 2`).

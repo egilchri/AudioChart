@@ -5793,6 +5793,7 @@ window.__bay3d = {   // for AudioChart (returning to the chart where you were) a
   standInside: (lx, lz, lookX, lookZ, k = 0) => {   // (v1272, for tests) at street level: stand in a room (INTERIORS[k]) at (lx, lz) in its frame, looking (lookX, lookZ)
     const I = typeof k === 'string' ? INTERIORS.find(e => e.name === k) : INTERIORS[k]; if (!I || !ground || !eye) return false; goInside(I);
     const w = inWorld(I, lx, 0, lz); eye.lon = lonOf(w.x); eye.lat = latOf(w.z); eye.az = azOf(I, lookX, lookZ); eye.pitch = 0; return true; },
+  standAt: (lon, lat, az, pitch = 0) => { if (!ground || !eye) return false; eye.lon = lon; eye.lat = lat; eye.az = az; eye.pitch = pitch; return true; },   // (v1289, for tests: the walker, outdoors, at a spot facing a bearing)
   groundY: (lon, lat) => heightAt(lon, lat),   // (v1275, for tests: the ground's height there)
   bookSpot: (k = 0) => { const I = INTERIORS[k], B = I?.book; if (!B) return null; const v = B.mesh.getWorldPosition(new THREE.Vector3()).project(camera), r = renderer.domElement.getBoundingClientRect(); return { u: B.u, v: B.v, stand: B.stand, sx: r.left + (v.x + 1) / 2 * r.width, sy: r.top + (1 - v.y) / 2 * r.height }; },   // (v1273, for tests)
   walkEye: e => { eye = e || null; document.getElementById('labels').style.visibility = eye ? 'hidden' : ''; if (!eye) { camera.fov = 50; camera.updateProjectionMatrix(); placeCamera(); } },   // (no place names floating over the street)   // (v1205) see eyeCamera

@@ -521,6 +521,43 @@ function buildLibroom(b, wx, wz) {
       for (let i = 1; i < 3; i++) bx(white2, -w2 / 2 + w2 * i / 3, y0, 0.025, h2, 0.03); for (let j = 1; j < 4; j++) bx(white2, 0, y0 + h2 * j / 4, w2, j === 2 ? 0.05 : 0.025, 0.03); };
     for (const o of S.wins || []) { const ax = o.side[0] === 'x', sg = o.side[1] === '+' ? 1 : -1, w2 = o.w || 1.1, h2 = o.h || 1.9, y0 = fl + (o.y0 ?? 0.8);
       if (ax) owin(sg * W / 2, o.at, sg, 0, w2, y0, h2); else owin(o.at, sg * D / 2, 0, sg, w2, y0, h2); }
+    // (v1289) the 2001 wing's south gable end, over the parking lot, as Street View shows it (Village Green Way, 2018 and
+    // 2023): white corner boards and white trim up the gambrel; at the second floor an arched window of many panes between two
+    // narrow ones; a white band at the first floor, a bay of three tall windows between white posts under it; round the
+    // corner on the west side, a porch on white columns, its door; the chimney astride the ridge near this end. (The wing's
+    // walls, roof and shingles are terrain3d's, b.gb, b.sh 2; b.nwe keeps that texture's windows off this end.)
+    if (S.wing) { const Wg = S.wing, wox = wx(Wg.o[0]), woz = wz(Wg.o[1]), zx = wx(Wg.out[0]) - wox, zz = wz(Wg.out[1]) - woz, zn = Math.hypot(zx, zz), th = Math.atan2(zx / zn, zz / zn);
+      const sgn = Math.sign((wx(Wg.west[0]) - wox) * Math.cos(th) - (wz(Wg.west[1]) - woz) * Math.sin(th)) || 1;   // (local +x, made the west)
+      const WT = mat([252, 252, 248], 0.62), G = new THREE.Group(); G.position.set(wox, Wg.g, woz); G.rotation.y = th; g.add(G);
+      const P = (m, x, y, z, w, h, d) => { const k2 = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k2.position.set(sgn * x, y + h / 2, z); G.add(k2); return k2; };
+      const H = Wg.half, E2 = Wg.e, R2 = Wg.r, rise = R2 - E2, bk = H * 0.3, yb = E2 + rise * 0.62;
+      for (const sx of [-1, 1]) P(WT, sx * (H - 0.08), 0, 0.03, 0.2, E2, 0.08);   // the corner boards
+      { const pts = [[-H - 0.1, E2 - 0.15], [-H + bk, yb], [0, R2 + 0.05], [H - bk, yb], [H + 0.1, E2 - 0.15]];   // the trim up the gambrel
+        for (let k2 = 0; k2 < 4; k2++) { const [ax, ay] = pts[k2], [bx, by] = pts[k2 + 1], len = Math.hypot(bx - ax, by - ay), m2 = P(WT, (ax + bx) / 2, (ay + by) / 2 - 0.1, 0.4, len + 0.12, 0.22, 0.06); m2.rotation.z = sgn * Math.atan2(by - ay, bx - ax); } }
+      P(WT, 0, 2.95, 0.12, 2 * H + 0.2, 0.26, 0.26);   // the band at the first floor
+      const win = (x, y0, w2, h2, cols, rows) => { P(dark, x, y0, 0.04, w2, h2, 0.02); P(WT, x, y0 - 0.1, 0.06, w2 + 0.24, 0.1, 0.06); P(WT, x, y0 + h2, 0.06, w2 + 0.24, 0.12, 0.06);
+        for (const k2 of [-1, 1]) P(WT, x + k2 * (w2 / 2 + 0.06), y0, 0.06, 0.12, h2, 0.06);
+        for (let c2 = 1; c2 < cols; c2++) P(WT, x - w2 / 2 + w2 * c2 / cols, y0, 0.055, 0.03, h2, 0.03); for (let r2 = 1; r2 < rows; r2++) P(WT, x, y0 + h2 * r2 / rows, 0.055, w2, 0.03, 0.03); };
+      // the arched window: its sash, its half-round head, the panes' bars radiating in it; a narrow window either side
+      { const AW = 1.3, y0 = 4.15, ah = 1.0; win(0, y0, AW, ah, 4, 2);
+        const hd = new THREE.Mesh(new THREE.CircleGeometry(AW / 2, 20, 0, Math.PI), dark); hd.position.set(0, y0 + ah, 0.05); G.add(hd);
+        const rg = new THREE.Mesh(new THREE.RingGeometry(AW / 2, AW / 2 + 0.13, 20, 1, 0, Math.PI), WT); rg.position.set(0, y0 + ah, 0.07); G.add(rg);
+        for (let k2 = 1; k2 < 4; k2++) { const a2 = Math.PI * k2 / 4, bar = new THREE.Mesh(new THREE.BoxGeometry(0.03, AW / 2, 0.03), WT); bar.position.set(Math.cos(a2) * AW / 4, y0 + ah + Math.sin(a2) * AW / 4, 0.06); bar.rotation.z = a2 - Math.PI / 2; G.add(bar); }
+        for (const k2 of [-1, 1]) win(k2 * 1.25, y0, 0.6, 1.25, 2, 3); }
+      // under the band: three tall windows between white posts
+      { for (const x of [-1.0, 0, 1.0]) win(x, 0.55, 0.82, 2.05, 2, 4); for (const x of [-1.5, -0.5, 0.5, 1.5]) P(WT, x, 0.3, 0.1, 0.2, 2.65, 0.14); P(WT, 0, 0.3, 0.1, 3.3, 0.25, 0.16); }
+      // the porch round the corner, on the west side: a deck, white columns, a rail, a low roof back to the wall; its door
+      { const xw = H, PD2 = 1.9, z0 = 0.25, z1 = -3.8, zm = (z0 + z1) / 2, DK = 0.45, xc = xw + PD2 - 0.15;
+        P(mat([150, 146, 140]), xw + PD2 / 2, DK - 0.08, zm, PD2, 0.08, z0 - z1); P(mat([214, 210, 200]), xw + PD2 / 2, -0.3, zm, PD2 - 0.05, DK + 0.22, z0 - z1 - 0.05);
+        for (const zc of [z0 - 0.15, (z0 + z1) / 2, z1 + 0.15]) { const cl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 3.0 - DK, 14), WT); cl.position.set(sgn * xc, DK + (3.0 - DK) / 2, zc); G.add(cl); }
+        { const rf = P(roofS, xw + PD2 / 2 + 0.1, 3.1, zm, PD2 + 0.5, 0.12, z0 - z1 + 0.5); rf.rotation.z = -sgn * 0.22; P(WT, xc, 2.95, zm, 0.3, 0.2, z0 - z1 + 0.2); }
+        for (const [za, zb] of [[z1 + 0.15, (z0 + z1) / 2], [(z0 + z1) / 2, z0 - 0.9]]) { P(WT, xc, DK + 0.85, (za + zb) / 2, 0.08, 0.06, Math.abs(zb - za)); for (let k2 = 1; k2 < 8; k2++) P(WT, xc, DK, za + (zb - za) * k2 / 8, 0.035, 0.85, 0.035); }
+        for (let k2 = 0; k2 < 3; k2++) P(mat([150, 146, 140]), xw + PD2 / 2 - 0.2 + 0, DK * (1 - (k2 + 1) / 4) - 0.3, z0 + 0.15 + k2 * 0.3, 1.2, 0.3, 0.3 * (k2 + 1) > 0 ? 0.3 : 0.3);
+        { const xd = xw + 0.02, zd = -1.6; const dg = new THREE.Group(); dg.position.set(sgn * xd, 0, zd); dg.rotation.y = sgn * Math.PI / 2; G.add(dg);
+          const bx = (m, u, y, ww, hh, d) => { const k2 = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, d), m); k2.position.set(u, y + hh / 2, d / 2); dg.add(k2); };
+          bx(WT, 0, DK, 1.2, 2.35, 0.05); bx(dark, 0, DK + 1.0, 0.7, 1.15, 0.06); bx(WT, 0, DK + 1.55, 0.7, 0.04, 0.07); bx(WT, 0, DK + 2.35, 1.4, 0.14, 0.08); } }
+      { const BR = mat([150, 72, 56]); P(BR, 0, R2 - 1.3, -2.0, 0.75, 2.3, 0.95); P(mat([110, 54, 42]), 0, R2 + 0.88, -2.0, 0.85, 0.12, 1.05); }   // the chimney
+    }
     // (v1288, the Google Maps photographs 2019-24) the grounds: the granite walk from the street, the lattice under the
     // landing; on the right of the steps (as you face the door) the two tall carved stone figures side by side; on the
     // left by the walk the little free library, a white book cabinet on a post; along the street a low fieldstone wall
