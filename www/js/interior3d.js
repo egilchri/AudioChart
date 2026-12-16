@@ -70,7 +70,7 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
   let sd = seed * 7919 + 1; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const T = 0.35, xi = W / 2 - T, zi = D / 2 - T, H = ceil - floor;   // (the inside faces of the walls)
   const SWH = style === 'swh';
-  const plaster = SWH ? cypress() : mat(style === 'rockland' ? [172, 186, 220] : style === 'nh' ? [242, 242, 236] : style === 'neh' ? [210, 208, 178] : [232, 222, 196], 0.45), wood = mat([92, 58, 34], 0.3), woodL = mat([128, 86, 50], 0.3), ceilM = mat([244, 240, 228], 0.55);
+  const plaster = SWH ? cypress() : mat(style === 'rockland' ? [172, 186, 220] : style === 'nh' ? [242, 242, 236] : style === 'neh' ? [204, 220, 200] : [232, 222, 196], 0.45), wood = mat([92, 58, 34], 0.3), woodL = mat([128, 86, 50], 0.3), ceilM = mat([244, 240, 228], 0.55);
   const brass = mat([190, 150, 70], 0.4), green = mat([30, 92, 58], 0.5), leather = mat([96, 40, 28], 0.3), sky = new THREE.MeshBasicMaterial({ color: col([214, 230, 240]) }),
     glassM = new THREE.MeshBasicMaterial({ color: col([200, 220, 230]), transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide });
   const OAKB = mat([150, 110, 70], 0.3), white = mat([236, 234, 226], 0.5), lamp = new THREE.MeshBasicMaterial({ color: col([255, 236, 190]) });
@@ -258,10 +258,64 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
   // (v1274) a framed painting of a bird: the reading room's Carroll Tyson birds of Mount Desert Island (in spirit: drawn here,
   // not his), each a different bird on a cream ground, in a gilt-and-black frame
   let birdN = 0;
-  function birdPrint(side, u, y, fw = 0.62, fh = 0.78) { const [, , nx, nz] = WALLS[side], [x, z] = onWall(side, u, 0.03); birdAt(x, z, nx, nz, y, fw, fh); }
-  function birdAt(x, z, nx, nz, y, fw, fh) {
+  function birdPrint(side, u, y, fw = 0.62, fh = 0.78, paint = null) { const [, , nx, nz] = WALLS[side], [x, z] = onWall(side, u, 0.03); birdAt(x, z, nx, nz, y, fw, fh, paint); }
+  // (v1287) Carroll Tyson's plates over the magazines in Northeast Harbor's reading room, in the order the user's photograph
+  // shows them: the snowy owl on its rock, the hawk bent over its prey on a dead snag, the great blue heron with its wings
+  // half raised among the reeds, the osprey standing. Each drawn from the plate's bird, pose and setting
+  const TYSON = [
+    (c, w, h) => {   // the snowy owl: grey wash, a dark rock, the owl upright on it, barred white
+      let gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#9a9c9e'); gr.addColorStop(1, '#5e6064'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+      c.fillStyle = '#4a4440'; c.beginPath(); c.moveTo(0, 230); c.quadraticCurveTo(80, 200, 160, 226); c.quadraticCurveTo(220, 240, w, 236); c.lineTo(w, h); c.lineTo(0, h); c.fill();
+      c.fillStyle = '#6a625a'; for (let k = 0; k < 18; k++) { c.beginPath(); c.ellipse(20 + k * 12, 250 + (k * 37) % 50, 10, 4, 0.3, 0, Math.PI * 2); c.fill(); }
+      c.fillStyle = '#eeece6'; c.beginPath(); c.ellipse(110, 160, 52, 78, 0.12, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(100, 78, 36, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#e2e0da'; c.beginPath(); c.moveTo(140, 110); c.quadraticCurveTo(176, 180, 156, 238); c.lineTo(132, 232); c.fill();   // (the folded wing)
+      c.fillStyle = '#5a5650'; for (let r = 0; r < 12; r++) for (let q = 0; q < 7; q++) { const x = 72 + q * 12 + (r % 2) * 6, y = 112 + r * 10; if (Math.hypot((x - 110) / 52, (y - 160) / 78) < 0.95) { c.beginPath(); c.ellipse(x, y, 3.5, 1.5, 0, 0, Math.PI * 2); c.fill(); } }
+      for (let k = 0; k < 6; k++) { c.fillRect(142 + k * 2, 140 + k * 16, 10, 2); }
+      c.fillStyle = '#d8a020'; for (const ex of [88, 112]) { c.beginPath(); c.arc(ex, 74, 5, 0, Math.PI * 2); c.fill(); } c.fillStyle = '#111'; for (const ex of [88, 112]) { c.beginPath(); c.arc(ex, 74, 2.2, 0, Math.PI * 2); c.fill(); }
+      c.fillStyle = '#3a3836'; c.beginPath(); c.moveTo(97, 84); c.lineTo(103, 84); c.lineTo(100, 92); c.fill(); },
+    (c, w, h) => {   // the hawk: plain paper, a dead snag rising from the bottom, the hawk on it, back to us, head bent to its prey
+      c.fillStyle = '#f2efe6'; c.fillRect(0, 0, w, h);
+      c.strokeStyle = '#7a6e62'; c.lineCap = 'round'; c.lineWidth = 9; c.beginPath(); c.moveTo(108, 300); c.quadraticCurveTo(100, 240, 120, 190); c.quadraticCurveTo(136, 160, 150, 150); c.stroke();
+      c.lineWidth = 5; c.beginPath(); c.moveTo(104, 262); c.lineTo(76, 248); c.moveTo(112, 230); c.lineTo(150, 236); c.lineTo(162, 228); c.moveTo(122, 196); c.lineTo(96, 186); c.stroke();
+      c.fillStyle = '#8a6a50'; c.beginPath(); c.ellipse(152, 152, 14, 7, -0.6, 0, Math.PI * 2); c.fill();   // (the prey)
+      c.fillStyle = '#5a4434'; c.beginPath(); c.ellipse(122, 112, 40, 20, -0.15, 0, Math.PI * 2); c.fill();   // (the back and wings)
+      c.beginPath(); c.moveTo(90, 120); c.lineTo(36, 170); c.lineTo(48, 176); c.lineTo(100, 130); c.fill();   // (the long tail, down to the left)
+      c.fillStyle = '#7a6250'; for (let k = 0; k < 4; k++) { c.fillRect(44 + k * 12, 160 - k * 11, 8, 3); }
+      c.fillStyle = '#ece6da'; c.beginPath(); c.ellipse(140, 132, 16, 24, 0.3, 0, Math.PI * 2); c.fill();   // (the pale breast)
+      c.fillStyle = '#b08060'; for (let k = 0; k < 6; k++) c.fillRect(132 + (k % 2) * 6, 118 + k * 6, 6, 2);
+      c.fillStyle = '#4a3a2e'; c.beginPath(); c.arc(156, 128, 11, 0, Math.PI * 2); c.fill(); c.fillStyle = '#2a2420'; c.beginPath(); c.moveTo(160, 136); c.lineTo(156, 146); c.lineTo(166, 138); c.fill();
+      c.strokeStyle = '#d0b040'; c.lineWidth = 3; c.beginPath(); c.moveTo(136, 152); c.lineTo(140, 166); c.moveTo(146, 150); c.lineTo(150, 164); c.stroke();
+      c.fillStyle = '#9a9a9a'; c.fillRect(150, 250, 50, 2); c.fillRect(156, 256, 36, 2); },
+    (c, w, h) => {   // the great blue heron: a blue wash, reeds, the heron with its wings half up, neck bent down
+      let gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#e6eaee'); gr.addColorStop(0.75, '#c8d6e0'); gr.addColorStop(1, '#7890a8'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+      c.strokeStyle = '#5a7890'; c.lineWidth = 2; for (let k = 0; k < 30; k++) { const x = 140 + (k * 23) % 100, top = 120 + (k * 41) % 90; c.beginPath(); c.moveTo(x, 290); c.quadraticCurveTo(x - 6, (290 + top) / 2, x + (k % 3) * 4 - 4, top); c.stroke(); }
+      for (let k = 0; k < 10; k++) { const x = 8 + (k * 17) % 60, top = 180 + (k * 29) % 70; c.beginPath(); c.moveTo(x, 290); c.lineTo(x + 6, top); c.stroke(); }
+      c.fillStyle = '#5a6e84'; c.fillRect(0, 290, w, 30); c.fillStyle = '#8aa0b4'; for (let k = 0; k < 6; k++) c.fillRect(20 + k * 36, 296 + (k % 2) * 8, 22, 2);
+      c.fillStyle = '#7a8ca4'; c.beginPath(); c.moveTo(100, 150); c.quadraticCurveTo(40, 90, 34, 190); c.quadraticCurveTo(50, 230, 100, 200); c.fill();   // (the left wing, raised and spread)
+      c.beginPath(); c.moveTo(130, 150); c.quadraticCurveTo(190, 110, 196, 200); c.quadraticCurveTo(176, 236, 130, 204); c.fill();   // (the right wing)
+      c.fillStyle = '#5a6a84'; c.beginPath(); c.moveTo(108, 40); c.quadraticCurveTo(130, 30, 130, 80); c.lineTo(124, 150); c.lineTo(104, 150); c.quadraticCurveTo(96, 90, 108, 40); c.fill();   // (the back plumes, up)
+      c.fillStyle = '#9aa8bc'; c.beginPath(); c.ellipse(116, 190, 26, 44, 0, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#8a98ac'; c.lineWidth = 9; c.beginPath(); c.moveTo(116, 160); c.quadraticCurveTo(140, 200, 120, 236); c.stroke();   // (the neck, bent down)
+      c.fillStyle = '#e8e8e4'; c.beginPath(); c.arc(116, 240, 8, 0, Math.PI * 2); c.fill(); c.fillStyle = '#1a1a22'; c.fillRect(108, 236, 16, 3);
+      c.fillStyle = '#d0a040'; c.beginPath(); c.moveTo(120, 244); c.lineTo(150, 266); c.lineTo(118, 250); c.fill();
+      c.strokeStyle = '#5a5040'; c.lineWidth = 3; c.beginPath(); c.moveTo(108, 232); c.lineTo(102, 292); c.moveTo(124, 232); c.lineTo(132, 292); c.stroke(); },
+    (c, w, h) => {   // the osprey: plain paper, standing on a stub, white below, dark-brown wings and the dark stripe through the eye
+      c.fillStyle = '#f2efe6'; c.fillRect(0, 0, w, h);
+      c.fillStyle = '#c8c0b0'; c.beginPath(); c.moveTo(120, 250); c.lineTo(160, 300); c.lineTo(110, 300); c.fill();
+      c.fillStyle = '#4a3a2e'; c.beginPath(); c.moveTo(110, 100); c.quadraticCurveTo(78, 170, 70, 270); c.lineTo(88, 272); c.quadraticCurveTo(110, 190, 132, 120); c.fill();   // (the folded wing, long, crossing to the tail)
+      c.fillStyle = '#f4f2ee'; c.beginPath(); c.ellipse(130, 170, 26, 56, 0.1, 0, Math.PI * 2); c.fill();   // (the white breast)
+      c.fillStyle = '#8a7a64'; for (let k = 0; k < 5; k++) { c.fillRect(116 + k * 6, 122 + (k % 2) * 3, 4, 3); }
+      c.fillStyle = '#f4f2ee'; c.beginPath(); c.arc(128, 86, 20, 0, Math.PI * 2); c.fill(); c.fillStyle = '#3a2e24'; c.beginPath(); c.moveTo(112, 82); c.lineTo(146, 88); c.lineTo(150, 100); c.lineTo(120, 92); c.fill();   // (the eye stripe)
+      c.fillStyle = '#5a4a3a'; c.beginPath(); c.moveTo(118, 68); c.quadraticCurveTo(128, 62, 140, 70); c.lineTo(132, 74); c.fill();
+      c.fillStyle = '#e0c020'; c.beginPath(); c.arc(136, 84, 3.4, 0, Math.PI * 2); c.fill(); c.fillStyle = '#222'; c.beginPath(); c.moveTo(144, 86); c.quadraticCurveTo(156, 88, 150, 98); c.lineTo(146, 92); c.fill();
+      c.strokeStyle = '#b0b8b0'; c.lineWidth = 4; c.beginPath(); c.moveTo(126, 222); c.lineTo(128, 252); c.moveTo(140, 222); c.lineTo(144, 252); c.stroke();
+      c.fillStyle = '#9a9a9a'; c.fillRect(150, 280, 40, 2); },
+  ];
+
+  function birdAt(x, z, nx, nz, y, fw, fh, paint = null) {
     const k = birdN++;
-    const cv = document.createElement('canvas'); cv.width = 96; cv.height = 120; const c = cv.getContext('2d');
+    const cv = document.createElement('canvas'); cv.width = paint ? 240 : 96; cv.height = paint ? 320 : 120; const c = cv.getContext('2d');
+    if (paint) paint(c, 240, 320); else {
     c.fillStyle = '#efe6cf'; c.fillRect(0, 0, 96, 120);
     c.strokeStyle = '#6b5a40'; c.lineWidth = 3; c.beginPath(); c.moveTo(8, 92 - (k % 3) * 6); c.quadraticCurveTo(50, 80, 90, 96); c.stroke();   // the branch
     const P = [['#3a5f8f', '#c8683a'], ['#8a2a22', '#3a3028'], ['#e0b830', '#2a2a2a'], ['#5a4a3a', '#e8e0d0'], ['#2f6a5a', '#d8c070'], ['#404850', '#f0ece4']][k % 6];
@@ -270,9 +324,9 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
     c.fillStyle = P[1]; c.beginPath(); c.ellipse(46, 70, 14, 8, -0.4, 0, Math.PI * 2); c.fill();   // breast
     c.fillStyle = P[0]; c.beginPath(); c.moveTo(30, 70); c.lineTo(8, 84); c.lineTo(14, 72); c.fill();   // tail
     c.fillStyle = '#d0a030'; c.beginPath(); c.moveTo(75, 44); c.lineTo(86, 47); c.lineTo(75, 50); c.fill();   // beak
-    c.fillStyle = '#111'; c.beginPath(); c.arc(69, 44, 1.8, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#111'; c.beginPath(); c.arc(69, 44, 1.8, 0, Math.PI * 2); c.fill(); }
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-    const fr = new THREE.Mesh(new THREE.BoxGeometry(fw + 0.08, fh + 0.08, 0.03), mat([24, 22, 20], 0.3)); fr.position.set(x, y + 0.05 + fh / 2, z); fr.rotation.y = Math.atan2(nx, nz); g.add(fr);   // the frame, black
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(fw + 0.08, fh + 0.08, 0.03), mat(paint ? [54, 38, 26] : [24, 22, 20], 0.3)); fr.position.set(x, y + 0.05 + fh / 2, z); fr.rotation.y = Math.atan2(nx, nz); g.add(fr);   // the frame, black (Tyson's: dark walnut)
     const pic = new THREE.Mesh(new THREE.PlaneGeometry(fw, fh), new THREE.MeshLambertMaterial({ map: t, emissive: col([90, 86, 76]), emissiveMap: t }));
     pic.position.set(x + nx * 0.02, y + 0.05 + fh / 2, z + nz * 0.02); pic.rotation.y = Math.atan2(nx, nz); g.add(pic);
   }
@@ -283,7 +337,7 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
   const DARKN = mat([30, 32, 36], 0.2), SCREENN = new THREE.MeshBasicMaterial({ color: col([150, 176, 200]) });
   if (style === 'neh') keepClear.push(FIRE);
   if (part != null) { WALLS.p = [0, part + 0.1, 0, 1, 2 * xi]; keepClear.push({ side: 'p', at: 0, w: NEHP ? 2.6 : 0.9 }, { side: 'x-', at: part, w: 0.3 }, { side: 'x+', at: part, w: 0.3 }); }
-  if (NEHP) { WALLS.q = [0, part - 0.1, 0, -1, 2 * xi]; keepClear.push({ side: 'q', at: 0, w: 2.6 }, { side: 'x+', at: (part - zi) / 2, w: 1.2 }, { side: 'p', at: -xi + 1.6, w: 3.2 }); }   // (the reading room's side of the cross wall; a gap on its south wall for the newspapers; the lobby's sofa wall)
+  if (NEHP) { WALLS.q = [0, part - 0.1, 0, -1, 2 * xi]; keepClear.push({ side: 'q', at: 0, w: 2.6 }, { side: 'p', at: -xi + 1.6, w: 3.2 }); }   // (the reading room's side of the cross wall; a gap on its south wall for the newspapers; the lobby's sofa wall)
   // (v1276, Rockland) its north wall is the fireplace's; its hall (between the iron screens) keeps its walls for the
   // vestibule, the desk and a painting
   // (v1279, Southwest Harbor) the chimney breast on the south wall; the way through to the newer rooms in the west wall,
@@ -295,7 +349,7 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
   // the periodicals: display shelves of magazines face out, five sloping tiers, each with a masthead along its top
   const mast = [];
   function magRack(side, u0, u1) {
-    const [, , nx] = WALLS[side], ax = !!nx, L = u1 - u0, um = (u0 + u1) / 2, at = (u, o) => onWall(side, u, o), RH = 1.9;
+    const [, , nx] = WALLS[side], ax = !!nx, L = u1 - u0, um = (u0 + u1) / 2, at = (u, o) => onWall(side, u, o), RH = NEHP ? 1.95 : 1.9;
     { const [x, z] = at(um, 0.02); put(mat([70, 44, 26], 0.25), x, floor, z, ax ? 0.03 : L, RH, ax ? L : 0.03); }
     { const [x, z] = at(um, 0.2); put(CASE_W, x, floor, z, ax ? 0.4 : L, 0.12, ax ? L : 0.4); put(CASE_W, x, floor + RH, z, ax ? 0.42 : L + 0.04, 0.06, ax ? L + 0.04 : 0.42); }
     for (const u of [u0, u1]) { const [x, z] = at(u, 0.2); put(CASE_WL, x, floor, z, ax ? 0.4 : 0.04, RH, ax ? 0.04 : 0.4); }
@@ -313,11 +367,16 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
     const [bx0, bz0] = at(u0, 0), [bx1, bz1] = at(u1, 0.45);
     blocks.push([Math.min(bx0, bx1), Math.max(bx0, bx1), Math.min(bz0, bz1), Math.max(bz0, bz1)]);
   }
+  const tysonAt = [];
   for (const side of Object.keys(WALLS)) {
     const L = WALLS[side][4], open = [...windows.filter(w => !(SWH && w.y0 - floor >= CASE_H)), ...doors, ...(bay ? [bay] : []), ...keepClear].filter(o => o.side === side).map(o => [o.at - o.w / 2 - 0.3, o.at + o.w / 2 + 0.3]).sort((a, b) => a[0] - b[0]);
     let u = -L / 2 + 0.05;
-    for (const [a, b] of [...open, [L / 2 - 0.05, Infinity]]) { if (a - u >= 0.9) (side === 'x-' && style === 'camden' && (u + a) / 2 > 2.5 ? magRack : bookcase)(side, u, a, style === 'neh'); u = Math.max(u, b); }
-  }
+    for (const [a, b] of [...open, [L / 2 - 0.05, Infinity]]) { if (a - u >= 0.9) { const mags = side === 'x-' && ((style === 'camden' && (u + a) / 2 > 2.5) || (NEHP && (u + a) / 2 < part)); (mags ? magRack : bookcase)(side, u, a, style === 'neh'); if (mags && NEHP) for (let k = 0, n = Math.max(1, Math.floor((a - u) / 0.9)); k < n; k++) tysonAt.push(u + (a - u) * (k + 0.5) / n); } u = Math.max(u, b); }
+  }  // (v1287) Tyson's plates in the photograph's order: from the chimney breast rightwards (as you face it) the owl, the hawk,
+  // the heron, the osprey; any left of it carry on the sequence
+  if (tysonAt.length) { const fz = onWall('x-', FIRE.at, 0)[1], zOf = u => onWall('x-', u, 0)[1], R = tysonAt.filter(u => zOf(u) < fz).sort((p, q) => zOf(q) - zOf(p)), Lf = tysonAt.filter(u => zOf(u) >= fz).sort((p, q) => zOf(p) - zOf(q));
+    [...R, ...Lf].forEach((u, k) => birdPrint('x-', u, floor + 2.12, 0.66, 0.86, TYSON[k % TYSON.length])); }
+
   if (style === 'camden') {
   // ── (v1282) the Reading Room as it is today, from the library's own map of the floor (on a stand by the door, photographed
   // 2024-26) and visitors' photographs on Google Maps (2018-2026): the barrel vault lit from the cornice, two brass
@@ -484,22 +543,44 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
   { const fs = FIRE.side, [fx, fz] = onWall(fs, FIRE.at, 0), [, , nx, nz] = WALLS[fs], ax = !!nx, along = (o, u2, y, w2, h2, d2, m) => { const [px, pz] = onWall(fs, FIRE.at + u2, o); return put(m, px, y, pz, ax ? d2 : w2, h2, ax ? w2 : d2); };
     // (v1284, the photograph) a pine chimney breast boxed up to the ceiling, a crown; the black surround, a glass-fronted fire;
     // the mantel shelf on a carved frieze, two decoys on it; over it a painted map of Mount Desert Island in a pine frame
-    const BLK = mat([22, 22, 24], 0.2), FW = 1.9;
+    const BLK = mat([22, 22, 24], 0.2), FW = NEHP ? 2.3 : 1.9;
+    // (v1287, the user's photograph of the room) the chimney breast panelled in broad vertical pine boards to the ceiling,
+    // a crown; a wide slate-dark surround round a herringbone firebox, gas logs (unlit), andirons, a mesh fender; the mantel
+    // on its frieze; on it a carved panel of Chaucer's pilgrims on horseback and a black goose; over it, the big bird's-eye
+    // painting of Mount Desert Island (sky, the islands, the bay) in a broad pine frame
+    const SLATE = mat([34, 42, 50], 0.25);
     along(0.22, 0, floor, FW, ceil - floor, 0.44, PINE); along(0.45, 0, ceil - 0.22, FW + 0.3, 0.16, 0.1, mat([214, 164, 100], 0.32));
-    along(0.45, 0, floor, 1.25, 1.05, 0.03, BLK); along(0.47, 0, floor + 0.12, 0.8, 0.62, 0.02, mat([10, 8, 8], 0.05));
-    along(0.49, 0, floor + 0.16, 0.6, 0.2, 0.02, new THREE.MeshBasicMaterial({ color: col([255, 150, 60]) })); along(0.5, 0, floor + 0.2, 0.36, 0.26, 0.01, new THREE.MeshBasicMaterial({ color: col([255, 210, 110]) }));
-    along(0.48, 0, floor + 1.12, FW - 0.1, 0.16, 0.06, mat([180, 130, 74], 0.3)); along(0.56, 0, floor + 1.28, FW + 0.15, 0.06, 0.26, mat([214, 164, 100], 0.32));   // the frieze, the shelf
-    along(0.9, 0, floor, FW + 0.2, 0.02, 0.9, BLK);   // the hearth
-    { const mapT = (() => { const cv = document.createElement('canvas'); cv.width = 200; cv.height = 140; const c = cv.getContext('2d'); c.fillStyle = '#7fb4d0'; c.fillRect(0, 0, 200, 140);
-        c.fillStyle = '#9ccbe0'; for (let k = 0; k < 40; k++) c.fillRect((k * 53) % 200, (k * 31) % 140, 14, 2);
-        c.fillStyle = '#b8c88a'; c.beginPath(); c.moveTo(40, 20); c.quadraticCurveTo(110, 4, 160, 30); c.quadraticCurveTo(176, 70, 150, 104); c.lineTo(108, 88); c.lineTo(100, 122); c.quadraticCurveTo(60, 116, 44, 92); c.quadraticCurveTo(24, 60, 40, 20); c.fill();
-        c.fillStyle = '#7fb4d0'; c.beginPath(); c.moveTo(102, 120); c.lineTo(106, 60); c.lineTo(112, 92); c.fill();   // (Somes Sound)
-        c.fillStyle = '#8aa070'; for (const [x2, y2, r2] of [[70, 50, 12], [128, 48, 14], [86, 80, 9], [140, 78, 8]]) { c.beginPath(); c.arc(x2, y2, r2, 0, Math.PI * 2); c.fill(); }
-        c.fillStyle = '#c8d4a4'; for (const [x2, y2] of [[170, 120], [30, 124], [150, 126], [20, 40]]) { c.beginPath(); c.ellipse(x2, y2, 10, 5, 0.3, 0, Math.PI * 2); c.fill(); }
+    for (let k = 1; k < 6; k++) along(0.445, -FW / 2 + k * FW / 6, floor + 1.34, 0.012, ceil - floor - 1.56, 0.01, mat([150, 104, 56], 0.3));   // (the boards' joints)
+    along(0.45, 0, floor, 1.55, 1.12, 0.03, SLATE);
+    { const hb = (() => { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 96; const c = cv.getContext('2d'); c.fillStyle = '#2a2a2c'; c.fillRect(0, 0, 128, 96); c.strokeStyle = '#4a4644'; c.lineWidth = 2;
+        for (let y = -128; y < 96; y += 10) for (let x = 0; x < 128; x += 20) { c.beginPath(); c.moveTo(x, y + x * 0.5); c.lineTo(x + 10, y + x * 0.5 + 5); c.lineTo(x + 20, y + x * 0.5); c.stroke(); }
         const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-      along(0.45, 0, floor + 1.55, 1.2, 0.86, 0.04, mat([214, 164, 100], 0.32)); const [px, pz] = onWall(fs, FIRE.at, 0.475), q = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 0.74), new THREE.MeshLambertMaterial({ map: mapT, emissive: col([70, 70, 66]), emissiveMap: mapT })); q.position.set(px, floor + 1.98, pz); q.rotation.y = Math.atan2(nx, nz); g.add(q); }
-    for (const s2 of [-1, 1]) { const [dx2, dz2] = onWall(fs, FIRE.at + s2 * 0.78, 0.6), D2 = new THREE.Group(); D2.position.set(dx2, floor + 1.34, dz2); D2.rotation.y = Math.atan2(nx, nz) + s2 * 1.2; g.add(D2);   // a decoy
-      const bd = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), mat([40, 34, 30], 0.3)); bd.scale.set(0.7, 0.6, 1.4); bd.position.y = 0.06; D2.add(bd); const hd = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), BLK); hd.position.set(0, 0.17, 0.1); D2.add(hd); }
+      const [px, pz] = onWall(fs, FIRE.at, 0.47), q = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.78), new THREE.MeshLambertMaterial({ map: hb })); q.position.set(px, floor + 0.5, pz); q.rotation.y = Math.atan2(nx, nz); g.add(q); }
+    along(0.475, -0.53, floor + 0.11, 0.06, 0.8, 0.01, BLK); along(0.475, 0.53, floor + 0.11, 0.06, 0.8, 0.01, BLK); along(0.475, 0, floor + 0.89, 1.12, 0.06, 0.01, BLK);
+    for (let k = 0; k < 5; k++) { const lg = along(0.62 + (k % 2) * 0.08, -0.3 + k * 0.15, floor + 0.12 + (k > 2 ? 0.1 : 0), 0.34, 0.09, 0.1, mat([176, 160, 140], 0.35)); lg.rotation.y = 0.4 * (k % 2 ? 1 : -1); }
+    for (const s2 of [-0.35, 0.35]) along(0.7, s2, floor, 0.04, 0.34, 0.04, BLK);
+    along(0.88, 0, floor, 1.3, 0.24, 0.02, mat([64, 58, 46], 0.3, { transparent: true, opacity: 0.75 }));   // the fender
+    along(0.62, 0, floor + 1.12, FW - 0.1, 0.2, 0.06, mat([180, 130, 74], 0.3)); along(0.62, 0, floor + 1.32, FW + 0.2, 0.06, 0.3, mat([214, 164, 100], 0.32));   // the frieze, the shelf
+    along(0.95, 0, floor, FW + 0.2, 0.02, 0.9, BLK);   // the hearth
+    { const tx3 = (w, h, draw) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; };
+      const mapT = tx3(300, 200, (c, w, h) => { let gr = c.createLinearGradient(0, 0, 0, 50); gr.addColorStop(0, '#e8c8a0'); gr.addColorStop(1, '#c8d8e0'); c.fillStyle = gr; c.fillRect(0, 0, w, 50);
+        gr = c.createLinearGradient(0, 40, 0, h); gr.addColorStop(0, '#a8c4d8'); gr.addColorStop(0.4, '#3a8ad0'); gr.addColorStop(1, '#2a7ac8'); c.fillStyle = gr; c.fillRect(0, 40, w, h - 40);
+        c.fillStyle = '#7a9a6a'; c.beginPath(); c.moveTo(0, 46); for (let x = 0; x <= w; x += 10) c.lineTo(x, 44 + Math.sin(x * 0.07) * 3); c.lineTo(w, 64); c.quadraticCurveTo(200, 70, 120, 62); c.quadraticCurveTo(60, 70, 0, 66); c.fill();   // (the far shore)
+        c.fillStyle = '#4a8a50'; c.beginPath(); c.moveTo(70, 96); c.quadraticCurveTo(140, 80, 230, 92); c.quadraticCurveTo(250, 130, 210, 156); c.quadraticCurveTo(150, 168, 96, 150); c.quadraticCurveTo(60, 130, 70, 96); c.fill();   // Mount Desert
+        { const gm = c.createLinearGradient(0, 96, 0, 160); gm.addColorStop(0, '#6a9a5a'); gm.addColorStop(1, '#3e7a42'); c.fillStyle = gm; c.beginPath(); const isl = [[60, 100], [96, 88], [120, 94], [150, 84], [184, 92], [214, 86], [246, 100], [240, 122], [226, 140], [232, 158], [204, 162], [180, 154], [166, 166], [150, 156], [128, 164], [104, 156], [84, 146], [70, 128]]; c.moveTo(...isl[0]); for (const q of isl.slice(1)) c.lineTo(...q); c.closePath(); c.fill(); }
+        for (const [x, y, rx, ry, cc] of [[110, 120, 16, 10, 'rgba(40,80,44,0.45)'], [140, 112, 18, 9, 'rgba(40,80,44,0.45)'], [176, 116, 20, 10, 'rgba(40,80,44,0.45)'], [206, 112, 14, 8, 'rgba(40,80,44,0.45)'], [124, 116, 8, 5, 'rgba(210,206,170,0.45)'], [160, 108, 9, 5, 'rgba(210,206,170,0.45)'], [194, 110, 8, 4, 'rgba(210,206,170,0.45)']]) { c.fillStyle = cc; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); c.fill(); }   // (its mountains, shaded; the granite tops)
+        c.fillStyle = '#3a8ad0'; c.beginPath(); c.moveTo(158, 156); c.lineTo(162, 108); c.lineTo(168, 156); c.fill();   // (Somes Sound)
+        c.fillStyle = '#5a9a58'; for (const [x, y, rx, ry] of [[40, 80, 22, 8], [24, 120, 14, 6], [260, 76, 18, 6], [270, 120, 10, 5], [40, 176, 26, 9], [130, 182, 12, 5], [190, 184, 9, 4], [230, 178, 14, 5], [110, 74, 12, 4], [180, 72, 16, 5]]) { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); c.fill(); } });
+      const [fx3, fz3] = onWall(fs, FIRE.at - 0.12, 0.46); along(0.45, -0.12, floor + 1.66, 1.62, 1.12, 0.05, mat([150, 104, 56], 0.3)); void fx3; void fz3;
+      const [px, pz] = onWall(fs, FIRE.at - 0.12, 0.48), q = new THREE.Mesh(new THREE.PlaneGeometry(1.48, 0.98), new THREE.MeshLambertMaterial({ map: mapT, emissive: col([80, 80, 80]), emissiveMap: mapT })); q.position.set(px, floor + 2.22, pz); q.rotation.y = Math.atan2(nx, nz); g.add(q);
+      const pilT = tx3(320, 64, (c, w, h) => { c.fillStyle = '#b07840'; c.fillRect(0, 0, w, h); for (let k = 0; k < 5; k++) { const x0 = 4 + k * 63; c.fillStyle = '#c89058'; c.fillRect(x0, 4, 59, 50); c.fillStyle = '#8a5a2c';
+          c.beginPath(); c.ellipse(x0 + 30, 34, 13, 6, 0, 0, Math.PI * 2); c.fill(); c.fillRect(x0 + 19, 36, 2, 13); c.fillRect(x0 + 38, 36, 2, 13); c.fillRect(x0 + 41, 22, 4, 12); c.fillRect(x0 + 27, 14, 4, 16); c.beginPath(); c.arc(x0 + 29, 12, 3, 0, Math.PI * 2); c.fill(); }
+        c.fillStyle = '#6a3a1a'; c.fillRect(0, 56, w, 8); });
+      const [cx3, cz3] = onWall(fs, FIRE.at - 0.25, 0.5), cp = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 0.25), new THREE.MeshLambertMaterial({ map: pilT })); cp.position.set(cx3, floor + 1.51, cz3); cp.rotation.y = Math.atan2(nx, nz); g.add(cp); }
+    { const [dx2, dz2] = onWall(fs, FIRE.at + 0.78, 0.62), D2 = new THREE.Group(); D2.position.set(dx2, floor + 1.38, dz2); D2.rotation.y = Math.atan2(nx, nz) + 1.3; g.add(D2);   // the black goose
+      const bd = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), BLK); bd.scale.set(0.7, 0.7, 1.3); bd.position.y = 0.1; D2.add(bd); const nk = put(BLK, 0, 0.12, 0.09, 0.03, 0.2, 0.03, D2); nk.rotation.x = 0.2; const hd = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), BLK); hd.position.set(0, 0.33, 0.13); D2.add(hd); put(BLK, 0, 0, 0, 0.16, 0.02, 0.24, D2); }
+    if (NEHP) { const [tx3, tz3] = onWall(fs, FIRE.at, 1.75); put(mat([62, 36, 22], 0.3), tx3, floor + 0.42, tz3, ax ? 0.62 : 1.2, 0.05, ax ? 1.2 : 0.62); for (const [a3, b3] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(mat([62, 36, 22], 0.3), tx3 + a3 * (ax ? 0.26 : 0.55), floor, tz3 + b3 * (ax ? 0.55 : 0.26), 0.05, 0.42, 0.05);
+      for (let k = 0; k < 5; k++) { const pp = put(mat(k % 2 ? [236, 232, 222] : BINDINGS[k % BINDINGS.length], 0.4), tx3 + (k - 2) * (ax ? 0.04 : 0.2), floor + 0.475 + k * 0.004, tz3 + (k - 2) * (ax ? 0.2 : 0.04), ax ? 0.32 : 0.28, 0.004, ax ? 0.28 : 0.32); pp.rotation.y = (k - 2) * 0.15; } }
     for (const s2 of [-1, 1]) { const [px, pz] = onWall(fs, FIRE.at + s2 * 1.1, 2.3); easy(px, pz, Math.atan2(nx * 0.8 + (ax ? 0 : s2 * 0.6), nz * 0.8 + (ax ? s2 * 0.6 : 0)), SOFA); blocks.push([px - 0.55, px + 0.55, pz - 0.55, pz + 0.55]); }   // (facing the fire, a little in)
     const [b0x, b0z] = onWall(fs, FIRE.at - 1.25, 0), [b1x, b1z] = onWall(fs, FIRE.at + 1.25, 0.9); blocks.push([Math.min(b0x, b1x), Math.max(b0x, b1x), Math.min(b0z, b1z), Math.max(b0z, b1z)]);
     // the newspaper rack, sticks hung over it
@@ -525,13 +606,12 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
   // the reading room's ceiling: pine beams across it, a pine crown along its walls (the fireplace photograph); its warmth:
   // lamplight, two warm lights low in the room
   const PINEL = mat([214, 164, 100], 0.32);
-  for (let k = 0; k < 4; k++) { const bz = -zi + 0.9 + k * (part + zi - 1.4) / 3; put(PINEL, 0, ceil - 0.22, bz, 2 * xi, 0.22, 0.2); }
-  for (const zz of [-zi + 0.08, part - 0.08]) put(PINEL, 0, ceil - 0.14, zz, 2 * xi, 0.14, 0.1);
-  for (const xx of [-xi + 0.08, xi - 0.08]) put(PINEL, xx, ceil - 0.14, (part - zi) / 2, 0.1, 0.14, part + zi);
+  const BZ = []; for (let k = 0; k < 3; k++) { const bz = -zi + (k + 1) * (part + zi) / 4; BZ.push(bz); put(PINEL, 0, ceil - 0.3, bz, 2 * xi, 0.3, 0.3); put(PINEL, 0, ceil - 0.12, bz, 2 * xi, 0.06, 0.44); }   // (v1287: boxed beams with their crowns, as photographed)
+  for (const zz of [-zi + 0.12, part - 0.12]) put(PINEL, 0, ceil - 0.24, zz, 2 * xi, 0.24, 0.2);
+  for (const xx of [-xi + 0.12, xi - 0.12]) put(PINEL, xx, ceil - 0.24, (part - zi) / 2, 0.2, 0.24, part + zi);
   for (const [lx, lz] of [[BAY ? BAY.cx + BAY.ox * 1.0 : 0, BAY ? BAY.cz + BAY.oz * 1.0 : -zi * 0.6], [-xi + 2.2, FIRE.at]]) { const pl = new THREE.PointLight(col([255, 196, 130]), 2.2, 9, 1.6); pl.position.set(lx, floor + 1.6, lz); g.add(pl); }
-  for (const [lx, lz] of [[-xi * 0.45, (part - zi) / 2 - 0.4], [xi * 0.45, (part - zi) / 2 - 0.4]]) { put(brass, lx, ceil - 0.75, lz, 0.02, 0.75, 0.02); const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.26, 0.24, 16, 1, true), mat([214, 164, 100], 0.3)); sh.material.side = THREE.DoubleSide; sh.position.set(lx, ceil - 0.85, lz); g.add(sh); const bl = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), lamp); bl.position.set(lx, ceil - 0.9, lz); g.add(bl); }
-  // by the fire, its magazines: a pine rack of sloping shelves on the south wall
-  { const [mx, mz] = onWall('x+', (part - zi) / 2, 0.2); put(PINE, mx, floor, mz, 0.36, 1.55, 1.1); for (let k = 0; k < 4; k++) { put(PINEL, mx - 0.12, floor + 0.3 + k * 0.32, mz, 0.06, 0.22, 1.05); for (let m2 = 0; m2 < 3; m2++) { const q = put(mat(BINDINGS[(k * 3 + m2) % BINDINGS.length], 0.35), mx - 0.17, floor + 0.33 + k * 0.32, mz - 0.35 + m2 * 0.35, 0.015, 0.26, 0.24); q.rotation.z = -0.25; } } blocks.push([mx - 0.4, mx + 0.4, mz - 0.6, mz + 0.6]); }
+  // its lights: flush drums, white glass in a bronze rim, between the beams (the photograph)
+  for (let k = 0; k < 4; k++) { const lz = k === 0 ? (-zi + BZ[0]) / 2 : k === 3 ? (BZ[2] + part) / 2 : (BZ[k - 1] + BZ[k]) / 2; for (const lx of [-xi * 0.4, xi * 0.4]) { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.07, 20), lamp); d.position.set(lx, ceil - 0.05, lz); g.add(d); } }
   // ── the lobby, as photographed: two chartreuse armchairs and a grey sofa round a low round table, lamps on side tables,
   // a painted folding screen of the shore, ships in frames on the walls
   const CHART = mat([190, 190, 40], 0.35), GREYS = mat([128, 124, 120], 0.35), WAL = mat([110, 70, 40], 0.3);

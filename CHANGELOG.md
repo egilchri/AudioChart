@@ -1,5 +1,10 @@
 # Changelog
 
+## v1287 — Northeast Harbor's periodical reading room from the user's photograph
+- Pale mint walls; boxed pine beams with crowns; flush round ceiling lights in place of pendants; the ceiling raised to the photographed height.
+- Sloping pine magazine shelves either side of the chimney breast, with Carroll Tyson's bird plates above in walnut frames, in the photograph's order: the snowy owl, the hawk on its snag, the great blue heron. Each is painted on a canvas from the plate's bird, pose and setting.
+- The chimneypiece: vertical pine boards, the big bird's-eye painting of Mount Desert Island, a carved panel of Chaucer's pilgrims and a black goose on the mantel, a slate surround around a herringbone firebox with gas logs, andirons and a fender; a dark coffee table of newspapers in front.
+
 ## v1286 — Northeast Harbor Library, recognizable outside and cozier in
 - Outside, from the 2021 lidar and the photographs: light grey cedar-shingle masses with grey hip roofs (two storeys, peaks ~12 m), a one-storey front range, and the reading room's half-round bay under a low roof at the east end. Replaces OSM's single flat slab.
 - The entrance as photographed: a gabled porch with a broad white arch, red double doors with sidelights, granite steps with black rails, lamp posts, a brick walk, the library's sign, and the four-window hip-roofed bay over the porch.
