@@ -5819,9 +5819,9 @@ window.__bay3d = {   // for AudioChart (returning to the chart where you were) a
   // (v1201, for the bus video, design/pending/bus-video) ride a train or bus by her id ('mta:9752'), in a ride mode; leave
   rideMover: (id, mode = 'helm') => { const v = rail.items().find(p => p.id === id); if (!v) return null; ride(v, mode); return id; },
   leaveRide: () => { if (nest.on) leaveRide(); if (follow) stopFollow(); },
-  standInside: (lx, lz, lookX, lookZ, k = 0) => {   // (v1272, for tests) at street level: stand in a room (INTERIORS[k]) at (lx, lz) in its frame, looking (lookX, lookZ)
+  standInside: (lx, lz, lookX, lookZ, k = 0, pitch = 0) => {   // (v1272, for tests) at street level: stand in a room (INTERIORS[k]) at (lx, lz) in its frame, looking (lookX, lookZ)
     const I = typeof k === 'string' ? INTERIORS.find(e => e.name === k) : INTERIORS[k]; if (!I || !ground || !eye) return false; goInside(I);
-    const w = inWorld(I, lx, 0, lz); eye.lon = lonOf(w.x); eye.lat = latOf(w.z); eye.az = azOf(I, lookX, lookZ); eye.pitch = 0; return true; },
+    const w = inWorld(I, lx, 0, lz); eye.lon = lonOf(w.x); eye.lat = latOf(w.z); eye.az = azOf(I, lookX, lookZ); eye.pitch = pitch; return true; },
   standAt: (lon, lat, az, pitch = 0) => { if (!ground || !eye) return false; eye.lon = lon; eye.lat = lat; eye.az = az; eye.pitch = pitch; return true; },   // (v1289, for tests: the walker, outdoors, at a spot facing a bearing)
   groundY: (lon, lat) => heightAt(lon, lat),   // (v1275, for tests: the ground's height there)
   bookSpot: (k = 0) => { const I = INTERIORS[k], B = I?.book; if (!B) return null; const v = B.mesh.getWorldPosition(new THREE.Vector3()).project(camera), r = renderer.domElement.getBoundingClientRect(); return { u: B.u, v: B.v, stand: B.stand, sx: r.left + (v.x + 1) / 2 * r.width, sy: r.top + (1 - v.y) / 2 * r.height }; },   // (v1273, for tests)

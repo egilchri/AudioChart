@@ -342,8 +342,9 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
   // vestibule, the desk and a painting
   // (v1279, Southwest Harbor) the chimney breast on the south wall; the way through to the newer rooms in the west wall,
   // and the carved board beside it
-  const SWF = 0, SWO = 1.2, SWP = 3.55, SWC = -3.15, SWOW = 1.6;   // (v1280: the fireplace in the middle of the south wall, as the photographs show it; the glass case under the west window)
-  if (SWH) keepClear.push({ side: 'z+', at: SWF, w: 3.1 }, { side: 'z+', at: SWC, w: 1.45 }, { side: 'x-', at: SWO, w: SWOW + 0.2 }, { side: 'x-', at: SWP, w: 1.0 });
+  const SWF = 0, SWO = 1.2, SWP = 3.55, SWC = -3.15, SWOW = 1.6, SWM = -2.15, SWMW = 4.9, SWT = 2.55;   // (v1280: the fireplace in the middle of the south wall, as the photographs show it; the glass case under the west window)
+  if (SWH) keepClear.push({ side: 'z+', at: SWF, w: 3.1 }, { side: 'z+', at: SWC, w: 1.45 }, { side: 'x-', at: SWO, w: SWOW + 0.2 }, { side: 'x-', at: SWP, w: 1.0 },
+    { side: 'x-', at: SWM, w: SWMW }, { side: 'x-', at: SWT, w: 0.9 }, { side: 'x+', at: 0.95, w: 0.45 });   // (v1292: the magazine wall, the tall case, the door's sidelight)
   if (style === 'camden') keepClear.push({ side: 'z-', at: 0, w: 2.4 }, { side: 'x+', at: 0.1, w: 2.8 }, { side: 'x-', at: 0, w: 3.2 });   // (v1282: the fireplace, the stair alcove, the doorway's pavilion)
   if (style === 'rockland') keepClear.push({ side: 'z-', at: 0, w: 2 * xi }, { side: 'x-', at: (RZN + RZS) / 2, w: RZS - RZN }, { side: 'x+', at: (RZN + RZS) / 2, w: RZS - RZN });
   // the periodicals: display shelves of magazines face out, five sloping tiers, each with a masthead along its top
@@ -1031,7 +1032,7 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) rod([sx * xi, ceil, sz * zi], [0, top - 0.02, sz * r], 0.12, OAKD);
     if (r > 0.05) rod([0, top - 0.02, -r], [0, top - 0.02, r], 0.14, OAKD);
     const glowT = tex(4, 64, (c, w, h) => { const gr = c.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, 'rgba(255,214,150,0.85)'); gr.addColorStop(1, 'rgba(255,214,150,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
-    const GLOW = new THREE.MeshBasicMaterial({ map: glowT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, opacity: 0.55 }), f = 0.3, yf = ceil + f * (top - ceil) - 0.015;
+    const GLOW = new THREE.MeshBasicMaterial({ map: glowT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, opacity: 0.75 }), f = 0.3, yf = ceil + f * (top - ceil) - 0.015;
     const gface = pts => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2)); const k = new THREE.Mesh(geo, GLOW); k.renderOrder = 3; g.add(k); };
     for (const s2 of [-1, 1]) {
       const xf = s2 * xi * (1 - f), zf = zi - f * (zi - r), zf2 = (zi - r) * (1 - f) + r, xf2 = xi * (1 - f);
@@ -1124,11 +1125,73 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
         for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * wl, uv.getY(i) * hh); const q = new THREE.Mesh(geo, VB), [px, pz] = onWall(side, (a + b) / 2, 0.012);
         q.position.set(px, floor + hh / 2, pz); q.rotation.y = Math.atan2(nx, nz); g.add(q); }
       const L = WALLS[side][4], [cx2, cz2] = onWall(side, 0, 0.03); put(CORN, cx2, YV - 0.02, cz2, nx ? 0.05 : L, 0.05, nx ? L : 0.05); } }
-  // the brass light hung from the peak: four milk-glass bowls on curved arms (the 2016 panorama)
-  { const BR = mat([180, 140, 70], 0.4), MG = new THREE.MeshBasicMaterial({ color: col([250, 244, 228]) }), yc = floor + 2.75; put(BR, 0, yc + 0.3, 0, 0.025, top - yc - 0.3, 0.025); put(BR, 0, yc, 0, 0.05, 0.32, 0.05);
-    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4, ax = Math.cos(a) * 0.36, az = Math.sin(a) * 0.36; put(BR, ax / 2, yc + 0.12, az / 2, Math.abs(ax) + 0.02, 0.02, Math.abs(az) + 0.02);
-      const bw = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), MG); bw.position.set(ax, yc + 0.08, az); g.add(bw); put(BR, ax, yc + 0.08, az, 0.3, 0.015, 0.3); }
-    const bw = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), MG); bw.position.set(0, yc - 0.06, 0); g.add(bw); }
+  // ── (v1292, asked: "do the Southwest Harbor interior from those photo spheres": two 360° photographs taken in the room,
+  // Wayne Sturm, 2016, on Google Maps) the peak: a skylight, a ceiling fan under it, a wire-and-string sculpture hung
+  // beneath; a brass light either side of it, four milk-glass bowls on curved arms; the model carrack (red crosses on its
+  // sails) hung high over the door's north side; the tall magazine wall north of the way through, a tall case south of
+  // it; schooner models on the north cases; the big dictionary on its stand by the door; the door's glazed sidelight and
+  // the EXIT sign over it. (Where the spheres and the 2023 photographs differ, the sofa, the brick, the picture over the
+  // fire, the things north of the door, the 2023 ones are kept.)
+  const roofAt = (x, z) => { const ax2 = Math.abs(x) / xi, az2 = Math.max(0, Math.abs(z) - r) / (zi - r); return top - Math.max(ax2, az2) * (top - ceil); };
+  const line = (a, b, th, m) => { const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), k = new THREE.Mesh(new THREE.BoxGeometry(th, th, d.length()), m); k.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); k.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.normalize()); g.add(k); return k; };
+  { const SX = 0.85, SZ = 0.95, yS = roofAt(SX, 0) - 0.02, SKY = new THREE.MeshBasicMaterial({ color: col([236, 242, 248]) });
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(2 * SX, 2 * SZ), SKY); q.rotation.x = Math.PI / 2; q.position.set(0, yS, 0); g.add(q);
+    const FR = mat([236, 232, 220], 0.5); for (const s2 of [-1, 1]) { put(FR, s2 * SX, yS - 0.12, 0, 0.08, 0.12, 2 * SZ + 0.08); put(FR, 0, yS - 0.12, s2 * SZ, 2 * SX + 0.08, 0.12, 0.08); }
+    // the fan: a white hub on a short rod, five dark blades
+    const FB = mat([60, 52, 44], 0.3), yf = yS - 0.55; put(white, 0, yf + 0.1, 0, 0.04, yS - yf - 0.1, 0.04); const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.1, 0.16, 16), white); hub.position.set(0, yf + 0.05, 0); g.add(hub);
+    for (let k = 0; k < 5; k++) { const bl = put(FB, 0, 0, 0, 0.42, 0.012, 0.11); bl.position.set(Math.cos(k * 1.2566) * 0.3, yf + 0.04, Math.sin(k * 1.2566) * 0.42); bl.rotation.y = -k * 1.2566; }
+    // the sculpture: a long rod hung level on strings from the skylight's corners, a string down from each end to a small weight
+    const ST = mat([226, 222, 210], 0.5), yr = ceil + 0.55, zr = 0.45;
+    line([-1.3, yr, zr], [1.3, yr, zr], 0.025, mat([170, 150, 110], 0.4));
+    for (const s2 of [-1, 1]) { line([s2 * 1.25, yr, zr], [s2 * SX, yS - 0.05, -SZ * 0.6], 0.008, ST); line([s2 * 1.25, yr, zr], [s2 * SX, yS - 0.05, SZ * 0.8], 0.008, ST); line([s2 * 1.25, yr, zr], [0, yr - 0.9, zr - 0.2], 0.008, ST); }
+    const wt = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), mat([200, 170, 90], 0.4)); wt.position.set(0, yr - 0.92, zr - 0.2); g.add(wt); }
+  // the brass lights either side of the skylight
+  { const BR = mat([180, 140, 70], 0.4), MG = new THREE.MeshBasicMaterial({ color: col([250, 244, 228]) }), yc = floor + 3.0;
+    for (const zc of [-2.4, 2.4]) { const yt = roofAt(0, zc); put(BR, 0, yc + 0.3, zc, 0.025, yt - yc - 0.3, 0.025); put(BR, 0, yc, zc, 0.05, 0.32, 0.05);
+      for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4, ax = Math.cos(a) * 0.36, az = Math.sin(a) * 0.36; put(BR, ax / 2, yc + 0.12, zc + az / 2, Math.abs(ax) + 0.02, 0.02, Math.abs(az) + 0.02);
+        const bw = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), MG); bw.position.set(ax, yc + 0.08, zc + az); g.add(bw); put(BR, ax, yc + 0.08, zc + az, 0.3, 0.015, 0.3); }
+      const bw = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), MG); bw.position.set(0, yc - 0.06, zc); g.add(bw); } }
+  // the carrack, hung high over the door's north side: a round red-brown hull, high castles, three masts, square sails with red crosses
+  { const S = new THREE.Group(), cx = xi - 1.0, cz = 0.0, yk = ceil + 0.15; S.position.set(cx, yk, cz); S.rotation.y = 0.5; g.add(S);
+    const HU = mat([110, 52, 34], 0.3), HD = mat([70, 34, 22], 0.3), SAIL = tex(64, 64, (c, w, h) => { c.fillStyle = '#ece4cc'; c.fillRect(0, 0, w, h); c.fillStyle = '#b8241e'; c.fillRect(w / 2 - 6, 12, 12, 40); c.fillRect(16, 26, 32, 12); c.fillRect(w / 2 - 9, 12, 18, 5); c.fillRect(w / 2 - 9, 47, 18, 5); c.fillRect(16, 23, 5, 18); c.fillRect(43, 23, 5, 18); });
+    const SM = new THREE.MeshLambertMaterial({ map: SAIL, side: THREE.DoubleSide, emissive: col([70, 66, 60]), emissiveMap: SAIL });
+    const hull = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), HU); hull.scale.set(0.42, 0.55, 1.0); S.add(hull);
+    put(HD, 0, 0, 0.32, 0.36, 0.24, 0.3, S); put(HD, 0, 0, -0.38, 0.3, 0.16, 0.2, S); put(HU, 0, -0.02, 0, 0.42, 0.04, 0.9, S);
+    for (const [mz, mh, sw] of [[0.22, 0.75, 0.42], [-0.02, 0.95, 0.5], [-0.28, 0.62, 0.34]]) { put(HD, 0, 0, mz, 0.025, mh, 0.025, S); for (const [f, k] of [[0.34, 1], [0.68, 0.72]]) { const sl = new THREE.Mesh(new THREE.PlaneGeometry(sw * k, mh * 0.3), SM); sl.position.set(0, mh * f + mh * 0.06, mz + 0.03); sl.rotation.y = Math.PI / 2; S.add(sl); } }
+    line([cx, yk + 0.9, cz], [cx, roofAt(cx, cz) - 0.02, cz], 0.006, mat([40, 40, 40], 0.3)); }
+  // the magazine wall north of the way through: tall oak, the covers stood on sloped shelves
+  { const zc = SWM, L2 = SWMW, H2 = 2.05, D2 = 0.42, x0 = -xi + D2 / 2 + 0.02, rows = 6;
+    put(CASE_W, x0, floor, zc, D2, 0.08, L2); put(CASE_W, x0, floor + H2 - 0.05, zc, D2 + 0.04, 0.05, L2 + 0.04); put(CASE_B, -xi + 0.03, floor, zc, 0.02, H2, L2);
+    const bays = 5; for (let k = 0; k <= bays; k++) put(CASE_W, x0, floor, zc - L2 / 2 + k * L2 / bays, D2, H2, 0.05);
+    const covers = tex(256, 64, (c, w, h) => { let s3 = 29; const r3 = () => (s3 = (s3 * 16807) % 2147483647) / 2147483647; c.fillStyle = '#6a4424'; c.fillRect(0, 0, w, h);
+      for (let x = 2; x < w - 20; x += 22 + r3() * 6) { const hue = r3() * 360; c.fillStyle = r3() < 0.45 ? `hsl(${hue},12%,${82 + r3() * 12}%)` : `hsl(${hue},${18 + r3() * 25}%,${48 + r3() * 30}%)`; c.fillRect(x, 4, 19, 56); c.fillStyle = 'rgba(40,40,40,0.7)'; c.fillRect(x + 2, 7, 15, 4); c.fillStyle = `hsl(${(hue + 150) % 360},25%,${35 + r3() * 30}%)`; c.fillRect(x + 4, 18 + r3() * 10, 11, 18 + r3() * 10); } });
+    covers.wrapS = THREE.RepeatWrapping; const CV = new THREE.MeshLambertMaterial({ map: covers, emissive: col([60, 56, 50]), emissiveMap: covers });
+    for (let rw = 0; rw < rows; rw++) { const yb = floor + 0.14 + rw * (H2 - 0.25) / rows, hh = (H2 - 0.25) / rows - 0.06;
+      for (let k = 0; k < bays; k++) { const bz = zc - L2 / 2 + (k + 0.5) * L2 / bays, bw2 = L2 / bays - 0.08, geo = new THREE.PlaneGeometry(bw2, hh); const uv = geo.attributes.uv; for (let i2 = 0; i2 < uv.count; i2++) uv.setX(i2, uv.getX(i2) * bw2 / 1.1 + k * 0.37 + rw * 0.19);
+        const pl = new THREE.Mesh(geo, CV); pl.position.set(-xi + 0.2, yb + hh / 2, bz); pl.rotation.set(0, Math.PI / 2, 0); pl.rotateX(-0.28); g.add(pl); put(CASE_WL, -xi + 0.3, yb - 0.02, bz, 0.05, 0.05, bw2); } }
+    blocks.push([-xi, -xi + D2 + 0.1, zc - L2 / 2, zc + L2 / 2]); }
+  // the tall case south of the way through, full of books
+  { const zc = SWT, L2 = 0.85, H2 = 2.2, x0 = -xi + 0.19; put(CASE_W, x0, floor, zc, 0.36, H2, 0.04 + 0, g).position.z = zc - L2 / 2; put(CASE_W, x0, floor, zc + L2 / 2, 0.36, H2, 0.04); put(CASE_B, -xi + 0.03, floor, zc, 0.02, H2, L2); put(CASE_W, x0, floor + H2, zc, 0.4, 0.05, L2 + 0.06);
+    for (let k = 0; k < 6; k++) { const ys = floor + 0.08 + k * 0.36; put(CASE_W, x0, ys, zc, 0.34, 0.03, L2);
+      for (let zb = zc - L2 / 2 + 0.03; zb < zc + L2 / 2 - 0.05;) { const t = 0.025 + Math.abs(Math.sin(zb * 97 + k)) * 0.03, hb = 0.2 + Math.abs(Math.sin(zb * 31 + k * 7)) * 0.08; books.push([x0 + 0.02, ys + 0.03, zb + t / 2, t, hb, 0.24, true, BINDINGS[(Math.abs(Math.sin(zb * 53 + k)) * BINDINGS.length) | 0]]); zb += t + 0.004; } }
+    blocks.push([-xi, -xi + 0.5, zc - L2 / 2, zc + L2 / 2]); }
+  // schooner models on the north cases
+  for (const [sx, sc] of [[-3.0, 1.0], [3.3, 0.8]]) { const S = new THREE.Group(); S.position.set(sx, floor + CASE_H + 0.01, -zi + 0.2); S.scale.setScalar(sc); g.add(S);
+    const HL = mat([238, 236, 228], 0.45); put(mat([40, 30, 24], 0.3), 0, 0, 0, 0.1, 0.06, 0.08, S); put(HL, 0, 0.08, 0, 0.66, 0.1, 0.1, S); put(mat([150, 60, 40], 0.3), 0, 0.06, 0, 0.62, 0.025, 0.1, S);
+    for (const [mx, mh] of [[-0.12, 0.62], [0.12, 0.52]]) { put(mat([60, 44, 30], 0.3), mx, 0.18, 0, 0.012, mh, 0.012, S); const sl = new THREE.Mesh(new THREE.PlaneGeometry(0.22, mh * 0.8), new THREE.MeshLambertMaterial({ color: col([236, 230, 212]), side: THREE.DoubleSide })); sl.position.set(mx - 0.1, 0.2 + mh * 0.45, 0); S.add(sl); }
+    line([sx + 0.33 * sc, floor + CASE_H + 0.15 * sc, -zi + 0.2], [sx - 0.12 * sc, floor + CASE_H + 0.78 * sc, -zi + 0.2], 0.005, mat([60, 44, 30], 0.3)); }
+  // the dictionary on its stand, by the door's north side
+  { const lx = xi - 1.0, lz = 0.55, ST2 = mat([132, 84, 46], 0.32); put(ST2, lx, floor, lz, 0.5, 0.06, 0.45); put(ST2, lx, floor + 0.06, lz, 0.1, 0.92, 0.1);
+    for (let k = 0; k < 2; k++) put(ST2, lx, floor + 0.25 + k * 0.32, lz, 0.4, 0.03, 0.36);
+    const tp = put(ST2, lx, floor + 0.98, lz, 0.5, 0.04, 0.6); tp.rotation.z = 0.28; const bk2 = put(mat([236, 232, 220], 0.45), lx, floor + 1.04, lz, 0.4, 0.1, 0.55); bk2.rotation.z = 0.28; put(mat([40, 36, 34], 0.3), lx - 0.005, floor + 1.03, lz, 0.42, 0.02, 0.57).rotation.z = 0.28;
+    blocks.push([lx - 0.4, lx + 0.4, lz - 0.4, lz + 0.4]); }
+  // the door's sidelight (north of it): eight small panes in a stained casing; the EXIT sign over the door
+  { const D = doors.find(d => d.side === 'x+'); if (D) { const az = D.at - D.w / 2 - 0.25, x1 = xi - 0.03;
+      const gl = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 1.85), sky); gl.position.set(x1 + 0.01, floor + 0.25 + 0.925, az); gl.rotation.y = -Math.PI / 2; g.add(gl);
+      for (const dz of [-0.17, 0.17]) put(trim, x1 - 0.02, floor, az + dz, 0.06, 2.15, 0.06); put(trim, x1 - 0.02, floor + 2.1, az, 0.06, 0.07, 0.4); put(trim, x1 - 0.02, floor + 0.18, az, 0.06, 0.07, 0.4);
+      for (let k = 1; k < 4; k++) put(white, x1 - 0.005, floor + 0.25 + k * 1.85 / 4, az, 0.02, 0.025, 0.3); put(white, x1 - 0.005, floor + 0.25, az, 0.02, 1.85, 0.025);
+      const ex = tex(96, 40, (c, w, h) => { c.fillStyle = '#f4f0e6'; c.fillRect(0, 0, w, h); c.fillStyle = '#c8201c'; c.font = 'bold 26px Arial'; c.textAlign = 'center'; c.fillText('EXIT', w / 2, 30); });
+      put(mat([240, 236, 226], 0.5), x1 - 0.06, floor + D.h + 0.3, D.at, 0.1, 0.22, 0.45); flat(ex, 0.4, 0.17, x1 - 0.115, floor + D.h + 0.41, D.at, -Math.PI / 2, { side: THREE.DoubleSide }); } }
   // ── the windows' maroon shades, part drawn
   const MAROON = mat([110, 36, 40], 0.3);
   for (const w of windows) { const [, , nx] = WALLS[w.side], ax = !!nx, [px, pz] = onWall(w.side, w.at, -0.06); put(MAROON, px, w.y0 + w.h * 0.68, pz, ax ? 0.02 : w.w, w.h * 0.32, ax ? w.w : 0.02); put(OAKD, px, w.y0 + w.h * 0.66, pz, ax ? 0.03 : w.w, 0.025, ax ? w.w : 0.03); }

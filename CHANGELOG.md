@@ -1,5 +1,9 @@
 # Changelog
 
+## v1292 — Southwest Harbor library's reading room from the 2016 photo spheres
+- From two 360° photographs taken in the room (2016, on Google Maps): the skylight at the peak with a ceiling fan under it and a wire-and-string sculpture hung below; a brass four-bowl light either side of it (was one in the middle); the model carrack with red crosses on its sails hung high by the door; the tall magazine wall north of the way through to the wing, a tall bookcase south of it; schooner models on the north bookcases; the big dictionary on its stand by the door; the door's glazed sidelight and the EXIT sign over it; the lights over the cornice brighter.
+- Where the spheres and the library's 2023 photographs differ (the sofa, the brick, the picture over the fire, the things north of the door), the 2023 ones are kept.
+
 ## v1291 — Go inside a building, by town
 - The Bird's-eye panel's "Go inside a building" list (was "Libraries you can go inside") is grouped by town, and a tap puts you straight inside, by the door, instead of outside it.
 - At street level, 🏛 Inside… opens the same list with the nearest town first: one tap and you're inside that building, from anywhere.
