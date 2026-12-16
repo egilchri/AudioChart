@@ -1,5 +1,10 @@
 # Changelog
 
+## v1290 — Southwest Harbor library's wing: its west side, the entrance, from Street View
+- The wing's west side, facing Village Green Way, as Street View shows it (2018): upstairs, two pairs of windows; a low pair under the white band; the entrance with double doors and sidelights on a granite base between two pairs of white columns, "SOUTHWEST HARBOR PUBLIC LIBRARY" on the band over it; over that a cross gable with an arched three-part window; north of the entrance a porch set in under the upper floor behind a white rail.
+- Fixed: v1289's porch at the south-west corner was these entrance columns misread; it's gone. The generic texture windows are off this wing (`nwa`).
+- Fixed: the little free library's glass (v1288) was opaque; it's see-through now.
+
 ## v1289 — Southwest Harbor library's wing: its arched window and porch
 - The 2001 wing's south gable end over the parking lot, as Street View shows it: white trim up the gambrel and at the corners; at the second floor an arched many-paned window between two narrow ones; a white band at the first floor with a bay of three tall windows between white posts under it; the brick chimney near this end of the ridge.
 - Round the corner on the west side, the porch: a deck on white columns with a rail, steps, a low roof back to the wall, and its door.

@@ -525,10 +525,10 @@ function buildLibroom(b, wx, wz) {
     // 2023): white corner boards and white trim up the gambrel; at the second floor an arched window of many panes between two
     // narrow ones; a white band at the first floor, a bay of three tall windows between white posts under it; round the
     // corner on the west side, a porch on white columns, its door; the chimney astride the ridge near this end. (The wing's
-    // walls, roof and shingles are terrain3d's, b.gb, b.sh 2; b.nwe keeps that texture's windows off this end.)
+    // walls, roof and shingles are terrain3d's, b.gb, b.sh 2; b.nwa keeps that texture's windows off it.)
     if (S.wing) { const Wg = S.wing, wox = wx(Wg.o[0]), woz = wz(Wg.o[1]), zx = wx(Wg.out[0]) - wox, zz = wz(Wg.out[1]) - woz, zn = Math.hypot(zx, zz), th = Math.atan2(zx / zn, zz / zn);
       const sgn = Math.sign((wx(Wg.west[0]) - wox) * Math.cos(th) - (wz(Wg.west[1]) - woz) * Math.sin(th)) || 1;   // (local +x, made the west)
-      const WT = mat([252, 252, 248], 0.62), G = new THREE.Group(); G.position.set(wox, Wg.g, woz); G.rotation.y = th; g.add(G);
+      const WT = mat([252, 252, 248], { emissive: new THREE.Color(0x3a3a38) }), G = new THREE.Group(); G.position.set(wox, Wg.g, woz); G.rotation.y = th; g.add(G);
       const P = (m, x, y, z, w, h, d) => { const k2 = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k2.position.set(sgn * x, y + h / 2, z); G.add(k2); return k2; };
       const H = Wg.half, E2 = Wg.e, R2 = Wg.r, rise = R2 - E2, bk = H * 0.3, yb = E2 + rise * 0.62;
       for (const sx of [-1, 1]) P(WT, sx * (H - 0.08), 0, 0.03, 0.2, E2, 0.08);   // the corner boards
@@ -546,23 +546,50 @@ function buildLibroom(b, wx, wz) {
         for (const k2 of [-1, 1]) win(k2 * 1.25, y0, 0.6, 1.25, 2, 3); }
       // under the band: three tall windows between white posts
       { for (const x of [-1.0, 0, 1.0]) win(x, 0.55, 0.82, 2.05, 2, 4); for (const x of [-1.5, -0.5, 0.5, 1.5]) P(WT, x, 0.3, 0.1, 0.2, 2.65, 0.14); P(WT, 0, 0.3, 0.1, 3.3, 0.25, 0.16); }
-      // the porch round the corner, on the west side: a deck, white columns, a rail, a low roof back to the wall; its door
-      { const xw = H, PD2 = 1.9, z0 = 0.25, z1 = -3.8, zm = (z0 + z1) / 2, DK = 0.45, xc = xw + PD2 - 0.15;
-        P(mat([150, 146, 140]), xw + PD2 / 2, DK - 0.08, zm, PD2, 0.08, z0 - z1); P(mat([214, 210, 200]), xw + PD2 / 2, -0.3, zm, PD2 - 0.05, DK + 0.22, z0 - z1 - 0.05);
-        for (const zc of [z0 - 0.15, (z0 + z1) / 2, z1 + 0.15]) { const cl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 3.0 - DK, 14), WT); cl.position.set(sgn * xc, DK + (3.0 - DK) / 2, zc); G.add(cl); }
-        { const rf = P(roofS, xw + PD2 / 2 + 0.1, 3.1, zm, PD2 + 0.5, 0.12, z0 - z1 + 0.5); rf.rotation.z = -sgn * 0.22; P(WT, xc, 2.95, zm, 0.3, 0.2, z0 - z1 + 0.2); }
-        for (const [za, zb] of [[z1 + 0.15, (z0 + z1) / 2], [(z0 + z1) / 2, z0 - 0.9]]) { P(WT, xc, DK + 0.85, (za + zb) / 2, 0.08, 0.06, Math.abs(zb - za)); for (let k2 = 1; k2 < 8; k2++) P(WT, xc, DK, za + (zb - za) * k2 / 8, 0.035, 0.85, 0.035); }
-        for (let k2 = 0; k2 < 3; k2++) P(mat([150, 146, 140]), xw + PD2 / 2 - 0.2 + 0, DK * (1 - (k2 + 1) / 4) - 0.3, z0 + 0.15 + k2 * 0.3, 1.2, 0.3, 0.3 * (k2 + 1) > 0 ? 0.3 : 0.3);
-        { const xd = xw + 0.02, zd = -1.6; const dg = new THREE.Group(); dg.position.set(sgn * xd, 0, zd); dg.rotation.y = sgn * Math.PI / 2; G.add(dg);
-          const bx = (m, u, y, ww, hh, d) => { const k2 = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, d), m); k2.position.set(u, y + hh / 2, d / 2); dg.add(k2); };
-          bx(WT, 0, DK, 1.2, 2.35, 0.05); bx(dark, 0, DK + 1.0, 0.7, 1.15, 0.06); bx(WT, 0, DK + 1.55, 0.7, 0.04, 0.07); bx(WT, 0, DK + 2.35, 1.4, 0.14, 0.08); } }
+      // (v1290) its west side, the library's entrance, from Street View (19 Village Green Way, 2018), measured northwards
+      // from the south corner: upstairs, pairs of windows at 2.2 and 6.9 m; a low pair under the band at 4.8; the entrance
+      // at 11.7, double doors with sidelights on a granite base between two pairs of white columns, "SOUTHWEST HARBOR PUBLIC
+      // LIBRARY" on the band over them; over that a cross gable (its peak ~8.7 m) with an arched three-part window; north of
+      // the entrance the ground floor is a porch set in under the upper floor, a white rail across it. (A porch I'd put at the
+      // south-west corner, v1289, was these columns misread; gone.)
+      { const ax = (o) => sgn * (H + o), PL = (m, s2, y, o, w2, h2, d2) => P(m, H + o + d2 / 2 - d2 / 2, y, -s2, d2, h2, w2);
+        const winW = (s2, y0, w2, h2, cols, rows) => { PL(dark, s2, y0, 0.02, w2, h2, 0.02); PL(WT, s2, y0 - 0.1, 0.04, w2 + 0.24, 0.1, 0.06); PL(WT, s2, y0 + h2, 0.04, w2 + 0.24, 0.12, 0.06);
+          for (const k2 of [-1, 1]) PL(WT, s2 + k2 * (w2 / 2 + 0.06), y0, 0.04, 0.12, h2, 0.06);
+          for (let c2 = 1; c2 < cols; c2++) PL(WT, s2 - w2 / 2 + w2 * c2 / cols, y0, 0.035, 0.03, h2, 0.03); for (let r2 = 1; r2 < rows; r2++) PL(WT, s2, y0 + h2 * r2 / rows, 0.035, w2, 0.03, 0.03); };
+        const L2 = 2 * (Math.hypot(wx(Wg.o[0]) - wx(Wg.out[0]), 0) * 0 + 9.55);   // (the side's length, the lidar's 19.1 m)
+        PL(WT, L2 / 2, 2.95, 0.02, L2 + 0.2, 0.28, 0.26);   // the band
+        for (const sw of [2.15, 6.9]) for (const k2 of [-1, 1]) winW(sw + k2 * 0.5, 4.8, 0.82, 1.35, 2, 3);   // upstairs, two pairs
+        for (const k2 of [-1, 1]) winW(4.8 + k2 * 0.55, 2.2, 0.9, 0.55, 3, 1);   // the low pair under the band
+        // the entrance
+        { const se = 11.7, GR = mat([168, 166, 160]);
+          PL(GR, se, -0.3, 0.02, 4.6, 0.8, 1.9); for (let k2 = 0; k2 < 2; k2++) PL(GR, se, -0.3, 1.9 + k2 * 0.32, 2.4, 0.55 - k2 * 0.25, 0.32);   // the granite base, its steps
+          PL(WT, se, 0.5, 0.02, 2.6, 2.4, 0.05); PL(dark, se, 0.55, 0.05, 1.5, 2.15, 0.03); PL(WT, se, 0.55, 0.07, 0.06, 2.15, 0.03); for (const k2 of [-1, 1]) { PL(dark, se + k2 * 1.0, 0.9, 0.05, 0.36, 1.75, 0.03); PL(WT, se + k2 * 0.4, 1.45, 0.07, 0.6, 0.05, 0.03); }
+          for (const sc of [-2.0, -1.5, 1.5, 2.0]) { const cl = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 2.45, 14), WT); cl.position.set(ax(1.25), 0.5 + 1.225, -(se + sc)); G.add(cl); }
+          PL(WT, se, 2.85, 0.02, 4.7, 0.18, 1.5);   // (the soffit over the columns)
+          const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 64; const c = cv.getContext('2d'); c.fillStyle = '#f6f6f2'; c.fillRect(0, 0, 1024, 64); c.font = 'bold 40px Georgia, serif'; c.textAlign = 'center'; c.fillStyle = '#2a2a2a'; c.fillText('SOUTHWEST HARBOR PUBLIC LIBRARY', 512, 48);
+          const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.26), new THREE.MeshLambertMaterial({ map: t, emissive: new THREE.Color(0x5a5a5a), emissiveMap: t })); sg.position.set(ax(0.3), 3.09, -se); sg.rotation.y = sgn * Math.PI / 2; G.add(sg); }
+        // the cross gable over it, the arched three-part window under it
+        { const sg2 = 12.1, GW = 4.9, GH = 2.0, y0 = E2;
+          const rs = new THREE.Shape(); rs.moveTo(-GW / 2 - 0.25, 0); rs.lineTo(GW / 2 + 0.25, 0); rs.lineTo(0, GH + 0.2); rs.lineTo(-GW / 2 - 0.25, 0);
+          const rg2 = new THREE.ExtrudeGeometry(rs, { depth: 2.4, bevelEnabled: false }); rg2.rotateY(-sgn * Math.PI / 2); rg2.translate(ax(0.3), y0 - 0.15, -sg2); G.add(new THREE.Mesh(rg2, roofS));
+          const ts = new THREE.Shape(); ts.moveTo(-GW / 2, 0); ts.lineTo(GW / 2, 0); ts.lineTo(0, GH); ts.lineTo(-GW / 2, 0); const tg2 = new THREE.ShapeGeometry(ts); tg2.rotateY(sgn * Math.PI / 2); tg2.translate(ax(0.32), y0 - 0.15, -sg2); G.add(new THREE.Mesh(tg2, shing));
+          for (const k2 of [-1, 1]) { const rk = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.2, Math.hypot(GW / 2, GH) + 0.2), WT); rk.position.set(ax(0.36), y0 - 0.15 + GH / 2, -sg2 + k2 * GW / 4); rk.rotation.x = k2 * Math.atan2(GH, GW / 2); G.add(rk); }
+          PL(WT, sg2, y0 - 0.25, 0.02, GW + 0.3, 0.14, 0.34);   // (its eave band)
+          const AW = 1.7, AY = 4.45, AH = 1.3; winW(sg2, AY, AW, AH, 5, 3); for (const k2 of [-1, 1]) winW(sg2 + k2 * 1.35, AY, 0.65, AH, 2, 3);
+          const rise = 0.4, R3 = (AW * AW / 4 + rise * rise) / (2 * rise), a3 = Math.asin(AW / 2 / R3);
+          const fan = new THREE.Mesh(new THREE.CircleGeometry(R3, 24, Math.PI / 2 - a3, 2 * a3), dark); fan.position.set(ax(0.025), AY + AH + rise - R3, -sg2); fan.rotation.y = sgn * Math.PI / 2; G.add(fan);
+          const arc = new THREE.Mesh(new THREE.RingGeometry(R3, R3 + 0.12, 24, 1, Math.PI / 2 - a3, 2 * a3), WT); arc.position.set(ax(0.05), AY + AH + rise - R3, -sg2); arc.rotation.y = sgn * Math.PI / 2; G.add(arc); }
+        // the porch set in under the upper floor, north of the entrance: in shadow behind a white rail on posts
+        { const s0 = 14.1, s1 = 18.3, sm = (s0 + s1) / 2; PL(mat([84, 86, 88]), sm, 0.3, 0.025, s1 - s0, 2.6, 0.02); PL(mat([150, 146, 140]), sm, 0.25, 0.02, s1 - s0, 0.08, 0.9);
+          PL(WT, sm, 1.15, 0.8, s1 - s0, 0.07, 0.08); PL(WT, sm, 0.35, 0.8, s1 - s0, 0.06, 0.06); for (let k2 = 0; k2 <= 24; k2++) PL(WT, s0 + (s1 - s0) * k2 / 24, 0.35, 0.8, 0.035, 0.8, 0.035);
+          for (const sp of [s0, s1]) PL(WT, sp, 0.3, 0.7, 0.24, 2.65, 0.24); PL(WT, sm, 2.85, 0.02, s1 - s0 + 0.3, 0.12, 0.95); } }
       { const BR = mat([150, 72, 56]); P(BR, 0, R2 - 1.3, -2.0, 0.75, 2.3, 0.95); P(mat([110, 54, 42]), 0, R2 + 0.88, -2.0, 0.85, 0.12, 1.05); }   // the chimney
     }
     // (v1288, the Google Maps photographs 2019-24) the grounds: the granite walk from the street, the lattice under the
     // landing; on the right of the steps (as you face the door) the two tall carved stone figures side by side; on the
     // left by the walk the little free library, a white book cabinet on a post; along the street a low fieldstone wall
     // under a white-flowering ground cover
-    { const GR = mat([168, 166, 160]), STONE = mat([226, 210, 184], 0.45), run = 1.3, xw0 = xs + out * run, WL = 3.2, xw1 = xw0 + out * WL;
+    { const GR = mat([168, 166, 160]), STONE = mat([226, 210, 184]), run = 1.3, xw0 = xs + out * run, WL = 3.2, xw1 = xw0 + out * WL;
       put(GR, (xw0 + xw1) / 2, -0.25, at, WL, 0.27, 1.5);   // the walk
       for (let k = 0; k < 6; k++) { const lt = put(white2, xf + out * LD / 2, 0.05 + k * 0.1, at + 0.83, LD, 0.02, 0.02); lt.rotation.x = 0; }
       const figure = (x, z, h, lean, r0) => {   // (rounded, a head's swell at the top)
@@ -571,7 +598,7 @@ function buildLibroom(b, wx, wz) {
         put(mat([150, 140, 124]), x, -0.2, z, 0.62, 0.22, 0.5); };
       const zr = at - out * 3.6, xr = x0 + out * 1.4; figure(xr, zr, 1.95, 0.04, 0.27); figure(xr + out * 0.15, zr - out * 0.72, 2.05, -0.03, 0.29);
       { const zl = at + out * 1.6, xl = xw1 - out * 1.9; put(dark, xl, -0.2, zl, 0.08, 0.9, 0.08); put(white2, xl, 0.7, zl, 0.5, 0.95, 0.75);
-        put(mat([170, 190, 200], 0.3, { transparent: true, opacity: 0.25 }), xl + out * 0.26, 0.75, zl, 0.02, 0.85, 0.65); put(mat([70, 60, 50]), xl - out * 0.2, 0.75, zl, 0.02, 0.85, 0.65); for (let r = 0; r < 3; r++) for (let k = 0; k < 6; k++) put(mat([[150, 40, 40], [40, 70, 130], [200, 170, 60], [60, 110, 70], [120, 80, 50], [230, 226, 214]][(r * 2 + k) % 6]), xl + out * 0.2, 0.8 + r * 0.27, zl - 0.28 + k * 0.11, 0.04, 0.2, 0.08);
+        put(mat([170, 190, 200], { transparent: true, opacity: 0.25 }), xl + out * 0.26, 0.75, zl, 0.02, 0.85, 0.65); put(mat([70, 60, 50]), xl - out * 0.2, 0.75, zl, 0.02, 0.85, 0.65); for (let r = 0; r < 3; r++) for (let k = 0; k < 6; k++) put(mat([[150, 40, 40], [40, 70, 130], [200, 170, 60], [60, 110, 70], [120, 80, 50], [230, 226, 214]][(r * 2 + k) % 6]), xl + out * 0.2, 0.8 + r * 0.27, zl - 0.28 + k * 0.11, 0.04, 0.2, 0.08);
         put(white2, xl, 1.65, zl, 0.6, 0.08, 0.85); }
       for (const k of [-1, 1]) { const z0 = at + k * 1.0, z1 = at + k * 6.0, zm = (z0 + z1) / 2, xwall = xw1 - out * 1.3;
         put(mat([150, 146, 138]), xwall, -0.7, zm, 0.55, 1.15, Math.abs(z1 - z0)); put(mat([92, 128, 80]), xwall - out * 0.35, -0.6, zm, 0.75, 1.05, Math.abs(z1 - z0));

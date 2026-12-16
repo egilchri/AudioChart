@@ -792,8 +792,8 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
       const k = [at(a0, c0), at(a1, c0), at(a1, c1), at(a0, c1)];
       let ar = 0; for (let i = 0; i < 4; i++) { const [x1, z1] = k[i], [x2, z2] = k[(i + 1) % 4]; ar += x1 * z2 - x2 * z1; }
       if (ar < 0) k.reverse();
-      const hv = curHouse, endHv = b.nwe && hv === 6 ? 5 : hv;   // (v1289, b.nwe: no windows of the texture's on its ends; a landmark draws the real ones: Southwest Harbor library's wing)
-      for (let i = 0; i < 4; i++) { const short = Math.abs(Math.hypot(k[(i + 1) % 4][0] - k[i][0], k[(i + 1) % 4][1] - k[i][1]) - (c1 - c0)) < 0.01; curHouse = short ? endHv : hv; wallStrip(k[i][0], k[i][1], k[(i + 1) % 4][0], k[(i + 1) % 4][1], foot, eave, g, wc); }
+      const hv = curHouse, endHv = (b.nwe || b.nwa) && hv === 6 ? 5 : hv, sideHv = b.nwa && hv === 6 ? 5 : hv;   // (v1290, b.nwa: none on its sides either)   // (v1289, b.nwe: no windows of the texture's on its ends; a landmark draws the real ones: Southwest Harbor library's wing)
+      for (let i = 0; i < 4; i++) { const short = Math.abs(Math.hypot(k[(i + 1) % 4][0] - k[i][0], k[(i + 1) % 4][1] - k[i][1]) - (c1 - c0)) < 0.01; curHouse = short ? endHv : sideHv; wallStrip(k[i][0], k[i][1], k[(i + 1) % 4][0], k[(i + 1) % 4][1], foot, eave, g, wc); }
       curHouse = endHv;
       // gable ends: triangles on the two short sides
       const half = (c1 - c0) / 2, cm = (c0 + c1) / 2, rise = ridge - eave, vE = (eave - g) / STOREY_M, vR = (ridge - g) / STOREY_M;
