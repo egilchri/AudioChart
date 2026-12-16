@@ -914,7 +914,7 @@
   ]
  },
  "Southwest Harbor Public Library": {
-  "why": "v1279: Southwest Harbor Public Library, the library you can walk into (landmarks3d buildLibroom, front 'swh'). OSM's outline is the whole library as one 9 m flat slab; the lidar (ME_MidCoast_1_2021) shows the 1895 hip-roofed reading room at its Main Street end (eaves ~4 m, peak ~7.85 m, its chimney through the south slope), a lower gabled link (eaves 4.2, ridge 6.0) and the 2001 wing's gables (eaves 6.7, ridge 9.8) with a flat entry block. Placed in the lidar's frame (turned 8.455 deg north of east).",
+  "why": "v1279: Southwest Harbor Public Library, the library you can walk into (landmarks3d buildLibroom, front 'swh'). OSM's outline is the whole library as one 9 m flat slab; the lidar (ME_MidCoast_1_2021) shows the 1895 hip-roofed reading room at its Main Street end (eaves ~4 m, peak ~7.85 m, its chimney through the south slope), a lower gabled link (eaves 4.2, ridge 6.0) and the 2001 wing's gables (eaves 6.7, ridge 9.8) with a flat entry block. Placed in the lidar's frame (turned 8.455 deg north of east). v1288, from the Google Maps photographs (2019-24) and Street View from Village Green Way (2018, 2023): the 2001 wing is Shingle Style, grey cedar shingles all over, gambrel roofs (b.gb), grey-green asphalt; the 1895 building's shingles silver-grey, its roof light grey.",
   "buildings": [
    {
     "p": [
@@ -944,9 +944,9 @@
      74
     ],
     "wc": [
-     186,
-     180,
-     170
+     214,
+     212,
+     206
     ],
     "g": 13.5,
     "n": "Southwest Harbor Public Library",
@@ -1032,9 +1032,9 @@
      "style": "swh",
      "label": "the reading room",
      "roof": [
-      98,
-      100,
-      106
+      158,
+      160,
+      162
      ]
     }
    },
@@ -1061,17 +1061,19 @@
     "r": 9.8,
     "s": "gable",
     "rc": [
-     92,
-     94,
-     100
+     120,
+     126,
+     122
     ],
     "wc": [
-     176,
-     170,
-     160
+     232,
+     232,
+     228
     ],
     "g": 13.5,
-    "nch": 1
+    "nch": 1,
+    "sh": 2,
+    "gb": 1
    },
    {
     "p": [
@@ -1096,17 +1098,19 @@
     "r": 9.8,
     "s": "gable",
     "rc": [
-     92,
-     94,
-     100
+     120,
+     126,
+     122
     ],
     "wc": [
-     176,
-     170,
-     160
+     232,
+     232,
+     228
     ],
     "g": 13.5,
-    "nch": 1
+    "nch": 1,
+    "sh": 2,
+    "gb": 1
    },
    {
     "p": [
@@ -1132,16 +1136,17 @@
     "s": "flat",
     "rc": [
      120,
-     120,
+     126,
      122
     ],
     "wc": [
-     176,
-     170,
-     160
+     232,
+     232,
+     228
     ],
     "g": 13.5,
-    "nch": 1
+    "nch": 1,
+    "sh": 2
    },
    {
     "p": [
@@ -1166,17 +1171,18 @@
     "r": 6.0,
     "s": "gable",
     "rc": [
-     92,
-     94,
-     100
+     120,
+     126,
+     122
     ],
     "wc": [
-     176,
-     170,
-     160
+     232,
+     232,
+     228
     ],
     "g": 13.5,
-    "nch": 1
+    "nch": 1,
+    "sh": 2
    }
   ]
  }

@@ -476,7 +476,7 @@ function buildLibroom(b, wx, wz) {
     // weathered cedar shingles (terrain3d's wall, b.sh), white trim, a hip roof (its shape the 2021 lidar's: eaves ~4 m, the
     // peak ~7.85 m, a short ridge); a brick chimney through the south slope; the entrance a white gabled portico on round
     // columns, "PUBLIC LIBRARY" on its pediment, a glazed white door with sidelights, wooden steps with white rails
-    const dark = mat([36, 42, 50]), white2 = mat([244, 242, 236]), shing = mat([132, 122, 112]), outside = [], OUT = new THREE.Group(); L.add(OUT);
+    const dark = mat([36, 42, 50]), white2 = mat([244, 242, 236]), shing = mat([184, 182, 176]), outside = [], OUT = new THREE.Group(); L.add(OUT);   // (v1288: silver-grey, as photographed 2019-24)
     const E = S.eave ?? 3.95, PK = S.peak ?? 7.85, roofS = mat(S.roof || [66, 68, 74]);
     { const hr = hipRoof(W + 0.8, D + 0.8, PK - E + 0.1, roofS); hr.position.y = E - 0.1; L.add(hr); }
     for (const sx of [-1, 1]) put(white2, sx * (W / 2 + 0.02), E - 0.3, 0, 0.05, 0.3, D + 0.08);   // the frieze boards at the eaves
@@ -502,14 +502,14 @@ function buildLibroom(b, wx, wz) {
     { const RH = 1.15, sh = new THREE.Shape(); sh.moveTo(-PW / 2 - 0.15, 0); sh.lineTo(PW / 2 + 0.15, 0); sh.lineTo(0, RH); sh.lineTo(-PW / 2 - 0.15, 0);   // the pediment, its roof back to the main one
       const gg = new THREE.ExtrudeGeometry(sh, { depth: PD + 0.1, bevelEnabled: false }); gg.rotateY(out > 0 ? Math.PI / 2 : -Math.PI / 2); gg.translate(x0 + out * 0.02, PT + 0.36, at); L.add(new THREE.Mesh(gg, roofS));
       const tri = new THREE.Shape(); tri.moveTo(-PW / 2, 0); tri.lineTo(PW / 2, 0); tri.lineTo(0, RH - 0.12); tri.lineTo(-PW / 2, 0);
-      const tg = new THREE.ShapeGeometry(tri); tg.rotateY(out * Math.PI / 2); tg.translate(xf + out * 0.11, PT + 0.36, at); L.add(new THREE.Mesh(tg, shing));
-      for (const k of [-1, 1]) { const rk = put(white2, xf + out * 0.12, PT + 0.36 + RH / 2 - 0.06, at + k * PW / 4, 0.08, 0.1, Math.hypot(PW / 2, RH) + 0.1); rk.rotation.x = k * Math.atan2(RH, PW / 2); }
+      const tg = new THREE.ShapeGeometry(tri); tg.rotateY(out * Math.PI / 2); tg.translate(xf + out * 0.15, PT + 0.36, at); L.add(new THREE.Mesh(tg, shing));   // (v1288: clear of the pediment roof's end, which hid it)
+      for (const k of [-1, 1]) { const rk = put(white2, xf + out * 0.17, PT + 0.36 + RH / 2 - 0.06, at + k * PW / 4, 0.08, 0.1, Math.hypot(PW / 2, RH) + 0.1); rk.rotation.x = k * Math.atan2(RH, PW / 2); }
       const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; const c = cv.getContext('2d'); c.fillStyle = '#f4f0dc'; c.fillRect(0, 0, 512, 96); c.strokeStyle = '#222'; c.lineWidth = 6; c.strokeRect(4, 4, 504, 88);
       c.fillStyle = '#f6f4ee'; c.fillRect(14, 14, 484, 68); c.font = 'bold 54px Georgia, serif'; c.textAlign = 'center'; c.fillStyle = '#141414'; c.fillText('PUBLIC LIBRARY', 256, 68);
-      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.36), new THREE.MeshLambertMaterial({ map: t })); sg.position.set(xf + out * 0.14, PT + 0.36 + 0.32, at); sg.rotation.y = out * Math.PI / 2; L.add(sg); }
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.36), new THREE.MeshLambertMaterial({ map: t })); sg.position.set(xf + out * 0.18, PT + 0.36 + 0.32, at); sg.rotation.y = out * Math.PI / 2; L.add(sg); }
     // the landing before the door, the steps down, wooden; white rails with square balusters
     const LD = 0.9, xs = xf + out * LD; put(mat([128, 124, 118]), xf + out * LD / 2, fl - 0.1, at, LD, 0.1, 1.7); put(mat([214, 210, 200]), xf + out * LD / 2, -0.3, at, LD - 0.06, fl + 0.2, 1.64);
-    for (let i = 0; i < 4; i++) { const h2 = fl * (1 - (i + 1) / 5), dp = 0.3 * (i + 1); put(mat([128, 124, 118]), xs + out * dp / 2, -0.3, at, dp, h2 + 0.3, 1.45); }
+    for (let i = 0; i < 4; i++) { const h2 = fl * (1 - (i + 1) / 5), dp = 0.3 * (i + 1); put(white2, xs + out * dp / 2, -0.3, at, dp, h2 + 0.27, 1.45); put(mat([160, 158, 152]), xs + out * (dp / 2 + 0.015), h2 - 0.03, at, dp + 0.03, 0.04, 1.47); }   // (v1288: white risers, grey treads)
     for (const k of [-1, 1]) { const rz = at + k * 0.8, run = 1.2;
       put(white2, xf + out * LD / 2, fl, rz, LD, 0.85, 0.04); put(white2, xf + out * LD / 2, fl + 0.85, rz, LD + 0.1, 0.06, 0.08); put(white2, xs, -0.2, rz, 0.1, fl + 1.1, 0.1);
       const rl = put(white2, xs + out * run / 2, fl + 0.55, rz, Math.hypot(run, fl) + 0.1, 0.07, 0.07); rl.rotation.z = out * Math.atan2(fl, run); rl.position.y = fl * 0.5 + 0.5;
@@ -521,6 +521,24 @@ function buildLibroom(b, wx, wz) {
       for (let i = 1; i < 3; i++) bx(white2, -w2 / 2 + w2 * i / 3, y0, 0.025, h2, 0.03); for (let j = 1; j < 4; j++) bx(white2, 0, y0 + h2 * j / 4, w2, j === 2 ? 0.05 : 0.025, 0.03); };
     for (const o of S.wins || []) { const ax = o.side[0] === 'x', sg = o.side[1] === '+' ? 1 : -1, w2 = o.w || 1.1, h2 = o.h || 1.9, y0 = fl + (o.y0 ?? 0.8);
       if (ax) owin(sg * W / 2, o.at, sg, 0, w2, y0, h2); else owin(o.at, sg * D / 2, 0, sg, w2, y0, h2); }
+    // (v1288, the Google Maps photographs 2019-24) the grounds: the granite walk from the street, the lattice under the
+    // landing; on the right of the steps (as you face the door) the two tall carved stone figures side by side; on the
+    // left by the walk the little free library, a white book cabinet on a post; along the street a low fieldstone wall
+    // under a white-flowering ground cover
+    { const GR = mat([168, 166, 160]), STONE = mat([226, 210, 184], 0.45), run = 1.3, xw0 = xs + out * run, WL = 3.2, xw1 = xw0 + out * WL;
+      put(GR, (xw0 + xw1) / 2, -0.25, at, WL, 0.27, 1.5);   // the walk
+      for (let k = 0; k < 6; k++) { const lt = put(white2, xf + out * LD / 2, 0.05 + k * 0.1, at + 0.83, LD, 0.02, 0.02); lt.rotation.x = 0; }
+      const figure = (x, z, h, lean, r0) => {   // (rounded, a head's swell at the top)
+        const pts = []; for (let k = 0; k <= 12; k++) { const t = k / 12, rr = r0 * (t < 0.7 ? 1 - 0.15 * t + 0.12 * Math.sin(t * 9) : (0.9) * Math.sqrt(Math.max(0, 1 - ((t - 0.7) / 0.3) ** 2))); pts.push(new THREE.Vector2(Math.max(0.01, rr), t * h)); }
+        const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 14), STONE); m.scale.z = 0.7; m.position.set(x, -0.1, z); m.rotation.z = lean; L.add(m);
+        put(mat([150, 140, 124]), x, -0.2, z, 0.62, 0.22, 0.5); };
+      const zr = at - out * 3.6, xr = x0 + out * 1.4; figure(xr, zr, 1.95, 0.04, 0.27); figure(xr + out * 0.15, zr - out * 0.72, 2.05, -0.03, 0.29);
+      { const zl = at + out * 1.6, xl = xw1 - out * 1.9; put(dark, xl, -0.2, zl, 0.08, 0.9, 0.08); put(white2, xl, 0.7, zl, 0.5, 0.95, 0.75);
+        put(mat([170, 190, 200], 0.3, { transparent: true, opacity: 0.25 }), xl + out * 0.26, 0.75, zl, 0.02, 0.85, 0.65); put(mat([70, 60, 50]), xl - out * 0.2, 0.75, zl, 0.02, 0.85, 0.65); for (let r = 0; r < 3; r++) for (let k = 0; k < 6; k++) put(mat([[150, 40, 40], [40, 70, 130], [200, 170, 60], [60, 110, 70], [120, 80, 50], [230, 226, 214]][(r * 2 + k) % 6]), xl + out * 0.2, 0.8 + r * 0.27, zl - 0.28 + k * 0.11, 0.04, 0.2, 0.08);
+        put(white2, xl, 1.65, zl, 0.6, 0.08, 0.85); }
+      for (const k of [-1, 1]) { const z0 = at + k * 1.0, z1 = at + k * 6.0, zm = (z0 + z1) / 2, xwall = xw1 - out * 1.3;
+        put(mat([150, 146, 138]), xwall, -0.7, zm, 0.55, 1.15, Math.abs(z1 - z0)); put(mat([92, 128, 80]), xwall - out * 0.35, -0.6, zm, 0.75, 1.05, Math.abs(z1 - z0));
+        for (let n = 0; n < 16; n++) put(mat([232, 236, 226]), xwall - out * (0.15 + (n % 3) * 0.2), 0.42, z0 + k * (0.15 + n * 0.3), 0.14, 0.05, 0.14); } }
     outside.push(OUT); S._outside = outside;
   } else if (S.front === 'neh') {
     // (v1286) Northeast Harbor's entrance, as the photographs show it (travelertina.blog 2023; Google Maps 2023-24): grey

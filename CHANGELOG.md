@@ -1,5 +1,11 @@
 # Changelog
 
+## v1288 — Southwest Harbor library's outside from current photographs
+- Asked whether the outside had had a real effort: only the 1895 building had, from 1890s photographs. Now checked against the Google Maps photographs (2019-24) and Street View from Main Street and Village Green Way (2018, 2023).
+- The 2001 wing: Shingle Style, light grey cedar shingles all over with white-cased windows, and gambrel roofs. The town buildings can now have gambrel roofs (`gb`) and shingled walls with their own windows (`sh: 2`).
+- The 1895 building: silver-grey shingles, a light grey roof, the pediment's shingles no longer hidden, white risers under grey treads.
+- Its grounds: the granite walk, the two tall carved stone figures right of the steps, the little free library by the walk, and a low fieldstone wall under white-flowering ground cover.
+
 ## v1287 — Northeast Harbor's periodical reading room from the user's photograph
 - Pale mint walls; boxed pine beams with crowns; flush round ceiling lights in place of pendants; the ceiling raised to the photographed height.
 - Sloping pine magazine shelves either side of the chimney breast, with Carroll Tyson's bird plates above in walnut frames, in the photograph's order: the snowy owl, the hawk on its snag, the great blue heron. Each is painted on a canvas from the plate's bird, pose and setting.

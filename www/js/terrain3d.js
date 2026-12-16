@@ -664,6 +664,11 @@ function wallMat() {
         float butt = (1.0 - smoothstep(0.0, 0.2, f.y)) * (1.0 - far), joint = (1.0 - smoothstep(0.0, 0.06, min(f.x, 1.0 - f.x))) * (1.0 - far);
         vec3 c = vColor.rgb * mix(0.8 + 0.34 * hb, 1.0, far) * (1.0 - 0.32 * butt) * (1.0 - 0.28 * joint);
         diffuseColor.rgb = mix(c, vec3(0.42, 0.41, 0.39), 1.0 - smoothstep(0.17, 0.2, vMapUv.y));
+        if (vHouse > 5.5 && vMapUv.y > 0.0) {   // (v1288, b.sh 2) shingles with windows of their own, white-cased (a building that isn't a landmark: Southwest Harbor library's 2001 wing)
+          vec2 w = fract(vMapUv); float trim = step(0.3125, w.x) * step(w.x, 0.6875) * step(0.25, w.y) * step(w.y, 0.766);
+          float glass = step(0.352, w.x) * step(w.x, 0.648) * step(0.289, w.y) * step(w.y, 0.727) * (1.0 - step(abs(w.y - 0.5), 0.016)) * (1.0 - step(abs(w.x - 0.5), 0.016));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.93, 0.9), trim); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.04, 0.05), glass);
+        }
       } else if (vHouse > 3.5) {   // (v1278) plain white clapboard, a granite underpinning (a landmark that draws its own windows: North Haven's library)
         float cy = vMapUv.y * ${STOREY_M.toFixed(3)} / 0.13, fc = fract(cy), far = smoothstep(0.3, 0.8, fwidth(cy));
         vec3 c = vColor.rgb * mix(0.86 + 0.14 * smoothstep(0.0, 0.9, fc), 0.95, far);
@@ -706,7 +711,7 @@ function wallMat() {
         diffuseColor.rgb = mix(diffuseColor.rgb, sc / max(vColor.rgb, vec3(0.05)), sm);
         float fnd = (1.0 - smoothstep(0.17, 0.2, vMapUv.y)) * step(vHouse, 1.5) + (1.0 - step(0.0, vMapUv.y)) * step(1.5, vHouse);   // (a brick block's shopfront comes down to the sidewalk)
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.2, 0.19) / max(vColor.rgb, vec3(0.05)), fnd); }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      if (vHouse > 2.5) totalEmissiveRadiance *= 0.0;
+      if (vHouse > 2.5 && vHouse < 5.5) totalEmissiveRadiance *= 0.0;
       { float h = fract(sin(dot(floor(vEmissiveMapUv) + vColor.rg * 97.0 + vColor.b * 31.0, vec2(12.9898, 78.233))) * 43758.5453);
         totalEmissiveRadiance *= townNight * step(0.5, h) * (0.7 + 1.2 * h); }`);
   };
@@ -747,7 +752,8 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
     quad(G, [q[0][0], y1, q[0][1]], [q[1][0], y1, q[1][1]], [q[2][0], y1, q[2][1]], [q[3][0], y1, q[3][1]], o, o, o, o, col);
     quad(G, [q[3][0], y1, q[3][1]], [q[2][0], y1, q[2][1]], [q[1][0], y1, q[1][1]], [q[0][0], y1, q[0][1]], o, o, o, o, col);
   }
-  let bay = BAY_M, storey = STOREY_M;   // window spacing; wider on big commercial and wharf buildings
+  let bay = BAY_M, storey = STOREY_M;
+  const GB_IN = 0.3, GB_UP = 0.62;   // (v1288, b.gb) a gambrel's break: 30% of the half-span in from the eaves, 62% of the rise up   // window spacing; wider on big commercial and wharf buildings
   function wallStrip(ax, az, bx, bz, y0, y1, g, col) {   // outward = right of a→b when the ring is clockwise in x/z
     const L = Math.hypot(bx - ax, bz - az), u1 = L / bay, v0 = (y0 - g) / storey, v1 = (y1 - g) / storey;
     quad(wall, [ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], [0, v0], [u1, v0], [u1, v1], [0, v1], col);
@@ -763,7 +769,7 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
     let A = 0; for (let i = 0; i < P.length; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % P.length]; A += x1 * z2 - x2 * z1; }
     bay = b.cw ? BAY_M * 3.2 : Math.abs(A) / 2 > 350 ? BAY_M * 2 : BAY_M;   // (cw: a curtain wall, big panes on tall floors: an airport's terminals, v1111)
     storey = b.cw ? STOREY_M * 1.7 : STOREY_M;
-    curHouse = b.sh ? 5 : b.cb ? 4 : b.gr ? 3 : b.bk ? 2 : !b.cw && !b.lm && Math.abs(A) / 2 < 260 && b.e < 9 ? 1 : 0;
+    curHouse = b.sh === 2 ? 6 : b.sh ? 5 : b.cb ? 4 : b.gr ? 3 : b.bk ? 2 : !b.cw && !b.lm && Math.abs(A) / 2 < 260 && b.e < 9 ? 1 : 0;
     if (b.bk) {   // (v1256) brick, red-brown, a little different block to block; taller floors, wider bays
       const h = Math.abs(Math.sin(P[0][0] * 7.13 + P[0][1] * 3.71) * 43758.5453) % 1;
       wc.splice(0, 3, ...lin([168 + h * 24, 102 + h * 16, 84 + h * 10], 1.1));   // (old brick: brown-red, not fire-engine)
@@ -792,7 +798,11 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
       for (const a of [a0, a1]) {
         const p = at(a, c0), q = at(a, c1), m = at(a, cm), out = a === a0 ? -1 : 1;
         const [P1, P2] = (out > 0) === (ar >= 0) ? [p, q] : [q, p];
-        tri(wall, [P1[0], eave, P1[1]], [P2[0], eave, P2[1]], [m[0], ridge, m[1]], [0, vE], [2 * half / bay, vE], [half / bay, vR], wc);
+        if (b.gb) {   // (v1288) a gambrel's end: the steep lower slopes up to the break, the shallow gable over them
+          const bk = half * GB_IN, yb = eave + rise * GB_UP, vB = (yb - g) / STOREY_M, sgn = P1 === p ? 1 : -1, B1 = at(a, sgn > 0 ? c0 + bk : c1 - bk), B2 = at(a, sgn > 0 ? c1 - bk : c0 + bk);
+          quad(wall, [P1[0], eave, P1[1]], [P2[0], eave, P2[1]], [B2[0], yb, B2[1]], [B1[0], yb, B1[1]], [0, vE], [2 * half / bay, vE], [(2 * half - bk) / bay, vB], [bk / bay, vB], wc);
+          tri(wall, [B1[0], yb, B1[1]], [B2[0], yb, B2[1]], [m[0], ridge, m[1]], [bk / bay, vB], [(2 * half - bk) / bay, vB], [half / bay, vR], wc);
+        } else tri(wall, [P1[0], eave, P1[1]], [P2[0], eave, P2[1]], [m[0], ridge, m[1]], [0, vE], [2 * half / bay, vE], [half / bay, vR], wc);
       }
       // (v1250) a house's brick chimney or two, astride the ridge, placed by a hash of where it stands
       if (curHouse && curHouse < 3 && a1 - a0 < 22 && !b.nch) {   // (nch: none, v1279: Southwest Harbor library's newer wings)   // (not on a landmark that draws its own: v1278)
@@ -805,7 +815,15 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
       }
       // roof: two slopes with a little overhang at the eaves and the gable ends
       const oh = 0.45, ohEnd = 0.3, drop = rise / half * oh, slopeLen = Math.hypot(half + oh, rise + drop) / SHINGLE_M, runLen = (a1 - a0 + 2 * ohEnd) / SHINGLE_M;
-      for (const side of [-1, 1]) {
+      if (b.gb) for (const side of [-1, 1]) {   // (v1288) a gambrel: two slopes a side, the lower steep, the upper shallow
+        const bk = half * GB_IN, yb = eave + rise * GB_UP, cb = side < 0 ? c0 + bk : c1 - bk, ce = side < 0 ? c0 - oh : c1 + oh, ye = eave - (rise * GB_UP / bk) * oh;
+        for (const [ca, ya, cc, yc] of [[ce, ye, cb, yb], [cb, yb, cm, ridge]]) {
+          const e0 = at(a0 - ohEnd, ca), e1 = at(a1 + ohEnd, ca), r0 = at(a0 - ohEnd, cc), r1 = at(a1 + ohEnd, cc), sl = Math.hypot(cc - ca, yc - ya) / SHINGLE_M;
+          const pts = [[e0[0], ya, e0[1]], [e1[0], ya, e1[1]], [r1[0], yc, r1[1]], [r0[0], yc, r0[1]]], uvs = [[0, 0], [runLen, 0], [runLen, sl], [0, sl]];
+          quad(roof, pts[0], pts[1], pts[2], pts[3], uvs[0], uvs[1], uvs[2], uvs[3], rc); quad(roof, pts[3], pts[2], pts[1], pts[0], uvs[3], uvs[2], uvs[1], uvs[0], rc);
+        }
+      }
+      else for (const side of [-1, 1]) {
         const ce = side < 0 ? c0 - oh : c1 + oh, e0 = at(a0 - ohEnd, ce), e1 = at(a1 + ohEnd, ce), r0 = at(a0 - ohEnd, cm), r1 = at(a1 + ohEnd, cm), ye = eave - drop;
         const pts = [[e0[0], ye, e0[1]], [e1[0], ye, e1[1]], [r1[0], ridge, r1[1]], [r0[0], ridge, r0[1]]];
         const uvs = [[0, 0], [runLen, 0], [runLen, slopeLen], [0, slopeLen]];
