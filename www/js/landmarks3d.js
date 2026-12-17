@@ -4,7 +4,7 @@
 // front's central pavilion (Richard Morris Hunt's, 1902: three great arches between paired Corinthian columns, the
 // uncarved blocks over them, the cornice), its banners, the steps down to the avenue, and the two fountains.
 import * as THREE from 'three';
-import { buildInterior } from './interior3d.js';
+import { buildInterior, buildWingRoom } from './interior3d.js';
 
 const mat = (rgb, extra = {}) => new THREE.MeshLambertMaterial({ color: new THREE.Color().setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace), ...extra });
 
@@ -528,7 +528,7 @@ function buildLibroom(b, wx, wz) {
     // walls, roof and shingles are terrain3d's, b.gb, b.sh 2; b.nwa keeps that texture's windows off it.)
     if (S.wing) { const Wg = S.wing, wox = wx(Wg.o[0]), woz = wz(Wg.o[1]), zx = wx(Wg.out[0]) - wox, zz = wz(Wg.out[1]) - woz, zn = Math.hypot(zx, zz), th = Math.atan2(zx / zn, zz / zn);
       const sgn = Math.sign((wx(Wg.west[0]) - wox) * Math.cos(th) - (wz(Wg.west[1]) - woz) * Math.sin(th)) || 1;   // (local +x, made the west)
-      const WT = mat([252, 252, 248], { emissive: new THREE.Color(0x3a3a38) }), G = new THREE.Group(); G.position.set(wox, Wg.g, woz); G.rotation.y = th; g.add(G);
+      const WT = mat([252, 252, 248], { emissive: new THREE.Color(0x3a3a38) }), G = new THREE.Group(); G.position.set(wox, Wg.g, woz); G.rotation.y = th; g.add(G); S._wingG = { G, sgn, H: Wg.half };
       const P = (m, x, y, z, w, h, d) => { const k2 = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k2.position.set(sgn * x, y + h / 2, z); G.add(k2); return k2; };
       const H = Wg.half, E2 = Wg.e, R2 = Wg.r, rise = R2 - E2, bk = H * 0.3, yb = E2 + rise * 0.62;
       for (const sx of [-1, 1]) P(WT, sx * (H - 0.08), 0, 0.03, 0.2, E2, 0.08);   // the corner boards
@@ -668,10 +668,19 @@ function buildLibroom(b, wx, wz) {
   const I = buildInterior({ W, D, floor: fl, ceil: ce, doors: [{ side: dr.side, at: dr.at, w: dr.w, h: dr.h }], style: S.style || 'neh', bay: S.bay || null, ridge: S.ridge ?? null, part: S.part ?? null, hip: S.hip ?? null,
     windows: (S.wins || []).map(o => ({ side: o.side, at: o.at, w: o.w || 1.1, h: o.h || 1.9, y0: fl + (o.y0 ?? 0.8) })), seed: 5 });
   I.group.visible = false; L.add(I.group);
-  const name = b.n || 'the library', i = INTERIORS.findIndex(e => e.name === name);
+  const name = b.n || 'the library', i = INTERIORS.findIndex(e => (e.key || e.name) === name);
   const e = { name, label: S.label || 'the reading room', panes: [], frame: L, inside: I.group, room: I.room, area: I.area, blocks: I.blocks, floor: I.floor, wins: I.wins, book: I.book, door: { x: x0, z: dr.at, w: dr.w, out } };
   if (i >= 0) INTERIORS[i] = e; else INTERIORS.push(e);
-  if (S._outside) { e.panes.push(...S._outside); delete S._outside; }   // (v1276: its windows from outside, out of the way of the view out)
+  if (S._outside) { e.panes.push(...S._outside); delete S._outside; }
+  // (v1293) Southwest Harbor: the 2001 wing's front-desk hall (interior3d.js buildWingRoom), in at its own glass doors on
+  // Village Green Way; the reading room's way through on its west wall and the hall's at its east end lead each to the
+  // other (bay3d.js goThrough), the corridor between them walked in a blink
+  if (S._wingG) { const { G, sgn, H } = S._wingG; delete S._wingG; const sc = 12.7, key = 'swh-wing';
+    const R = buildWingRoom({ ws: sgn, xi: H - 0.3 }), Wf = new THREE.Group(); Wf.position.set(0, 0, -sc); G.add(Wf); R.group.visible = false; Wf.add(R.group);
+    const e2 = { name, key, label: 'the front desk', panes: [], frame: Wf, inside: R.group, room: R.room, blocks: R.blocks, floor: R.floor, wins: R.wins, door: R.door, links: [{ ...R.link, to: name }] };
+    const j = INTERIORS.findIndex(x => x.key === key); if (j >= 0) INTERIORS[j] = e2; else INTERIORS.push(e2);
+    e.links = [{ x: e.room.x0 - 0.45, z: 1.2, w: 1.6, out: -1, to: key }];
+    g.userData.wingBody = ms => { e2.panes.push(...ms); for (const m of ms) m.visible = !e2.inside.visible; }; }   // (its lidar blocks, terrain3d.js b.wb: out of the hall's way while you're in it)   // (v1276: its windows from outside, out of the way of the view out)
   g.userData.ownBody = meshes => { e.panes.push(...meshes); for (const m of meshes) m.visible = !e.inside.visible; };
   return g;
 }

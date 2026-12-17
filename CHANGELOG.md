@@ -1,5 +1,11 @@
 # Changelog
 
+## v1293 — Southwest Harbor library: the wing's front desk, inside
+- The 2001 wing's ground floor, from the photo-sphere tour (2016, Google Maps) that walks from the reading room down the corridor to the front: the hall from the glass entrance doors back to the corridor; the front desk behind white columns on square plinths (a white beadboard counter, cherry top, RETURN BOOKS HERE, the staff desk, the copier, the cherry cabinet with the coffee things); the stair up behind it under a long stained-glass band of fish and sea creatures, NON FICTION UPSTAIRS; the long window seat with red-flowered cushions under white blinds and a red valance, cherry bookcases either end, a painting of chairs on red; public computers and a harbour painting at the east end; a blue oval table; a dropped tile ceiling with round lights; EXIT signs.
+- Three ways in: walk in at the wing's glass doors on Village Green Way; walk out through the way in the reading room's west wall (or tap it), and you're at the hall's east end (and back the same way); or pick "Southwest Harbor Public Library: the front desk" in Go inside / 🏛 Inside….
+- The wing's two lidar blocks are drawn as the library's own (`wb`), so they're out of the way while you're in the hall.
+- The table by the reading room's glass case moved a little south and lost its end chair, to keep the way through clear.
+
 ## v1292 — Southwest Harbor library's reading room from the 2016 photo spheres
 - From two 360° photographs taken in the room (2016, on Google Maps): the skylight at the peak with a ceiling fan under it and a wire-and-string sculpture hung below; a brass four-bowl light either side of it (was one in the middle); the model carrack with red crosses on its sails hung high by the door; the tall magazine wall north of the way through to the wing, a tall bookcase south of it; schooner models on the north bookcases; the big dictionary on its stand by the door; the door's glazed sidelight and the EXIT sign over it; the lights over the cornice brighter.
 - Where the spheres and the library's 2023 photographs differ (the sofa, the brick, the picture over the fire, the things north of the door), the 2023 ones are kept.

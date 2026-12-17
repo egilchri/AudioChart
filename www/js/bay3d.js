@@ -2110,6 +2110,15 @@ function goInside(I) {
   for (const J of INTERIORS) { J.inside.visible = J === I; for (const m of J.panes || []) m.visible = J !== I; }   // (v1272: its outside glass out of the way of the view out)
   ground.sync?.(); signT = 0;
 }
+// (v1293) from one room through to another of the same building (Southwest Harbor: the reading room, the wing's front-desk
+// hall): out of this one's way through, in at the other's, facing on in
+async function goThrough(I, Lk) {
+  const J = INTERIORS.find(e => (e.key || e.name) === Lk.to), B = J && (J.links || []).find(l => l.to === (I.key || I.name)); if (!B || !eye) return;
+  eye.goal = null; walkKeys.clear(); await veil(true, 350); if (!eye) { veil(false, 350); return; }
+  for (const K of INTERIORS) { K.inside.visible = K === J; for (const m of K.panes || []) m.visible = K !== J; }
+  const w = inWorld(J, B.x - B.out * 1.2, 0, B.z); eye.lon = lonOf(w.x); eye.lat = latOf(w.z); eye.az = azOf(J, -B.out, 0); eye.pitch = 2; eye.inside = J;
+  ground?.sync?.(); signT = 0; await veil(false, 350);
+}
 function goOutside() {
   const I = eye?.inside; if (!I) return;
   const D = I.door, p = inWorld(I, D.x + D.out * 3.4, 0, D.z);
@@ -2150,17 +2159,23 @@ function indoorTap(cx, cy) {
   if (win) { const path = roomPath(I, p.x, p.z, win.stand.u, win.stand.v); if (path) { eye.goal = { path, face: azOf(I, -win.nx, -win.nz) }; eye.pitch = 0; walkKeys.clear(); } return; }
   const R = I.room; let tu = p.x, tv = p.z;   // (where the tap lands, or the room's edge that way)
   for (let s = 0.1; s <= far; s += 0.1) { const u = p.x + hx / hl * s, v = p.z + hz / hl * s; if (u < R.x0 || u > R.x1 || v < R.z0 || v > R.z1) break; tu = u; tv = v; }
+  for (const Lk of I.links || []) {   // (v1293) tapped through the way to the next room: there, and through it
+    const ux = hx / hl; if (Math.abs(ux) < 1e-3 || ux * Lk.out <= 0) continue; const sL = (Lk.x - p.x) / ux, zL = p.z + hz / hl * sL;
+    if (sL > 0 && far >= sL - 0.6 && Math.abs(zL - Lk.z) < Lk.w / 2) { const pth = roomPath(I, p.x, p.z, Lk.x - Lk.out * 0.7, Lk.z); if (pth) { eye.goal = { path: pth, face: azOf(I, Lk.out, 0), then: () => goThrough(I, Lk) }; walkKeys.clear(); return; } }
+  }
   const path = roomPath(I, p.x, p.z, tu, tv);
   if (path) { eye.goal = { path, face: azOf(I, hx, hz) }; walkKeys.clear(); }
 }
 // (v1276, asked: "I can't even find the Rockland Public Library") the libraries you can walk into, for 🔍 Search and
 // 📍 Walk to…: where to stand outside each one's door. Chosen, you're stood there facing it (or walked there).
+const WING_DOOR = [-68.3267297, 44.2800533];   // (outside the wing's doors on Village Green Way)
 const LIBRARIES = [
   { name: 'Camden Public Library', town: 'Camden', lon: -69.06478, lat: 44.21155 },
   { name: 'Northeast Harbor Library', town: 'Northeast Harbor', lon: -68.2912883, lat: 44.2941109 },
   { name: 'Rockland Public Library', town: 'Rockland', lon: -69.1120613, lat: 44.1053538 },
   { name: 'North Haven Library', town: 'North Haven', lon: -68.8735708, lat: 44.1277282 },
   { name: 'Southwest Harbor Public Library', town: 'Southwest Harbor', lon: -68.3261153, lat: 44.2801188 },
+  { name: 'Southwest Harbor Public Library', label: 'the front desk', key: 'swh-wing', town: 'Southwest Harbor', lon: WING_DOOR[0], lat: WING_DOOR[1] },   // (v1293: in at the wing's glass doors)
 ];
 // (v1291, asked: "a menu of buildings in a certain town, that you can get teleported inside") the buildings you can go
 // into, by town (the nearest town first when you're at street level); chosen, you're straight inside, by its door
@@ -2170,14 +2185,16 @@ function insideTowns() {
   return [...T].map(([town, Ls]) => ({ town, Ls, d: Math.min(...Ls.map(d)) })).sort((a, b) => eye ? a.d - b.d : a.town.localeCompare(b.town));
 }
 async function teleportInside(L) {
-  await goLibrary(L); const I = INTERIORS.find(e => e.name === L.name); if (I && eye) goInside(I);
+  await goLibrary(L); const I = findInterior(L); if (I && eye) goInside(I);
 }
+function findInterior(L) { return INTERIORS.find(e => L.key ? e.key === L.key : e.name === L.name && !e.key); }
+const libLabel = L => L.label ? `${L.name}: ${L.label}` : L.name;
 function openInsideMenu(btn) {
   let m = document.getElementById('insidemenu'); if (m) { m.remove(); return; }
   m = document.createElement('div'); m.id = 'insidemenu'; m.setAttribute('role', 'menu');
   for (const { town, Ls } of insideTowns()) {
     const h = document.createElement('div'); h.className = 'imtown'; h.textContent = town; m.appendChild(h);
-    for (const L of Ls) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.textContent = L.name;
+    for (const L of Ls) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.textContent = libLabel(L);
       b.addEventListener('click', () => { m.remove(); teleportInside(L); }); m.appendChild(b); }
   }
   const r = btn.getBoundingClientRect(); m.style.left = `${Math.max(8, r.left)}px`; m.style.top = `${r.bottom + 6}px`;
@@ -2188,7 +2205,7 @@ function openInsideMenu(btn) {
 }
 async function goLibrary(L) {
   if (!await window.__meDot?.groundAt(L.lon, L.lat, 'walk', true)) return;
-  const I = INTERIORS.find(e => e.name === L.name); if (!I || !eye) return;
+  const I = findInterior(L); if (!I || !eye) return;
   const d = inWorld(I, I.door.x, 0, I.door.z), x = wx(eye.lon), z = wz(eye.lat);
   eye.az = (Math.atan2(d.x - x, -(d.z - z)) / DEG + 360) % 360; eye.pitch = 4; ground?.sync?.();
 }
@@ -2345,6 +2362,7 @@ function walkInside(I, step) {
   const a = eye.az * DEG, x = wx(eye.lon), z = wz(eye.lat), p = inLocal(I, x, z), q = inLocal(I, x + Math.sin(a) * step, z - Math.cos(a) * step);
   const R = I.room, D = I.door;
   if ((q.x - p.x) * D.out > 0 && (q.x - D.x) * D.out > -0.95 && Math.abs(q.z - D.z) < D.w / 2 + 0.3) { goOutside(); return; }   // (out through the door)
+  for (const Lk of I.links || []) if ((q.x - p.x) * Lk.out > 0 && (q.x - Lk.x) * Lk.out > -0.5 && Math.abs(q.z - Lk.z) < Lk.w / 2) { goThrough(I, Lk); return; }   // (v1293: through to the next room)
   const free = (u, v) => freeIn(I, u, v);
   let u = q.x, v = q.z;
   if (!free(u, v)) { if (free(u, p.z)) v = p.z; else if (free(p.x, v)) u = p.x; else return; }
@@ -3658,7 +3676,7 @@ if (liveBtn && !EMPTY) {   // (the relay listens to both bays: relay/ais/core.mj
   if (sb && WANT_AC && !EMPTY) {
     sb.hidden = false;
     const places = () => [
-      ...LIBRARIES.map(L => ({ name: L.name, kind: 'Library: go inside', go: () => goLibrary(L) })),
+      ...LIBRARIES.map(L => ({ name: libLabel(L), kind: 'Library: go inside', go: () => goLibrary(L) })),
       ...townList.map(t => ({ name: t.name, kind: 'Neighbourhood', go: () => goTown(t) })),
       ...(bridges?.places || []).map(b => ({ name: b.name, kind: 'Bridge', go: () => { markCurrent(null); flyTo(bridgeView(b), 3200); } })),
       ...placesGJ.features.filter(f => f.geometry?.type === 'Point' && f.properties?.name && inBay(f.geometry.coordinates)).map(f => ({ name: f.properties.name, kind: 'Place', lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] })),
@@ -4852,7 +4870,7 @@ const meDot = (() => {
   // the street signs as ever, and the distance left in the bar. An arrow key, ■ Stop or Esc gives you back the controls.
   let routeMod = null, routeG = null, routeKey = '', routeLine = null, walkNote = '';
   function openWalkTo() {
-    import('./search3d.js').then(m => m.openSearch({ button: gbar.querySelector('.walkto'), box: OVERVIEW, places: () => [...LIBRARIES.map(L => ({ ...L, kind: 'Library: its door' })), ...placesGJ.features.filter(f => f.geometry?.type === 'Point' && f.properties?.name && inBay(f.geometry.coordinates)).map(f => ({ name: f.properties.name, kind: 'Place', lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }))],
+    import('./search3d.js').then(m => m.openSearch({ button: gbar.querySelector('.walkto'), box: OVERVIEW, places: () => [...LIBRARIES.map(L => ({ ...L, name: libLabel(L), kind: 'Library: its door' })), ...placesGJ.features.filter(f => f.geometry?.type === 'Point' && f.properties?.name && inBay(f.geometry.coordinates)).map(f => ({ name: f.properties.name, kind: 'Place', lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }))],
       go: r => walkTo(r), platformsUrl: REG.rail ? `./data/rail/${REG.rail}-platforms.json` : null })).catch(err => console.warn('[bay3d] walk to', err));
   }
   async function walkTo(r) {
@@ -5419,7 +5437,7 @@ const clock = new THREE.Clock();
       const hl = document.createElement('li'); hl.className = 'libtown'; hl.textContent = town; libUl.appendChild(hl);
       for (const L of mine) {
         const li = document.createElement('li'), b = document.createElement('button');
-        b.type = 'button'; b.textContent = L.name; b.title = `Go inside ${L.name}`;
+        b.type = 'button'; b.textContent = libLabel(L); b.title = `Go inside ${libLabel(L)}`;
         b.addEventListener('click', () => { foldPanel(true); teleportInside(L); }); li.append(b); libUl.appendChild(li);
       }
     }
@@ -5820,8 +5838,10 @@ window.__bay3d = {   // for AudioChart (returning to the chart where you were) a
   rideMover: (id, mode = 'helm') => { const v = rail.items().find(p => p.id === id); if (!v) return null; ride(v, mode); return id; },
   leaveRide: () => { if (nest.on) leaveRide(); if (follow) stopFollow(); },
   standInside: (lx, lz, lookX, lookZ, k = 0, pitch = 0) => {   // (v1272, for tests) at street level: stand in a room (INTERIORS[k]) at (lx, lz) in its frame, looking (lookX, lookZ)
-    const I = typeof k === 'string' ? INTERIORS.find(e => e.name === k) : INTERIORS[k]; if (!I || !ground || !eye) return false; goInside(I);
+    const I = typeof k === 'string' ? INTERIORS.find(e => e.key === k) || INTERIORS.find(e => e.name === k) : INTERIORS[k]; if (!I || !ground || !eye) return false; goInside(I);
     const w = inWorld(I, lx, 0, lz); eye.lon = lonOf(w.x); eye.lat = latOf(w.z); eye.az = azOf(I, lookX, lookZ); eye.pitch = pitch; return true; },
+  eyeLocal: () => eye?.inside ? { ...inLocal(eye.inside, wx(eye.lon), wz(eye.lat)), key: eye.inside.key || eye.inside.name } : null,   // (v1293, for tests)
+  interiorInfo: k => { const I = INTERIORS.find(e => e.key === k) || INTERIORS.find(e => e.name === k); return I ? { door: I.door, links: I.links, room: I.room, name: I.name, label: I.label, blocks: I.blocks } : null; },   // (v1293, for tests)
   standAt: (lon, lat, az, pitch = 0) => { if (!ground || !eye) return false; eye.lon = lon; eye.lat = lat; eye.az = az; eye.pitch = pitch; return true; },   // (v1289, for tests: the walker, outdoors, at a spot facing a bearing)
   groundY: (lon, lat) => heightAt(lon, lat),   // (v1275, for tests: the ground's height there)
   bookSpot: (k = 0) => { const I = INTERIORS[k], B = I?.book; if (!B) return null; const v = B.mesh.getWorldPosition(new THREE.Vector3()).project(camera), r = renderer.domElement.getBoundingClientRect(); return { u: B.u, v: B.v, stand: B.stand, sx: r.left + (v.x + 1) / 2 * r.width, sy: r.top + (1 - v.y) / 2 * r.height }; },   // (v1273, for tests)

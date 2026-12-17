@@ -723,7 +723,7 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
   let wall = { pos: [], uv: [], col: [], hs: [] }, roof = { pos: [], uv: [], col: [] }, chim = { pos: [], uv: [], col: [] };
   // (v1274) a landmark with userData.ownBody: its body drawn as the others are, but into meshes of its own, handed to it
   // (ownBody(meshes)), so it can hide them (a library you've walked into: its walls out of the way of its windows)
-  const town = { wall, roof, chim }, LIST = T.buildings.slice(); let owning = null;
+  const town = { wall, roof, chim }, LIST = T.buildings.slice(), lmByName = new Map(); let owning = null;   // (lmByName, v1293: for b.wb)
   const meshesOf = (Gs, into) => {
     const out = [];
     for (const [G, map] of Gs) {
@@ -760,8 +760,12 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
   }
   for (let b of LIST) {
     ownDone();
+    // (v1293) b.wb: a block that's part of a landmark you can go inside (Southwest Harbor library's wing): built on its own,
+    // last, and handed to that landmark (userData.wingBody), which hides it while you're in the room it stands round
+    if (b.wbOf) { const lg = lmByName.get(b.wbOf.wb), G2 = new THREE.Group(); group.add(G2); G2.userData.ownBody = ms => lg?.userData.wingBody?.(ms); b.ownOf = b.wbOf; b.lg = G2; }
+    else if (b.wb) { LIST.push({ wbOf: b }); continue; }
     if (b.ownOf) { owning = b.lg; wall = { pos: [], uv: [], col: [], hs: [] }; roof = { pos: [], uv: [], col: [] }; chim = { pos: [], uv: [], col: [] }; b = b.ownOf; }
-    else if (b.lm) { const lg = buildLandmark(b, wx, wz); if (lg) { group.add(lg); if (lg.userData.ownBody) { LIST.push({ ownOf: b, lg }); continue; } if (!lg.userData.keepBody) continue; } }   // (a steeple keeps its church's body: v1248)   // (v1205) modelled by hand: landmarks3d.js
+    else if (b.lm) { const lg = buildLandmark(b, wx, wz); if (lg) { group.add(lg); if (b.n) lmByName.set(b.n, lg); if (lg.userData.ownBody) { LIST.push({ ownOf: b, lg }); continue; } if (!lg.userData.keepBody) continue; } }   // (a steeple keeps its church's body: v1248)   // (v1205) modelled by hand: landmarks3d.js
     const g = b.g ?? 2.5, foot = g - 3, eave = g + b.e, ridge = g + b.r;
     const wc = lin(b.wc, 1.12), rc = lin(b.rc, 1.08);
     let P = b.p.map(([lo, la]) => [wx(lo), wz(la)]);
