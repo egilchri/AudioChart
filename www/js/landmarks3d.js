@@ -4,7 +4,7 @@
 // front's central pavilion (Richard Morris Hunt's, 1902: three great arches between paired Corinthian columns, the
 // uncarved blocks over them, the cornice), its banners, the steps down to the avenue, and the two fountains.
 import * as THREE from 'three';
-import { buildInterior, buildWingRoom, buildCorridor, buildChildren } from './interior3d.js';
+import { buildInterior, buildWingRoom, buildCorridor, buildChildren, buildSomes } from './interior3d.js';
 
 const mat = (rgb, extra = {}) => new THREE.MeshLambertMaterial({ color: new THREE.Color().setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace), ...extra });
 
@@ -604,7 +604,53 @@ function buildLibroom(b, wx, wz) {
         put(mat([150, 146, 138]), xwall, -0.7, zm, 0.55, 1.15, Math.abs(z1 - z0)); put(mat([92, 128, 80]), xwall - out * 0.35, -0.6, zm, 0.75, 1.05, Math.abs(z1 - z0));
         for (let n = 0; n < 16; n++) put(mat([232, 236, 226]), xwall - out * (0.15 + (n % 3) * 0.2), 0.42, z0 + k * (0.15 + n * 0.3), 0.14, 0.05, 0.14); } }
     outside.push(OUT); S._outside = outside;
+  } else if (S.front === 'somes') {
+    // (v1296) the Somesville Library (1896), as Traveler Tina's photograph of it (2023) shows it from the lawn: white
+    // clapboard (terrain3d's wall, b.cb), white corner boards and frieze, a hip roof in dark grey shingles with LIBRARY on
+    // a board along its ridge; at the front, on Main Street, the door under its own small LIBRARY sign, two windows, a
+    // porch and a ramp along the front behind white rails; along the west side, scalloped shingles below the windows, the
+    // meeting room's side door near the Millpond end with its steps down; a granite underpinning where the ground falls away
+    const dark = mat([40, 46, 54]), white2 = mat([248, 248, 244]), OUT = new THREE.Group(); L.add(OUT);
+    const op = (m, x, y, z, w, h, d) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.position.set(x, y + h / 2, z); OUT.add(k); return k; };
+    const E = S.eave ?? 3.75, PK = S.peak ?? 6.6, roofS = mat(S.roof || [70, 72, 78]);
+    { const hr = hipRoof(D + 0.7, W + 0.7, PK - E, roofS); hr.rotation.y = Math.PI / 2; hr.position.y = E - 0.05; L.add(hr); }
+    for (const sx of [-1, 1]) op(white2, sx * (W / 2 + 0.02), E - 0.32, 0, 0.05, 0.32, D + 0.08); for (const sz of [-1, 1]) op(white2, 0, E - 0.32, sz * (D / 2 + 0.02), W + 0.08, 0.32, 0.05);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) op(white2, sx * (W / 2 - 0.04), -0.2, sz * (D / 2 - 0.04), 0.18, E + 0.2, 0.18);
+    op(mat([150, 146, 138]), 0, -3.6, 0, W + 0.04, 3.55, D + 0.04);   // the granite underpinning (deep: the ground falls to the Millpond)
+    { const sg = (txt, w, h) => { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const c = cv.getContext('2d'); c.fillStyle = '#f6f6f2'; c.fillRect(0, 0, 256, 64); c.strokeStyle = '#1a1a1a'; c.lineWidth = 5; c.strokeRect(5, 5, 246, 54); c.font = 'bold 40px Georgia, serif'; c.textAlign = 'center'; c.fillStyle = '#141414'; c.fillText(txt, 128, 47);
+        const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide })); };
+      for (const k of [0, 1]) { const r1 = sg('LIBRARY', 1.9, 0.48); r1.material.side = THREE.FrontSide; r1.position.set(0, PK + 0.42, k ? -0.01 : 0.01); r1.rotation.y = k * Math.PI; OUT.add(r1); }   // (a face each side, each reading right) for (const k of [-0.7, 0.7]) op(white2, k, PK - 0.1, 0, 0.06, 0.32, 0.06);   // (on the ridge)
+      const r2 = sg('LIBRARY', 0.9, 0.24); r2.position.set(x0 + out * 0.06, fl + 2.45, dr.at); r2.rotation.y = out * Math.PI / 2; OUT.add(r2); }
+    // the windows from outside: white casings, two-over-two, dark glass
+    const owin = (x, z, nx, nz, w2, y0, h2) => { const G2 = new THREE.Group(); G2.position.set(x + nx * 0.03, 0, z + nz * 0.03); G2.rotation.y = Math.atan2(nx, nz); OUT.add(G2);
+      const bx = (m, u, y, ww, hh, d = 0.04) => { const k = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, d), m); k.position.set(u, y + hh / 2, d / 2); G2.add(k); };
+      bx(dark, 0, y0, w2, h2, 0.02); bx(white2, 0, y0 - 0.08, w2 + 0.26, 0.1, 0.06); bx(white2, 0, y0 + h2, w2 + 0.26, 0.16, 0.06); for (const k of [-1, 1]) bx(white2, k * (w2 / 2 + 0.06), y0, 0.12, h2, 0.06);
+      bx(white2, 0, y0 + h2 / 2 - 0.025, w2, 0.05, 0.03); bx(white2, 0, y0, 0.025, h2, 0.03); };
+    for (const o of S.wins || []) { const ax = o.side[0] === 'x', sg2 = o.side[1] === '+' ? 1 : -1, w2 = o.w || 1.0, h2 = o.h || 1.55, y0 = fl + (o.y0 ?? 0.85);
+      if (ax) owin(sg2 * W / 2, o.at, sg2, 0, w2, y0, h2); else owin(o.at, sg2 * D / 2, 0, sg2, w2, y0, h2); }
+    // the front door, white, a window in its top; the porch along the front and the ramp down from it, white rails
+    { const F = x0 + out * 0.04; op(white2, F, fl, dr.at, 0.06, 2.15, dr.w + 0.24); op(white2, F + out * 0.02, fl, dr.at, 0.04, 2.05, dr.w - 0.08); op(dark, F + out * 0.045, fl + 1.15, dr.at, 0.02, 0.75, 0.55);
+      const PDp = 1.7, z0 = -D / 2 + 0.2, z1 = dr.at + 1.2, deck = mat([200, 196, 188]);
+      op(deck, x0 + out * PDp / 2, fl - 0.08, (z0 + z1) / 2, PDp, 0.08, z1 - z0); op(mat([220, 218, 210]), x0 + out * PDp / 2, -0.4, (z0 + z1) / 2, PDp - 0.1, fl + 0.32, z1 - z0 - 0.1);
+      const RL = D / 2 - 0.3 - z1, slope = Math.atan2(fl, RL);   // the ramp, down along the front to the east corner
+      const rp = op(deck, x0 + out * (PDp - 0.6), 0, (z1 + D / 2 - 0.3) / 2, 1.1, 0.08, Math.hypot(RL, fl)); rp.position.y = fl / 2 - 0.04; rp.rotation.x = slope;
+      const post = (x, z, h) => op(white2, x, -0.3, z, 0.1, h + 0.3, 0.1);
+      for (let z = z0; z <= z1 + 0.01; z += (z1 - z0) / 3) post(x0 + out * PDp, z, fl + 0.95); op(white2, x0 + out * PDp, fl + 0.9, (z0 + z1) / 2, 0.08, 0.07, z1 - z0 + 0.1);
+      for (let z = z0 + 0.1; z < z1; z += 0.12) op(white2, x0 + out * PDp, fl + 0.05, z, 0.035, 0.85, 0.035);
+      op(white2, x0 + out * PDp / 2, fl + 0.9, z0, PDp, 0.07, 0.08);
+      for (const xr of [x0 + out * (PDp - 0.05), x0 + out * (PDp - 1.15)]) { for (let k = 0; k <= 4; k++) { const zz = z1 + RL * k / 4, hh = fl * (1 - k / 4) + 0.95; post(xr, zz, hh); }
+        const rr = op(white2, xr, 0, (z1 + D / 2 - 0.3) / 2, 0.07, 0.07, Math.hypot(RL, fl) + 0.1); rr.position.y = fl / 2 + 0.92; rr.rotation.x = slope; } }
+    // the west side: the scalloped shingles below the windows; the meeting room's side door, its steps down to the lawn
+    { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; const c = cv.getContext('2d'); c.fillStyle = '#f2f2ee'; c.fillRect(0, 0, 128, 64); c.strokeStyle = 'rgba(120,118,110,0.55)'; c.lineWidth = 2;
+      for (let r = 0; r < 4; r++) for (let k = -1; k < 9; k++) { c.beginPath(); c.arc(k * 16 + (r % 2) * 8, r * 16 + 16, 8, 0, Math.PI); c.stroke(); }
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(10.5 / 1.0, 1.2); const sh = new THREE.Mesh(new THREE.PlaneGeometry(10.5, fl + 0.85), new THREE.MeshLambertMaterial({ map: t }));
+      sh.position.set(W / 2 - 5.3, (fl + 0.85) / 2, -D / 2 - 0.035); sh.rotation.y = Math.PI; OUT.add(sh); }
+    { const DX = S.sideDoor ?? -5.6, zf = -D / 2 - 0.04; op(white2, DX, fl, zf, dr.w - 0.1, 2.05, 0.05); op(dark, DX, fl + 1.15, zf - 0.03, 0.55, 0.7, 0.02);
+      op(mat([200, 196, 188]), DX, fl - 0.08, zf - 0.6, 1.2, 0.08, 1.1); const ST = 5; for (let i = 0; i < ST; i++) { const hh = fl * (1 - (i + 1) / (ST + 1)); op(mat([196, 192, 184]), DX - 0.6 - 0.28 * (i + 0.5), -0.6, zf - 0.85, 0.28, hh + 0.6, 0.9); }
+      for (const zr of [zf - 0.42, zf - 1.28]) { const rr = op(dark, DX - 0.6 - 0.7, 0, zr, Math.hypot(1.4, fl) + 0.1, 0.05, 0.05); rr.position.y = fl / 2 + 0.85; rr.rotation.z = Math.atan2(fl, 1.4); op(dark, DX - 2.0, -0.4, zr, 0.05, 1.3, 0.05); op(dark, DX - 0.6, fl - 0.1, zr, 0.05, 1.05, 0.05); } }
+    S._outside = [OUT];
   } else if (S.front === 'neh') {
+
     // (v1286) Northeast Harbor's entrance, as the photographs show it (travelertina.blog 2023; Google Maps 2023-24): grey
     // cedar shingles (terrain3d's wall, b.sh), white trim; a gabled porch out of the one-storey front range, a broad white
     // segmental arch over its recess, the pediment boxed in white, shingles in it; red double doors with glass and
@@ -665,7 +711,7 @@ function buildLibroom(b, wx, wz) {
     put(granite, x0 + out * 0.9, -0.4, dr.at, 1.6, fl + 0.4 - 0.02, dr.w + 1.6);   // the step, up to the floor
   }
   // its room, inside (interior3d.js), hidden till you're in
-  const I = buildInterior({ W, D, floor: fl, ceil: ce, doors: [{ side: dr.side, at: dr.at, w: dr.w, h: dr.h }], style: S.style || 'neh', bay: S.bay || null, ridge: S.ridge ?? null, part: S.part ?? null, hip: S.hip ?? null,
+  const I = S.style === 'somes' ? buildSomes({ W, D, floor: fl, ceil: ce, door: dr }) : buildInterior({ W, D, floor: fl, ceil: ce, doors: [{ side: dr.side, at: dr.at, w: dr.w, h: dr.h }], style: S.style || 'neh', bay: S.bay || null, ridge: S.ridge ?? null, part: S.part ?? null, hip: S.hip ?? null,
     windows: (S.wins || []).map(o => ({ side: o.side, at: o.at, w: o.w || 1.1, h: o.h || 1.9, y0: fl + (o.y0 ?? 0.8) })), seed: 5 });
   I.group.visible = false; L.add(I.group);
   const name = b.n || 'the library', i = INTERIORS.findIndex(e => (e.key || e.name) === name);

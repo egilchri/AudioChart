@@ -1208,5 +1208,150 @@
     "wb": "Southwest Harbor Public Library"
    }
   ]
+ },
+ "Somesville Library": {
+  "why": "v1296: the Somesville Library (1896) hand-fitted. The lidar's eave and ridge are the trees over it (8.4/14.3 m). One storey, white clapboard, a hip roof, from Traveler Tina's 2023 photograph and the Somesville Library Association's; interior3d buildSomes, landmarks3d front 'somes'. Ground 5.3 m from the 3DEP DEM (the lidar's 8 m ring took the pond, 0.9).",
+  "buildings": [
+   {
+    "e": 3.75,
+    "r": 3.75,
+    "s": "flat",
+    "rc": [
+     70,
+     72,
+     78
+    ],
+    "wc": [
+     244,
+     244,
+     238
+    ],
+    "g": 5.3,
+    "lm": "libroom",
+    "lbl": 1,
+    "cb": 1,
+    "in": {
+     "at": [
+      -68.3337255,
+      44.362324
+     ],
+     "turn": 2.1455,
+     "w": 15.23,
+     "l": 9.97,
+     "fl": 0.5,
+     "ce": 3.35,
+     "eave": 3.75,
+     "peak": 6.6,
+     "front": "somes",
+     "style": "somes",
+     "label": "the main room",
+     "door": {
+      "side": "x+",
+      "at": -2.5,
+      "w": 1.0,
+      "h": 2.15
+     },
+     "sideDoor": -5.6,
+     "wins": [
+      {
+       "side": "x+",
+       "at": 1.9,
+       "w": 0.9,
+       "h": 1.5,
+       "y0": 0.85
+      },
+      {
+       "side": "x+",
+       "at": 3.6,
+       "w": 0.9,
+       "h": 1.5,
+       "y0": 0.85
+      },
+      {
+       "side": "z-",
+       "at": 4.6,
+       "w": 0.95,
+       "h": 1.55,
+       "y0": 0.85
+      },
+      {
+       "side": "z-",
+       "at": 2.4,
+       "w": 0.6,
+       "h": 1.55,
+       "y0": 0.85
+      },
+      {
+       "side": "z-",
+       "at": 0.05,
+       "w": 0.95,
+       "h": 1.55,
+       "y0": 0.85
+      },
+      {
+       "side": "z-",
+       "at": -1.0,
+       "w": 0.95,
+       "h": 1.55,
+       "y0": 0.85
+      },
+      {
+       "side": "z+",
+       "at": 5.6,
+       "w": 0.95,
+       "h": 1.5,
+       "y0": 0.85
+      },
+      {
+       "side": "z+",
+       "at": -4.9,
+       "w": 0.95,
+       "h": 1.55,
+       "y0": 0.85
+      },
+      {
+       "side": "z+",
+       "at": -5.95,
+       "w": 0.95,
+       "h": 1.55,
+       "y0": 0.85
+      },
+      {
+       "side": "x-",
+       "at": 0.75,
+       "w": 1.0,
+       "h": 1.6,
+       "y0": 0.8
+      },
+      {
+       "side": "x-",
+       "at": 1.85,
+       "w": 1.0,
+       "h": 1.6,
+       "y0": 0.8
+      }
+     ]
+    },
+    "p": [
+     [
+      -68.333726,
+      44.362242
+     ],
+     [
+      -68.333621,
+      44.362291
+     ],
+     [
+      -68.333725,
+      44.362406
+     ],
+     [
+      -68.33383,
+      44.362357
+     ]
+    ],
+    "n": "Somesville Library"
+   }
+  ]
  }
 }

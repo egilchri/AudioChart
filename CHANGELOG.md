@@ -1,5 +1,14 @@
 # Changelog
 
+## v1296 — Somesville Library, outside and in
+- Built from Traveler Tina's 2023 photographs and the Somesville Library Association's. The 1896 library sits by the Millpond off Main Street.
+- **Outside:** white clapboard under a dark hip roof, with a LIBRARY board on the ridge. At the front are the door under its own small LIBRARY sign, two windows, and a porch and ramp behind white rails. Down the west side are the windows over scalloped shingles and the meeting room's side door with its steps. A granite underpinning shows where the ground falls to the Millpond.
+- **The main room:** cream beadboard walls and ceiling, a fir floor with grey runners, and white bookcases with the trophies along their tops. A picture hangs over the way through. There's a freestanding case, a slanted rack of new books, the round white table, and yellow shades.
+- **The meeting room (Millpond end):** blue carpet, pine shelves in the corner by the side door, two leather recliners, the long study table and chairs, a globe on a desk, the dictionary on its stand, and windows on the water.
+- **The children's room (front corner):** pale yellow walls, blue trim, low blue shelves of toys under the windows, the wing chair in its sailboat print with the alphabet caterpillar, little painted chairs, the round green rug, and white cubbies of picture books face out.
+- Somesville's buildings were added (OSM and the 2021 lidar). The library is hand-fitted (overrides.json), since the lidar's heights there are the trees over it and its ground ring took in the pond. It's in the Go inside menu and Search.
+- Fix: the windows in Southwest Harbor's young adults' corner now respond to a tap.
+
 ## v1295 — Southwest Harbor library: the children's room, and open doorways
 - The children's room, where the corridor meets the wing (in the wing's cross gable), from the 2016 photo spheres. It has a dropped tile ceiling with round lights, cherry bookcases with blue backs (two low ranges back to back in the middle), a yellow "Juvenile Audio Books" sign, and a high blue table with stools. To the south is the young adults' corner, with beanbags and a round table under three windows.
 - The rooms now open onto one another: reading room → corridor → children's room → front desk hall. The painted views in the doorways are gone. All the building's rooms show while you're in any of them, so you can see from the reading room down the corridor to the wing's glass doors. Walking through a doorway is now a single step instead of a fade. The reading room's west wall is cut open, and the hall's east wall has a real opening.
