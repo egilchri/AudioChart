@@ -2107,7 +2107,7 @@ function goInside(I) {
   ground.endRoute?.(); ground.mode = 'walk'; ground.turnTo = null; ground.pending = null;
   const D = I.door, p = inWorld(I, D.x - D.out * 1.3, 0, D.z);
   eye.lon = lonOf(p.x); eye.lat = latOf(p.z); eye.az = azOf(I, -D.out, 0); eye.pitch = 2; eye.inside = I; eye.goal = null;
-  for (const J of INTERIORS) { J.inside.visible = J === I; for (const m of J.panes || []) m.visible = J !== I; }   // (v1272: its outside glass out of the way of the view out)
+  for (const J of INTERIORS) { J.inside.visible = J === I; for (const m of J.panes || []) m.visible = true; } for (const m of I.panes || []) m.visible = false;   // (v1272: its outside glass out of the way of the view out; v1294: a pane two rooms share, hidden for either)
   ground.sync?.(); signT = 0;
 }
 // (v1293) from one room through to another of the same building (Southwest Harbor: the reading room, the wing's front-desk
@@ -2115,7 +2115,7 @@ function goInside(I) {
 async function goThrough(I, Lk) {
   const J = INTERIORS.find(e => (e.key || e.name) === Lk.to), B = J && (J.links || []).find(l => l.to === (I.key || I.name)); if (!B || !eye) return;
   eye.goal = null; walkKeys.clear(); await veil(true, 350); if (!eye) { veil(false, 350); return; }
-  for (const K of INTERIORS) { K.inside.visible = K === J; for (const m of K.panes || []) m.visible = K !== J; }
+  for (const K of INTERIORS) { K.inside.visible = K === J; for (const m of K.panes || []) m.visible = true; } for (const m of J.panes || []) m.visible = false;
   const w = inWorld(J, B.x - B.out * 1.2, 0, B.z); eye.lon = lonOf(w.x); eye.lat = latOf(w.z); eye.az = azOf(J, -B.out, 0); eye.pitch = 2; eye.inside = J;
   ground?.sync?.(); signT = 0; await veil(false, 350);
 }

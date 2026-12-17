@@ -1,5 +1,11 @@
 # Changelog
 
+## v1294 — Southwest Harbor library: the corridor and its stacks
+- The corridor between the 1895 reading room and the 2001 wing is now a room of its own instead of a jump. It's built from the 2016 photo spheres: cream walls, a pale mint ceiling with vents, frosted half-round lamps with brass bands, framed old photographs of the village, and maroon posts where it leaves the reading room.
+- Off either side, through gable-headed openings, are the stacks: cherry ranges stood across the corridor, an aisle behind each opening and a cross aisle at the back, under white ceilings with round lights.
+- Walk west out of the reading room into the corridor, and west again into the front desk hall; the same way back. 🚪 Go out from the corridor uses the reading room's front door.
+- The shingled block the corridor sits in is drawn as the library's own (`wb`), so it's out of the way while you're inside. When two rooms share a block, it stays hidden in either one.
+
 ## v1293 — Southwest Harbor library: the wing's front desk, inside
 - The 2001 wing's ground floor, from the photo-sphere tour (2016, Google Maps) that walks from the reading room down the corridor to the front: the hall from the glass entrance doors back to the corridor; the front desk behind white columns on square plinths (a white beadboard counter, cherry top, RETURN BOOKS HERE, the staff desk, the copier, the cherry cabinet with the coffee things); the stair up behind it under a long stained-glass band of fish and sea creatures, NON FICTION UPSTAIRS; the long window seat with red-flowered cushions under white blinds and a red valance, cherry bookcases either end, a painting of chairs on red; public computers and a harbour painting at the east end; a blue oval table; a dropped tile ceiling with round lights; EXIT signs.
 - Three ways in: walk in at the wing's glass doors on Village Green Way; walk out through the way in the reading room's west wall (or tap it), and you're at the hall's east end (and back the same way); or pick "Southwest Harbor Public Library: the front desk" in Go inside / 🏛 Inside….
