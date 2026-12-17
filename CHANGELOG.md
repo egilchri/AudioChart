@@ -1,5 +1,10 @@
 # Changelog
 
+## v1295 — Southwest Harbor library: the children's room, and open doorways
+- The children's room, where the corridor meets the wing (in the wing's cross gable), from the 2016 photo spheres. It has a dropped tile ceiling with round lights, cherry bookcases with blue backs (two low ranges back to back in the middle), a yellow "Juvenile Audio Books" sign, and a high blue table with stools. To the south is the young adults' corner, with beanbags and a round table under three windows.
+- The rooms now open onto one another: reading room → corridor → children's room → front desk hall. The painted views in the doorways are gone. All the building's rooms show while you're in any of them, so you can see from the reading room down the corridor to the wing's glass doors. Walking through a doorway is now a single step instead of a fade. The reading room's west wall is cut open, and the hall's east wall has a real opening.
+- The hall's floor is raised to the reading room's level. The flat-roofed block south of the cross gable, where the young adults' corner reaches, is drawn as the library's own (`wb`).
+
 ## v1294 — Southwest Harbor library: the corridor and its stacks
 - The corridor between the 1895 reading room and the 2001 wing is now a room of its own instead of a jump. It's built from the 2016 photo spheres: cream walls, a pale mint ceiling with vents, frosted half-round lamps with brass bands, framed old photographs of the village, and maroon posts where it leaves the reading room.
 - Off either side, through gable-headed openings, are the stacks: cherry ranges stood across the corridor, an aisle behind each opening and a cross aisle at the back, under white ceilings with round lights.

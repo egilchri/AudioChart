@@ -2099,7 +2099,7 @@ const inWorld = (I, x, y, z) => { I.frame.updateWorldMatrix(true, false); const 
 const azOf = (I, lx, lz) => { const a = inWorld(I, 0, 0, 0), b = inWorld(I, lx, 0, lz); return (Math.atan2(b.x - a.x, -(b.z - a.z)) / DEG + 360) % 360; };   // (a way in its frame, as a bearing)
 function doorNear(x, z, r = 25) {   // the nearest door within r m, outside
   let best = null, bd = r;
-  for (const I of INTERIORS) { const D = I.door, a = inWorld(I, D.x + D.out * 2.5, 0, D.z), d = Math.hypot(a.x - x, a.z - z); if (d < bd) { bd = d; best = I; } }
+  for (const I of INTERIORS) { if (I.inner) continue; const D = I.door, a = inWorld(I, D.x + D.out * 2.5, 0, D.z), d = Math.hypot(a.x - x, a.z - z); if (d < bd) { bd = d; best = I; } }
   return best;
 }
 function goInside(I) {
@@ -2107,25 +2107,38 @@ function goInside(I) {
   ground.endRoute?.(); ground.mode = 'walk'; ground.turnTo = null; ground.pending = null;
   const D = I.door, p = inWorld(I, D.x - D.out * 1.3, 0, D.z);
   eye.lon = lonOf(p.x); eye.lat = latOf(p.z); eye.az = azOf(I, -D.out, 0); eye.pitch = 2; eye.inside = I; eye.goal = null;
-  for (const J of INTERIORS) { J.inside.visible = J === I; for (const m of J.panes || []) m.visible = true; } for (const m of I.panes || []) m.visible = false;   // (v1272: its outside glass out of the way of the view out; v1294: a pane two rooms share, hidden for either)
+  showRooms(I);
   ground.sync?.(); signT = 0;
 }
 // (v1293) from one room through to another of the same building (Southwest Harbor: the reading room, the wing's front-desk
 // hall): out of this one's way through, in at the other's, facing on in
+// (v1295, asked: "work on the layout, so we see the open doorways between rooms") the rooms of a building all shown while
+// you're in any of them, so each doorway opens on the next room; their outside walls and glass out of the way
+function showRooms(I) {
+  for (const J of INTERIORS) { J.inside.visible = J.name === I.name; for (const m of J.panes || []) m.visible = true; }
+  for (const J of INTERIORS) if (J.name === I.name) for (const m of J.panes || []) m.visible = false;
+}
+const linkPair = (I, Lk) => { const J = INTERIORS.find(e => (e.key || e.name) === Lk.to), B = J && (J.links || []).find(l => l.to === (I.key || I.name)); return B ? { J, B } : null; };
+// (v1295) two rooms whose ways through meet (within 0.6 m): crossed in a step, no fade
+const joined = (I, Lk) => { const P = linkPair(I, Lk); if (!P) return false; const a = inWorld(I, Lk.x, 0, Lk.z), b = inWorld(P.J, P.B.x, 0, P.B.z); return Math.hypot(a.x - b.x, a.z - b.z) < 0.6; };
 async function goThrough(I, Lk) {
-  const J = INTERIORS.find(e => (e.key || e.name) === Lk.to), B = J && (J.links || []).find(l => l.to === (I.key || I.name)); if (!B || !eye) return;
+  const P = linkPair(I, Lk); if (!P || !eye) return; const { J, B } = P;
+  if (joined(I, Lk)) {   // (step on through, where you are)
+    let q = inLocal(J, wx(eye.lon), wz(eye.lat)); if (!freeIn(J, q.x, q.z)) q = { x: B.x - B.out * 0.45, z: Math.max(B.z - B.w / 2 + 0.4, Math.min(B.z + B.w / 2 - 0.4, q.z)) };
+    showRooms(J); const w = inWorld(J, q.x, 0, q.z); eye.lon = lonOf(w.x); eye.lat = latOf(w.z); eye.inside = J; ground?.sync?.(); signT = 0; return; }
   eye.goal = null; walkKeys.clear(); await veil(true, 350); if (!eye) { veil(false, 350); return; }
-  for (const K of INTERIORS) { K.inside.visible = K === J; for (const m of K.panes || []) m.visible = true; } for (const m of J.panes || []) m.visible = false;
+  showRooms(J);
   const w = inWorld(J, B.x - B.out * 1.2, 0, B.z); eye.lon = lonOf(w.x); eye.lat = latOf(w.z); eye.az = azOf(J, -B.out, 0); eye.pitch = 2; eye.inside = J;
   ground?.sync?.(); signT = 0; await veil(false, 350);
 }
 function goOutside() {
   const I = eye?.inside; if (!I) return;
   const D = I.door, p = inWorld(I, D.x + D.out * 3.4, 0, D.z);
-  eye.lon = lonOf(p.x); eye.lat = latOf(p.z); eye.az = azOf(I, D.out, 0); eye.pitch = 4; eye.inside = null; eye.goal = null; I.inside.visible = false; for (const m of I.panes || []) m.visible = true;
+  eye.lon = lonOf(p.x); eye.lat = latOf(p.z); eye.az = azOf(I, D.out, 0); eye.pitch = 4; eye.inside = null; eye.goal = null; for (const J of INTERIORS) if (J.name === I.name) { J.inside.visible = false; for (const m of J.panes || []) m.visible = true; }
   ground?.sync?.(); signT = 0;
 }
-const freeIn = (I, u, v) => { const R = I.room; return (I.area ? I.area(u, v) : u >= R.x0 && u <= R.x1 && v >= R.z0 && v <= R.z1) && !I.blocks.some(b => u > b[0] - 0.4 && u < b[1] + 0.4 && v > b[2] - 0.4 && v < b[3] + 0.4); };
+const inDoorway = (I, u, v) => (I.links || []).some(Lk => { const d = (u - Lk.x) * Lk.out; return d > -1.0 && d < 0.6 && Math.abs(v - Lk.z) < Lk.w / 2 - 0.3 && (Lk.joined ??= joined(I, Lk)); });   // (v1295)
+const freeIn = (I, u, v) => { const R = I.room; return ((I.area ? I.area(u, v) : u >= R.x0 && u <= R.x1 && v >= R.z0 && v <= R.z1) || inDoorway(I, u, v)) && !I.blocks.some(b => u > b[0] - 0.4 && u < b[1] + 0.4 && v > b[2] - 0.4 && v < b[3] + 0.4); };
 // (v1272, asked: "I want to be able to move around the main reading room, and also look out the windows") a tap or click
 // inside: you walk that way, as far as the floor goes or the furniture lets you, and end facing where you tapped; tap a
 // window and you're at it, looking out
@@ -2362,7 +2375,7 @@ function walkInside(I, step) {
   const a = eye.az * DEG, x = wx(eye.lon), z = wz(eye.lat), p = inLocal(I, x, z), q = inLocal(I, x + Math.sin(a) * step, z - Math.cos(a) * step);
   const R = I.room, D = I.door;
   if ((q.x - p.x) * D.out > 0 && (q.x - D.x) * D.out > -0.95 && Math.abs(q.z - D.z) < D.w / 2 + 0.3) { goOutside(); return; }   // (out through the door)
-  for (const Lk of I.links || []) if ((q.x - p.x) * Lk.out > 0 && (q.x - Lk.x) * Lk.out > -0.5 && Math.abs(q.z - Lk.z) < Lk.w / 2) { goThrough(I, Lk); return; }   // (v1293: through to the next room)
+  for (const Lk of I.links || []) if ((q.x - p.x) * Lk.out > 0 && (q.x - Lk.x) * Lk.out > ((Lk.joined ??= joined(I, Lk)) ? 0.02 : -0.5) && Math.abs(q.z - Lk.z) < Lk.w / 2) { if (Lk.joined) { const w2 = inWorld(I, q.x, 0, q.z); eye.lon = lonOf(w2.x); eye.lat = latOf(w2.z); } goThrough(I, Lk); return; }   // (v1293: through to the next room)
   const free = (u, v) => freeIn(I, u, v);
   let u = q.x, v = q.z;
   if (!free(u, v)) { if (free(u, p.z)) v = p.z; else if (free(p.x, v)) u = p.x; else return; }

@@ -4,7 +4,7 @@
 // front's central pavilion (Richard Morris Hunt's, 1902: three great arches between paired Corinthian columns, the
 // uncarved blocks over them, the cornice), its banners, the steps down to the avenue, and the two fountains.
 import * as THREE from 'three';
-import { buildInterior, buildWingRoom, buildCorridor } from './interior3d.js';
+import { buildInterior, buildWingRoom, buildCorridor, buildChildren } from './interior3d.js';
 
 const mat = (rgb, extra = {}) => new THREE.MeshLambertMaterial({ color: new THREE.Color().setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace), ...extra });
 
@@ -676,17 +676,25 @@ function buildLibroom(b, wx, wz) {
   // Village Green Way; the reading room's way through on its west wall and the hall's at its east end lead each to the
   // other (bay3d.js goThrough), the corridor between them walked in a blink
   if (S._wingG) { const { G, sgn, H } = S._wingG; delete S._wingG; const sc = 12.7, key = 'swh-wing';
-    const R = buildWingRoom({ ws: sgn, xi: H - 0.3 }), Wf = new THREE.Group(); Wf.position.set(0, 0, -sc); G.add(Wf); R.group.visible = false; Wf.add(R.group);
-    const e2 = { name, key, label: 'the front desk', panes: [], frame: Wf, inside: R.group, room: R.room, blocks: R.blocks, floor: R.floor, wins: R.wins, door: R.door, links: [{ ...R.link, to: 'swh-corridor' }] };
+    const R = buildWingRoom({ ws: sgn, xi: H - 0.3, floor: I.floor, ceil: I.floor + 2.65 }), Wf = new THREE.Group(); Wf.position.set(0, 0, -sc); G.add(Wf); R.group.visible = false; Wf.add(R.group);
+    const e2 = { name, key, label: 'the front desk', panes: [], frame: Wf, inside: R.group, room: R.room, blocks: R.blocks, floor: R.floor, wins: R.wins, door: R.door, links: [{ ...R.link, to: 'swh-children' }] };
     const j = INTERIORS.findIndex(x => x.key === key); if (j >= 0) INTERIORS[j] = e2; else INTERIORS.push(e2);
     // (v1294) the corridor between, in the shingled gable west of the reading room, its stacks either side; out of it by
     // the reading room's front door (🚪 Go out)
     const C = buildCorridor({ x0: e.room.x0 - 0.45, zc: 1.2, floor: I.floor }); C.group.visible = false; L.add(C.group);
-    const ec = { name, key: 'swh-corridor', label: 'the corridor and its stacks', panes: [], frame: L, inside: C.group, room: C.room, area: C.area, blocks: C.blocks, floor: C.floor, wins: [], door: e.door,
-      links: [{ ...C.links[0], to: name }, { ...C.links[1], to: key }] };
+    const ec = { name, key: 'swh-corridor', label: 'the corridor and its stacks', panes: [], frame: L, inside: C.group, room: C.room, area: C.area, blocks: C.blocks, floor: C.floor, wins: [], door: e.door, inner: true,
+      links: [{ ...C.links[0], to: name }, { ...C.links[1], to: 'swh-children' }] };
     const jc = INTERIORS.findIndex(x => x.key === ec.key); if (jc >= 0) INTERIORS[jc] = ec; else INTERIORS.push(ec);
+    // (v1295) the children's room between the corridor's end and the hall, in the wing's cross gable: its openings put where
+    // the corridor's and the hall's are, so the three rooms join and you see from one into the next
+    g.updateMatrixWorld(true); const inG = (F, x, z) => { const v = G.worldToLocal(F.localToWorld(new THREE.Vector3(x, 0, z))); return { w: sgn * v.x, s: -v.z }; };
+    const cE = inG(L, C.links[1].x, C.links[1].z), cW = inG(Wf, R.link.x, R.link.z);
+    const K = buildChildren({ ws: sgn, floor: I.floor, ceil: I.floor + 2.75, wE: cE.w, sE: cE.s, wW: cW.w, sW: cW.s }); K.group.visible = false; G.add(K.group);
+    const ek = { name, key: 'swh-children', label: "the children's room", panes: [], frame: G, inside: K.group, room: K.room, area: K.area, blocks: K.blocks, floor: K.floor, wins: K.wins, door: { ...R.door, z: R.door.z - sc }, inner: true,
+      links: [{ ...K.links[0], to: 'swh-corridor' }, { ...K.links[1], to: key }] };
+    { const k2 = INTERIORS.findIndex(x => x.key === ek.key); if (k2 >= 0) INTERIORS[k2] = ek; else INTERIORS.push(ek); }
     e.links = [{ x: e.room.x0 - 0.45, z: 1.2, w: 1.6, out: -1, to: 'swh-corridor' }];
-    g.userData.wingBody = ms => { for (const E of [e2, ec]) E.panes.push(...ms); for (const m of ms) m.visible = !e2.inside.visible && !ec.inside.visible; }; }   // (its lidar blocks, terrain3d.js b.wb: out of the hall's way while you're in it)   // (v1276: its windows from outside, out of the way of the view out)
+    g.userData.wingBody = ms => { for (const E of [e2, ec, ek]) E.panes.push(...ms); for (const m of ms) m.visible = !e2.inside.visible && !ec.inside.visible && !ek.inside.visible; }; }   // (its lidar blocks, terrain3d.js b.wb: out of the hall's way while you're in it)   // (v1276: its windows from outside, out of the way of the view out)
   g.userData.ownBody = meshes => { e.panes.push(...meshes); for (const m of meshes) m.visible = !e.inside.visible; };
   return g;
 }

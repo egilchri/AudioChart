@@ -69,7 +69,7 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
   const g = new THREE.Group(); g.name = 'interior';
   let sd = seed * 7919 + 1; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const T = 0.35, xi = W / 2 - T, zi = D / 2 - T, H = ceil - floor;   // (the inside faces of the walls)
-  const SWH = style === 'swh';
+  const SWH = style === 'swh', WAY_AT = 1.2, WAY_W = 1.6;   // (Southwest Harbor: the way through in the west wall, where along it, how wide)
   const plaster = SWH ? cypress() : mat(style === 'rockland' ? [172, 186, 220] : style === 'nh' ? [242, 242, 236] : style === 'neh' ? [204, 220, 200] : [232, 222, 196], 0.45), wood = mat([92, 58, 34], 0.3), woodL = mat([128, 86, 50], 0.3), ceilM = mat([244, 240, 228], 0.55);
   const brass = mat([190, 150, 70], 0.4), green = mat([30, 92, 58], 0.5), leather = mat([96, 40, 28], 0.3), sky = new THREE.MeshBasicMaterial({ color: col([214, 230, 240]) }),
     glassM = new THREE.MeshBasicMaterial({ color: col([200, 220, 230]), transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide });
@@ -113,6 +113,9 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
     const gap = bay && bay.side === side ? [bay.at * sgn - (bay.w / 2 - T), bay.at * sgn + (bay.w / 2 - T)] : null;
     let spans = gap ? [[-L / 2, gap[0]], [gap[1], L / 2]] : [[-L / 2, L / 2]];
     if (style === 'rockland' && nx) { const cu = RZN * sgn; spans = spans.flatMap(([a, b]) => a < cu && cu < b ? [[a, cu], [cu, b]] : [[a, b]]); }
+    const way = SWH && side === 'x-' ? [WAY_AT * sgn - WAY_W / 2, WAY_AT * sgn + WAY_W / 2] : null;   // (v1295: the way through, open: the corridor beyond it)
+    if (way) { spans = spans.flatMap(([a, b]) => a < way[0] && way[1] < b ? [[a, way[0]], [way[1], b]] : [[a, b]]);
+      const lt = new THREE.Mesh(new THREE.PlaneGeometry(WAY_W, H - 2.3), plasterAt(side, WAY_AT)); lt.position.set(x, floor + 2.3 + (H - 2.3) / 2, z + WAY_AT); lt.rotation.y = th; g.add(lt); }
     for (const [a, b] of spans) {
       if (b - a < 0.02) continue;
       const sh = new THREE.Shape(); sh.moveTo(a, -H / 2); sh.lineTo(b, -H / 2); sh.lineTo(b, H / 2); sh.lineTo(a, H / 2); sh.lineTo(a, -H / 2);
@@ -124,8 +127,9 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
     }
     // the oak wainscot, up to the windows' sills, and its moulding; the cornice at the ceiling
     const along = nx ? [0.06, 0.32, L] : [L, 0.32, 0.06];
-    put(style === 'nh' ? white : wood, x + nx * 0.03, floor, z + nz * 0.03, ...along);   // (v1278: North Haven's base is white)
-    put(style === 'nh' ? white : woodL, x + nx * 0.06, floor + 0.3, z + nz * 0.06, nx ? 0.08 : L, 0.05, nx ? L : 0.08);
+    for (const [a, b] of way ? [[-L / 2, WAY_AT - WAY_W / 2 - 0.1], [WAY_AT + WAY_W / 2 + 0.1, L / 2]] : [[-L / 2, L / 2]]) { const Lw = b - a, m = (a + b) / 2, ox = nx ? 0 : m, oz = nx ? m : 0;   // (v1295: not across the way through)
+      put(style === 'nh' ? white : wood, x + nx * 0.03 + ox, floor, z + nz * 0.03 + oz, ...(nx ? [0.06, 0.32, Lw] : [Lw, 0.32, 0.06]));   // (v1278: North Haven's base is white)
+      put(style === 'nh' ? white : woodL, x + nx * 0.06 + ox, floor + 0.3, z + nz * 0.06 + oz, nx ? 0.08 : Lw, 0.05, nx ? Lw : 0.08); }
     if (!SWH) put(white, x + nx * 0.1, ceil - 0.3, z + nz * 0.1, nx ? 0.2 : L, 0.3, nx ? L : 0.2);
   }
   // a point on a wall: u along it (its own z for x walls, x for z walls), off it by o into the room
@@ -342,7 +346,7 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
   // vestibule, the desk and a painting
   // (v1279, Southwest Harbor) the chimney breast on the south wall; the way through to the newer rooms in the west wall,
   // and the carved board beside it
-  const SWF = 0, SWO = 1.2, SWP = 3.55, SWC = -3.15, SWOW = 1.6, SWM = -2.15, SWMW = 4.9, SWT = 2.55;   // (v1280: the fireplace in the middle of the south wall, as the photographs show it; the glass case under the west window)
+  const SWF = 0, SWO = WAY_AT, SWP = 3.55, SWC = -3.15, SWOW = WAY_W, SWM = -2.15, SWMW = 4.9, SWT = 2.55;   // (v1280: the fireplace in the middle of the south wall, as the photographs show it; the glass case under the west window)
   if (SWH) keepClear.push({ side: 'z+', at: SWF, w: 3.1 }, { side: 'z+', at: SWC, w: 1.45 }, { side: 'x-', at: SWO, w: SWOW + 0.2 }, { side: 'x-', at: SWP, w: 1.0 },
     { side: 'x-', at: SWM, w: SWMW }, { side: 'x-', at: SWT, w: 0.9 }, { side: 'x+', at: 0.95, w: 0.45 });   // (v1292: the magazine wall, the tall case, the door's sidelight)
   if (style === 'camden') keepClear.push({ side: 'z-', at: 0, w: 2.4 }, { side: 'x+', at: 0.1, w: 2.8 }, { side: 'x-', at: 0, w: 3.2 });   // (v1282: the fireplace, the stair alcove, the doorway's pavilion)
@@ -1089,7 +1093,7 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
       c.fillStyle = '#f8f6ee'; c.fillRect(30, 8, 68, 6); let s3 = 5; const r3 = () => (s3 = (s3 * 16807) % 2147483647) / 2147483647;
       for (const [x0, x1, y0, y1] of [[0, 34, 40, 190], [94, 128, 40, 190], [40, 88, 90, 176]]) { c.fillStyle = '#d6c8b0'; c.fillRect(x0, y0, x1 - x0, y1 - y0);
         for (let y = y0 + 4; y < y1 - 10; y += 22) for (let x = x0 + 2; x < x1 - 2; ) { const t2 = 2 + r3() * 3; c.fillStyle = `rgb(${BINDINGS[r3() * BINDINGS.length | 0]})`; c.fillRect(x, y + 4 + r3() * 4, t2, 14); x += t2 + 0.5; } } });
-    const [vx, vz] = onWall('x-', SWO, 0.012); flat(view, OW, OH, vx, floor + OH / 2, vz, Math.PI / 2);
+    void view;   // (v1295: the painted view gone; the corridor itself is through it)
     for (const k of [-1, 1]) { const [px, pz] = onWall('x-', SWO + k * (OW / 2 + 0.06), 0.04); put(OAKS, px, floor, pz, 0.08, OH + 0.1, 0.12); }
     { const [px, pz] = onWall('x-', SWO, 0.04); put(OAKS, px, floor + OH, pz, 0.08, 0.14, OW + 0.26); }
     // the board "Endowing The Future Of The Library": a gold field, a great carved leaf (a canoe's shape) down its middle, the donors' oval plaques either side
@@ -1285,7 +1289,9 @@ export function buildWingRoom({ ws = 1, xi = 5.2, zi = 3.4, floor = 0.5, ceil = 
   const WALL = mat([238, 232, 214], 0.42), WHITE = mat([246, 246, 242], 0.45), CHERRY = mat([140, 62, 34], 0.32), CHERRYL = mat([168, 84, 46], 0.32), DARK = mat([40, 38, 40], 0.3), BLUEB = mat([44, 72, 140], 0.35);
   // the floor (carpet), the walls, the dropped ceiling
   { const t = carpet(); t.repeat.set(2 * xi / 1.6, 2 * zi / 1.6); const f = new THREE.Mesh(new THREE.PlaneGeometry(2 * xi, 2 * zi), mat([214, 210, 200], 0.3, { map: t })); f.rotation.x = -Math.PI / 2; f.position.set(0, floor + 0.002, 0); g.add(f); }
-  for (const s of [-1, 1]) { put(WALL, s * (xi + 0.05), floor, 0, 0.1, H, 2 * zi + 0.2); put(WALL, 0, floor, s * (zi + 0.05), 2 * xi + 0.2, H, 0.1); put(WHITE, s * (xi - 0.01), floor, 0, 0.02, 0.1, 2 * zi); put(WHITE, 0, floor, s * (zi - 0.01), 2 * xi, 0.1, 0.02); }
+  const LW = 1.7, LH = 2.2;   // (v1295: the way through to the children's room, open)
+  put(WALL, -xi - 0.05, floor, (-zi - 0.1 + linkZ - LW / 2) / 2, 0.1, H, linkZ - LW / 2 + zi + 0.1); put(WALL, -xi - 0.05, floor, (zi + 0.1 + linkZ + LW / 2) / 2, 0.1, H, zi + 0.1 - linkZ - LW / 2); put(WALL, -xi - 0.05, floor + LH, linkZ, 0.1, H - LH, LW);
+  for (const s of [-1, 1]) { if (s > 0) put(WALL, s * (xi + 0.05), floor, 0, 0.1, H, 2 * zi + 0.2); put(WALL, 0, floor, s * (zi + 0.05), 2 * xi + 0.2, H, 0.1); if (s > 0) put(WHITE, s * (xi - 0.01), floor, 0, 0.02, 0.1, 2 * zi); else for (const [a2, b2] of [[-zi, linkZ - LW / 2], [linkZ + LW / 2, zi]]) put(WHITE, -xi + 0.01, floor, (a2 + b2) / 2, 0.02, 0.1, b2 - a2); put(WHITE, 0, floor, s * (zi - 0.01), 2 * xi, 0.1, 0.02); }
   { const tiles = tex(128, 128, (c, w, h) => { c.fillStyle = '#f2f0ea'; c.fillRect(0, 0, w, h); for (let k = 0; k < 900; k++) { c.fillStyle = `rgba(150,146,136,${Math.random() * 0.18})`; c.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); } c.fillStyle = '#c9c6bc'; c.fillRect(0, 0, w, 3); c.fillRect(0, 0, 3, h); c.fillRect(0, h / 2 - 1, w, 2); });
     tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping; tiles.repeat.set(2 * xi / 1.22, 2 * zi / 1.22);
     const cl = new THREE.Mesh(new THREE.PlaneGeometry(2 * xi, 2 * zi), lit(tiles)); cl.rotation.x = Math.PI / 2; cl.position.set(0, ceil - 0.002, 0); g.add(cl);
@@ -1363,14 +1369,14 @@ export function buildWingRoom({ ws = 1, xi = 5.2, zi = 3.4, floor = 0.5, ceil = 
     flat(lit(ns), 0.6, 0.18, 2.75, floor + 1.75, -zi + 0.012, 's'); }
   // ── the east end: the way through to the corridor (cream walls, the mint ceiling, its lamps, far off the reading room's
   // wood); the public computers north of it; a painting of the harbour over them; EXIT over it
-  { const OW = 1.3, OH = 2.2, cor = tex(160, 256, (c, w, h) => { const vx = w / 2, vy = h * 0.47;
+  { const OW = 1.7, OH = 2.2, cor = tex(160, 256, (c, w, h) => { const vx = w / 2, vy = h * 0.47;
       c.fillStyle = '#e8e2cc'; c.fillRect(0, 0, w, h); c.fillStyle = '#b8d0c4'; c.beginPath(); c.moveTo(0, 0); c.lineTo(w, 0); c.lineTo(vx + 14, vy - 22); c.lineTo(vx - 14, vy - 22); c.fill();
       c.fillStyle = '#c8bca4'; c.beginPath(); c.moveTo(0, h); c.lineTo(w, h); c.lineTo(vx + 14, vy + 22); c.lineTo(vx - 14, vy + 22); c.fill();
       c.fillStyle = '#d6d0bc'; c.beginPath(); c.moveTo(0, 0); c.lineTo(vx - 14, vy - 22); c.lineTo(vx - 14, vy + 22); c.lineTo(0, h); c.fill(); c.beginPath(); c.moveTo(w, 0); c.lineTo(vx + 14, vy - 22); c.lineTo(vx + 14, vy + 22); c.lineTo(w, h); c.fill();
       c.fillStyle = '#a8703c'; c.fillRect(vx - 14, vy - 22, 28, 44); c.fillStyle = '#6a3a20'; for (let k = 0; k < 4; k++) c.fillRect(vx - 12 + k * 7, vy - 18, 5, 36);
       c.fillStyle = '#fff8e0'; for (const [x, y, s] of [[22, 90, 1], [w - 22, 90, 1], [52, 112, 0.6], [w - 52, 112, 0.6]]) { c.fillRect(x - 7 * s, y - 10 * s, 14 * s, 20 * s); }
       c.fillStyle = '#7a5a3a'; for (const [x, y, s] of [[14, 130, 1], [w - 14, 130, 1]]) c.fillRect(x - 9 * s, y - 12 * s, 18 * s, 22 * s); });
-    flat(new THREE.MeshBasicMaterial({ map: cor }), OW, OH, -xi + 0.012, floor + OH / 2, linkZ, 'w');
+    void cor;   // (v1295: the painted corridor gone; the children's room is through it)
     for (const k of [-1, 1]) put(WHITE, -xi + 0.04, floor, linkZ + k * (OW / 2 + 0.05), 0.08, OH + 0.08, 0.1); put(WHITE, -xi + 0.04, floor + OH, linkZ, 0.08, 0.1, OW + 0.2);
     const ex = tex(96, 40, (c, w, h) => { c.fillStyle = '#f4f0e6'; c.fillRect(0, 0, w, h); c.fillStyle = '#c8201c'; c.font = 'bold 26px Arial'; c.textAlign = 'center'; c.fillText('EXIT', w / 2, 30); });
     const EX = lit(ex, { side: THREE.DoubleSide });
@@ -1402,7 +1408,7 @@ export function buildWingRoom({ ws = 1, xi = 5.2, zi = 3.4, floor = 0.5, ceil = 
   if (books.length) { const unit = new THREE.BoxGeometry(1, 1, 1); unit.translate(0, 0.5, 0); const I = new THREE.InstancedMesh(unit, new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: col([60, 54, 46]) }), books.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
     books.forEach(([x, y, z, t, h, d, c], i) => { I.setMatrixAt(i, m4.compose(p.set(x, y, z), q, sc.set(t, h, d))); I.setColorAt(i, col(c)); }); g.add(I); }
   return { group: g, room: { x0: -xi + 0.4, x1: xi - 0.4, z0: -zi + 0.4, z1: zi - 0.4 }, blocks, floor, wins,
-    door: { x: X(xi + 0.15), z: doorZ, w: 1.7, out: ws }, link: { x: X(-xi), z: linkZ, w: 1.3, out: -ws } };
+    door: { x: X(xi + 0.15), z: doorZ, w: 1.7, out: ws }, link: { x: X(-xi), z: linkZ, w: 1.7, out: -ws } };
 }
 
 // ── (v1294, asked: "build the corridor between them. Off to the side, in that corridor, are more stacks") the corridor
@@ -1463,16 +1469,10 @@ export function buildCorridor({ x0, zc, floor, LC = 10.6, CH = 2.6, dn = 5.9, ds
     blk(u - D2 / 2, u + D2 / 2, v0, v1, Math.min(0.2, D2 / 2 - 0.02)); };
   for (const [va, vb] of [[-HW - 0.15, -dn + 1.15], [HW + 0.15, ds - 1.0]]) {
     range(s0 + 0.18, va, vb, -1); for (const u of [2.25, 4.15, 5.55, 7.65, 9.1]) range(u, va, vb, 0); range(s1 - 0.18, va, vb, 1); }
-  // the ends: a glimpse of the reading room east (its warm boards, its shelves), of the wing west (white, its lights)
-  { const room = tex(128, 200, (c, w, h) => { c.fillStyle = '#b87a44'; c.fillRect(0, 0, w, h); c.fillStyle = '#d8a060'; c.fillRect(0, 0, w, 44); for (let y = 50; y < h - 30; y += 18) { c.fillStyle = 'rgba(80,44,20,0.35)'; c.fillRect(0, y, w, 2); }
-      c.fillStyle = '#6a3a1e'; c.fillRect(10, 90, 108, 80); for (let r = 0; r < 4; r++) for (let x = 12; x < 116; x += 5) { c.fillStyle = `hsl(${(x * 37 + r * 50) % 360},35%,${40 + (x % 3) * 10}%)`; c.fillRect(x, 94 + r * 19, 4, 14); }
-      c.fillStyle = '#7a3030'; c.fillRect(40, 54, 48, 14); c.fillStyle = '#e8eef0'; c.fillRect(42, 68, 44, 18); c.fillStyle = '#8a8478'; c.fillRect(0, h - 30, w, 30); });
-    flat(lit(room), 2 * HW - 0.02, CH - 0.02, 0.4, floor + CH / 2, 0, 'w');
-    const wing = tex(128, 200, (c, w, h) => { c.fillStyle = '#eeeae0'; c.fillRect(0, 0, w, h); c.fillStyle = '#f6f4ee'; c.fillRect(0, 0, w, 40); c.fillStyle = '#fffbe8'; c.beginPath(); c.ellipse(64, 20, 16, 5, 0, 0, 7); c.fill();
-      c.fillStyle = '#8a3a20'; c.fillRect(6, 70, 40, 100); c.fillRect(82, 70, 40, 100); c.fillStyle = '#3a5a9a'; c.fillRect(10, 74, 32, 92); for (let r = 0; r < 5; r++) for (let x = 12; x < 40; x += 4) { c.fillStyle = `hsl(${(x * 53 + r * 40) % 360},45%,55%)`; c.fillRect(x, 78 + r * 18, 3, 13); c.fillRect(x + 74, 78 + r * 18, 3, 13); }
-      c.fillStyle = '#c03028'; c.fillRect(54, 48, 20, 8); c.fillStyle = '#b8b0a0'; c.fillRect(0, h - 30, w, 30); });
-    flat(lit(wing), 2 * HW - 0.02, CH - 0.02, LC - 0.02, floor + CH / 2, 0, 'e');
-    for (const sv of [-1, 1]) put(WHITE, LC - 0.06, floor, sv * (HW - 0.04), 0.1, CH, 0.08); }
+  // the ends: open, on the reading room (east) and the children's room (west); white casings (v1295: no painted glimpses)
+  for (const sv of [-1, 1]) put(WHITE, LC - 0.06, floor, sv * (HW - 0.04), 0.1, CH, 0.08);
+  { const sg = new THREE.Shape(); sg.moveTo(-1.2, -0.2); sg.lineTo(1.2, -0.2); sg.lineTo(1.2, 3); sg.lineTo(-1.2, 3); const hole = new THREE.Path(); hole.moveTo(-HW, -0.1); hole.lineTo(HW, -0.1); hole.lineTo(HW, CH); hole.lineTo(-HW, CH); hole.lineTo(-HW, -0.1); sg.holes.push(hole);
+    const k = new THREE.Mesh(new THREE.ShapeGeometry(sg), new THREE.MeshLambertMaterial({ color: col([236, 228, 204]), emissive: col([236, 228, 204]).multiplyScalar(0.42), side: THREE.DoubleSide })); k.rotation.y = Math.PI / 2; k.position.set(X(0.02), floor, Z(0)); g.add(k); }   // (between the reading room's wall and the corridor: no gap to see out by)
   if (books.length) { const unit = new THREE.BoxGeometry(1, 1, 1); unit.translate(0, 0.5, 0); const I = new THREE.InstancedMesh(unit, new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: col([60, 54, 46]) }), books.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
     books.forEach(([x, y, z, t, h, d, c], i) => { I.setMatrixAt(i, m4.compose(p.set(x, y, z), q, sc.set(d, h, t))); I.setColorAt(i, col(c)); }); g.add(I); }
   // where you can stand: the corridor, through the openings, the stacks (0.35 m off their walls)
@@ -1482,4 +1482,94 @@ export function buildCorridor({ x0, zc, floor, LC = 10.6, CH = 2.6, dn = 5.9, ds
     return u >= s0 + 0.35 && u <= s1 - 0.35 && ((v <= -HW - 0.1 && v >= -dn + 0.35) || (v >= HW + 0.1 && v <= ds - 0.35)); };
   const room = { x0: X(Math.max(LC, s1 + 0.2)), x1: X(0.3), z0: Z(-dn), z1: Z(ds) };
   return { group: g, room, area, blocks, floor, wins: [], links: [{ x: x0, z: zc, w: 2 * HW, out: 1 }, { x: X(LC), z: zc, w: 2 * HW, out: -1 }] };
+}
+
+// ── (v1295, asked: "build the children's area at the corridor's end") where the corridor from the reading room meets the
+// wing, in the wing's cross gable: the children's room, as the photo-sphere tour (2016) passes through it. A dropped ceiling
+// of white tiles and round flush lights; cherry bookcases with blue backs round the walls and stood in the room, a yellow
+// "Juvenile Audio Books" sign; a high blue table with stools; and to the south, round the corner, the young adults' corner
+// under its windows: beanbags, a round table. The way through runs across its south side, the corridor's opening (east)
+// to the hall's (west). Frame: the wing's (w west, s north from the wing's south end; x = ws * w, z = -s), y up.
+export function buildChildren({ ws = -1, floor = 0.9, ceil = 3.65, wE, sE, wW, sW, s0 = 9.3, s1 = 18.3, ya = [-13.0, -7.6, 5.4] }) {
+  const g = new THREE.Group(), blocks = [], books = [], X = w => ws * w, Z = s => -s, H = ceil - floor, OW = 1.7, OH = 2.3;
+  const put = (m, w, y, s, dw, h, ds) => { const k = new THREE.Mesh(new THREE.BoxGeometry(dw, h, ds), m); k.position.set(X(w), y + h / 2, Z(s)); g.add(k); return k; };
+  const blk = (w0, w1, a, b, pad = 0) => blocks.push([Math.min(X(w0), X(w1)) + pad, Math.max(X(w0), X(w1)) - pad, Math.min(Z(a), Z(b)) + pad, Math.max(Z(a), Z(b)) - pad]);
+  const tex = (w, h, draw) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const lit = (t, extra = {}) => new THREE.MeshLambertMaterial({ map: t, emissive: col([150, 146, 140]), emissiveMap: t, ...extra });
+  const FACE = { s: Math.PI, n: 0, w: ws * -Math.PI / 2, e: ws * Math.PI / 2 };   // (a picture facing south (−s, +z), north, west (+w), east)
+  const flat = (m, a, b, w, y, s, face) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(a, b), m); q.position.set(X(w), y, Z(s)); q.rotation.y = FACE[face]; g.add(q); return q; };
+  const WALL = mat([238, 232, 214], 0.42), WHITE = mat([246, 246, 242], 0.45), CHERRY = mat([140, 62, 34], 0.32), CHERRYL = mat([168, 84, 46], 0.32), BLUE = mat([52, 88, 168], 0.38), DARK = mat([40, 38, 40], 0.3);
+  const [yw0, yw1, ys0] = ya;
+  // floor (carpet) over the room and the corner; ceiling tiles, round lights
+  const slab = (w0, w1, a, b, m, y) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(Math.abs(w1 - w0), b - a), m); p.rotation.x = y === floor ? -Math.PI / 2 : Math.PI / 2; p.position.set(X((w0 + w1) / 2), y + (y === floor ? 0.002 : -0.002), Z((a + b) / 2)); g.add(p); };
+  { const t = carpet(); t.repeat.set(5, 5); const C = mat([200, 206, 214], 0.3, { map: t }); slab(wE, wW, s0, s1, C, floor); slab(yw0, yw1, ys0, s0 + 0.01, C, floor);
+    const tiles = tex(128, 128, (c, w, h) => { c.fillStyle = '#f2f0ea'; c.fillRect(0, 0, w, h); for (let k = 0; k < 900; k++) { c.fillStyle = `rgba(150,146,136,${Math.random() * 0.18})`; c.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); } c.fillStyle = '#c9c6bc'; c.fillRect(0, 0, w, 3); c.fillRect(0, 0, 3, h); c.fillRect(0, h / 2 - 1, w, 2); });
+    tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping; tiles.repeat.set(7, 7); const T = lit(tiles); slab(wE, wW, s0, s1, T, ceil); slab(yw0, yw1, ys0, s0 + 0.01, T, ceil);
+    const LT = new THREE.MeshBasicMaterial({ color: col([255, 250, 236]) });
+    for (const [w, s] of [[-11.5, 11.8], [-7.4, 11.8], [-11.5, 14.6], [-7.4, 14.6], [-11.5, 17.2], [-7.4, 17.2], [-10.3, 7.2]]) { const d = new THREE.Mesh(new THREE.CircleGeometry(0.22, 20), LT); d.rotation.x = Math.PI / 2; d.position.set(X(w), ceil - 0.01, Z(s)); g.add(d); } }
+  // walls: the east (its opening to the corridor), the west (the hall's wall is the other side of it: its opening), the north;
+  // the south, broken by the corner; the corner's own three walls
+  const wallAlong = (w, a, b, cuts) => { let s = a; for (const [c0, c1] of [...cuts, [b, b]]) { if (c0 > s) put(WALL, w, floor, (s + c0) / 2, 0.1, H, c0 - s); s = c1; } for (const [c0, c1] of cuts) put(WALL, w, floor + OH, (c0 + c1) / 2, 0.1, H - OH, c1 - c0); };
+  const wallAcross = (s, a, b, m = WALL) => put(m, (a + b) / 2, floor, s, Math.abs(b - a), H, 0.1);
+  wallAlong(wE - 0.05, s0 - 0.05, s1 + 0.05, [[sE - OW / 2, sE + OW / 2]]); wallAlong(wW + 0.05, s0 - 0.05, s1 + 0.05, [[sW - OW / 2, sW + OW / 2]]);
+  wallAcross(s1 + 0.05, wE, wW); wallAcross(s0 - 0.05, wE, yw0); wallAcross(s0 - 0.05, yw1, wW);
+  put(WALL, yw0 - 0.05, floor, (ys0 + s0) / 2, 0.1, H, s0 - ys0); put(WALL, yw1 + 0.05, floor, (ys0 + s0) / 2, 0.1, H, s0 - ys0);
+  for (const [w, s] of [[wE, sE], [wW, sW]]) { for (const k of [-1, 1]) put(WHITE, w, floor, s + k * (OW / 2 + 0.04), 0.16, OH + 0.06, 0.08); put(WHITE, w, floor + OH, s, 0.16, 0.08, OW + 0.16); }   // (the openings' white casings)
+  { const sk = (w0, w1, s) => put(WHITE, (w0 + w1) / 2, floor, s, Math.abs(w1 - w0), 0.1, 0.02); sk(wE, wW, s1 - 0.01); }
+  // the corner's windows, south: white sash, blinds half down, daylight
+  const day = tex(64, 96, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#eef4f8'); gr.addColorStop(0.6, '#dfe8e0'); gr.addColorStop(1, '#8a9a72'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(70,100,60,0.7)'; c.fillRect(0, h * 0.62, w, h * 0.12); });
+  const wins = [], BL = mat([246, 244, 236], 0.5);
+  { const n = 3, span = yw1 - yw0; for (let k = 0; k < n; k++) { const w = yw0 + span * (k + 0.5) / n, y0 = floor + 0.85, wh = 1.5;
+      put(WALL, w, floor, ys0 - 0.05, span / n, 0.85, 0.1); flat(new THREE.MeshBasicMaterial({ map: day }), 1.0, wh, w, y0 + wh / 2, ys0 - 0.04, 'n');
+      for (const d of [-0.53, 0.53]) put(WHITE, w + d, y0 - 0.05, ys0, 0.07, wh + 0.1, 0.1); put(WHITE, w, y0 - 0.06, ys0 + 0.05, 1.2, 0.05, 0.16); put(WHITE, w, y0 + wh, ys0, 1.12, 0.07, 0.1); put(WHITE, w, y0 + wh / 2, ys0 - 0.02, 1.0, 0.04, 0.06);
+      put(BL, w, y0 + wh * 0.62, ys0 + 0.03, 1.0, wh * 0.38, 0.02);
+      for (const d of [-1, 1]) put(WALL, w + d * (span / n / 2 - (span / n - 1.14) / 4), y0, ys0 - 0.05, (span / n - 1.14) / 2, wh, 0.1);
+      put(WALL, w, y0 + wh, ys0 - 0.05, span / n, H - 0.85 - wh, 0.1);
+      wins.push({ x: X(w), z: Z(ys0), nx: 0, nz: 1, half: 0.5, y0, y1: y0 + wh, stand: { u: X(w), v: Z(ys0 + 0.8) } }); } }
+  // shelving: cherry, the backs blue; books on it (instanced at the end)
+  const cases = (w0, w1, s, face, h = 1.55, rows = 4, back = true) => {   // (a run along w at s, the books facing face: +1 north, −1 south)
+    const L = Math.abs(w1 - w0), wm = (w0 + w1) / 2, d = 0.34;
+    if (back) put(BLUE, wm, floor + 0.08, s - face * 0.15, L, h - 0.1, 0.02);
+    put(CHERRY, wm, floor, s, L, 0.08, d); put(CHERRY, wm, floor + h, s, L + 0.04, 0.04, d + 0.04); for (const w of [w0, w1]) put(CHERRY, w, floor, s, 0.04, h, d);
+    for (let r = 0; r < rows; r++) { const y = floor + 0.1 + r * (h - 0.16) / rows; put(CHERRYL, wm, y, s, L, 0.025, d);
+      let sd = (s * 97 + r * 13 + w0 * 31 + face * 5) | 0; const rnd = () => (sd = (Math.abs(sd) * 16807 + 1) % 2147483647) / 2147483647;
+      for (let w = Math.min(w0, w1) + 0.04; w < Math.max(w0, w1) - 0.05;) { const t = 0.012 + rnd() * 0.03, hb = Math.min(0.16 + rnd() * 0.12, (h - 0.16) / rows - 0.05); if (rnd() < 0.06) { w += 0.1; continue; }
+        books.push([X(w + t / 2), y + 0.025, Z(s + face * 0.02), t, hb, 0.2, BINDINGS[(rnd() * BINDINGS.length) | 0].map(c => Math.min(255, c * 1.3 + 40)), true]); w += t + 0.004; } }
+    blk(w0, w1, s - d / 2, s + d / 2); };
+  const casesS = (w, a, b, face, h = 1.55, rows = 4) => {   // (a run along s at w, the books facing face: +1 west, −1 east)
+    const L = b - a, sm = (a + b) / 2, d = 0.34;
+    put(BLUE, w - face * 0.15, floor + 0.08, sm, 0.02, h - 0.1, L);
+    put(CHERRY, w, floor, sm, d, 0.08, L); put(CHERRY, w, floor + h, sm, d + 0.04, 0.04, L + 0.04); for (const s of [a, b]) put(CHERRY, w, floor, s, d, h, 0.04);
+    for (let r = 0; r < rows; r++) { const y = floor + 0.1 + r * (h - 0.16) / rows; put(CHERRYL, w, y, sm, d, 0.025, L);
+      let sd = (w * 89 + r * 11 + a * 37 + face * 3) | 0; const rnd = () => (sd = (Math.abs(sd) * 16807 + 1) % 2147483647) / 2147483647;
+      for (let s = a + 0.04; s < b - 0.05;) { const t = 0.012 + rnd() * 0.03, hb = Math.min(0.16 + rnd() * 0.12, (h - 0.16) / rows - 0.05); if (rnd() < 0.06) { s += 0.1; continue; }
+        books.push([X(w + face * 0.02), y + 0.025, Z(s + t / 2), t, hb, 0.2, BINDINGS[(rnd() * BINDINGS.length) | 0].map(c => Math.min(255, c * 1.3 + 40)), false]); s += t + 0.004; } }
+    blk(w - d / 2, w + d / 2, a, b); };
+  cases(wE + 0.2, wW - 0.2, s1 - 0.2, -1, 2.0, 5);                    // (the north wall)
+  casesS(wE + 0.2, sE + OW / 2 + 0.3, s1 - 0.4, 1);                   // (the east wall, north of the opening)
+  casesS(wW - 0.2, sW + OW / 2 + 0.3, s1 - 0.4, -1);                  // (the west wall)
+  for (const s of [15.0, 16.5]) { cases(-12.0, -8.6, s, -1, 1.2, 3, false); cases(-12.0, -8.6, s + 0.36, 1, 1.2, 3, false); put(BLUE, -10.3, floor + 0.08, s + 0.18, 3.4, 1.02, 0.02); }   // (two low ranges, back to back)
+  // the yellow sign over the east wall's cases
+  { const sg = tex(256, 48, (c, w, h) => { c.fillStyle = '#f4d23c'; c.fillRect(0, 0, w, h); c.fillStyle = '#2a2a2a'; c.font = 'bold 22px Arial'; c.textAlign = 'center'; c.fillText('Juvenile Audio Books', w / 2, 32); });
+    flat(lit(sg), 0.9, 0.17, wE + 0.39, floor + 1.72, (sE + OW / 2 + 0.3 + s1 - 0.4) / 2, 'w'); }
+  // the high blue table, stools round it
+  { const tw = -9.6, ts = 13.55; put(BLUE, tw, floor + 0.9, ts, 1.6, 0.05, 0.8); for (const [a, b] of [[-0.7, -0.32], [0.7, -0.32], [-0.7, 0.32], [0.7, 0.32]]) put(DARK, tw + a, floor, ts + b, 0.05, 0.9, 0.05);
+    for (const [a, b] of [[-0.5, -0.65], [0.5, -0.65], [-0.5, 0.65], [0.5, 0.65]]) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 16), BLUE); st.position.set(X(tw + a), floor + 0.64, Z(ts + b)); g.add(st);
+      for (const k of [-1, 1]) put(DARK, tw + a + k * 0.09, floor, ts + b, 0.03, 0.62, 0.03); }
+    blk(tw - 0.95, tw + 0.95, ts - 0.9, ts + 0.9); }
+  // the young adults' corner: beanbags, a round table and its chairs
+  { const bean = (w, s, c) => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 12), mat(c, 0.32)); b.scale.set(1, 0.6, 1); b.position.set(X(w), floor + 0.24, Z(s)); g.add(b); blk(w - 0.3, w + 0.3, s - 0.3, s + 0.3); };
+    bean(yw0 + 0.6, ys0 + 0.7, [200, 60, 50]); bean(yw0 + 1.5, ys0 + 0.6, [60, 120, 70]); bean(yw1 - 0.6, ys0 + 0.7, [70, 80, 160]);
+    const tw = (yw0 + yw1) / 2 + 0.6, ts = ys0 + 2.0, T = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.04, 26), CHERRYL); T.position.set(X(tw), floor + 0.74, Z(ts)); g.add(T);
+    put(DARK, tw, floor, ts, 0.08, 0.72, 0.08); put(DARK, tw, floor, ts, 0.5, 0.03, 0.5);
+    for (const a of [0, 2.1, 4.2]) { const cw = tw + Math.cos(a) * 0.8, cs = ts + Math.sin(a) * 0.8; put(mat([60, 60, 66], 0.3), cw, floor + 0.44, cs, 0.44, 0.06, 0.44); for (const k of [-1, 1]) put(DARK, cw + k * 0.16, floor, cs, 0.04, 0.44, 0.04); }
+    blk(tw - 1.15, tw + 1.15, ts - 1.15, ts + 1.15); }
+  if (books.length) { const unit = new THREE.BoxGeometry(1, 1, 1); unit.translate(0, 0.5, 0); const I = new THREE.InstancedMesh(unit, new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: col([60, 54, 46]) }), books.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+    books.forEach(([x, y, z, t, h, d, c, alongW], i) => { I.setMatrixAt(i, m4.compose(p.set(x, y, z), q, alongW ? sc.set(t, h, d) : sc.set(d, h, t))); I.setColorAt(i, col(c)); }); g.add(I); }
+  // where you can stand: the room, the corner (0.35 m off the walls)
+  const area = (x, z) => { const w = ws * x, s = -z;
+    if (w >= wE + 0.35 && w <= wW - 0.35 && s >= s0 + 0.35 && s <= s1 - 0.35) return true;
+    return w >= yw0 + 0.35 && w <= yw1 - 0.35 && s >= ys0 + 0.35 && s <= s0 + 0.4; };
+  const xs = [X(wE), X(wW)], room = { x0: Math.min(...xs), x1: Math.max(...xs), z0: Z(s1), z1: Z(ys0) };
+  return { group: g, room, area, blocks, floor, wins, links: [{ x: X(wE), z: Z(sE), w: OW, out: -ws }, { x: X(wW), z: Z(sW), w: OW, out: ws }] };
 }
