@@ -4,7 +4,7 @@
 // front's central pavilion (Richard Morris Hunt's, 1902: three great arches between paired Corinthian columns, the
 // uncarved blocks over them, the cornice), its banners, the steps down to the avenue, and the two fountains.
 import * as THREE from 'three';
-import { buildInterior, buildWingRoom, buildCorridor, buildChildren, buildSomes } from './interior3d.js';
+import { buildInterior, buildWingRoom, buildCorridor, buildChildren, buildSomes, buildBernard } from './interior3d.js';
 
 const mat = (rgb, extra = {}) => new THREE.MeshLambertMaterial({ color: new THREE.Color().setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace), ...extra });
 
@@ -619,7 +619,8 @@ function buildLibroom(b, wx, wz) {
     op(mat([150, 146, 138]), 0, -3.6, 0, W + 0.04, 3.55, D + 0.04);   // the granite underpinning (deep: the ground falls to the Millpond)
     { const sg = (txt, w, h) => { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const c = cv.getContext('2d'); c.fillStyle = '#f6f6f2'; c.fillRect(0, 0, 256, 64); c.strokeStyle = '#1a1a1a'; c.lineWidth = 5; c.strokeRect(5, 5, 246, 54); c.font = 'bold 40px Georgia, serif'; c.textAlign = 'center'; c.fillStyle = '#141414'; c.fillText(txt, 128, 47);
         const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide })); };
-      for (const k of [0, 1]) { const r1 = sg('LIBRARY', 1.9, 0.48); r1.material.side = THREE.FrontSide; r1.position.set(0, PK + 0.42, k ? -0.01 : 0.01); r1.rotation.y = k * Math.PI; OUT.add(r1); }   // (a face each side, each reading right) for (const k of [-0.7, 0.7]) op(white2, k, PK - 0.1, 0, 0.06, 0.32, 0.06);   // (on the ridge)
+      for (const k of [0, 1]) { const r1 = sg('LIBRARY', 1.9, 0.48); r1.material.side = THREE.FrontSide; r1.position.set(0, PK + 0.42, k ? -0.01 : 0.01); r1.rotation.y = k * Math.PI; OUT.add(r1); }   // (a face each side, each reading right)
+      for (const k of [-0.7, 0.7]) op(white2, k, PK - 0.1, 0, 0.06, 0.32, 0.06);   // (on the ridge)
       const r2 = sg('LIBRARY', 0.9, 0.24); r2.position.set(x0 + out * 0.06, fl + 2.45, dr.at); r2.rotation.y = out * Math.PI / 2; OUT.add(r2); }
     // the windows from outside: white casings, two-over-two, dark glass
     const owin = (x, z, nx, nz, w2, y0, h2) => { const G2 = new THREE.Group(); G2.position.set(x + nx * 0.03, 0, z + nz * 0.03); G2.rotation.y = Math.atan2(nx, nz); OUT.add(G2);
@@ -648,6 +649,84 @@ function buildLibroom(b, wx, wz) {
     { const DX = S.sideDoor ?? -5.6, zf = -D / 2 - 0.04; op(white2, DX, fl, zf, dr.w - 0.1, 2.05, 0.05); op(dark, DX, fl + 1.15, zf - 0.03, 0.55, 0.7, 0.02);
       op(mat([200, 196, 188]), DX, fl - 0.08, zf - 0.6, 1.2, 0.08, 1.1); const ST = 5; for (let i = 0; i < ST; i++) { const hh = fl * (1 - (i + 1) / (ST + 1)); op(mat([196, 192, 184]), DX - 0.6 - 0.28 * (i + 0.5), -0.6, zf - 0.85, 0.28, hh + 0.6, 0.9); }
       for (const zr of [zf - 0.42, zf - 1.28]) { const rr = op(dark, DX - 0.6 - 0.7, 0, zr, Math.hypot(1.4, fl) + 0.1, 0.05, 0.05); rr.position.y = fl / 2 + 0.85; rr.rotation.z = Math.atan2(fl, 1.4); op(dark, DX - 2.0, -0.4, zr, 0.05, 1.3, 0.05); op(dark, DX - 0.6, fl - 0.1, zr, 0.05, 1.05, 0.05); } }
+    S._outside = [OUT];
+  } else if (S.front === 'bernard') {
+    // (v1297) the Bass Harbor Memorial Library in Bernard, as Traveler Tina's photograph (2023) and the National Register
+    // nomination (2009) give it: the 1922 block in red brick (terrain3d's plain brick wall, b.bp), a hip roof of weathered
+    // wood shingles, a boxed white cornice, the chimney in the middle of the north wall; on Bernard Road, the portico (an
+    // open gable on two Doric columns and two against the wall, on low brick walls), the door in its stucco surround, the
+    // painted name over it and the fanlight with its keystone over that; a three-part window each side (six-over-six
+    // between two-over-two), soldier-brick lintels, rowlock sills; hydrangeas in granite-curbed beds. Behind, the 1991
+    // addition (b.wb): casements south and north, four tall picture windows and a door at the back. To the south the
+    // children's wing (b.wb), white clapboard, the round window in its gable, its band of windows high on the south; the
+    // entry between, its glass door, the book return by it, the walk to it; the flagpole off the north-east corner
+    const OUT = new THREE.Group(); L.add(OUT);
+    const op = (m, x, y, z, w, h, d) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.position.set(x, y + h / 2, z); OUT.add(k); return k; };
+    const white2 = mat([246, 246, 240]), dark = mat([30, 36, 42]), brick = mat([150, 72, 58]), brick2 = mat([128, 58, 46]), E = S.eave ?? 3.4, PK = S.peak ?? 5.6;
+    { const hr = hipRoof(W + 0.7, D + 0.7, PK - E, mat(S.roof || [118, 112, 104])); hr.position.y = E - 0.02; L.add(hr); }
+    op(white2, 0, E - 0.08, 0, W + 0.66, 0.06, D + 0.66);   // (the soffit)
+    for (const sx of [-1, 1]) op(white2, sx * (W / 2 + 0.03), E - 0.34, 0, 0.06, 0.34, D + 0.12); for (const sz of [-1, 1]) op(white2, 0, E - 0.34, sz * (D / 2 + 0.03), W + 0.12, 0.34, 0.06);
+    op(brick, 0, E - 0.6, -D / 2 + 0.32, 0.95, PK + 0.55 - E + 0.6, 0.62); op(mat([96, 94, 90]), 0, PK + 0.55, -D / 2 + 0.32, 1.05, 0.08, 0.72);   // (the chimney)
+    // windows from outside: [face (+x / -x / +z / -z of which wall plane), at, w, y0 (over the ground), h, kind, plane]
+    const pane = (nx, nz, wp, at, w, y0, h, kind, TR = white2) => { const G2 = new THREE.Group(); G2.position.set(nx ? wp + nx * 0.03 : at, 0, nz ? wp + nz * 0.03 : at); G2.rotation.y = Math.atan2(nx, nz); OUT.add(G2);
+      const bx = (m, u, y, ww, hh, d = 0.04) => { const k = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, d), m); k.position.set(u, y + hh / 2, d / 2); G2.add(k); };
+      bx(dark, 0, y0, w, h, 0.02); bx(TR, 0, y0 - 0.08, w + 0.22, 0.1, 0.07); bx(TR, 0, y0 + h, w + 0.22, 0.12, 0.06); for (const k of [-1, 1]) bx(TR, k * (w / 2 + 0.06), y0, 0.12, h, 0.06);
+      if (kind === 'tri') { for (const k of [-1, 1]) { bx(TR, k * 0.5, y0, 0.08, h, 0.05); bx(TR, k * 0.72, y0, 0.02, h, 0.03); } for (const u of [-0.15, 0.15]) bx(TR, u, y0, 0.02, h, 0.03); bx(TR, 0, y0 + h / 2 - 0.025, w, 0.05, 0.04); for (const f of [0.25, 0.75]) bx(TR, 0, y0 + h * f, 0.92, 0.02, 0.03);
+        bx(brick2, 0, y0 + h + 0.12, w + 0.3, 0.22, 0.03); bx(brick2, 0, y0 - 0.14, w + 0.2, 0.08, 0.14); }
+      else if (kind === 'twelve') { for (const f of [0.25, 0.5, 0.75]) bx(TR, 0, y0 + h * f, w, 0.025, 0.03); for (const u of [-w / 6, w / 6]) bx(TR, u, y0, 0.025, h, 0.03); bx(brick2, 0, y0 + h + 0.12, w + 0.3, 0.22, 0.03); }
+      else if (kind === 'case') { bx(TR, 0, y0, 0.07, h, 0.05); }
+      else if (kind === 'band') { for (const k of [-1, 1]) bx(TR, k * w / 6, y0, 0.07, h, 0.05); }
+      else if (kind === 'tall') { bx(TR, 0, y0 + h * 0.72, w, 0.05, 0.04); }
+      else if (kind === 'door') { bx(mat([236, 236, 230]), 0, y0, w - 0.04, h, 0.04); bx(dark, 0, y0 + h * 0.55, w * 0.5, h * 0.3, 0.05); }
+      else if (kind === 'glass') { bx(mat([70, 96, 110]), 0, y0, w - 0.1, h - 0.1, 0.03); bx(TR, 0, y0 + 1.0, w, 0.08, 0.05); bx(mat([200, 200, 196]), w / 2 - 0.15, y0 + 1.0, 0.04, 0.04, 0.09); } };
+    for (const z of [-3.15, 3.15]) pane(1, 0, W / 2, z, 1.9, fl + 1.0, 1.55, 'tri');
+    for (const x of [-2.0, 2.0]) pane(0, -1, -D / 2, x, 0.95, fl + 1.5, 1.15, 'twelve');
+    const AX = -W / 2 - 8.37;   // the 1991 addition's back wall
+    for (const x of [-9.0, -5.7]) pane(0, 1, D / 2, x, 1.6, fl + 1.15, 1.1, 'case'); pane(0, 1, D / 2, -11.5, 0.95, fl, 2.1, 'door');
+    for (const z of [-3.8, -1.9, 1.9, 3.8]) pane(-1, 0, AX, z, 1.0, fl + 0.1, 2.4, 'tall'); pane(-1, 0, AX, 0, 0.95, fl, 2.1, 'door');
+    for (const x of [-6.6, -10.5]) pane(0, -1, -D / 2, x, 0.8, fl + 1.15, 1.1, 'case');
+    pane(0, 1, 12.8, 0.4, 2.1, fl + 2.2, 0.62, 'band');                    // (the children's wing's band, high on its south)
+    pane(1, 0, 1.6, 6.1, 1.0, fl, 2.2, 'glass'); pane(1, 0, 1.6, 6.75, 0.3, fl + 0.1, 2.0, 'case');   // (the entry's glass door, its sidelight)
+    for (const [x, z] of [[2.6, 7.0], [2.6, 12.8], [-7.5, 12.8], [1.6, 5.15], [1.6, 7.0]]) op(white2, x - 0.05, 0, z, 0.14, x === 1.6 ? 3.2 : 3.3, 0.14);   // (corner boards)
+    // the round window in the wing's gable: a white ring, dark glass, bars out from its middle above, a grid below
+    { const R2 = new THREE.Group(); R2.position.set(2.6 + 0.04, fl + 2.2, 9.9); R2.rotation.y = Math.PI / 2; OUT.add(R2);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.07, 8, 40), white2); R2.add(ring); const gl = new THREE.Mesh(new THREE.CircleGeometry(0.86, 40), dark); gl.position.z = -0.01; R2.add(gl);
+      for (let k = 0; k <= 8; k++) { const a = Math.PI * k / 8, b = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.025, 0.02), white2); b.position.set(Math.cos(a) * 0.43, Math.sin(a) * 0.43, 0); b.rotation.z = a; R2.add(b); }
+      for (const r of [0.3, 0.6]) { const t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.012, 4, 24, Math.PI), white2); R2.add(t); }
+      for (const u of [-0.43, 0.43]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.76, 0.02), white2); b.position.set(u, -0.42, 0); R2.add(b); }
+      const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.86, 0.02), white2); b2.position.set(0, -0.43, 0); R2.add(b2); }
+    // the portico: low brick walls, the columns on them and against the wall, the entablature, the open gable, its roof
+    { const PX = W / 2, PD = 1.6, PZ = 1.35, shing = mat(S.roof || [118, 112, 104]);
+      op(mat([168, 166, 158]), PX + PD / 2, -0.3, 0, PD, fl + 0.28, 2 * PZ - 0.3);
+      for (const s of [-1, 1]) { op(brick, PX + PD / 2, -0.3, s * PZ, PD, fl + 0.7, 0.36); op(mat([150, 146, 138]), PX + PD / 2, fl + 0.4, s * PZ, PD + 0.04, 0.06, 0.42);
+        for (const [x, r] of [[PX + PD - 0.22, 0.12], [PX + 0.1, 0.11]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.88, r, E - 0.35 - (fl + 0.46), 16), white2); c.position.set(x, (E - 0.35 + fl + 0.46) / 2, s * PZ); OUT.add(c); op(white2, x, fl + 0.46, s * PZ, 0.3, 0.08, 0.3); op(white2, x, E - 0.45, s * PZ, 0.3, 0.1, 0.3); } }
+      op(white2, PX + PD / 2, E - 0.35, 0, PD + 0.05, 0.32, 2 * PZ + 0.45);
+      const PH = 0.95, PW = PZ + 0.32, sh = new THREE.Shape(); sh.moveTo(-PW, 0); sh.lineTo(PW, 0); sh.lineTo(0, PH); sh.lineTo(-PW, 0);
+      const pg = new THREE.ExtrudeGeometry(sh, { depth: PD + 0.12, bevelEnabled: false }); pg.rotateY(Math.PI / 2); const pm = new THREE.Mesh(pg, white2); pm.position.set(PX - 0.05, E - 0.04, 0); OUT.add(pm);
+      const sl = Math.hypot(PW + 0.1, PH); for (const s of [-1, 1]) { const k = op(shing, PX + PD / 2 + 0.02, 0, s * (PW + 0.1) / 2, PD + 0.22, 0.07, sl); k.position.y = E - 0.04 + PH / 2 + 0.03; k.rotation.x = s * Math.atan2(PH, PW + 0.1); }
+      // the door in its stucco surround; the painted name; the fanlight and its keystone; the lantern
+      op(mat([232, 228, 214]), PX + 0.02, fl, 0, 0.04, E - 0.4 - fl, 2.0);
+      op(white2, PX + 0.06, fl, 0, 0.05, 2.28, 1.12); op(mat([240, 240, 234]), PX + 0.09, fl, 0, 0.03, 2.22, 1.04);
+      for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) op(dark, PX + 0.11, fl + 1.35 + r * 0.36, -0.3 + c * 0.3, 0.01, 0.3, 0.24);
+      for (const z of [-0.26, 0.26]) op(mat([228, 228, 222]), PX + 0.11, fl + 0.2, z, 0.01, 0.9, 0.36);
+      { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 80; const c = cv.getContext('2d'); c.fillStyle = '#16181a'; c.fillRect(0, 0, 256, 80); c.fillStyle = '#f2f0e8'; c.font = 'bold 22px Georgia, serif'; c.textAlign = 'center'; c.fillText('BASS HARBOR', 128, 34); c.fillText('MEMORIAL LIBRARY', 128, 64);
+        const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.31), new THREE.MeshLambertMaterial({ map: t })); sg.position.set(PX + 0.1, fl + 2.46, 0); sg.rotation.y = Math.PI / 2; OUT.add(sg); }
+      { const F = new THREE.Group(); F.position.set(PX + 0.08, fl + 2.66, 0); F.rotation.y = Math.PI / 2; OUT.add(F); const fg = new THREE.Mesh(new THREE.CircleGeometry(0.52, 24, 0, Math.PI), dark); F.add(fg);
+        const fr = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.05, 6, 24, Math.PI), white2); F.add(fr); for (let k = 1; k < 8; k++) { const a = Math.PI * k / 8, b = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.02), white2); b.position.set(Math.cos(a) * 0.25, Math.sin(a) * 0.25, 0.01); b.rotation.z = a; F.add(b); }
+        const ks = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.2, 0.06), white2); ks.position.set(0, 0.6, 0.02); F.add(ks); }
+      op(dark, PX + 0.85, E - 0.62, 0, 0.02, 0.3, 0.02); op(mat([40, 40, 36]), PX + 0.85, E - 0.92, 0, 0.2, 0.3, 0.2); op(mat([255, 236, 190], { emissive: new THREE.Color(0.5, 0.42, 0.28) }), PX + 0.85, E - 0.88, 0, 0.14, 0.2, 0.14);
+      op(mat([150, 146, 138]), PX + PD + 0.25, -0.3, 0, 0.5, 0.42, 1.6); }   // (the step)
+    // the beds either side, granite-curbed, the hydrangeas; the walk to the entry's door; the book return; the flagpole
+    { const gran = mat([150, 146, 138]), leaf = mat([66, 96, 52]), bloom = [mat([226, 196, 190]), mat([236, 222, 200]), mat([196, 140, 140])];
+      for (const s of [-1, 1]) { const z0 = s > 0 ? 1.8 : -5.0, z1 = s > 0 ? 5.0 : -1.8; for (const [x, z, w, d] of [[W / 2 + 1.3, (z0 + z1) / 2, 0.15, z1 - z0], [W / 2 + 0.65, z0, 1.3, 0.15], [W / 2 + 0.65, z1, 1.3, 0.15]]) op(gran, x, -0.2, z, w, 0.35, d);
+        op(mat([70, 52, 36]), W / 2 + 0.65, -0.2, (z0 + z1) / 2, 1.2, 0.3, z1 - z0 - 0.15);
+        for (const [z, r] of [[s * 4.3, 0.75], [s * 2.6, 0.45], [s * 3.5, 0.4]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 9), leaf); b.position.set(W / 2 + 0.6, 0.1 + r * 0.8, z); b.scale.y = 0.85; OUT.add(b);
+          for (let k = 0; k < Math.round(r * 16); k++) { const a = k * 2.4, e = 0.2 + (k % 5) * 0.25, f = new THREE.Mesh(new THREE.SphereGeometry(r * 0.2, 7, 5), bloom[k % 3]); f.position.set(W / 2 + 0.6 + Math.cos(a) * Math.cos(e) * r, 0.1 + r * 0.8 + Math.sin(e) * r * 0.85, z + Math.sin(a) * Math.cos(e) * r); OUT.add(f); } } }
+      op(mat([186, 184, 178]), 6.0, -0.15, 6.15, 8.8, 0.17, 1.3);
+      op(mat([140, 96, 58]), 2.15, 0, 6.85, 0.55, 0.95, 0.5); op(mat([118, 80, 48]), 2.15, 0.95, 6.85, 0.62, 0.06, 0.58);
+      const fp = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, 8, 8), white2); fp.position.set(W / 2 + 2.4, 4, -D / 2 - 1.6); OUT.add(fp);
+      const ft = document.createElement('canvas'); ft.width = 48; ft.height = 32; { const c = ft.getContext('2d'); for (let k = 0; k < 7; k++) { c.fillStyle = k % 2 ? '#f4f4f4' : '#b02030'; c.fillRect(0, k * 32 / 7, 48, 32 / 7 + 1); } c.fillStyle = '#203070'; c.fillRect(0, 0, 22, 18); }
+      const t = new THREE.CanvasTexture(ft); t.colorSpace = THREE.SRGBColorSpace; const fm = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.95), new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide })); fm.position.set(W / 2 + 2.4 + 0.78, 7.4, -D / 2 - 1.6); OUT.add(fm); }
     S._outside = [OUT];
   } else if (S.front === 'neh') {
 
@@ -711,7 +790,7 @@ function buildLibroom(b, wx, wz) {
     put(granite, x0 + out * 0.9, -0.4, dr.at, 1.6, fl + 0.4 - 0.02, dr.w + 1.6);   // the step, up to the floor
   }
   // its room, inside (interior3d.js), hidden till you're in
-  const I = S.style === 'somes' ? buildSomes({ W, D, floor: fl, ceil: ce, door: dr }) : buildInterior({ W, D, floor: fl, ceil: ce, doors: [{ side: dr.side, at: dr.at, w: dr.w, h: dr.h }], style: S.style || 'neh', bay: S.bay || null, ridge: S.ridge ?? null, part: S.part ?? null, hip: S.hip ?? null,
+  const I = S.style === 'somes' ? buildSomes({ W, D, floor: fl, ceil: ce, door: dr }) : S.style === 'bernard' ? buildBernard({ W, D, floor: fl }) : buildInterior({ W, D, floor: fl, ceil: ce, doors: [{ side: dr.side, at: dr.at, w: dr.w, h: dr.h }], style: S.style || 'neh', bay: S.bay || null, ridge: S.ridge ?? null, part: S.part ?? null, hip: S.hip ?? null,
     windows: (S.wins || []).map(o => ({ side: o.side, at: o.at, w: o.w || 1.1, h: o.h || 1.9, y0: fl + (o.y0 ?? 0.8) })), seed: 5 });
   I.group.visible = false; L.add(I.group);
   const name = b.n || 'the library', i = INTERIORS.findIndex(e => (e.key || e.name) === name);
@@ -742,6 +821,7 @@ function buildLibroom(b, wx, wz) {
     e.links = [{ x: e.room.x0 - 0.45, z: 1.2, w: 1.6, out: -1, to: 'swh-corridor' }];
     g.userData.wingBody = ms => { for (const E of [e2, ec, ek]) E.panes.push(...ms); for (const m of ms) m.visible = !e2.inside.visible && !ec.inside.visible && !ek.inside.visible; }; }   // (its lidar blocks, terrain3d.js b.wb: out of the hall's way while you're in it)   // (v1276: its windows from outside, out of the way of the view out)
   g.userData.ownBody = meshes => { e.panes.push(...meshes); for (const m of meshes) m.visible = !e.inside.visible; };
+  if (!g.userData.wingBody) g.userData.wingBody = ms => { e.panes.push(...ms); for (const m of ms) m.visible = !e.inside.visible; };   // (v1297, b.wb: any library's other blocks, Bernard's addition and children's wing: out of the way while you're in)
   return g;
 }
 

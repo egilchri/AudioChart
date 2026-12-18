@@ -2185,7 +2185,7 @@ const WING_DOOR = [-68.3267297, 44.2800533];   // (outside the wing's doors on V
 const LIBRARIES = [
   { name: 'Camden Public Library', town: 'Camden', lon: -69.06478, lat: 44.21155 },
   { name: 'Northeast Harbor Library', town: 'Northeast Harbor', lon: -68.2912883, lat: 44.2941109 },
-  { name: 'Somesville Library', town: 'Somesville', lon: -68.3338216, lat: 44.3623889 },   // (v1296: on its porch, off Main Street)
+  { name: 'Somesville Library', town: 'Somesville', lon: -68.3338216, lat: 44.3623889 }, { name: 'Bass Harbor Memorial Library', town: 'Bernard', lon: -68.3562471, lat: 44.2419031 },   // (v1296: on its porch, off Main Street)
   { name: 'Rockland Public Library', town: 'Rockland', lon: -69.1120613, lat: 44.1053538 },
   { name: 'North Haven Library', town: 'North Haven', lon: -68.8735708, lat: 44.1277282 },
   { name: 'Southwest Harbor Public Library', town: 'Southwest Harbor', lon: -68.3261153, lat: 44.2801188 },

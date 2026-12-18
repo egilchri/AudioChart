@@ -17,6 +17,7 @@
   { "file": "lincolnville-beach.json", "name": "Lincolnville Beach", "bbox": [-69.0105, 44.277, -69.001, 44.284], "focus": [-69.0057, 44.2805], "roads": 1 },
   { "file": "grindle-point.json", "name": "Grindle Point, Islesboro", "bbox": [-68.947, 44.278, -68.939, 44.2835], "focus": [-68.9429, 44.2809] },
   { "file": "bass-harbor.json", "name": "Bass Harbor", "bbox": [-68.354, 44.2325, -68.3445, 44.2375], "focus": [-68.3484, 44.2349], "roads": 1 },
+  { "file": "bernard.json", "name": "Bernard", "bbox": [-68.362, 44.238, -68.35, 44.246], "focus": [-68.3563, 44.2419] },
   { "file": "somesville.json", "name": "Somesville", "bbox": [-68.343, 44.3565, -68.3245, 44.368], "focus": [-68.3337, 44.3623] },
   { "file": "swans-island-ferry.json", "name": "Swan's Island ferry landing", "bbox": [-68.428, 44.1785, -68.419, 44.1845], "focus": [-68.4234, 44.1813] },
   { "file": "portland.json", "name": "Portland", "bbox": [-70.275, 43.6455, -70.235, 43.672], "focus": [-70.2475, 43.6560] },

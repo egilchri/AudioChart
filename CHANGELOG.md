@@ -1,5 +1,14 @@
 # Changelog
 
+## v1297 — Bass Harbor Memorial Library, Bernard, outside and in
+- Built from the library's 2009 National Register nomination and Traveler Tina's 2023 photographs.
+- **Outside:** the 1922 block in red brick with a hip roof of weathered shingles, a white boxed cornice and the chimney on the north wall. On Bernard Road is the portico: an open gable on Doric columns set on low brick walls. Under it is the door in its stucco surround, with the painted name over it and the fanlight and keystone above. Either side is a three-part window. Hydrangeas grow in granite-curbed beds, and the flagpole stands off the north-east corner. The 1991 addition is behind. The white children's wing, with the round window in its gable, is to the south, joined by an entry with a glass door, the book return beside it and a walk up to it.
+- **The 1922 reading room:** walls and a barrel vault in walnut-dark boards, with shelves on every wall. The brick fireplace sits between two twelve-light windows, its mantel their sill, with a sea painting over it. There's the red oriental carpet; by the fire, the settee, a red armchair and two tan tub chairs; and the revolving case. To the south are the oak desks with Windsor chairs. Eight bowl lights hang from the vault. Inside the front door is the board-lined vestibule with its French door.
+- **The addition's front room:** cream walls, a pine ceiling, pine shelves, the card catalogue under the casements, the black loveseat and the television.
+- **The children's wing:** the gable ceiling and the round window's coloured glass, the band of windows high on the south, rolling double-sided shelves, the braided rug, the floor chair, the bean bag and the star.
+- Bernard's buildings were added (OSM and the 2021 lidar). The library is hand-fitted (overrides.json); the children's wing isn't in OSM yet. It's in the Go inside menu and Search.
+- New plain-brick wall type (b.bp) in terrain3d for a landmark that draws its own windows. Fix: Somesville's ridge sign posts were back.
+
 ## v1296 — Somesville Library, outside and in
 - Built from Traveler Tina's 2023 photographs and the Somesville Library Association's. The 1896 library sits by the Millpond off Main Street.
 - **Outside:** white clapboard under a dark hip roof, with a LIBRARY board on the ridge. At the front are the door under its own small LIBRARY sign, two windows, and a porch and ramp behind white rails. Down the west side are the windows over scalloped shingles and the meeting room's side door with its steps. A granite underpinning shows where the ground falls to the Millpond.

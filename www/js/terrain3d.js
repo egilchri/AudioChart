@@ -657,7 +657,7 @@ function wallMat() {
     // stands on a band of grey granite a couple of feet high
     sh.vertexShader = 'attribute float house;\nvarying float vHouse;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vHouse = house;');
     sh.fragmentShader = 'uniform float townNight;\nuniform sampler2D shutTex;\nvarying float vHouse;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      if (vHouse > 4.5) {   // (v1279) weathered cedar shingles, grey-brown, 13 cm courses, a granite underpinning (Southwest Harbor's 1895 library)
+      if (vHouse > 4.5 && vHouse < 6.5) {   // (v1279) weathered cedar shingles, grey-brown, 13 cm courses, a granite underpinning (Southwest Harbor's 1895 library)
         vec2 mm = vec2(vMapUv.x * ${BAY_M.toFixed(3)}, vMapUv.y * ${STOREY_M.toFixed(3)}); float row = floor(mm.y / 0.13), off = fract(sin(row * 12.9898) * 43758.55);
         vec2 bq = vec2((mm.x + off * 0.5) / 0.21, mm.y / 0.13), f = fract(bq), fw = fwidth(bq); float far = smoothstep(0.25, 0.7, max(fw.x, fw.y));
         float hb = fract(sin(dot(floor(bq), vec2(12.99, 78.23))) * 43758.55);
@@ -669,11 +669,11 @@ function wallMat() {
           float glass = step(0.352, w.x) * step(w.x, 0.648) * step(0.289, w.y) * step(w.y, 0.727) * (1.0 - step(abs(w.y - 0.5), 0.016)) * (1.0 - step(abs(w.x - 0.5), 0.016));
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.93, 0.9), trim); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.04, 0.05), glass);
         }
-      } else if (vHouse > 3.5) {   // (v1278) plain white clapboard, a granite underpinning (a landmark that draws its own windows: North Haven's library)
+      } else if (vHouse > 3.5 && vHouse < 6.5) {   // (v1278) plain white clapboard, a granite underpinning (a landmark that draws its own windows: North Haven's library)
         float cy = vMapUv.y * ${STOREY_M.toFixed(3)} / 0.13, fc = fract(cy), far = smoothstep(0.3, 0.8, fwidth(cy));
         vec3 c = vColor.rgb * mix(0.86 + 0.14 * smoothstep(0.0, 0.9, fc), 0.95, far);
         diffuseColor.rgb = mix(c, vec3(0.42, 0.41, 0.39), 1.0 - smoothstep(0.17, 0.2, vMapUv.y));
-      } else if (vHouse > 2.5) {   // (v1276) rough-faced granite ashlar (a landmark that draws its own windows: Rockland's library)
+      } else if (vHouse > 2.5 && vHouse < 6.5) {   // (v1276) rough-faced granite ashlar (a landmark that draws its own windows: Rockland's library)
         vec2 mm = vec2(vMapUv.x * ${BAY_M.toFixed(3)}, vMapUv.y * ${STOREY_M.toFixed(3)}); float row = floor(mm.y / 0.42), off = fract(sin(row * 12.9898) * 43758.55);
         vec2 bq = vec2((mm.x + off * 1.3) / 1.05, mm.y / 0.42), f = fract(bq), fw = fwidth(bq); float far = smoothstep(0.25, 0.7, max(fw.x, fw.y));
         float mort = max(1.0 - smoothstep(0.0, 0.07, f.y), 1.0 - smoothstep(0.0, 0.035, min(f.x, 1.0 - f.x))) * (1.0 - far);
@@ -689,7 +689,8 @@ function wallMat() {
         vec3 c = mix(vColor.rgb * mix(tint, 1.0, far), vec3(0.3, 0.27, 0.23), 0.14 * far);   // (far off, the mortar greys it)
         c = mix(c, vec3(0.42, 0.4, 0.36), mort * 0.75);
         vec2 w = vec2(fract(uv.x), fract(uv.y));
-        if (uv.y >= 1.0) {   // upper floors: a sash window, a stone lintel above and a sill below
+        if (vHouse > 6.5) { c = mix(c, vec3(0.42, 0.41, 0.39), 1.0 - smoothstep(0.1, 0.12, uv.y)); }   // (b.bp: plain brick on a concrete foot)
+        else if (uv.y >= 1.0) {   // upper floors: a sash window, a stone lintel above and a sill below
           float inW = step(0.33, w.x) * step(w.x, 0.67);
           float glass = inW * step(0.24, w.y) * step(w.y, 0.76);
           float stone = step(0.31, w.x) * step(w.x, 0.69) * (step(0.76, w.y) * step(w.y, 0.84) + step(0.19, w.y) * step(w.y, 0.24));
@@ -711,7 +712,7 @@ function wallMat() {
         diffuseColor.rgb = mix(diffuseColor.rgb, sc / max(vColor.rgb, vec3(0.05)), sm);
         float fnd = (1.0 - smoothstep(0.17, 0.2, vMapUv.y)) * step(vHouse, 1.5) + (1.0 - step(0.0, vMapUv.y)) * step(1.5, vHouse);   // (a brick block's shopfront comes down to the sidewalk)
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.2, 0.19) / max(vColor.rgb, vec3(0.05)), fnd); }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      if (vHouse > 2.5 && vHouse < 5.5) totalEmissiveRadiance *= 0.0;
+      if ((vHouse > 2.5 && vHouse < 5.5) || vHouse > 6.5) totalEmissiveRadiance *= 0.0;
       { float h = fract(sin(dot(floor(vEmissiveMapUv) + vColor.rg * 97.0 + vColor.b * 31.0, vec2(12.9898, 78.233))) * 43758.5453);
         totalEmissiveRadiance *= townNight * step(0.5, h) * (0.7 + 1.2 * h); }`);
   };
@@ -773,7 +774,8 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
     let A = 0; for (let i = 0; i < P.length; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % P.length]; A += x1 * z2 - x2 * z1; }
     bay = b.cw ? BAY_M * 3.2 : Math.abs(A) / 2 > 350 ? BAY_M * 2 : BAY_M;   // (cw: a curtain wall, big panes on tall floors: an airport's terminals, v1111)
     storey = b.cw ? STOREY_M * 1.7 : STOREY_M;
-    curHouse = b.sh === 2 ? 6 : b.sh ? 5 : b.cb ? 4 : b.gr ? 3 : b.bk ? 2 : !b.cw && !b.lm && Math.abs(A) / 2 < 260 && b.e < 9 ? 1 : 0;
+    curHouse = b.bp ? 7 : b.sh === 2 ? 6 : b.sh ? 5 : b.cb ? 4 : b.gr ? 3 : b.bk ? 2 : !b.cw && !b.lm && Math.abs(A) / 2 < 260 && b.e < 9 ? 1 : 0;
+    if (b.bp) { bay = BAY_M * 1.25; storey = STOREY_M * 1.2; }   // (v1297, b.bp: plain brick, its own colour, no windows of the texture's: a landmark draws the real ones, Bernard's 1922 library)
     if (b.bk) {   // (v1256) brick, red-brown, a little different block to block; taller floors, wider bays
       const h = Math.abs(Math.sin(P[0][0] * 7.13 + P[0][1] * 3.71) * 43758.5453) % 1;
       wc.splice(0, 3, ...lin([168 + h * 24, 102 + h * 16, 84 + h * 10], 1.1));   // (old brick: brown-red, not fire-engine)
