@@ -770,11 +770,33 @@ function buildLibroom(b, wx, wz) {
       c.font = 'bold 24px Georgia, serif'; c.fillText('NORTHEAST HARBOR', 128, 76); c.font = 'bold 40px Georgia, serif'; c.fillText('LIBRARY', 128, 124); c.font = '18px Georgia, serif'; c.fillText('WELCOME', 128, 160);
       const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.98), new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.1, side: THREE.DoubleSide }));
       const sx = xf + out * 3.2, sz = at - 3.0; sg.position.set(sx, 1.3, sz); sg.rotation.y = out * Math.PI / 2; L.add(sg); put(white2, sx, -0.2, sz, 0.1, 1.05, 0.1); }
-    // over the porch, out of the two-storey mass: the bay of four windows, shingled, its own hip roof
-    { const BW = 4.0, BD = 1.0, Y0 = E, Y1 = E + 3.1, xb = x0 + out * BD / 2;
-      put(shing, xb, Y0, at, BD, Y1 - Y0, BW); put(white2, xb, Y0 - 0.05, at, BD + 0.1, 0.2, BW + 0.1); put(white2, xb, Y1 - 0.3, at, BD + 0.06, 0.3, BW + 0.06);
-      for (let i = 0; i < 4; i++) { const zz = at - BW / 2 + 0.5 + i * (BW - 1.0) / 3, F = x0 + out * (BD + 0.01); put(white2, F, Y0 + 0.75, zz, 0.04, 1.55, 0.82); put(dark, F + out * 0.02, Y0 + 0.83, zz, 0.03, 1.39, 0.66); put(white2, F + out * 0.035, Y0 + 1.5, zz, 0.03, 0.05, 0.66); }
-      const hr = hipRoof(BD + 0.6, BW + 0.6, 0.9, roofN); hr.position.set(xb, Y1, at); L.add(hr); }
+    // (v1299, the user's photographs of 2026-12-19) over the porch, out of the two-storey mass: a bowed bay of five windows, white-cased, in
+    // shingles, under its own curved roof (it was a square bay of four)
+    { const BR = 2.3, Y0 = 5.45, Y1 = 7.85, NB = 5, cz = at, cx = x0 - out * 0.75, A0 = -Math.PI * 0.36, A1 = Math.PI * 0.36;
+      for (let i = 0; i < NB; i++) { const a0 = A0 + (A1 - A0) * i / NB, a1 = a0 + (A1 - A0) / NB, am = (a0 + a1) / 2, ch = 2 * BR * Math.sin((a1 - a0) / 2) + 0.02;
+        const fx = cx + out * Math.cos(am) * BR * Math.cos((a1 - a0) / 2), fz = cz + Math.sin(am) * BR * Math.cos((a1 - a0) / 2), nx = out * Math.cos(am), nz = Math.sin(am), ry = Math.atan2(nx, nz);
+        const fb = put(shing, fx - nx * 0.05, Y0, fz - nz * 0.05, ch, Y1 - Y0, 0.1); fb.rotation.y = ry;
+        const G = new THREE.Group(); G.position.set(fx, 0, fz); G.rotation.y = ry; L.add(G); const B = (m, u, y, w, h, d) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.position.set(u, y + h / 2, d / 2); G.add(k); };
+        const ww = ch - 0.26; B(dark, 0, Y0 + 0.55, ww, 1.4, 0.02); for (const k of [-1, 1]) B(white2, k * (ww / 2 + 0.06), Y0 + 0.45, 0.12, 1.6, 0.05); B(white2, 0, Y0 + 0.45, ww + 0.24, 0.1, 0.06); B(white2, 0, Y0 + 1.95, ww + 0.24, 0.12, 0.05); B(white2, 0, Y0 + 1.22, ww, 0.05, 0.03); }
+      put(white2, cx + out * (BR - 0.1) / 2, Y0 - 0.12, cz, BR + 0.1, 0.16, 2 * BR * Math.sin(A1) + 0.2);   // (its white sill board)
+      const rf = new THREE.Mesh(new THREE.CylinderGeometry(0.15, BR + 0.35, 0.75, 20, 1, false, out > 0 ? A0 + Math.PI / 2 - 0.05 : -A1 - Math.PI / 2 - 0.05, (A1 - A0) + 0.1), roofN); rf.position.set(cx, Y1 + 0.37, cz); L.add(rf);
+      const fr = new THREE.Mesh(new THREE.CylinderGeometry(BR + 0.08, BR + 0.08, 0.28, 20, 1, true, out > 0 ? A0 + Math.PI / 2 : -A1 - Math.PI / 2, A1 - A0), white2); fr.material.side = THREE.DoubleSide; fr.position.set(cx, Y1 - 0.2, cz); L.add(fr); }
+    // (v1299) the windows, outside, where the photographs and the room inside put them: white casings, dark glass, the meeting rail;
+    // twin with transoms along the front range; tall round the reading room's round end. In OUT, so out of the way when you're inside
+    { const op = (m, x, y, z, w, h, d, ry = 0) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.position.set(x, y + h / 2, z); k.rotation.y = ry; OUT.add(k); return k; };
+      const owin = (x, z, nx, nz, w, y0, h, { tr = 0, n = 1 } = {}) => { const G = new THREE.Group(); G.position.set(x + nx * 0.02, 0, z + nz * 0.02); G.rotation.y = Math.atan2(nx, nz); OUT.add(G);
+        const B = (m, u, y, ww, hh, d) => { const k = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, d), m); k.position.set(u, y + hh / 2, d / 2); G.add(k); }, TW = n * w + (n - 1) * 0.12, Ht = h + (tr ? tr + 0.08 : 0);
+        B(dark, 0, y0, TW, Ht, 0.02); B(white2, 0, y0 - 0.1, TW + 0.3, 0.1, 0.07); B(white2, 0, y0 + Ht, TW + 0.3, 0.16, 0.06); for (const k of [-1, 1]) B(white2, k * (TW / 2 + 0.07), y0, 0.14, Ht, 0.06);
+        for (let i = 0; i < n; i++) { const u = -TW / 2 + w / 2 + i * (w + 0.12); B(white2, u, y0 + h / 2 - 0.025, w, 0.05, 0.035); if (i) B(white2, u - w / 2 - 0.06, y0, 0.12, Ht, 0.05); }
+        if (tr) B(white2, 0, y0 + h, TW, 0.08, 0.05); };
+      const AX = -1.24, AZ = -11.55, AR = 5.47, NF = 11, DA = Math.PI / NF, SY = fl + 0.95;
+      for (let k = 0; k < NF; k += 2) { const am = -Math.PI / 2 + (k + 0.5) * DA; owin(AX + AR * Math.sin(am), AZ - AR * Math.cos(am), Math.sin(am), -Math.cos(am), 0.84, SY, 1.85); }
+      owin(4.21, -10.55, 1, 0, 0.9, SY, 1.85); owin(-W / 2 - 0.04, -10.95, -1, 0, 0.9, SY, 1.85);
+      for (const z of [-6.2, -3.0]) owin(9.25, z, 1, 0, 0.7, fl + 0.95, 1.75, { tr: 0.5, n: 2 }); owin(9.25, 2.4, 1, 0, 0.7, fl + 1.0, 1.5, { n: 3 });
+      for (const z of [-5.5, -1.0]) owin(W / 2 + 0.01, z, 1, 0, 0.75, 5.0, 1.35, { n: 2 }); for (const z of [16.0, 19.0, 22.0]) owin(W / 2 + 0.01, z, 1, 0, 0.8, 5.0, 1.45, { n: 1 });
+      // white trim: the front range's frieze along its front and round its east end; corner boards; the two-storey mass's frieze over its front
+      op(white2, 9.28, 3.9, -2.2, 0.06, 0.3, 15.2); op(white2, 7.95, 3.9, -9.78, 2.7, 0.3, 0.06); for (const z of [-9.72, 5.32]) op(white2, 9.22, -0.2, z, 0.16, 4.1, 0.16); op(white2, 6.62, -0.2, -9.72, 0.16, 4.1, 0.16);
+      op(white2, W / 2 + 0.03, 7.88, -0.95, 0.06, 0.32, 16.0); for (const z of [-8.92, 7.02]) op(white2, W / 2, 4.2, z, 0.16, 4.0, 0.16); }
     // the reading room's bay: a low half cone of roof over its half circle; white trim at the eaves
     if (S.bay) { const R0 = S.bay.w / 2 + 0.3, h = 1.5, zc = -(D / 2 + (S.bay.s || 0) + 0.25), cone = new THREE.Mesh(new THREE.ConeGeometry(R0, h, 24, 1, true, Math.PI / 2, Math.PI), roofN); cone.material.side = THREE.DoubleSide;
       cone.position.set(-S.bay.at * 0 + (S.bay.at || 0) * 0, E + h / 2, zc); cone.position.x = S.bay.at || 0; L.add(cone);

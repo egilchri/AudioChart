@@ -662,7 +662,8 @@ function wallMat() {
         vec2 bq = vec2((mm.x + off * 0.5) / 0.21, mm.y / 0.13), f = fract(bq), fw = fwidth(bq); float far = smoothstep(0.25, 0.7, max(fw.x, fw.y));
         float hb = fract(sin(dot(floor(bq), vec2(12.99, 78.23))) * 43758.55);
         float butt = (1.0 - smoothstep(0.0, 0.2, f.y)) * (1.0 - far), joint = (1.0 - smoothstep(0.0, 0.06, min(f.x, 1.0 - f.x))) * (1.0 - far);
-        vec3 c = vColor.rgb * mix(0.8 + 0.34 * hb, 1.0, far) * (1.0 - 0.32 * butt) * (1.0 - 0.28 * joint);
+        float soft = step(5.2, vHouse) * step(vHouse, 5.3);   // (v1299, b.sh 3: newer shingles, silvered evenly, fine courses: Northeast Harbor's library, from the user's photographs)
+        vec3 c = vColor.rgb * mix(mix(0.8 + 0.34 * hb, 0.93 + 0.1 * hb, soft), 1.0, far) * (1.0 - mix(0.32, 0.14, soft) * butt) * (1.0 - mix(0.28, 0.1, soft) * joint);
         diffuseColor.rgb = mix(c, vec3(0.42, 0.41, 0.39), 1.0 - smoothstep(0.17, 0.2, vMapUv.y));
         if (vHouse > 5.5 && vMapUv.y > 0.0) {   // (v1288, b.sh 2) shingles with windows of their own, white-cased (a building that isn't a landmark: Southwest Harbor library's 2001 wing)
           vec2 w = fract(vMapUv); float trim = step(0.3125, w.x) * step(w.x, 0.6875) * step(0.25, w.y) * step(w.y, 0.766);
@@ -774,7 +775,7 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
     let A = 0; for (let i = 0; i < P.length; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % P.length]; A += x1 * z2 - x2 * z1; }
     bay = b.cw ? BAY_M * 3.2 : Math.abs(A) / 2 > 350 ? BAY_M * 2 : BAY_M;   // (cw: a curtain wall, big panes on tall floors: an airport's terminals, v1111)
     storey = b.cw ? STOREY_M * 1.7 : STOREY_M;
-    curHouse = b.bp ? 7 : b.sh === 2 ? 6 : b.sh ? 5 : b.cb ? 4 : b.gr ? 3 : b.bk ? 2 : !b.cw && !b.lm && Math.abs(A) / 2 < 260 && b.e < 9 ? 1 : 0;
+    curHouse = b.bp ? 7 : b.sh === 2 ? 6 : b.sh === 3 ? 5.25 : b.sh ? 5 : b.cb ? 4 : b.gr ? 3 : b.bk ? 2 : !b.cw && !b.lm && Math.abs(A) / 2 < 260 && b.e < 9 ? 1 : 0;
     if (b.bp) { bay = BAY_M * 1.25; storey = STOREY_M * 1.2; }   // (v1297, b.bp: plain brick, its own colour, no windows of the texture's: a landmark draws the real ones, Bernard's 1922 library)
     if (b.bk) {   // (v1256) brick, red-brown, a little different block to block; taller floors, wider bays
       const h = Math.abs(Math.sin(P[0][0] * 7.13 + P[0][1] * 3.71) * 43758.5453) % 1;
