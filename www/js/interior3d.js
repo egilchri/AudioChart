@@ -2097,22 +2097,21 @@ export function buildNEH({ W = 13.3, D = 19.1, floor = 0.45, ceil = 3.85, door =
       B(MD, 0, 0.05, len, 0.3, 0.95, 0); B(M, 0, 0.35, len - 0.04, 0.14, 0.7, 0.1); B(M, 0, 0.35, len, 0.52, 0.24, -0.36);
       for (let k = 0, n = Math.round(len / 0.8); k < n; k++) B(M, -len / 2 + (k + 0.5) * len / n, 0.5, len / n - 0.04, 0.4, 0.14, -0.2); G.userData.M = M; return G; };
     const armOf = (G, u) => { const k = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.62, 0.95), G.userData.M); k.position.set(u, 0.36, 0); G.add(k); };
-    const sB = run(-2.97, -10.3, 3.33, Math.PI); armOf(sB, -1.55);          // (its back to the hearth, facing the round end)
-    const sA = run(-4.15, -11.84, 2.1, Math.PI / 2); armOf(sA, 0.94);       // (along the magazine side, facing in)
-    blk(-4.65, -1.3, -10.8, -9.8); blk(-4.65, -3.65, -12.95, -10.8);
+    const sB = run(-2.45, -11.2, 3.1, 0); armOf(sB, 1.44);                   // (facing the fire across the low table)
+    const sA = run(-4.4, -10.4, 1.6, Math.PI / 2); armOf(sA, -0.69);        // (its return, along the magazine side, facing in)
+    blk(-4.9, -0.85, -11.7, -10.7); blk(-4.9, -3.9, -11.7, -9.6);
     const pil = (x, y, z, a, c3) => { const p = put(mat(c3, 0.3), x, floor + y, z, 0.36, 0.28, 0.09); p.rotation.y = a; p.rotation.z = 0.12; };
-    pil(-3.4, 0.62, -10.5, 0, [150, 170, 196]); pil(-2.3, 0.62, -10.5, 0, [214, 206, 170]); pil(-3.95, 0.62, -11.4, Math.PI / 2, [190, 200, 150]);
-    const TBL = mat([70, 44, 30], 0.3); put(TBL, -2.6, floor + 0.42, -11.75, 1.15, 0.05, 0.62); for (const [a2, b2] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(TBL, -2.6 + a2 * 0.52, floor, -11.75 + b2 * 0.26, 0.06, 0.42, 0.06); put(TBL, -2.6, floor + 0.1, -11.75, 1.05, 0.03, 0.52); blk(-3.2, -2.0, -12.1, -11.4);
-    { const G = run(-1.05, -12.0, 0.95, -Math.PI / 2); armOf(G, -0.58); armOf(G, 0.58); blk(-1.55, -0.55, -12.5, -11.5); }   // (the armchair, facing the sofa)
+    pil(-3.3, 0.62, -11.42, 0, [150, 170, 196]); pil(-2.2, 0.62, -11.42, 0, [214, 206, 170]); pil(-4.62, 0.62, -10.6, Math.PI / 2, [190, 200, 150]);
+    { const G = run(-0.45, -10.15, 0.95, -Math.PI / 2 + 0.6); armOf(G, -0.58); armOf(G, 0.58); blk(-1.0, 0.1, -10.7, -9.6); }   // (the armchair, turned to the fire)
     const endT = (x, z) => { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 20), WALN); t.position.set(x, floor + 0.6, z); g.add(t); put(WALN, x, floor, z, 0.06, 0.6, 0.06);
       const jar = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), lit(tex(64, 32, (c, w, h) => { c.fillStyle = '#f0f0f4'; c.fillRect(0, 0, w, h); c.fillStyle = '#2a3a8a'; for (let k = 0; k < 40; k++) c.fillRect((k * 13) % w, (k * 7) % h, 4, 3); }), [150, 150, 160]));
       jar.scale.y = 1.4; jar.position.set(x, floor + 0.8, z); g.add(jar); put(NI2, x, floor + 0.98, z, 0.02, 0.2, 0.02);
       const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.22, 0.28, 18, 1, true), new THREE.MeshBasicMaterial({ color: col([250, 244, 228]), side: THREE.DoubleSide })); sh.position.set(x, floor + 1.25, z); g.add(sh); blk(x - 0.32, x + 0.32, z - 0.32, z + 0.32); };
-    const NI2 = mat([160, 160, 164], 0.4); endT(-4.45, -13.3); endT(-0.95, -10.3); endT(-5.5, -8.75);
+    const NI2 = mat([160, 160, 164], 0.4); endT(-4.45, -12.0); endT(-0.6, -11.3); endT(-5.5, -8.75);
     // the caramel loveseat before the magazines, facing into the room
-    { const G = run(-5.42, -9.75, 1.55, Math.PI / 2, LEATH, LEATHD); armOf(G, -0.68); armOf(G, 0.68); blk(-5.95, -4.9, -10.55, -8.95); pil(-5.2, 0.62, -9.4, Math.PI / 2, [200, 206, 150]); }
-    // the low table at the hearth, brochures on it
-    const LT = -9.32; put(WALN, FC, floor + 0.36, LT, 1.3, 0.06, 0.55); for (const [a2, b2] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(WALN, FC + a2 * 0.6, floor, LT + b2 * 0.22, 0.05, 0.36, 0.05);
+    { const G = run(-5.45, -9.55, 1.4, Math.PI / 2 + 0.35, LEATH, LEATHD); armOf(G, -0.6); armOf(G, 0.6); blk(-6.0, -5.0, -10.3, -8.9); pil(-5.25, 0.62, -9.3, Math.PI / 2 + 0.35, [200, 206, 150]); }
+    // the low table between the couch and the fire, brochures on it (picture 24)
+    const LT = -9.95; put(WALN, FC, floor + 0.36, LT, 1.4, 0.06, 0.65); for (const [a2, b2] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(WALN, FC + a2 * 0.6, floor, LT + b2 * 0.22, 0.05, 0.36, 0.05);
     for (let k = 0; k < 5; k++) put(mat([[230, 200, 120], [120, 170, 210], [220, 120, 100], [240, 240, 236], [110, 160, 110]][k], 0.45), FC - 0.45 + k * 0.22, floor + 0.42, LT + (k % 2) * 0.1 - 0.05, 0.2, 0.012, 0.27);
     blk(FC - 0.7, FC + 0.7, LT - 0.3, LT + 0.3); }
   // the long table near the windows, pressed-back oak chairs round it
@@ -2212,7 +2211,9 @@ export function buildNEH({ W = 13.3, D = 19.1, floor = 0.45, ceil = 3.85, door =
       const ang = Math.atan2(UP, ST.x1 - ST.x0), Ls = Math.hypot(UP, ST.x1 - ST.x0);
       for (const z of [ST.z0 + 0.03, ST.z1 - 0.03]) { const sg = put(WHITE, (ST.x0 + ST.x1) / 2, 0, z, Ls, 0.3, 0.06); sg.position.y = floor + UP / 2 - 0.1; sg.rotation.z = -ang; }
       const rl = put(OAKL, (ST.x0 + ST.x1) / 2, 0, ST.z1 + 0.02, Ls, 0.06, 0.07); rl.position.y = floor + UP / 2 + 0.95; rl.rotation.z = -ang;
-      for (let i = 0; i < N * 2; i++) { const x = ST.x1 - (i + 0.5) * run / 2, y = floor + Math.ceil((i + 1) / 2) * rise; put(GREEN, x, y, ST.z1 + 0.02, 0.025, 0.92, 0.025); } } }
+      for (let i = 0; i < N * 2; i++) { const x = ST.x1 - (i + 0.5) * run / 2, y = floor + Math.ceil((i + 1) / 2) * rise; put(GREEN, x, y, ST.z1 + 0.02, 0.025, 0.92, 0.025); }
+      // (picture 44) the oak rail sweeps round at the top onto the landing
+      { const R = 0.6, t = new THREE.Mesh(new THREE.TorusGeometry(R, 0.04, 8, 16, Math.PI / 2), OAKL); t.rotation.x = Math.PI / 2; t.rotation.z = Math.PI; t.position.set(ST.x0 + R, floor + UP + 0.95, ST.z1 + 0.02); g.add(t); } } }
   // books: one instanced mesh
   if (books.length) { const unit = new THREE.BoxGeometry(1, 1, 1); unit.translate(0, 0.5, 0); const I = new THREE.InstancedMesh(unit, new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: col([60, 54, 46]) }), books.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
     books.forEach(([x, y, z, t, h, d, c, alongX], i) => { I.setMatrixAt(i, m4.compose(p.set(x, y, z), q, alongX ? sc.set(t, h, d) : sc.set(d, h, t))); I.setColorAt(i, col(c)); }); g.add(I); }

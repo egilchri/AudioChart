@@ -1,5 +1,9 @@
 # Changelog
 
+## v1300 — Northeast Harbor reading room: the seating faces the fire
+- Corrected from the user's pictures 24 and 25 (v1299 had it backwards): the leather sectional, its return, the armchair and the caramel loveseat now all face the fireplace, with the low brochure table between the couch and the hearth.
+- From picture 44: the stair's oak handrail now sweeps round at the top onto the landing.
+
 ## v1299 — Northeast Harbor Library, outside, and the reading room's seating
 - **Outside, from the user's photographs:** the walls are in lighter, evenly silvered shingles with fine courses (new terrain3d shingle type b.sh 3). Over the porch is a bowed bay of five white-cased windows under its own curved roof; it replaces the square bay of four. Windows are now drawn outside where the photos and the rooms put them: tall ones round the reading room's round end, twin windows with transoms along the one-storey front range, and the upper storey's windows. White friezes and corner boards were added.
 - **The reading room's seating, fixed (the user: the couch and chairs don't face the fireplace):** the dark leather sectional now forms its own group round a coffee table, its back to the hearth and open toward the round end, with the armchair across from it. The caramel loveseat stands before the magazines. Only the brochure table is at the fire. The fig moved to the north window.
