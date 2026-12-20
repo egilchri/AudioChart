@@ -4,7 +4,7 @@
 // front's central pavilion (Richard Morris Hunt's, 1902: three great arches between paired Corinthian columns, the
 // uncarved blocks over them, the cornice), its banners, the steps down to the avenue, and the two fountains.
 import * as THREE from 'three';
-import { buildInterior, buildWingRoom, buildCorridor, buildChildren, buildSomes, buildBernard } from './interior3d.js';
+import { buildInterior, buildWingRoom, buildCorridor, buildChildren, buildSomes, buildBernard, buildNEH } from './interior3d.js';
 
 const mat = (rgb, extra = {}) => new THREE.MeshLambertMaterial({ color: new THREE.Color().setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace), ...extra });
 
@@ -790,7 +790,7 @@ function buildLibroom(b, wx, wz) {
     put(granite, x0 + out * 0.9, -0.4, dr.at, 1.6, fl + 0.4 - 0.02, dr.w + 1.6);   // the step, up to the floor
   }
   // its room, inside (interior3d.js), hidden till you're in
-  const I = S.style === 'somes' ? buildSomes({ W, D, floor: fl, ceil: ce, door: dr }) : S.style === 'bernard' ? buildBernard({ W, D, floor: fl }) : buildInterior({ W, D, floor: fl, ceil: ce, doors: [{ side: dr.side, at: dr.at, w: dr.w, h: dr.h }], style: S.style || 'neh', bay: S.bay || null, ridge: S.ridge ?? null, part: S.part ?? null, hip: S.hip ?? null,
+  const I = S.style === 'somes' ? buildSomes({ W, D, floor: fl, ceil: ce, door: dr }) : S.style === 'bernard' ? buildBernard({ W, D, floor: fl }) : S.style === 'neh' ? buildNEH({ W, D, floor: fl, ceil: ce, door: dr }) : buildInterior({ W, D, floor: fl, ceil: ce, doors: [{ side: dr.side, at: dr.at, w: dr.w, h: dr.h }], style: S.style || 'neh', bay: S.bay || null, ridge: S.ridge ?? null, part: S.part ?? null, hip: S.hip ?? null,
     windows: (S.wins || []).map(o => ({ side: o.side, at: o.at, w: o.w || 1.1, h: o.h || 1.9, y0: fl + (o.y0 ?? 0.8) })), seed: 5 });
   I.group.visible = false; L.add(I.group);
   const name = b.n || 'the library', i = INTERIORS.findIndex(e => (e.key || e.name) === name);

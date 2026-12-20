@@ -251,8 +251,8 @@
      "turn": -1.2305,
      "w": 13.3,
      "l": 19.1,
-     "fl": 0.45,
-     "ce": 3.85,
+     "fl": 0.65,
+     "ce": 4.05,
      "front": "neh",
      "eave": 4.4,
      "door": {
@@ -292,6 +292,7 @@
       44.2943316
      ]
     ],
+    "wb": "Northeast Harbor Library",
     "e": 0.8,
     "r": 4.8,
     "s": "flat",
@@ -328,6 +329,7 @@
       44.2943316
      ]
     ],
+    "wb": "Northeast Harbor Library",
     "e": 4.4,
     "r": 4.4,
     "s": "flat",
@@ -364,6 +366,7 @@
       44.2942513
      ]
     ],
+    "wb": "Northeast Harbor Library",
     "e": 0.6,
     "r": 2.8,
     "s": "flat",
@@ -400,6 +403,7 @@
       44.2942513
      ]
     ],
+    "wb": "Northeast Harbor Library",
     "e": 4.4,
     "r": 4.4,
     "s": "flat",
@@ -436,6 +440,7 @@
       44.2942298
      ]
     ],
+    "wb": "Northeast Harbor Library",
     "e": 8.2,
     "r": 12.2,
     "s": "flat",
@@ -472,6 +477,7 @@
       44.2941889
      ]
     ],
+    "wb": "Northeast Harbor Library",
     "e": 4.3,
     "r": 6.0,
     "s": "flat",
@@ -508,6 +514,7 @@
       44.2941112
      ]
     ],
+    "wb": "Northeast Harbor Library",
     "e": 4.2,
     "r": 5.0,
     "s": "flat",
@@ -544,6 +551,7 @@
       44.2941673
      ]
     ],
+    "wb": "Northeast Harbor Library",
     "e": 4.2,
     "r": 5.0,
     "s": "flat",

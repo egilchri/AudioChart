@@ -57,6 +57,57 @@ function cypress(slope = false, upright = false) {   // (upright, v1280: Southwe
 const BINDINGS = [[110, 30, 32], [70, 22, 26], [28, 42, 78], [22, 30, 52], [32, 66, 44], [24, 48, 34], [150, 118, 72], [120, 84, 50], [34, 30, 28],
   [176, 140, 60], [214, 204, 178], [90, 60, 40], [60, 80, 96], [130, 60, 30], [96, 34, 60], [190, 170, 130], [40, 90, 100], [160, 50, 40]];
 
+// (v1298) moved out of buildInterior, for buildNEH too
+const TYSON = [
+  (c, w, h) => {   // the snowy owl: grey wash, a dark rock, the owl upright on it, barred white
+    let gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#9a9c9e'); gr.addColorStop(1, '#5e6064'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#4a4440'; c.beginPath(); c.moveTo(0, 230); c.quadraticCurveTo(80, 200, 160, 226); c.quadraticCurveTo(220, 240, w, 236); c.lineTo(w, h); c.lineTo(0, h); c.fill();
+    c.fillStyle = '#6a625a'; for (let k = 0; k < 18; k++) { c.beginPath(); c.ellipse(20 + k * 12, 250 + (k * 37) % 50, 10, 4, 0.3, 0, Math.PI * 2); c.fill(); }
+    c.fillStyle = '#eeece6'; c.beginPath(); c.ellipse(110, 160, 52, 78, 0.12, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(100, 78, 36, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#e2e0da'; c.beginPath(); c.moveTo(140, 110); c.quadraticCurveTo(176, 180, 156, 238); c.lineTo(132, 232); c.fill();   // (the folded wing)
+    c.fillStyle = '#5a5650'; for (let r = 0; r < 12; r++) for (let q = 0; q < 7; q++) { const x = 72 + q * 12 + (r % 2) * 6, y = 112 + r * 10; if (Math.hypot((x - 110) / 52, (y - 160) / 78) < 0.95) { c.beginPath(); c.ellipse(x, y, 3.5, 1.5, 0, 0, Math.PI * 2); c.fill(); } }
+    for (let k = 0; k < 6; k++) { c.fillRect(142 + k * 2, 140 + k * 16, 10, 2); }
+    c.fillStyle = '#d8a020'; for (const ex of [88, 112]) { c.beginPath(); c.arc(ex, 74, 5, 0, Math.PI * 2); c.fill(); } c.fillStyle = '#111'; for (const ex of [88, 112]) { c.beginPath(); c.arc(ex, 74, 2.2, 0, Math.PI * 2); c.fill(); }
+    c.fillStyle = '#3a3836'; c.beginPath(); c.moveTo(97, 84); c.lineTo(103, 84); c.lineTo(100, 92); c.fill(); },
+  (c, w, h) => {   // the hawk: plain paper, a dead snag rising from the bottom, the hawk on it, back to us, head bent to its prey
+    c.fillStyle = '#f2efe6'; c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#7a6e62'; c.lineCap = 'round'; c.lineWidth = 9; c.beginPath(); c.moveTo(108, 300); c.quadraticCurveTo(100, 240, 120, 190); c.quadraticCurveTo(136, 160, 150, 150); c.stroke();
+    c.lineWidth = 5; c.beginPath(); c.moveTo(104, 262); c.lineTo(76, 248); c.moveTo(112, 230); c.lineTo(150, 236); c.lineTo(162, 228); c.moveTo(122, 196); c.lineTo(96, 186); c.stroke();
+    c.fillStyle = '#8a6a50'; c.beginPath(); c.ellipse(152, 152, 14, 7, -0.6, 0, Math.PI * 2); c.fill();   // (the prey)
+    c.fillStyle = '#5a4434'; c.beginPath(); c.ellipse(122, 112, 40, 20, -0.15, 0, Math.PI * 2); c.fill();   // (the back and wings)
+    c.beginPath(); c.moveTo(90, 120); c.lineTo(36, 170); c.lineTo(48, 176); c.lineTo(100, 130); c.fill();   // (the long tail, down to the left)
+    c.fillStyle = '#7a6250'; for (let k = 0; k < 4; k++) { c.fillRect(44 + k * 12, 160 - k * 11, 8, 3); }
+    c.fillStyle = '#ece6da'; c.beginPath(); c.ellipse(140, 132, 16, 24, 0.3, 0, Math.PI * 2); c.fill();   // (the pale breast)
+    c.fillStyle = '#b08060'; for (let k = 0; k < 6; k++) c.fillRect(132 + (k % 2) * 6, 118 + k * 6, 6, 2);
+    c.fillStyle = '#4a3a2e'; c.beginPath(); c.arc(156, 128, 11, 0, Math.PI * 2); c.fill(); c.fillStyle = '#2a2420'; c.beginPath(); c.moveTo(160, 136); c.lineTo(156, 146); c.lineTo(166, 138); c.fill();
+    c.strokeStyle = '#d0b040'; c.lineWidth = 3; c.beginPath(); c.moveTo(136, 152); c.lineTo(140, 166); c.moveTo(146, 150); c.lineTo(150, 164); c.stroke();
+    c.fillStyle = '#9a9a9a'; c.fillRect(150, 250, 50, 2); c.fillRect(156, 256, 36, 2); },
+  (c, w, h) => {   // the great blue heron: a blue wash, reeds, the heron with its wings half up, neck bent down
+    let gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#e6eaee'); gr.addColorStop(0.75, '#c8d6e0'); gr.addColorStop(1, '#7890a8'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#5a7890'; c.lineWidth = 2; for (let k = 0; k < 30; k++) { const x = 140 + (k * 23) % 100, top = 120 + (k * 41) % 90; c.beginPath(); c.moveTo(x, 290); c.quadraticCurveTo(x - 6, (290 + top) / 2, x + (k % 3) * 4 - 4, top); c.stroke(); }
+    for (let k = 0; k < 10; k++) { const x = 8 + (k * 17) % 60, top = 180 + (k * 29) % 70; c.beginPath(); c.moveTo(x, 290); c.lineTo(x + 6, top); c.stroke(); }
+    c.fillStyle = '#5a6e84'; c.fillRect(0, 290, w, 30); c.fillStyle = '#8aa0b4'; for (let k = 0; k < 6; k++) c.fillRect(20 + k * 36, 296 + (k % 2) * 8, 22, 2);
+    c.fillStyle = '#7a8ca4'; c.beginPath(); c.moveTo(100, 150); c.quadraticCurveTo(40, 90, 34, 190); c.quadraticCurveTo(50, 230, 100, 200); c.fill();   // (the left wing, raised and spread)
+    c.beginPath(); c.moveTo(130, 150); c.quadraticCurveTo(190, 110, 196, 200); c.quadraticCurveTo(176, 236, 130, 204); c.fill();   // (the right wing)
+    c.fillStyle = '#5a6a84'; c.beginPath(); c.moveTo(108, 40); c.quadraticCurveTo(130, 30, 130, 80); c.lineTo(124, 150); c.lineTo(104, 150); c.quadraticCurveTo(96, 90, 108, 40); c.fill();   // (the back plumes, up)
+    c.fillStyle = '#9aa8bc'; c.beginPath(); c.ellipse(116, 190, 26, 44, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#8a98ac'; c.lineWidth = 9; c.beginPath(); c.moveTo(116, 160); c.quadraticCurveTo(140, 200, 120, 236); c.stroke();   // (the neck, bent down)
+    c.fillStyle = '#e8e8e4'; c.beginPath(); c.arc(116, 240, 8, 0, Math.PI * 2); c.fill(); c.fillStyle = '#1a1a22'; c.fillRect(108, 236, 16, 3);
+    c.fillStyle = '#d0a040'; c.beginPath(); c.moveTo(120, 244); c.lineTo(150, 266); c.lineTo(118, 250); c.fill();
+    c.strokeStyle = '#5a5040'; c.lineWidth = 3; c.beginPath(); c.moveTo(108, 232); c.lineTo(102, 292); c.moveTo(124, 232); c.lineTo(132, 292); c.stroke(); },
+  (c, w, h) => {   // the osprey: plain paper, standing on a stub, white below, dark-brown wings and the dark stripe through the eye
+    c.fillStyle = '#f2efe6'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#c8c0b0'; c.beginPath(); c.moveTo(120, 250); c.lineTo(160, 300); c.lineTo(110, 300); c.fill();
+    c.fillStyle = '#4a3a2e'; c.beginPath(); c.moveTo(110, 100); c.quadraticCurveTo(78, 170, 70, 270); c.lineTo(88, 272); c.quadraticCurveTo(110, 190, 132, 120); c.fill();   // (the folded wing, long, crossing to the tail)
+    c.fillStyle = '#f4f2ee'; c.beginPath(); c.ellipse(130, 170, 26, 56, 0.1, 0, Math.PI * 2); c.fill();   // (the white breast)
+    c.fillStyle = '#8a7a64'; for (let k = 0; k < 5; k++) { c.fillRect(116 + k * 6, 122 + (k % 2) * 3, 4, 3); }
+    c.fillStyle = '#f4f2ee'; c.beginPath(); c.arc(128, 86, 20, 0, Math.PI * 2); c.fill(); c.fillStyle = '#3a2e24'; c.beginPath(); c.moveTo(112, 82); c.lineTo(146, 88); c.lineTo(150, 100); c.lineTo(120, 92); c.fill();   // (the eye stripe)
+    c.fillStyle = '#5a4a3a'; c.beginPath(); c.moveTo(118, 68); c.quadraticCurveTo(128, 62, 140, 70); c.lineTo(132, 74); c.fill();
+    c.fillStyle = '#e0c020'; c.beginPath(); c.arc(136, 84, 3.4, 0, Math.PI * 2); c.fill(); c.fillStyle = '#222'; c.beginPath(); c.moveTo(144, 86); c.quadraticCurveTo(156, 88, 150, 98); c.lineTo(146, 92); c.fill();
+    c.strokeStyle = '#b0b8b0'; c.lineWidth = 4; c.beginPath(); c.moveTo(126, 222); c.lineTo(128, 252); c.moveTo(140, 222); c.lineTo(144, 252); c.stroke();
+    c.fillStyle = '#9a9a9a'; c.fillRect(150, 280, 40, 2); },
+];
+
 // → { group, room: { x0, x1, z0, z1 } (where you can stand), blocks: [[x0, x1, z0, z1], ...] (the furniture), floor (y) }
 // W × D: the walls' outsides; floor, ceil: heights over the frame's origin; doors: [{ side: 'x-'|'x+'|'z-'|'z+', at, w,
 // h }]; windows: [{ side, at, y0, h, w }] (as the outside draws them, so the light comes in at the same places)
@@ -266,55 +317,6 @@ export function buildInterior({ W, D, floor, ceil, doors = [], windows = [], see
   // (v1287) Carroll Tyson's plates over the magazines in Northeast Harbor's reading room, in the order the user's photograph
   // shows them: the snowy owl on its rock, the hawk bent over its prey on a dead snag, the great blue heron with its wings
   // half raised among the reeds, the osprey standing. Each drawn from the plate's bird, pose and setting
-  const TYSON = [
-    (c, w, h) => {   // the snowy owl: grey wash, a dark rock, the owl upright on it, barred white
-      let gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#9a9c9e'); gr.addColorStop(1, '#5e6064'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
-      c.fillStyle = '#4a4440'; c.beginPath(); c.moveTo(0, 230); c.quadraticCurveTo(80, 200, 160, 226); c.quadraticCurveTo(220, 240, w, 236); c.lineTo(w, h); c.lineTo(0, h); c.fill();
-      c.fillStyle = '#6a625a'; for (let k = 0; k < 18; k++) { c.beginPath(); c.ellipse(20 + k * 12, 250 + (k * 37) % 50, 10, 4, 0.3, 0, Math.PI * 2); c.fill(); }
-      c.fillStyle = '#eeece6'; c.beginPath(); c.ellipse(110, 160, 52, 78, 0.12, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(100, 78, 36, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#e2e0da'; c.beginPath(); c.moveTo(140, 110); c.quadraticCurveTo(176, 180, 156, 238); c.lineTo(132, 232); c.fill();   // (the folded wing)
-      c.fillStyle = '#5a5650'; for (let r = 0; r < 12; r++) for (let q = 0; q < 7; q++) { const x = 72 + q * 12 + (r % 2) * 6, y = 112 + r * 10; if (Math.hypot((x - 110) / 52, (y - 160) / 78) < 0.95) { c.beginPath(); c.ellipse(x, y, 3.5, 1.5, 0, 0, Math.PI * 2); c.fill(); } }
-      for (let k = 0; k < 6; k++) { c.fillRect(142 + k * 2, 140 + k * 16, 10, 2); }
-      c.fillStyle = '#d8a020'; for (const ex of [88, 112]) { c.beginPath(); c.arc(ex, 74, 5, 0, Math.PI * 2); c.fill(); } c.fillStyle = '#111'; for (const ex of [88, 112]) { c.beginPath(); c.arc(ex, 74, 2.2, 0, Math.PI * 2); c.fill(); }
-      c.fillStyle = '#3a3836'; c.beginPath(); c.moveTo(97, 84); c.lineTo(103, 84); c.lineTo(100, 92); c.fill(); },
-    (c, w, h) => {   // the hawk: plain paper, a dead snag rising from the bottom, the hawk on it, back to us, head bent to its prey
-      c.fillStyle = '#f2efe6'; c.fillRect(0, 0, w, h);
-      c.strokeStyle = '#7a6e62'; c.lineCap = 'round'; c.lineWidth = 9; c.beginPath(); c.moveTo(108, 300); c.quadraticCurveTo(100, 240, 120, 190); c.quadraticCurveTo(136, 160, 150, 150); c.stroke();
-      c.lineWidth = 5; c.beginPath(); c.moveTo(104, 262); c.lineTo(76, 248); c.moveTo(112, 230); c.lineTo(150, 236); c.lineTo(162, 228); c.moveTo(122, 196); c.lineTo(96, 186); c.stroke();
-      c.fillStyle = '#8a6a50'; c.beginPath(); c.ellipse(152, 152, 14, 7, -0.6, 0, Math.PI * 2); c.fill();   // (the prey)
-      c.fillStyle = '#5a4434'; c.beginPath(); c.ellipse(122, 112, 40, 20, -0.15, 0, Math.PI * 2); c.fill();   // (the back and wings)
-      c.beginPath(); c.moveTo(90, 120); c.lineTo(36, 170); c.lineTo(48, 176); c.lineTo(100, 130); c.fill();   // (the long tail, down to the left)
-      c.fillStyle = '#7a6250'; for (let k = 0; k < 4; k++) { c.fillRect(44 + k * 12, 160 - k * 11, 8, 3); }
-      c.fillStyle = '#ece6da'; c.beginPath(); c.ellipse(140, 132, 16, 24, 0.3, 0, Math.PI * 2); c.fill();   // (the pale breast)
-      c.fillStyle = '#b08060'; for (let k = 0; k < 6; k++) c.fillRect(132 + (k % 2) * 6, 118 + k * 6, 6, 2);
-      c.fillStyle = '#4a3a2e'; c.beginPath(); c.arc(156, 128, 11, 0, Math.PI * 2); c.fill(); c.fillStyle = '#2a2420'; c.beginPath(); c.moveTo(160, 136); c.lineTo(156, 146); c.lineTo(166, 138); c.fill();
-      c.strokeStyle = '#d0b040'; c.lineWidth = 3; c.beginPath(); c.moveTo(136, 152); c.lineTo(140, 166); c.moveTo(146, 150); c.lineTo(150, 164); c.stroke();
-      c.fillStyle = '#9a9a9a'; c.fillRect(150, 250, 50, 2); c.fillRect(156, 256, 36, 2); },
-    (c, w, h) => {   // the great blue heron: a blue wash, reeds, the heron with its wings half up, neck bent down
-      let gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#e6eaee'); gr.addColorStop(0.75, '#c8d6e0'); gr.addColorStop(1, '#7890a8'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
-      c.strokeStyle = '#5a7890'; c.lineWidth = 2; for (let k = 0; k < 30; k++) { const x = 140 + (k * 23) % 100, top = 120 + (k * 41) % 90; c.beginPath(); c.moveTo(x, 290); c.quadraticCurveTo(x - 6, (290 + top) / 2, x + (k % 3) * 4 - 4, top); c.stroke(); }
-      for (let k = 0; k < 10; k++) { const x = 8 + (k * 17) % 60, top = 180 + (k * 29) % 70; c.beginPath(); c.moveTo(x, 290); c.lineTo(x + 6, top); c.stroke(); }
-      c.fillStyle = '#5a6e84'; c.fillRect(0, 290, w, 30); c.fillStyle = '#8aa0b4'; for (let k = 0; k < 6; k++) c.fillRect(20 + k * 36, 296 + (k % 2) * 8, 22, 2);
-      c.fillStyle = '#7a8ca4'; c.beginPath(); c.moveTo(100, 150); c.quadraticCurveTo(40, 90, 34, 190); c.quadraticCurveTo(50, 230, 100, 200); c.fill();   // (the left wing, raised and spread)
-      c.beginPath(); c.moveTo(130, 150); c.quadraticCurveTo(190, 110, 196, 200); c.quadraticCurveTo(176, 236, 130, 204); c.fill();   // (the right wing)
-      c.fillStyle = '#5a6a84'; c.beginPath(); c.moveTo(108, 40); c.quadraticCurveTo(130, 30, 130, 80); c.lineTo(124, 150); c.lineTo(104, 150); c.quadraticCurveTo(96, 90, 108, 40); c.fill();   // (the back plumes, up)
-      c.fillStyle = '#9aa8bc'; c.beginPath(); c.ellipse(116, 190, 26, 44, 0, 0, Math.PI * 2); c.fill();
-      c.strokeStyle = '#8a98ac'; c.lineWidth = 9; c.beginPath(); c.moveTo(116, 160); c.quadraticCurveTo(140, 200, 120, 236); c.stroke();   // (the neck, bent down)
-      c.fillStyle = '#e8e8e4'; c.beginPath(); c.arc(116, 240, 8, 0, Math.PI * 2); c.fill(); c.fillStyle = '#1a1a22'; c.fillRect(108, 236, 16, 3);
-      c.fillStyle = '#d0a040'; c.beginPath(); c.moveTo(120, 244); c.lineTo(150, 266); c.lineTo(118, 250); c.fill();
-      c.strokeStyle = '#5a5040'; c.lineWidth = 3; c.beginPath(); c.moveTo(108, 232); c.lineTo(102, 292); c.moveTo(124, 232); c.lineTo(132, 292); c.stroke(); },
-    (c, w, h) => {   // the osprey: plain paper, standing on a stub, white below, dark-brown wings and the dark stripe through the eye
-      c.fillStyle = '#f2efe6'; c.fillRect(0, 0, w, h);
-      c.fillStyle = '#c8c0b0'; c.beginPath(); c.moveTo(120, 250); c.lineTo(160, 300); c.lineTo(110, 300); c.fill();
-      c.fillStyle = '#4a3a2e'; c.beginPath(); c.moveTo(110, 100); c.quadraticCurveTo(78, 170, 70, 270); c.lineTo(88, 272); c.quadraticCurveTo(110, 190, 132, 120); c.fill();   // (the folded wing, long, crossing to the tail)
-      c.fillStyle = '#f4f2ee'; c.beginPath(); c.ellipse(130, 170, 26, 56, 0.1, 0, Math.PI * 2); c.fill();   // (the white breast)
-      c.fillStyle = '#8a7a64'; for (let k = 0; k < 5; k++) { c.fillRect(116 + k * 6, 122 + (k % 2) * 3, 4, 3); }
-      c.fillStyle = '#f4f2ee'; c.beginPath(); c.arc(128, 86, 20, 0, Math.PI * 2); c.fill(); c.fillStyle = '#3a2e24'; c.beginPath(); c.moveTo(112, 82); c.lineTo(146, 88); c.lineTo(150, 100); c.lineTo(120, 92); c.fill();   // (the eye stripe)
-      c.fillStyle = '#5a4a3a'; c.beginPath(); c.moveTo(118, 68); c.quadraticCurveTo(128, 62, 140, 70); c.lineTo(132, 74); c.fill();
-      c.fillStyle = '#e0c020'; c.beginPath(); c.arc(136, 84, 3.4, 0, Math.PI * 2); c.fill(); c.fillStyle = '#222'; c.beginPath(); c.moveTo(144, 86); c.quadraticCurveTo(156, 88, 150, 98); c.lineTo(146, 92); c.fill();
-      c.strokeStyle = '#b0b8b0'; c.lineWidth = 4; c.beginPath(); c.moveTo(126, 222); c.lineTo(128, 252); c.moveTo(140, 222); c.lineTo(144, 252); c.stroke();
-      c.fillStyle = '#9a9a9a'; c.fillRect(150, 280, 40, 2); },
-  ];
 
   function birdAt(x, z, nx, nz, y, fw, fh, paint = null) {
     const k = birdN++;
@@ -1934,4 +1936,274 @@ export function buildBernard({ W = 8.3, D = 10.3, floor = 0.2 }) {
     if (Math.abs(x) < KO - 0.2 && z > CZ1 - 0.5 && z < KZ0 + M + 0.1) return true;                                  // (into the wing)
     return x >= KX0 + M && x <= KX1 - M && z >= KZ0 + M && z <= KZ1 - M; };
   return { group: g, room: { x0: RX0 + 0.3, x1: xi - 0.3, z0: -zi + 0.3, z1: KZ1 - 0.3 }, area, blocks, floor, wins, ceil: floor + HS + RISE };
+}
+
+// (v1298) Northeast Harbor Library, inside, from the user's own photographs (2026-12-19): the Rosengarten Reading Room in
+// the round east end, and the stacks hall west of it, open up to the teen floor. Frame as buildLibroom's: x+ the front
+// (Joy Road), z- the round end. The room: the half round (centre AX, AZ, radius AR, the lidar's) and the straight run
+// back to its cross wall at PZ; on that wall the fireplace, its pine chimney breast up to the beams and the painted
+// bird's-eye map of the island over the mantel, the magazines on its right round the corner under Carroll Tyson's
+// birds, the glazed doorway on its left and the tall clock in the corner; round the curve tall sash windows over a
+// window seat of old books, a Tyson plate between each two; leather sectional, the long table, rockers by the mosaic
+// table, a coffered pine ceiling, a three-bowl light. The stacks: oak cases, white posts on oak bases, the chess table
+// by the windows, the curved front desk, the yellow chairs; the stair up and the teen floor's railing round its opening
+export function buildNEH({ W = 13.3, D = 19.1, floor = 0.45, ceil = 3.85, door = { at: 7.55, w: 1.8 } }) {
+  const g = new THREE.Group(), blocks = [], books = [], wins = [], T = 0.35, xi = W / 2 - T, zi = D / 2 - T;
+  const put = (m, x, y, z, w, h, d, parent = g) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.position.set(x, y + h / 2, z); parent.add(k); return k; };
+  const tex = (w, h, draw) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+  const lit = (t, glow = [150, 146, 140]) => new THREE.MeshLambertMaterial({ map: t, emissive: col(glow), emissiveMap: t });
+  const blk = (x0, x1, z0, z1) => blocks.push([Math.min(x0, x1), Math.max(x0, x1), Math.min(z0, z1), Math.max(z0, z1)]);
+  // ── the plan
+  const AX = -1.24, AZ = -11.55, AR = 5.1, XL = AX - AR, XR = AX + AR, PZ = -8.4, H = ceil - floor;   // the reading room: the round end, its straight sides, its cross wall
+  const SZ0 = PZ + 0.2, SX0 = -xi, SX1 = xi, SZ1 = zi, SH = 3.0, UP = 3.3, UH = 5.95;   // (UH under the lidar's upper roof block, terrain3d's, which shows inside)                  // the stacks: from the cross wall to the west end; their ceiling; the teen floor's level, its ceiling
+  const OP = { x0: -3.2, x1: 3.2, z0: 0.8, z1: 6.4 }, ST = { x0: -5.75, x1: -4.55, z0: 0.6, z1: 7.2 }; // the opening up to the teen floor; the stair, up along the north wall
+  const DW = { x0: 0.85, x1: 2.35, h: 2.2, t: 2.85 };                                                  // the glazed doorway from the reading room into the stacks, its transom
+  const SAGE = mat([196, 212, 198], 0.42), CREAM = mat([238, 234, 222], 0.45), PINE = mat([204, 152, 92], 0.34), PINEL = mat([220, 172, 112], 0.34), OAK = mat([206, 164, 110], 0.34), OAKL = mat([222, 186, 134], 0.34),
+    WHITE = mat([244, 242, 236], 0.5), DARK = mat([28, 28, 30], 0.3), WALN = mat([74, 46, 30], 0.3), LEATH = mat([132, 74, 40], 0.34), LEATHD = mat([92, 52, 30], 0.32), GREEN = mat([62, 96, 92], 0.36), BOWL = new THREE.MeshBasicMaterial({ color: col([255, 240, 214]) });
+  // books on shelves: one InstancedMesh at the end
+  const shelves = (C, CL, along, at, a, b, f, h, rows, bright = 1.1, mags = false, y0 = 0) => { const L = b - a, m = (a + b) / 2, d = 0.32, ax = along === 'x';
+    const P = (M, u, y, uu, hh, dd) => ax ? put(M, m + u, floor + y0 + y, at, uu, hh, dd) : put(M, at, floor + y0 + y, m + u, dd, hh, uu);
+    P(C, 0, 0, L, 0.08, d); P(C, 0, h, L + 0.04, 0.04, d + 0.04); for (const e of [-L / 2, L / 2]) P(C, e, 0, 0.04, h, d);
+    for (let k = 1; k < Math.round(L / 0.9); k++) P(C, -L / 2 + L * k / Math.round(L / 0.9), 0.08, 0.03, h - 0.08, d);
+    for (let r = 0; r < rows; r++) { const y = y0 + 0.1 + r * (h - 0.14) / rows; P(CL, 0, y - y0, L, 0.025, d);
+      let sd = (Math.abs(at * 97 + a * 31 + r * 13 + f * 7) | 0) + 1; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      if (mags) { for (let u = a + 0.06; u < b - 0.28; u += 0.3) { const c3 = [[200, 60, 50], [40, 110, 170], [230, 190, 60], [70, 140, 80], [230, 230, 220], [150, 60, 130], [30, 40, 60]][(rnd() * 7) | 0];
+          books.push(ax ? [u + 0.12, floor + y + 0.03, at + f * 0.1, 0.22, 0.27, 0.015, c3, true] : [at + f * 0.1, floor + y + 0.03, u + 0.12, 0.22, 0.27, 0.015, c3, false]); } continue; }
+      for (let u = a + 0.04; u < b - 0.05;) { const t = 0.02 + rnd() * 0.035, hb = Math.min(0.17 + rnd() * 0.1, (h - 0.14) / rows - 0.05); if (rnd() < 0.05) { u += 0.12; continue; }
+        const c3 = BINDINGS[(rnd() * BINDINGS.length) | 0].map(v => Math.min(255, v * bright + 25)); books.push(ax ? [u + t / 2, floor + y + 0.025, at + f * 0.02, t, hb, 0.2, c3, true] : [at + f * 0.02, floor + y + 0.025, u + t / 2, t, hb, 0.2, c3, false]); u += t + 0.004; } } };
+  // a framed print on a wall at (x, z) facing (nx, nz): a Tyson plate (k) or, for the stacks, a landscape
+  const PRINTS = [...TYSON, (c, w, h) => { c.fillStyle = '#f2efe6'; c.fillRect(0, 0, w, h); c.fillStyle = '#3a3a3a'; c.beginPath(); c.ellipse(120, 150, 40, 20, -0.5, 0, 7); c.fill(); c.beginPath(); c.moveTo(90, 160); c.lineTo(40, 120); c.lineTo(60, 170); c.fill(); c.fillStyle = '#c03030'; c.beginPath(); c.arc(150, 125, 8, 0, 7); c.fill(); c.strokeStyle = '#6a5a40'; c.lineWidth = 6; c.beginPath(); c.moveTo(120, 320); c.lineTo(126, 160); c.stroke(); },
+    (c, w, h) => { c.fillStyle = '#f0ece2'; c.fillRect(0, 0, w, h); c.fillStyle = '#4a4a50'; for (const [x, y] of [[90, 90], [150, 170], [100, 240]]) { c.beginPath(); c.ellipse(x, y, 26, 12, 0.3, 0, 7); c.fill(); c.beginPath(); c.moveTo(x + 20, y - 4); c.lineTo(x + 40, y - 14); c.lineTo(x + 26, y + 2); c.fill(); } c.strokeStyle = '#7a6a50'; c.lineWidth = 4; c.beginPath(); c.moveTo(110, 320); c.lineTo(120, 60); c.stroke(); }];
+  let pk = 0; const printAt = (x, y0, z, nx, nz, fw = 0.5, fh = 0.66, k = pk++) => { const y = floor + y0, t = tex(240, 320, PRINTS[k % PRINTS.length]), a = Math.atan2(nx, nz);
+    const fr = put(mat([40, 30, 24], 0.3), x, y - 0.04, z, fw + 0.12, fh + 0.12, 0.03); fr.rotation.y = a;
+    const mt = put(mat([240, 236, 226], 0.45), x + nx * 0.016, y, z + nz * 0.016, fw + 0.06, fh + 0.04, 0.005); mt.rotation.y = a;
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(fw - 0.06, fh - 0.08), lit(t, [120, 116, 108])); p.position.set(x + nx * 0.021, y + fh / 2, z + nz * 0.021); p.rotation.y = a; g.add(p); };
+  // a wall piece: a plane from (x0, z0) to (x1, z1) facing into the room on the left of that direction, y from y0 to y1, with holes [u0, u1, v0, v1]
+  const wallSeg = (M, x0, z0, x1, z1, y0, y1, holes = []) => { const L = Math.hypot(x1 - x0, z1 - z0), sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(L, 0); sh.lineTo(L, y1 - y0); sh.lineTo(0, y1 - y0); sh.lineTo(0, 0);
+    for (const [u0, u1, v0, v1] of holes) { const hp = new THREE.Path(); hp.moveTo(u0, v0); hp.lineTo(u1, v0); hp.lineTo(u1, v1); hp.lineTo(u0, v1); hp.lineTo(u0, v0); sh.holes.push(hp); }
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), M); m.material.side = THREE.DoubleSide; m.position.set(x0, floor + y0, z0); m.rotation.y = -Math.atan2(z1 - z0, x1 - x0); g.add(m); return m; };
+  // a sash window in a wall at (x, z) facing in (nx, nz): pine casing, stool, the meeting rail; the hole cut by the caller. shade: a pleated shade half down
+  const SILL = 0.95, WH = 1.85, sashWin = (x, z, nx, nz, w, shade = false, y0 = SILL, h = WH) => { const G = new THREE.Group(); G.position.set(x, floor, z); G.rotation.y = Math.atan2(nx, nz); g.add(G);
+    const B = (M, u, y, ww, hh, d, o = 0) => { const k = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, d), M); k.position.set(u, y + hh / 2, o + d / 2); G.add(k); };
+    for (const s of [-1, 1]) B(PINE, s * (w / 2 + 0.05), y0 - 0.02, 0.1, h + 0.12, 0.05); B(PINE, 0, y0 + h, w + 0.24, 0.12, 0.05); B(PINEL, 0, y0 - 0.06, w + 0.2, 0.05, 0.16);
+    for (const s of [-1, 1]) B(PINEL, s * (w / 2 - 0.03), y0, 0.05, h, 0.04, -0.12); B(PINEL, 0, y0 + h * 0.52, w, 0.06, 0.04, -0.12); B(PINEL, 0, y0 + 0.02, w, 0.05, 0.04, -0.12); B(PINEL, 0, y0 + h - 0.06, w, 0.06, 0.04, -0.12);
+    if (shade) B(mat([236, 232, 220], 0.55), 0, y0 + h * 0.5, w - 0.06, h * 0.5 - 0.06, 0.02, -0.06);
+    wins.push({ x, z, nx, nz, half: w / 2, y0: floor + y0, y1: floor + y0 + h, stand: { u: x + nx * 1.0, v: z + nz * 1.0 } }); };
+
+  // ════ the reading room
+  // the floor (grey-brown carpet tiles) of the room and the stacks, in one outline; the stacks' carpet a little greyer
+  const tileTex = (base, line) => tex(128, 128, (c, w, h) => { c.fillStyle = base; c.fillRect(0, 0, w, h); let s3 = 7; const r = () => (s3 = (s3 * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 4000; k++) { const v = r() * 40 - 20; c.fillStyle = `rgba(${128 + v},${120 + v},${104 + v},0.35)`; c.fillRect(r() * w, r() * h, 1, 1); }
+    for (let y = 0; y < h; y += 3) { c.fillStyle = 'rgba(60,54,44,0.10)'; c.fillRect(0, y, w / 2, 1); } for (let x = w / 2; x < w; x += 3) { c.fillStyle = 'rgba(60,54,44,0.10)'; c.fillRect(x, 0, 1, h / 2); } for (let x = 0; x < w / 2; x += 3) { c.fillStyle = 'rgba(60,54,44,0.10)'; c.fillRect(x, h / 2, 1, h / 2); } for (let y = 0; y < h / 2; y += 3) { c.fillStyle = 'rgba(60,54,44,0.10)'; c.fillRect(w / 2, h / 2 + y, w / 2, 1); }
+    c.strokeStyle = line; c.lineWidth = 1; c.strokeRect(0.5, 0.5, w - 1, h - 1); });
+  { const sh = new THREE.Shape(); sh.moveTo(XL, -PZ); sh.lineTo(XL, -AZ); for (let k = 0; k <= 32; k++) { const a = -Math.PI / 2 + Math.PI * k / 32; sh.lineTo(AX + AR * Math.sin(a), -(AZ - AR * Math.cos(a))); } sh.lineTo(XR, -PZ); sh.lineTo(XL, -PZ);
+    const t = tileTex('#8a7e6a', 'rgba(70,62,50,0.4)'); const fg = new THREE.ShapeGeometry(sh, 32); fg.rotateX(-Math.PI / 2); const uv = fg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 1.0, uv.getY(i) / 1.0);
+    const f = new THREE.Mesh(fg, lit(t, [118, 110, 96])); f.position.y = floor; g.add(f);
+    const cg = new THREE.ShapeGeometry(sh, 32); cg.rotateX(Math.PI / 2); cg.scale(1, 1, -1); const cm = new THREE.Mesh(cg, mat([246, 244, 236], 0.55)); cm.material.side = THREE.DoubleSide; cm.position.y = ceil; g.add(cm); }
+  // its walls: the cross wall (fireplace, doorway); the straight sides, a window in each; the round end, faceted, a window and a plate by turns
+  const FX0 = -3.6, FX1 = -1.3, FC = (FX0 + FX1) / 2, MAG1 = FX0, NF = 11, DA = Math.PI / NF;
+  wallSeg(SAGE, XL, PZ, XR, PZ, 0, H, [[DW.x0 - XL, DW.x1 - XL, 0, DW.t]]);
+  const WXR = -10.55, WXL = -10.95;   // the straight sides' windows (z)
+  wallSeg(SAGE, XR, PZ, XR, AZ, 0, H, [[PZ - WXR - 0.45, PZ - WXR + 0.45, SILL, SILL + WH]]);
+  wallSeg(SAGE, XL, AZ, XL, PZ, 0, H, [[WXL - AZ - 0.45, WXL - AZ + 0.45, SILL, SILL + WH]]);
+  sashWin(XR - 0.01, WXR, -1, 0, 0.9); sashWin(XL + 0.01, WXL, 1, 0, 0.9, true);
+  const face = k => { const a0 = -Math.PI / 2 + k * DA, a1 = a0 + DA, P = a => [AX + AR * Math.sin(a), AZ - AR * Math.cos(a)], [x0, z0] = P(a0), [x1, z1] = P(a1), am = a0 + DA / 2; return { x0, z0, x1, z1, xm: (x0 + x1) / 2, zm: (z0 + z1) / 2, nx: -Math.sin(am), nz: Math.cos(am), L: Math.hypot(x1 - x0, z1 - z0), am }; };
+  for (let k = 0; k < NF; k++) { const F = face(k), wk = k % 2 === 0;   // (round from the x- side to the x+ side: windows on the even faces)
+    wallSeg(SAGE, F.x1, F.z1, F.x0, F.z0, 0, H, wk ? [[F.L / 2 - 0.42, F.L / 2 + 0.42, SILL, SILL + WH]] : []);
+    if (wk) sashWin(F.xm + F.nx * 0.01, F.zm + F.nz * 0.01, F.nx, F.nz, 0.84, k >= 6);   // (the shades down on the north side, as photographed)
+    else printAt(F.xm + F.nx * 0.03, 1.55, F.zm + F.nz * 0.03, F.nx, F.nz, 0.52, 0.7, k); }
+  // the wainscot base, pine, all round; the crown at the ceiling, pine, all round (round the curve in pieces)
+  { const base = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), a = -Math.atan2(z1 - z0, x1 - x0), nx = Math.sin(-a) * 0, k1 = put(PINE, (x0 + x1) / 2, 0, (z0 + z1) / 2, L, 0.12, 0.03); k1.rotation.y = a;
+      const k2 = put(PINE, (x0 + x1) / 2, H - 0.2, (z0 + z1) / 2, L, 0.2, 0.2); k2.rotation.y = a; k1.position.y = floor + 0.06; k2.position.y = floor + H - 0.1; };
+    base(XL, PZ, XR, PZ); base(XR, PZ, XR, AZ); base(XL, AZ, XL, PZ); for (let k = 0; k < NF; k++) { const F = face(k); base(F.x0, F.z0, F.x1, F.z1); } }
+  // the coffered ceiling: pine beams, across and along, and one across the round end's diameter; drum lights in the coffers
+  { const BM = mat([206, 156, 96], 0.4), bd = 0.24, yb = floor + H - bd;
+    for (const x of [-3.9, 1.45]) put(BM, x, yb, (PZ + AZ) / 2, 0.2, bd, PZ - AZ);
+    put(BM, AX, yb, (PZ + AZ - AR) / 2, 0.2, bd, PZ - AZ + AR);
+    for (const z of [-10.0, AZ]) put(BM, AX, yb, z, 2 * AR, bd, 0.2);
+    for (const [x, z] of [[-2.6, -9.2], [0.2, -9.2], [-2.6, -10.8], [0.2, -10.8], [-4.9, -9.2], [2.7, -9.2], [AX - 2.2, -13.4], [AX + 2.2, -13.4]]) { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 20), BOWL); d.position.set(x, floor + H - 0.03, z); g.add(d); }
+    // the light: a stem, three arms, three white bowls on nickel rims
+    const NI = mat([150, 152, 156], 0.45), cx = AX, cz = -11.0, cy = floor + H - 0.95; put(NI, cx, cy, cz, 0.04, 0.95, 0.04); put(NI, cx, cy - 0.05, cz, 0.14, 0.1, 0.14);
+    for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.3, ex = cx + Math.cos(a) * 0.55, ez = cz + Math.sin(a) * 0.55; const arm = put(NI, (cx + ex) / 2, cy, (cz + ez) / 2, 0.56, 0.03, 0.03); arm.rotation.y = -a;
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), BOWL); b.position.set(ex, cy + 0.02, ez); g.add(b);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.02, 6, 20), NI); rim.rotation.x = Math.PI / 2; rim.position.set(ex, cy + 0.02, ez); g.add(rim); } }
+  // the window seat: low pine cases of old books under the windows, round the curve and along both straight sides' window stretch; a deep top
+  const seat = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), nx = (z1 - z0) / L, nz = -(x1 - x0) / L, a = Math.atan2(nx, nz);   // (into the room: n; the group's +z)
+    const G = new THREE.Group(); G.position.set((x0 + x1) / 2 + nx * 0.22, floor, (z0 + z1) / 2 + nz * 0.22); G.rotation.y = a; g.add(G);
+    const B = (M, u, y, ww, hh, dd, o = 0) => { const k = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, dd), M); k.position.set(u, y + hh / 2, o); G.add(k); return k; };
+    B(PINE, 0, 0, L, 0.08, 0.42); B(PINEL, 0, 0.82, L + 0.03, 0.05, 0.5, 0.03); B(PINE, 0, 0.08, L, 0.74, 0.02, -0.2); for (const e of [-L / 2, L / 2]) B(PINE, e, 0, 0.03, 0.82, 0.42);
+    for (let k = 1; k < Math.round(L / 0.7); k++) B(PINE, -L / 2 + L * k / Math.round(L / 0.7), 0.08, 0.025, 0.74, 0.4); B(PINEL, 0, 0.44, L, 0.025, 0.4);
+    let sd = (Math.abs(x0 * 131 + z0 * 71) | 0) + 3; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (const y of [0.1, 0.47]) for (let u = -L / 2 + 0.05; u < L / 2 - 0.05;) { const t = 0.03 + rnd() * 0.04, hb = 0.22 + rnd() * 0.1; if (rnd() < 0.04) { u += 0.1; continue; }
+      const c3 = [[110, 30, 32], [70, 22, 26], [32, 66, 44], [24, 48, 34], [60, 40, 28], [34, 30, 28], [130, 60, 30], [150, 118, 72]][(rnd() * 8) | 0].map(v => v + 20);
+      const ux = nz * u, uz = -nx * u, cx2 = G.position.x + ux + nx * 0.02, cz2 = G.position.z + uz + nz * 0.02;
+      books.push(Math.abs(nz) > Math.abs(nx) ? [cx2, floor + y, cz2, t, hb, 0.24, c3, true] : [cx2, floor + y, cz2, t, hb, 0.24, c3, false]); u += t + 0.004; } };
+  for (let k = 0; k < NF; k++) { const F = face(k); seat(F.x1, F.z1, F.x0, F.z0); }
+  seat(XR, -9.75, XR, AZ); seat(XL, AZ, XL, -10.35);
+  // the cross wall: the chimney breast in pine boards up to the crown; the black surround, the firebox, logs; the mantel, its carved panel; the map over it
+  { const PB = tex(64, 64, (c, w, h) => { c.fillStyle = '#c89660'; c.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 16) { c.fillStyle = 'rgba(110,70,36,0.55)'; c.fillRect(x, 0, 1, h); } for (let k = 0; k < 30; k++) { c.fillStyle = 'rgba(150,100,60,0.25)'; c.fillRect((k * 23) % w, (k * 37) % h, 2, 5); } });
+    PB.repeat.set(2.3 / 0.6, H / 0.6); const fz = PZ - 0.45; put(lit(PB, [150, 112, 74]), FC, floor, PZ - 0.225, FX1 - FX0, H - 0.2, 0.45);
+    put(DARK, FC, floor, fz - 0.03, 1.55, 1.2, 0.06); put(mat([12, 10, 10], 0.1), FC, floor + 0.12, fz - 0.04, 0.95, 0.72, 0.06);
+    for (let k = 0; k < 4; k++) { const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.62, 8), mat([110, 96, 84], 0.3)); lg.rotation.z = Math.PI / 2; lg.rotation.y = (k - 1.5) * 0.25; lg.position.set(FC, floor + 0.2 + (k % 2) * 0.09, fz - 0.12 - (k % 3) * 0.05); g.add(lg); }
+    put(mat([70, 70, 74], 0.3), FC, floor, fz - 0.35, 1.7, 0.02, 0.6);   // (the hearth)
+    put(PINE, FC, floor + 1.2, fz - 0.06, 2.3, 0.2, 0.14); put(PINEL, FC, floor + 1.4, fz - 0.12, 2.5, 0.06, 0.28);   // (the frieze and mantel shelf)
+    const cvp = tex(256, 40, (c, w, h) => { c.fillStyle = '#b07a48'; c.fillRect(0, 0, w, h); c.strokeStyle = '#6a4424'; c.lineWidth = 2; for (let k = 0; k < 5; k++) { c.strokeRect(6 + k * 50, 4, 44, 32); c.beginPath(); c.ellipse(28 + k * 50, 22, 12, 7, 0.2, 0, 7); c.stroke(); } });
+    const cp = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.2), lit(cvp)); cp.position.set(FC + 0.25, floor + 1.56, fz - 0.2); cp.rotation.y = Math.PI; g.add(cp);
+    // the bird's-eye map of the island: open sea, the islands green and brown, the hills, a pale horizon
+    const map = tex(300, 200, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#e8d8b8'); gr.addColorStop(0.2, '#7ab0d8'); gr.addColorStop(1, '#2a6ab0'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+      let s3 = 11; const r = () => (s3 = (s3 * 16807) % 2147483647) / 2147483647;
+      for (let k = 0; k < 26; k++) { const x = r() * w, y = 40 + r() * 150, s = (y / h) * (10 + r() * 26); c.fillStyle = ['#5a8a4a', '#7a9a5a', '#8a7a5a'][k % 3]; c.beginPath(); c.ellipse(x, y, s * 1.6, s * 0.6, r(), 0, 7); c.fill(); }
+      c.fillStyle = '#6a8a50'; c.beginPath(); c.ellipse(170, 120, 70, 26, -0.1, 0, 7); c.fill(); c.fillStyle = '#8a8a6a'; for (let k = 0; k < 7; k++) { c.beginPath(); c.moveTo(120 + k * 15, 120); c.lineTo(128 + k * 15, 98 - (k % 3) * 6); c.lineTo(136 + k * 15, 120); c.fill(); } });
+    put(mat([96, 76, 56], 0.3), FC, floor + 1.72, fz - 0.02, 1.62, 1.08, 0.04); const mp = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.96), lit(map, [150, 150, 150])); mp.position.set(FC, floor + 2.26, fz - 0.045); mp.rotation.y = Math.PI; g.add(mp);
+    // on the mantel: a cormorant carving, the duck decoys
+    put(DARK, FC - 1.0, floor + 1.46, fz - 0.15, 0.08, 0.28, 0.08); put(DARK, FC - 1.0, floor + 1.7, fz - 0.17, 0.1, 0.07, 0.12); for (const u of [0.85, 1.05]) put(mat([90, 70, 50], 0.3), FC + u, floor + 1.46, fz - 0.15, 0.16, 0.08, 0.07);
+    blk(FX0, FX1, PZ - 0.9, PZ); }
+  // the magazines: pine display shelves from the chimney to the corner and round it along the straight side, Tyson's birds above
+  shelves(PINE, PINEL, 'x', PZ - 0.17, XL + 0.02, MAG1 - 0.02, -1, 1.95, 6, 1.1, true); shelves(PINE, PINEL, 'z', XL + 0.17, -10.3, PZ - 0.36, 1, 1.95, 6, 1.1, true);
+  blk(XL, MAG1, PZ - 0.36, PZ); blk(XL, XL + 0.36, -10.3, PZ);
+  for (let k = 0; k < 3; k++) printAt(XL + 0.45 + k * 0.8, 2.28, PZ - 0.03, 0, -1, 0.48, 0.62, k); for (let k = 0; k < 3; k++) printAt(XL + 0.03, 2.28, PZ - 0.55 - k * 0.6, 1, 0, 0.44, 0.6, k + 3);
+  printAt(-0.4, 1.55, PZ - 0.03, 0, -1, 0.55, 0.72, 5);   // (between the chimney and the doorway)
+  // the doorway: pine casing, a transom of two lights; the EXIT sign
+  { const DC = (DW.x0 + DW.x1) / 2, DWd = DW.x1 - DW.x0; for (const x of [DW.x0 - 0.05, DW.x1 + 0.05]) put(PINE, x, floor, PZ - 0.02, 0.12, DW.t + 0.1, 0.25); put(PINE, DC, floor + DW.t, PZ - 0.02, DWd + 0.24, 0.14, 0.25); put(PINE, DC, floor + DW.h, PZ - 0.02, DWd, 0.08, 0.25); put(PINE, DC, floor + DW.h, PZ - 0.02, 0.05, DW.t - DW.h, 0.06);
+    const ex = tex(64, 24, (c, w, h) => { c.fillStyle = '#f4f0ea'; c.fillRect(0, 0, w, h); c.fillStyle = '#d02020'; c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.fillText('EXIT', 32, 19); });
+    const es = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.13), new THREE.MeshBasicMaterial({ map: ex })); es.position.set(DC, floor + DW.t + 0.32, PZ - 0.03); es.rotation.y = Math.PI; g.add(es);
+    // the newspapers on their poles in a low pine stand, by the doorway
+    put(PINE, 0.15, floor, PZ - 0.45, 0.85, 0.78, 0.5); for (let k = 0; k < 6; k++) { const pl = put(mat([90, 70, 50], 0.3), 0.15, floor + 0.8, PZ - 0.3 - k * 0.06, 0.8, 0.03, 0.03); pl.rotation.x = 0.4; put(mat([226, 222, 210], 0.5), 0.15, floor + 0.55, PZ - 0.32 - k * 0.06, 0.6, 0.27, 0.01); } blk(-0.3, 0.6, PZ - 0.75, PZ); }
+  // the tall clock in the corner; a low pine case on the short wall, two plates over it, a big leafy plant before it
+  { const cxk = XR - 0.32, czk = PZ - 0.3; put(WALN, cxk, floor, czk, 0.5, 0.35, 0.34); put(WALN, cxk, floor + 0.35, czk, 0.36, 1.25, 0.28); put(WALN, cxk, floor + 1.6, czk, 0.48, 0.52, 0.32); put(WALN, cxk, floor + 2.12, czk, 0.42, 0.16, 0.3);
+    const cf = tex(64, 64, (c, w, h) => { c.fillStyle = '#e8dcc0'; c.beginPath(); c.arc(32, 32, 28, 0, 7); c.fill(); c.strokeStyle = '#3a2a1a'; c.lineWidth = 2; c.stroke(); c.beginPath(); c.moveTo(32, 32); c.lineTo(32, 12); c.moveTo(32, 32); c.lineTo(46, 36); c.stroke(); });
+    const fc = new THREE.Mesh(new THREE.CircleGeometry(0.16, 20), lit(cf)); fc.position.set(cxk - 0.165, floor + 1.86, czk); fc.rotation.y = -Math.PI / 2; g.add(fc); blk(cxk - 0.3, XR, czk - 0.25, PZ);
+    shelves(PINE, PINEL, 'z', XR - 0.17, -9.65, PZ - 0.62, -1, 0.82, 2, 0.9); blk(XR - 0.36, XR, -9.65, PZ - 0.62);
+    printAt(XR - 0.03, 1.2, -9.1, -1, 0, 0.5, 0.42, 4); printAt(XR - 0.03, 1.78, -9.1, -1, 0, 0.5, 0.42, 5);
+    const pot = (x, z, r = 0.22, h = 1.6, leaf = [70, 120, 96]) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.8, 0.42, 14), mat([196, 186, 170], 0.4)); p.position.set(x, floor + 0.21, z); g.add(p);
+      for (let k = 0; k < 9; k++) { const lf = new THREE.Mesh(new THREE.SphereGeometry(0.22 + (k % 3) * 0.05, 8, 6), mat(leaf, 0.35)); lf.position.set(x + Math.cos(k * 2.4) * 0.3, floor + 0.55 + (h - 0.6) * (k / 9), z + Math.sin(k * 2.4) * 0.3); lf.scale.set(1.3, 0.5, 1.3); g.add(lf); }
+      put(mat([90, 70, 40], 0.3), x, floor + 0.4, z, 0.03, h - 0.4, 0.03); blk(x - r - 0.1, x + r + 0.1, z - r - 0.1, z + r + 0.1); };
+    pot(XR - 0.75, -9.55, 0.24, 1.75, [96, 140, 128]); pot(XR - 0.4, PZ - 0.75, 0.16, 1.0, [60, 110, 70]);
+    pot(-4.75, -12.6, 0.26, 2.1, [100, 130, 70]);   // (the fig, its stems bare above)
+    // small plants on the window seat; the little Christmas tree
+    for (const k of [1, 3, 5, 9]) { const F = face(k - 1), x = F.xm + F.nx * 0.3, z = F.zm + F.nz * 0.3; const p = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.14, 10), mat([150, 70, 50], 0.35)); p.position.set(x, floor + 0.94, z); g.add(p); const lf = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), mat([60, 120, 60], 0.35)); lf.position.set(x, floor + 1.1, z); lf.scale.set(1.2, 0.8, 1.2); g.add(lf); }
+    { const F = face(6), x = F.x0 + F.nx * 0.3, z = F.z0 + F.nz * 0.3; const tr = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.75, 10), mat([30, 70, 50], 0.35)); tr.position.set(x, floor + 1.25, z); g.add(tr); const s2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.05), new THREE.MeshBasicMaterial({ color: col([250, 220, 90]) })); s2.position.set(x, floor + 1.66, z); g.add(s2); } }
+  // the furniture: the leather sectional (its long side facing the fire, its return by the magazines), end tables with blue-and-white jar lamps; the low table before the fire
+  const sofaRun = (x, z, len, a) => { const G = new THREE.Group(); G.position.set(x, floor, z); G.rotation.y = a; g.add(G);   // (local: along x, front to +z)
+    const B = (M, u, y, w, h, d, o) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M); k.position.set(u, y + h / 2, o); G.add(k); return k; };
+    B(LEATHD, 0, 0.05, len, 0.3, 0.95, 0); B(LEATH, 0, 0.35, len - 0.04, 0.14, 0.7, 0.1); B(LEATH, 0, 0.35, len, 0.52, 0.24, -0.36);
+    for (let k = 0; k < Math.round(len / 0.8); k++) { const u = -len / 2 + (k + 0.5) * len / Math.round(len / 0.8); B(LEATH, u, 0.5, len / Math.round(len / 0.8) - 0.04, 0.4, 0.14, -0.2); } return G; };
+  const arm = (G, u, d = 0.95) => { const k = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.62, d), LEATH); k.position.set(u, 0.36, 0); G.add(k); };
+  { const s1 = sofaRun(-2.55, -10.95, 3.4, Math.PI); arm(s1, -1.6); const s2 = sofaRun(-5.0 - 0.15, -9.7, 1.9, Math.PI / 2); arm(s2, 0.85);   // (s1 faces the fire, z+; the return faces x+)
+    blk(-4.35, -0.75, -11.45, -10.45); blk(-5.65, -4.65, -10.75, -8.7);
+    const pil = (x, y, z, a, c3) => { const p = put(mat(c3, 0.4), x, floor + y, z, 0.42, 0.34, 0.12); p.rotation.y = a; p.rotation.x = -0.25 * Math.cos(a); };
+    pil(-3.8, 0.55, -11.2, 0, [214, 206, 170]); pil(-1.5, 0.55, -11.2, 0, [150, 170, 190]); pil(-5.35, 0.55, -9.3, Math.PI / 2, [190, 200, 150]);
+    const endT = (x, z) => { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 20), WALN); t.position.set(x, floor + 0.6, z); g.add(t); put(WALN, x, floor, z, 0.06, 0.6, 0.06);
+      const jar = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), lit(tex(64, 32, (c, w, h) => { c.fillStyle = '#f0f0f4'; c.fillRect(0, 0, w, h); c.fillStyle = '#2a3a8a'; for (let k = 0; k < 40; k++) c.fillRect((k * 13) % w, (k * 7) % h, 4, 3); }), [150, 150, 160]));
+      jar.scale.y = 1.4; jar.position.set(x, floor + 0.8, z); g.add(jar); put(NI2, x, floor + 0.98, z, 0.02, 0.2, 0.02);
+      const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.22, 0.28, 18, 1, true), new THREE.MeshBasicMaterial({ color: col([250, 244, 228]), side: THREE.DoubleSide })); sh.position.set(x, floor + 1.25, z); g.add(sh); blk(x - 0.32, x + 0.32, z - 0.32, z + 0.32); };
+    const NI2 = mat([160, 160, 164], 0.4); endT(-0.6, -11.1); endT(-5.25, -8.65);
+    put(WALN, FC, floor + 0.36, -9.55, 1.3, 0.06, 0.62); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(WALN, FC + a * 0.6, floor, -9.55 + b * 0.26, 0.05, 0.36, 0.05);
+    for (let k = 0; k < 5; k++) put(mat([[230, 200, 120], [120, 170, 210], [220, 120, 100], [240, 240, 236], [110, 160, 110]][k], 0.45), FC - 0.45 + k * 0.22, floor + 0.42, -9.55 + (k % 2) * 0.12 - 0.06, 0.2, 0.012, 0.27);
+    blk(FC - 0.7, FC + 0.7, -9.9, -9.2);
+    // a leather club chair by the doorway, turned to the fire
+    { const G = sofaRun(0.15, -9.85, 0.95, -Math.PI / 2 - 0.5); arm(G, -0.58); arm(G, 0.58); blk(-0.45, 0.75, -10.45, -9.25); } }
+  // the long table near the windows, pressed-back oak chairs round it
+  { const tx = 1.55, tz = -12.1, TL = 2.7, TW = 0.95, TOAK = mat([170, 112, 62], 0.34); put(TOAK, tx, floor + 0.72, tz, TW, 0.05, TL); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(TOAK, tx + a * (TW / 2 - 0.08), floor, tz + b * (TL / 2 - 0.12), 0.08, 0.72, 0.08);
+    const chair = (x, z, a) => { const C = new THREE.Group(); C.position.set(x, floor, z); C.rotation.y = a; g.add(C); const B = (w, h, d, px, py, pz) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), TOAK); k.position.set(px, py, pz); C.add(k); };
+      B(0.44, 0.04, 0.42, 0, 0.46, 0); for (const [a2, b2] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) B(0.035, 0.46, 0.035, a2 * 0.19, 0.23, b2 * 0.18); for (const u of [-0.19, 0.19]) B(0.035, 0.56, 0.035, u, 0.76, -0.19); B(0.42, 0.14, 0.03, 0, 0.98, -0.19); B(0.42, 0.06, 0.03, 0, 0.72, -0.19); for (const u of [-0.1, 0, 0.1]) B(0.02, 0.2, 0.02, u, 0.83, -0.19); };
+    for (const dz of [-0.85, 0, 0.85]) { chair(tx - 0.78, tz + dz, Math.PI / 2); chair(tx + 0.78, tz + dz, -Math.PI / 2); } chair(tx, tz - 1.65, 0); chair(tx, tz + 1.65, Math.PI);
+    blk(tx - 1.05, tx + 1.05, tz - 1.9, tz + 1.9);
+    const wf = tex(64, 32, (c, w, h) => { c.fillStyle = '#2a9ad8'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = 'bold 12px sans-serif'; c.fillText('Wi-Fi', 14, 20); }); const wm = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.08), lit(wf)); wm.rotation.x = -Math.PI / 2; wm.position.set(tx - 0.2, floor + 0.752, tz + 0.9); g.add(wm); }
+  // the rockers and the round mosaic table by the north windows; a Windsor chair beside them
+  { const mx = -4.6, mz = -14.0, mos = tex(128, 128, (c, w, h) => { c.fillStyle = '#7ab8c8'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 6) for (let x = 0; x < w; x += 6) { c.fillStyle = ['#6aa8b8', '#8ac8d4', '#d8c070', '#4a88a0'][((x * 7 + y * 3) / 6 | 0) % 4]; c.fillRect(x, y, 5, 5); } c.fillStyle = '#1a2a3a'; c.beginPath(); c.arc(64, 64, 30, 0, 7); c.fill(); c.fillStyle = '#d8d0b0'; for (const [x, y] of [[54, 56], [72, 58], [64, 74]]) { c.beginPath(); c.arc(x, y, 7, 0, 7); c.fill(); } });
+    const tp = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.05, 24), lit(mos)); tp.position.set(mx, floor + 0.6, mz); g.add(tp); for (let k = 0; k < 3; k++) { const l = put(mat([120, 84, 50], 0.32), mx + Math.cos(k * 2.09) * 0.22, floor, mz + Math.sin(k * 2.09) * 0.22, 0.04, 0.6, 0.04); l.rotation.z = 0.15; }
+    const RCK = mat([150, 100, 56], 0.34), rocker = (x, z, a) => { const C = new THREE.Group(); C.position.set(x, floor, z); C.rotation.y = a; g.add(C); const B = (w, h, d, px, py, pz, rx = 0) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), RCK); k.position.set(px, py, pz); k.rotation.x = rx; C.add(k); };
+      for (const u of [-0.24, 0.24]) { const r = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.02, 4, 24, 0.75), RCK); r.rotation.y = Math.PI / 2; r.rotation.z = -Math.PI / 2 - 0.375; r.position.set(u, 1.22, 0); C.add(r); B(0.03, 0.4, 0.03, u, 0.24, 0.2); B(0.03, 0.4, 0.03, u, 0.24, -0.18); B(0.04, 0.03, 0.42, u, 0.66, 0.02); }
+      B(0.5, 0.05, 0.46, 0, 0.44, 0); for (const u of [-0.22, -0.11, 0, 0.11, 0.22]) B(0.022, 0.62, 0.022, u, 0.8, -0.22, -0.12); B(0.56, 0.06, 0.05, 0, 1.12, -0.26); };
+    rocker(-3.7, -14.45, -2.3); rocker(-5.6, -12.9, 1.0); blk(mx - 1.3, mx + 1.3, mz - 0.9, mz + 1.4); }
+
+  // ════ the stacks
+  { const t = tileTex('#8a8476', 'rgba(70,66,58,0.4)'); t.repeat.set((SX1 - SX0) / 1.0, (SZ1 - SZ0) / 1.0); const f = new THREE.Mesh(new THREE.PlaneGeometry(SX1 - SX0, SZ1 - SZ0), lit(t, [116, 112, 102])); f.rotation.x = -Math.PI / 2; f.position.set(0, floor, (SZ0 + SZ1) / 2); g.add(f);
+    // the ceiling: acoustic tiles at SH, the opening and the stair well cut out of it; the teen floor round it at UP; its own ceiling at UH
+    const CT = tex(128, 128, (c, w, h) => { c.fillStyle = '#ecebe6'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(150,148,140,0.6)'; c.lineWidth = 2; c.strokeRect(1, 1, w - 2, h - 2); let s3 = 9; const r = () => (s3 = (s3 * 16807) % 2147483647) / 2147483647; for (let k = 0; k < 600; k++) { c.fillStyle = 'rgba(160,156,150,0.4)'; c.fillRect(r() * w, r() * h, 1, 1); } });
+    const sh = new THREE.Shape(); sh.moveTo(SX0, -SZ0); sh.lineTo(SX1, -SZ0); sh.lineTo(SX1, -SZ1); sh.lineTo(SX0, -SZ1); sh.lineTo(SX0, -SZ0);
+    const hole = new THREE.Path(); hole.moveTo(ST.x0, -ST.z0); hole.lineTo(ST.x0, -ST.z1); hole.lineTo(OP.x1, -ST.z1); hole.lineTo(OP.x1, -OP.z0); hole.lineTo(ST.x0, -OP.z0); hole.lineTo(ST.x0, -ST.z0); sh.holes.push(hole);
+    const cg = new THREE.ShapeGeometry(sh); cg.rotateX(Math.PI / 2); cg.scale(1, 1, -1); const uv = cg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 0.6, uv.getY(i) / 0.6);
+    const cm = new THREE.Mesh(cg, lit(CT, [180, 178, 172])); cm.material.side = THREE.DoubleSide; cm.position.y = floor + SH; g.add(cm);
+    const uc = new THREE.Mesh(new THREE.PlaneGeometry(SX1 - SX0, SZ1 - SZ0), mat([240, 238, 232], 0.92)); uc.material.side = THREE.DoubleSide; uc.rotation.x = Math.PI / 2; uc.position.set(0, floor + UH, (SZ0 + SZ1) / 2); g.add(uc);
+    // the opening's edge: a white fascia; the railing round it, green balusters, an oak rail
+    const RAIL = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), a = -Math.atan2(z1 - z0, x1 - x0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+      const f = put(WHITE, mx, floor + SH, mz, L, UP - SH + 0.02, 0.06); f.rotation.y = a; const r = put(OAKL, mx, floor + UP + 0.98, mz, L, 0.06, 0.1); r.rotation.y = a; const b = put(GREEN, mx, floor + UP + 0.06, mz, L, 0.04, 0.05); b.rotation.y = a;
+      for (let s = 0.08; s < L; s += 0.13) put(GREEN, x0 + (x1 - x0) * s / L, floor + UP, z0 + (z1 - z0) * s / L, 0.025, 0.98, 0.025); for (let s = 0; s <= L + 0.01; s += L / Math.max(1, Math.round(L / 1.8))) put(GREEN, x0 + (x1 - x0) * s / L, floor + UP, z0 + (z1 - z0) * s / L, 0.06, 1.0, 0.06); };
+    RAIL(OP.x1, OP.z0, OP.x1, ST.z1); RAIL(ST.x0, OP.z0, OP.x1, OP.z0); RAIL(ST.x1, ST.z1, OP.x1, ST.z1); RAIL(ST.x0, ST.z0, ST.x0, OP.z0);
+    // the walls: cream, an oak base; up past the teen floor to its ceiling
+    const wl = (x0, z0, x1, z1, y1 = UH, holes = []) => { wallSeg(CREAM, x0, z0, x1, z1, 0, y1, holes); const L = Math.hypot(x1 - x0, z1 - z0), a = -Math.atan2(z1 - z0, x1 - x0); const k = put(OAK, (x0 + x1) / 2, floor, (z0 + z1) / 2, L, 0.12, 0.03); k.rotation.y = a; };
+    wl(SX1, SZ0, SX0, SZ0, UH, [[SX1 - DW.x1, SX1 - DW.x0, 0, DW.t]]); wl(SX0, SZ0, SX0, SZ1); wl(SX0, SZ1, SX1, SZ1); wl(SX1, SZ1, SX1, SZ0, UH, [[SZ1 - door.at - door.w / 2, SZ1 - door.at + door.w / 2, 0, 2.4]]);
+    for (const x of [DW.x0 - 0.05, DW.x1 + 0.05]) put(PINE, x, floor, SZ0 + 0.02, 0.12, DW.t + 0.1, 0.1); put(PINE, (DW.x0 + DW.x1) / 2, floor + DW.t, SZ0 + 0.02, DW.x1 - DW.x0 + 0.24, 0.14, 0.1);
+    // the front door from the porch: pine casing; the glass of the inner doors
+    for (const s of [-1, 1]) put(PINE, SX1 - 0.03, floor, door.at + s * (door.w / 2 + 0.05), 0.08, 2.5, 0.1); put(PINE, SX1 - 0.03, floor + 2.4, door.at, 0.08, 0.12, door.w + 0.2);
+    // the windows: tall, a transom over each, pine; seen as daylight (the blocks round this hall stand close)
+    const DAY = tex(64, 96, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#a8cbe8'); gr.addColorStop(0.6, '#dceaf2'); gr.addColorStop(0.62, '#6a8a5a'); gr.addColorStop(1, '#9a9a7a'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = '#3a5a3a'; for (let k = 0; k < 5; k++) { c.beginPath(); c.moveTo(k * 16, 60); c.lineTo(k * 16 + 8, 22 + (k % 2) * 10); c.lineTo(k * 16 + 16, 60); c.fill(); } });
+    const dayWin = (x, z, nx, nz, w = 1.5, y0 = 0.95, h = 1.75, tr = 0.5) => { const G = new THREE.Group(); G.position.set(x, floor, z); G.rotation.y = Math.atan2(nx, nz); g.add(G);
+      const B = (M, u, y, ww, hh, d) => { const k = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, d), M); k.position.set(u, y + hh / 2, d / 2); G.add(k); };
+      B(new THREE.MeshBasicMaterial({ map: DAY }), 0, y0, w, h + tr + 0.06, 0.01); for (const s of [-1, 1]) B(PINE, s * (w / 2 + 0.05), y0 - 0.02, 0.1, h + tr + 0.14, 0.06); B(PINE, 0, y0 + h + tr + 0.06, w + 0.24, 0.12, 0.06); B(PINEL, 0, y0 - 0.06, w + 0.2, 0.05, 0.16);
+      B(PINE, 0, y0 + h, w, 0.07, 0.05); B(PINE, 0, y0, 0.06, h, 0.05); B(PINE, 0, y0 + h / 2, w, 0.05, 0.04); };
+    for (const z of [-6.2, -3.0]) dayWin(SX1 - 0.02, z, -1, 0, 1.5); for (const x of [-4.2, -1.0, 2.6]) dayWin(x, SZ1 - 0.02, 0, -1, 1.3, UP + 0.9, 1.3, 0.35);
+    for (const x of [-2.2, 1.8]) dayWin(x, SZ1 - 0.02, 0, -1, 1.4, 0.95, 1.5, 0.4);
+    // the oak cases: along the north wall, either side of the doorway on the cross wall, a row of freestanding ones, low ones round the posts
+    shelves(OAK, OAKL, 'z', SX0 + 0.17, SZ0 + 0.2, ST.z0 - 0.2, 1, 2.05, 6); blk(SX0, SX0 + 0.36, SZ0, ST.z0 - 0.2);
+    shelves(OAK, OAKL, 'x', SZ0 + 0.17, SX0 + 0.4, DW.x0 - 0.3, 1, 2.05, 6); blk(SX0, DW.x0 - 0.3, SZ0, SZ0 + 0.36);
+    shelves(OAK, OAKL, 'x', SZ0 + 0.17, DW.x1 + 0.3, SX1 - 0.2, 1, 2.05, 6); blk(DW.x1 + 0.3, SX1, SZ0, SZ0 + 0.36);
+    for (const z of [-5.9, -4.0, -2.1]) { shelves(OAK, OAKL, 'x', z - 0.17, -5.3, -1.6, -1, 1.7, 5); shelves(OAK, OAKL, 'x', z + 0.17, -5.3, -1.6, 1, 1.7, 5); put(OAK, -3.45, floor + 1.72, z, 3.74, 0.04, 0.72); blk(-5.4, -1.5, z - 0.38, z + 0.38); }
+    shelves(OAK, OAKL, 'x', SZ1 - 0.17, SX0 + 0.3, -3.0, -1, 2.05, 6); blk(SX0, -3.0, SZ1 - 0.36, SZ1);
+    shelves(OAK, OAKL, 'x', SZ1 - 0.17, 3.0, SX1 - 0.3, -1, 1.15, 3); blk(3.0, SX1, SZ1 - 0.36, SZ1);
+    // the white posts on their oak bases, books round the bases
+    for (const [px, pz] of [[0.2, -5.3], [0.2, -1.6], [3.4, -5.3], [3.4, -1.6]]) { put(WHITE, px, floor + 1.1, pz, 0.36, SH - 1.1, 0.36); put(OAK, px, floor, pz, 0.62, 1.08, 0.62); put(OAKL, px, floor + 1.08, pz, 0.7, 0.05, 0.7);
+      for (const [nx] of [[1], [-1]]) { shelves(OAK, OAKL, 'z', px + nx * 0.47, pz - 0.6, pz + 0.6, nx, 1.08, 3); } blk(px - 0.65, px + 0.65, pz - 0.65, pz + 0.65); }
+    // the round chess table by the windows, four oak chairs; the board and its men
+    { const cx = 4.7, cz = -4.6, TOAK = mat([210, 170, 116], 0.34); const tp = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.05, 28), TOAK); tp.position.set(cx, floor + 0.72, cz); g.add(tp); put(TOAK, cx, floor, cz, 0.12, 0.72, 0.12); put(TOAK, cx, floor, cz, 0.6, 0.04, 0.6);
+      const bd = tex(64, 64, (c, w, h) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { c.fillStyle = (x + y) % 2 ? '#3a2a1a' : '#d8c8a0'; c.fillRect(x * 8, y * 8, 8, 8); } }); const bm = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.4), lit(bd)); bm.rotation.x = -Math.PI / 2; bm.position.set(cx, floor + 0.752, cz); g.add(bm);
+      for (let k = 0; k < 16; k++) { const m2 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, k % 8 === 3 ? 0.07 : 0.045, 8), mat(k < 8 ? [40, 28, 20] : [220, 200, 160], 0.4)); m2.position.set(cx - 0.175 + (k % 8) * 0.05, floor + 0.775, cz + (k < 8 ? -0.17 : 0.17)); g.add(m2); }
+      const chair = (x, z, a) => { const C = new THREE.Group(); C.position.set(x, floor, z); C.rotation.y = a; g.add(C); const B = (w, h, d, px, py, pz) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), TOAK); k.position.set(px, py, pz); C.add(k); };
+        B(0.44, 0.04, 0.42, 0, 0.46, 0); for (const [a2, b2] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) B(0.035, 0.46, 0.035, a2 * 0.19, 0.23, b2 * 0.18); for (const u of [-0.19, 0.19]) B(0.035, 0.5, 0.035, u, 0.73, -0.19); for (const y of [0.62, 0.78, 0.94]) B(0.4, 0.05, 0.025, 0, y, -0.19); };
+      chair(cx - 0.8, cz, Math.PI / 2); chair(cx + 0.8, cz, -Math.PI / 2); chair(cx, cz - 0.8, 0); chair(cx, cz + 0.8, Math.PI); blk(cx - 1.05, cx + 1.05, cz - 1.05, cz + 1.05);
+      // a plant on the low case by the window, a peace lily
+      const lp = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.26, 14), mat([70, 90, 80], 0.35)); lp.position.set(SX1 - 0.3, floor + 1.25, -7.6); g.add(lp); for (let k = 0; k < 7; k++) { const lf = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), mat([40, 90, 50], 0.35)); lf.scale.set(0.6, 1.4, 0.3); lf.position.set(SX1 - 0.3 + Math.cos(k) * 0.2, floor + 1.6, -7.6 + Math.sin(k) * 0.2); lf.rotation.y = k; g.add(lf); }
+      shelves(OAK, OAKL, 'z', SX1 - 0.17, -8.0, -7.0, -1, 1.1, 3); blk(SX1 - 0.36, SX1, -8.0, -7.0); }
+    // the front desk: curved, oak, a grey top; a screen and a printer behind it
+    { const dcx = 4.4, dcz = 4.2, R1 = 1.5, G = new THREE.Group(); g.add(G);
+      for (let k = 0; k < 10; k++) { const a = Math.PI * 0.5 + k * (Math.PI * 0.55) / 10, a2 = a + Math.PI * 0.055, am = (a + a2) / 2; const x = dcx + Math.cos(am) * R1, z = dcz + Math.sin(am) * R1, L = 2 * R1 * Math.sin(Math.PI * 0.0275) + 0.02;
+        const p = put(OAK, x, floor, z, L, 1.05, 0.06); p.rotation.y = -am + Math.PI / 2; const tp = put(mat([132, 128, 122], 0.4), x - Math.cos(am) * 0.25, floor + 1.05, z - Math.sin(am) * 0.25, L + 0.03, 0.04, 0.6); tp.rotation.y = -am + Math.PI / 2; }
+      put(DARK, dcx - 0.2, floor + 0.78, dcz + 0.9, 0.5, 0.34, 0.04); put(mat([220, 220, 216], 0.4), dcx + 0.4, floor + 0.75, dcz + 0.4, 0.45, 0.25, 0.4); blk(dcx - R1 - 0.3, dcx + 0.2, dcz - 0.3, dcz + R1 + 0.3); }
+    // the yellow chairs, their low round table; the lavender sofa; the red book cart; the dark writing table with its Windsor chairs
+    { const Y = mat([214, 196, 60], 0.42), yc = (x, z, a) => { const C = new THREE.Group(); C.position.set(x, floor, z); C.rotation.y = a; g.add(C); const B = (M, w, h, d, px, py, pz, rx = 0) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M); k.position.set(px, py, pz); k.rotation.x = rx; C.add(k); };
+        B(Y, 0.72, 0.16, 0.66, 0, 0.4, 0.02); B(Y, 0.72, 0.62, 0.14, 0, 0.72, -0.3, -0.2); for (const u of [-0.34, 0.34]) B(Y, 0.08, 0.26, 0.6, u, 0.56, 0); for (const [a2, b2] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) B(mat([150, 110, 70], 0.32), 0.03, 0.32, 0.03, a2 * 0.3, 0.16, b2 * 0.26); blk(x - 0.45, x + 0.45, z - 0.45, z + 0.45); };
+      yc(-1.9, 2.9, 0.6); yc(-0.2, 2.5, -0.5); const rt = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 24), OAKL); rt.position.set(-1.1, floor + 0.42, 3.6); g.add(rt); put(OAK, -1.1, floor, 3.6, 0.1, 0.42, 0.1); blk(-1.6, -0.6, 3.1, 4.1);
+      const LV = mat([150, 130, 160], 0.4); put(LV, -2.4, floor + 0.05, 5.6, 1.9, 0.42, 0.85); put(LV, -2.4, floor + 0.45, 5.95, 1.9, 0.45, 0.2); for (const s of [-1, 1]) put(LV, -2.4 + s * 0.9, floor + 0.05, 5.6, 0.18, 0.62, 0.85); blk(-3.45, -1.35, 5.1, 6.1);
+      const RC = mat([180, 40, 44], 0.4); put(RC, 1.7, floor + 0.12, 2.0, 0.9, 1.0, 0.42); for (let r = 0; r < 3; r++) for (let k = 0; k < 7; k++) put(mat(BINDINGS[(r * 7 + k) % BINDINGS.length], 0.4), 1.4 + k * 0.1, floor + 0.2 + r * 0.32, 2.23, 0.06, 0.24, 0.04); blk(1.15, 2.25, 1.7, 2.3);
+      put(DARK, 1.2, floor + 0.74, 6.2, 1.2, 0.05, 0.6); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(DARK, 1.2 + a * 0.54, floor, 6.2 + b * 0.24, 0.05, 0.74, 0.05); blk(0.5, 1.9, 5.8, 6.6); }
+    // the pendant lights: nickel stems, white bowls; in the opening a three-bowl light hung from the teen floor's ceiling
+    for (const [x, z] of [[-3.4, -6.9], [-3.4, -3.1], [1.8, -6.9], [1.8, -3.4], [4.7, -4.6], [-4.0, 8.2], [3.6, 8.0], [-4.5, -0.6], [4.6, 1.0]]) { put(mat([150, 152, 156], 0.45), x, floor + SH - 0.6, z, 0.02, 0.6, 0.02); const b = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), BOWL); b.position.set(x, floor + SH - 0.58, z); g.add(b); }
+    { const NI = mat([150, 152, 156], 0.45), cx = 0, cz = 3.6, cy = floor + UH - 1.4; put(NI, cx, cy, cz, 0.03, 1.4, 0.03); for (let k = 0; k < 3; k++) { const a = k * 2.094, ex = cx + Math.cos(a) * 0.5, ez = cz + Math.sin(a) * 0.5, b = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), BOWL); b.position.set(ex, cy, ez); g.add(b); const ar = put(NI, (cx + ex) / 2, cy + 0.02, (cz + ez) / 2, 0.5, 0.03, 0.03); ar.rotation.y = -a; } }
+    // up on the teen floor: the YOUNG ADULT banner across the west wall, a canoe on a shelf under it; cases along the walls up there
+    { const yb = tex(512, 64, (c, w, h) => { c.fillStyle = '#2a2a3a'; c.fillRect(0, 0, w, h); let s3 = 5; const r = () => (s3 = (s3 * 16807) % 2147483647) / 2147483647; for (let k = 0; k < 300; k++) { c.fillStyle = ['#e04050', '#40a0e0', '#f0c040', '#50b070', '#a060c0'][k % 5]; c.fillRect(r() * w, r() * h, 8, 6); } c.fillStyle = '#f8f4e8'; c.font = 'bold 44px sans-serif'; c.textAlign = 'center'; c.fillText('YOUNG ADULT', w / 2, 48); });
+      const bm = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.55), lit(yb, [170, 170, 170])); bm.position.set(0, floor + UH - 0.75, SZ1 - 0.03); bm.rotation.y = Math.PI; g.add(bm);
+      put(OAK, 0, floor + UP + 1.6, SZ1 - 0.12, 1.4, 0.03, 0.22); const cn = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.3, 10), mat([150, 92, 50], 0.35)); cn.rotation.z = Math.PI / 2; cn.scale.set(1, 1, 0.6); cn.position.set(0, floor + UP + 1.7, SZ1 - 0.14); g.add(cn);
+      shelves(OAK, OAKL, 'z', SX1 - 0.17, -7.5, 6.0, -1, 2.0, 6, 1.1, false, UP); shelves(OAK, OAKL, 'x', SZ0 + 0.17, -5.5, 5.5, 1, 2.0, 6, 1.1, false, UP); shelves(OAK, OAKL, 'z', SX0 + 0.17, -7.5, ST.z0 - 0.3, 1, 2.0, 6, 1.1, false, UP); }
+    // the stair: oak treads on white stringers, up along the north wall from by the door to the teen floor; green balusters, an oak rail
+    { const N = 18, rise = UP / N, run = (ST.z1 - ST.z0) / N, sx = (ST.x0 + ST.x1) / 2, sw = ST.x1 - ST.x0;
+      for (let i = 0; i < N; i++) { const z = ST.z1 - (i + 0.5) * run, y = floor + (i + 1) * rise; put(OAKL, sx, y - 0.04, z, sw, 0.04, run + 0.03); put(WHITE, sx, y - rise, z + run / 2 - 0.01, sw, rise - 0.04, 0.02); }
+      const ang = Math.atan2(UP, ST.z1 - ST.z0), Ls = Math.hypot(UP, ST.z1 - ST.z0);
+      for (const x of [ST.x0 + 0.03, ST.x1 - 0.03]) { const sg = put(WHITE, x, 0, (ST.z0 + ST.z1) / 2, 0.06, 0.3, Ls); sg.position.y = floor + UP / 2 - 0.1; sg.rotation.x = ang; }
+      const rl = put(OAKL, ST.x1 + 0.02, 0, (ST.z0 + ST.z1) / 2, 0.07, 0.06, Ls); rl.position.y = floor + UP / 2 + 0.95; rl.rotation.x = ang;
+      for (let i = 0; i < N * 2; i++) { const z = ST.z1 - (i + 0.5) * run / 2, y = floor + Math.ceil((i + 1) / 2) * rise; put(GREEN, ST.x1 + 0.02, y, z, 0.025, 0.92, 0.025); } } }
+  // books: one instanced mesh
+  if (books.length) { const unit = new THREE.BoxGeometry(1, 1, 1); unit.translate(0, 0.5, 0); const I = new THREE.InstancedMesh(unit, new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: col([60, 54, 46]) }), books.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+    books.forEach(([x, y, z, t, h, d, c, alongX], i) => { I.setMatrixAt(i, m4.compose(p.set(x, y, z), q, alongX ? sc.set(t, h, d) : sc.set(d, h, t))); I.setColorAt(i, col(c)); }); g.add(I); }
+  // where you can stand: the reading room (the round end and the straight run), the stacks, the doorway between
+  const M = 0.36, area = (x, z) => {
+    if (z <= PZ - M && z >= AZ && x >= XL + M && x <= XR - M) return true;
+    if (z < AZ && Math.hypot(x - AX, z - AZ) <= AR - M) return true;
+    if (x > DW.x0 + 0.2 && x < DW.x1 - 0.2 && z > PZ - M - 0.05 && z < SZ0 + M + 0.05) return true;
+    if (x > SX1 - M - 0.05 && x < SX1 && Math.abs(z - door.at) < door.w / 2 - 0.2) return true;
+    if (x >= ST.x0 - 0.1 && x <= ST.x1 + 0.1 && z >= ST.z0 && z <= ST.z1) return false;   // (the stair)
+    return x >= SX0 + M && x <= SX1 - M && z >= SZ0 + M && z <= SZ1 - M; };
+  blk(ST.x0 - 0.05, ST.x1 + 0.05, ST.z0, ST.z1);
+  return { group: g, room: { x0: SX0 + 0.3, x1: SX1 - 0.3, z0: AZ - AR + 0.3, z1: SZ1 - 0.3 }, area, blocks, floor, wins, ceil: floor + UH };
 }
