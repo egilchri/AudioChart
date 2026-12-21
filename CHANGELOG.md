@@ -1,5 +1,13 @@
 # Changelog
 
+## v1307 — Northeast Harbor Library: the desk's two, sculpted
+- The user asked for the user and Inspector Clouseau to look "a couple of orders of magnitude more lifelike", sculpted rather than photo-based. A new module, portrait3d.js, builds them.
+- Each head is a fine mesh shaped into a face: eye sockets, brow, cheekbones, a nose with its bridge, tip and wings, lips, a chin, and for the user jowls, heavy lids and the folds of age. The skin is coloured by vertex.
+- Faces have eyes with whites, irises, pupils and a glint, upper and lower lids, ears, and eyebrows and hair made of thousands of tapered clumps.
+- Hands have jointed fingers and a thumb, lying on the counter. Clothes have woven textures: a knit sweater with ribbed neck and cuffs over a navy print shirt for the user; a gabardine double-breasted trench with lapels, epaulets, a white shirt and a dark tie for Clouseau, plus a snap-brim felt trilby and a pencil moustache.
+- A warm light from the soffit falls on their faces.
+- Cato is gone from the rafters (the user's request).
+
 ## v1306 — Northeast Harbor Library: real people at the front desk
 - The two figures behind the counter (the user: "two disembodied heads") are now the stations' rounded people (platform3d.js personParts). They have necks, shoulders, elbows, a face with eyes, a nose and ears, and their hands rest on the counter.
 - One is made to look like the user, from the user's own photo: short grey-white hair, tousled and fuller on top; heavy black rectangular glasses on a black cord; clean-shaven; an oatmeal crewneck sweater over a dark navy collared shirt.

@@ -11,7 +11,8 @@
 // harbour, new carpet and fresh paint. Where those don't say (where each thing stands, colours, the bookcases, the lights,
 // the lamps), it's a guess.
 import * as THREE from 'three';
-import { personParts } from './people3d.js';   // (v1306: the stations' people, rounded, with faces, for the library desks)
+import { personParts } from './people3d.js';
+import { portraitPerson } from './portrait3d.js';   // (v1307: the desk's two, sculpted)   // (v1306: the stations' people, rounded, with faces, for the library desks)
 
 const col = rgb => new THREE.Color().setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
 // lit as indoors: its own warm light (emissive), whatever the sun's doing outside
@@ -2036,12 +2037,6 @@ export function buildNEH({ W = 13.3, D = 19.1, floor = 0.45, ceil = 3.85, door =
     for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.3, ex = cx + Math.cos(a) * 0.55, ez = cz + Math.sin(a) * 0.55; const arm = put(NI, (cx + ex) / 2, cy, (cz + ez) / 2, 0.56, 0.03, 0.03); arm.rotation.y = -a;
       const b = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), BOWL); b.position.set(ex, cy + 0.02, ez); g.add(b);
       const rim = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.02, 6, 20), NI); rim.rotation.x = Math.PI / 2; rim.position.set(ex, cy + 0.02, ez); g.add(rim); } }
-  // (v1306, the user: "hide Cato in the rafters") Cato, Clouseau's manservant, ever waiting to spring on him: hanging by his
-  // hands from the coffered ceiling's cross beam over the reading room, all in black, ready to drop on whoever walks under
-  { let sd = 41; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-    const parts = personParts(rnd, { fem: false, plain: true, hang: true, top: 0x161616, shirt: 0x161616, legs: 0x161616, hair: 0x0e0c0a, skin: 0xdcae86 });
-    const C = new THREE.Group(), M = {}; for (const [geo, hex] of parts) C.add(new THREE.Mesh(geo, M[hex] ||= mat([(hex >> 16) & 255, (hex >> 8) & 255, hex & 255], 0.32)));
-    C.position.set(AX + 3.0, floor + H - 0.24 + 0.03 - parts.j.grip, -10.0); C.rotation.y = 0.35; g.add(C); }
   // the window seat: low pine cases of old books under the windows, round the curve and along both straight sides' window stretch; a deep top
   const seat = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), nx = (z1 - z0) / L, nz = -(x1 - x0) / L, a = Math.atan2(nx, nz);   // (into the room: n; the group's +z)
     const G = new THREE.Group(); G.position.set((x0 + x1) / 2 + nx * 0.22, floor, (z0 + z1) / 2 + nz * 0.22); G.rotation.y = a; g.add(G);
@@ -2231,18 +2226,11 @@ export function buildNEH({ W = 13.3, D = 19.1, floor = 0.45, ceil = 3.85, door =
       { const z = 5.95, x = xf(z) - 0.25; put(mat([238, 236, 228], 0.45), x, Y, z, 0.26, 0.055, 0.31); put(mat([30, 50, 120], 0.4), x + 0.13, Y, z, 0.02, 0.06, 0.31); }
       { const z = 5.72, x = xf(z) - 0.45, pt = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.18, 14), mat([170, 90, 60], 0.35)); pt.position.set(x, Y + 0.09, z); g.add(pt);
         for (let k = 0; k < 9; k++) { const lf = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), mat([40, 96, 52], 0.35)); lf.scale.set(0.5, 1.5, 0.25); lf.position.set(x + Math.cos(k * 0.7) * 0.12, Y + 0.32, z + Math.sin(k * 0.7) * 0.12); lf.rotation.y = k * 0.7; lf.rotation.z = Math.cos(k) * 0.3; g.add(lf); } }
-      // the two of them, standing behind the counter, hands on it (v1306, the user: "two disembodied heads": now the stations'
-      // people, people3d.js personParts: neck, shoulders, elbows, a face with eyes, ears, a nose; glasses, as both wear in
-      // the Summer 2019 photo)
-      const staff = (x, z, seed, o) => { let sd = seed; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647; const P = new THREE.Group(); P.position.set(x, floor, z); P.rotation.y = Math.PI / 2; g.add(P);
-        const M = {}; for (const [geo, hex] of personParts(rnd, { plain: true, glasses: true, desk: TOPY, ...o })) P.add(new THREE.Mesh(geo, M[hex] ||= mat([(hex >> 16) & 255, (hex >> 8) & 255, hex & 255], 0.32))); };
-      // (v1306, the user: "can we make one of the staff look like me?", from the user's own photo, 2026-12-21: short grey-white
-      // hair, tousled and fuller on top; heavy black rectangular glasses on a black cord; clean-shaven, fair; an oatmeal
-      // crewneck sweater over a dark navy collared shirt)
-      staff(xo(7.85) - TD - 0.12, 7.85, 7, { fem: false, old: true, top: 0xd6c8b4, shirt: 0xd6c8b4, collar: 0x1c2436, hair: 0xcfccc6, skin: 0xf2cdb8, frames: 'rect', cord: true, tousle: true });
-      // (v1306, the user: "just make him look like Inspector Clouseau") the belted tan trench coat, a dark trilby, a thin
-      // moustache, dark hair; a white shirt's collar
-      staff(xo(6.45) - TD - 0.12, 6.45, 23, { fem: false, top: 0xc2a774, shirt: 0xc2a774, collar: 0xf0eee8, hair: 0x2a1e16, skin: 0xecc4a6, trench: true, hat: 'trilby', tache: true, glasses: false });
+      // the two of them, standing behind the counter, hands on it
+      // (v1307, the user: "make me and Peter Sellers look a couple of orders of magnitude more lifelike", sculpted, no photo:
+      // portrait3d.js) the user, from the user's photograph; Inspector Clouseau. A warm light from the soffit's cans on their faces
+      for (const [who, z] of [['user', 7.85], ['clouseau', 6.45]]) { const P = portraitPerson({ who, desk: TOPY }); P.position.set(xo(z) - TD - 0.12, floor, z); P.rotation.y = Math.PI / 2; g.add(P);
+        const kl = new THREE.PointLight(col([255, 236, 212]), 1.4, 3.2, 1.6); kl.position.set(xo(z) - TD + 0.55, floor + 2.35, z + 0.15); g.add(kl); }
       blk(xo((z0 + z1) / 2) - TD - 0.7, dx + BOW + 0.12, z0 - 0.08, z1 + 0.08);
       // the wall behind: cream, oak wainscot with its cap rail; the doorway into the office toward the west end
       const WX = 1.9, wz0 = 4.1, DZ0 = 7.7, DZ1 = 8.6, DH = 2.1, F = WX + 0.07;
