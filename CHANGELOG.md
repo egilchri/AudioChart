@@ -1,5 +1,14 @@
 # Changelog
 
+## v1306 — Northeast Harbor Library: real people at the front desk
+- The two figures behind the counter (the user: "two disembodied heads") are now the stations' rounded people (platform3d.js personParts). They have necks, shoulders, elbows, a face with eyes, a nose and ears, and their hands rest on the counter.
+- One is made to look like the user, from the user's own photo: short grey-white hair, tousled and fuller on top; heavy black rectangular glasses on a black cord; clean-shaven; an oatmeal crewneck sweater over a dark navy collared shirt.
+- The other is Inspector Clouseau, as the user asked: a belted tan trench coat, a dark trilby, a thin moustache, dark hair, a white collar.
+- personParts gained options, all off by default, so the subway and train platforms don't change: chosen colours, plain (no coat, hood, scarf, hat or bag), glasses (round or rectangular), a glasses cord, a shirt collar under a sweater, tousled hair, a trench coat, a trilby, a moustache, and a hands-on-the-counter pose.
+- The desk's screen moved to between the two of them, so it no longer hides a face.
+- Cato, Clouseau's manservant, is hidden in the rafters (the user's request): he hangs by his hands from the coffered ceiling's cross beam over the reading room, dressed all in black, ready to drop.
+- personParts now lives in its own module, people3d.js, so the boaters' Bird's-eye can use it without loading the stations' layer (test_birdseye_static). It also gained a hanging pose and a trouser-colour option.
+
 ## v1305 — Northeast Harbor Library: the front desk is a standing counter
 - The user says it's a standing desk: the staff stand behind the counter, and the public walks up to the other side. The counter top is raised from 0.74 m to 1.04 m, and the two staff now stand behind it (their chairs are gone). Everything on the counter rides up with it.
 

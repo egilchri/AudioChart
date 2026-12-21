@@ -11,6 +11,7 @@
 // harbour, new carpet and fresh paint. Where those don't say (where each thing stands, colours, the bookcases, the lights,
 // the lamps), it's a guess.
 import * as THREE from 'three';
+import { personParts } from './people3d.js';   // (v1306: the stations' people, rounded, with faces, for the library desks)
 
 const col = rgb => new THREE.Color().setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
 // lit as indoors: its own warm light (emissive), whatever the sun's doing outside
@@ -2035,6 +2036,12 @@ export function buildNEH({ W = 13.3, D = 19.1, floor = 0.45, ceil = 3.85, door =
     for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.3, ex = cx + Math.cos(a) * 0.55, ez = cz + Math.sin(a) * 0.55; const arm = put(NI, (cx + ex) / 2, cy, (cz + ez) / 2, 0.56, 0.03, 0.03); arm.rotation.y = -a;
       const b = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), BOWL); b.position.set(ex, cy + 0.02, ez); g.add(b);
       const rim = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.02, 6, 20), NI); rim.rotation.x = Math.PI / 2; rim.position.set(ex, cy + 0.02, ez); g.add(rim); } }
+  // (v1306, the user: "hide Cato in the rafters") Cato, Clouseau's manservant, ever waiting to spring on him: hanging by his
+  // hands from the coffered ceiling's cross beam over the reading room, all in black, ready to drop on whoever walks under
+  { let sd = 41; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const parts = personParts(rnd, { fem: false, plain: true, hang: true, top: 0x161616, shirt: 0x161616, legs: 0x161616, hair: 0x0e0c0a, skin: 0xdcae86 });
+    const C = new THREE.Group(), M = {}; for (const [geo, hex] of parts) C.add(new THREE.Mesh(geo, M[hex] ||= mat([(hex >> 16) & 255, (hex >> 8) & 255, hex & 255], 0.32)));
+    C.position.set(AX + 3.0, floor + H - 0.24 + 0.03 - parts.j.grip, -10.0); C.rotation.y = 0.35; g.add(C); }
   // the window seat: low pine cases of old books under the windows, round the curve and along both straight sides' window stretch; a deep top
   const seat = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), nx = (z1 - z0) / L, nz = -(x1 - x0) / L, a = Math.atan2(nx, nz);   // (into the room: n; the group's +z)
     const G = new THREE.Group(); G.position.set((x0 + x1) / 2 + nx * 0.22, floor, (z0 + z1) / 2 + nz * 0.22); G.rotation.y = a; g.add(G);
@@ -2205,7 +2212,7 @@ export function buildNEH({ W = 13.3, D = 19.1, floor = 0.45, ceil = 3.85, door =
       put(OAK, dx + BOW - TD / 2 - 0.1, floor, (z0 + z1) / 2, 0.03, TOPY, 0.02);                                         // (the middle leg panel)
       const Y = floor + TOPY + 0.035, xf = z => xo(z) - 0.06;
       // a screen and its stand, facing the staff
-      put(DARK, xf(6.55) - 0.4, Y, 6.55, 0.18, 0.02, 0.2); put(DARK, xf(6.55) - 0.42, Y + 0.02, 6.55, 0.03, 0.12, 0.04); put(DARK, xf(6.55) - 0.4, Y + 0.12, 6.55, 0.035, 0.32, 0.52);
+      { const z = 7.12, x = xf(z) - 0.42; put(DARK, x, Y, z, 0.18, 0.02, 0.2); put(DARK, x - 0.02, Y + 0.02, z, 0.03, 0.08, 0.04); put(DARK, x, Y + 0.08, z, 0.035, 0.28, 0.46); }   // (v1306: between the two of them, not in front of a face)
       // the laptop, open toward the staff, a green sticker on its lid
       { const z = 7.95, x = xf(z) - 0.38; put(mat([50, 52, 56], 0.3), x, Y, z, 0.26, 0.018, 0.34); const ld = put(mat([36, 38, 42], 0.3), x + 0.15, Y + 0.012, z, 0.012, 0.24, 0.34); ld.rotation.z = 0.2;
         const st = put(mat([60, 150, 70], 0.4), x + 0.165, Y + 0.08, z + 0.05, 0.004, 0.06, 0.16); st.rotation.z = 0.2; }
@@ -2224,12 +2231,18 @@ export function buildNEH({ W = 13.3, D = 19.1, floor = 0.45, ceil = 3.85, door =
       { const z = 5.95, x = xf(z) - 0.25; put(mat([238, 236, 228], 0.45), x, Y, z, 0.26, 0.055, 0.31); put(mat([30, 50, 120], 0.4), x + 0.13, Y, z, 0.02, 0.06, 0.31); }
       { const z = 5.72, x = xf(z) - 0.45, pt = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.18, 14), mat([170, 90, 60], 0.35)); pt.position.set(x, Y + 0.09, z); g.add(pt);
         for (let k = 0; k < 9; k++) { const lf = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), mat([40, 96, 52], 0.35)); lf.scale.set(0.5, 1.5, 0.25); lf.position.set(x + Math.cos(k * 0.7) * 0.12, Y + 0.32, z + Math.sin(k * 0.7) * 0.12); lf.rotation.y = k * 0.7; lf.rotation.z = Math.cos(k) * 0.3; g.add(lf); } }
-      // the two of them, standing behind the counter, hands on it
-      const standing = (x, z, a, shirt, hair, pants = [44, 46, 56]) => { const P = new THREE.Group(); P.position.set(x, floor, z); P.rotation.y = a; g.add(P); const B = (m, w, h, d, px, py, pz, rx = 0) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.position.set(px, py, pz); k.rotation.x = rx; P.add(k); };
-        const PM = mat(pants, 0.3), SM = mat(shirt, 0.35), SK = mat([224, 184, 156], 0.4); for (const s2 of [-0.09, 0.09]) B(PM, 0.14, 0.86, 0.16, s2, 0.43, 0); B(mat([30, 26, 24], 0.3), 0.32, 0.06, 0.24, 0, 0.03, 0.04);
-        B(SM, 0.4, 0.62, 0.24, 0, 1.17, 0); for (const s2 of [-1, 1]) { B(SM, 0.09, 0.3, 0.1, s2 * 0.24, 1.3, 0.02); B(SM, 0.08, 0.08, 0.34, s2 * 0.21, 1.14, 0.18); B(SK, 0.07, 0.05, 0.1, s2 * 0.19, 1.12, 0.38); }
-        const hd = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), SK); hd.position.set(0, 1.62, 0); P.add(hd); const hr = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), mat(hair, 0.3)); hr.position.set(0, 1.635, -0.02); P.add(hr); };
-      standing(xo(7.85) - TD - 0.12, 7.85, Math.PI / 2, [84, 40, 66], [104, 76, 50]); standing(xo(6.45) - TD - 0.12, 6.45, Math.PI / 2, [36, 100, 86], [196, 196, 192]);
+      // the two of them, standing behind the counter, hands on it (v1306, the user: "two disembodied heads": now the stations'
+      // people, people3d.js personParts: neck, shoulders, elbows, a face with eyes, ears, a nose; glasses, as both wear in
+      // the Summer 2019 photo)
+      const staff = (x, z, seed, o) => { let sd = seed; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647; const P = new THREE.Group(); P.position.set(x, floor, z); P.rotation.y = Math.PI / 2; g.add(P);
+        const M = {}; for (const [geo, hex] of personParts(rnd, { plain: true, glasses: true, desk: TOPY, ...o })) P.add(new THREE.Mesh(geo, M[hex] ||= mat([(hex >> 16) & 255, (hex >> 8) & 255, hex & 255], 0.32))); };
+      // (v1306, the user: "can we make one of the staff look like me?", from the user's own photo, 2026-12-21: short grey-white
+      // hair, tousled and fuller on top; heavy black rectangular glasses on a black cord; clean-shaven, fair; an oatmeal
+      // crewneck sweater over a dark navy collared shirt)
+      staff(xo(7.85) - TD - 0.12, 7.85, 7, { fem: false, old: true, top: 0xd6c8b4, shirt: 0xd6c8b4, collar: 0x1c2436, hair: 0xcfccc6, skin: 0xf2cdb8, frames: 'rect', cord: true, tousle: true });
+      // (v1306, the user: "just make him look like Inspector Clouseau") the belted tan trench coat, a dark trilby, a thin
+      // moustache, dark hair; a white shirt's collar
+      staff(xo(6.45) - TD - 0.12, 6.45, 23, { fem: false, top: 0xc2a774, shirt: 0xc2a774, collar: 0xf0eee8, hair: 0x2a1e16, skin: 0xecc4a6, trench: true, hat: 'trilby', tache: true, glasses: false });
       blk(xo((z0 + z1) / 2) - TD - 0.7, dx + BOW + 0.12, z0 - 0.08, z1 + 0.08);
       // the wall behind: cream, oak wainscot with its cap rail; the doorway into the office toward the west end
       const WX = 1.9, wz0 = 4.1, DZ0 = 7.7, DZ1 = 8.6, DH = 2.1, F = WX + 0.07;
