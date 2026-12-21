@@ -2186,13 +2186,13 @@ export function buildNEH({ W = 13.3, D = 19.1, floor = 0.45, ceil = 3.85, door =
       shelves(OAK, OAKL, 'z', SX1 - 0.17, -8.0, -7.0, -1, 1.1, 3); blk(SX1 - 0.36, SX1, -8.0, -7.0); }
     // (v1299, the user: "when you walk in the front door, you see the front desk directly in front of you. The desk is long, and
     // usually has two people behind it"; v1301: it stands in front of a wall) (v1304, rebuilt from the three photographs of it in
-    // the library's newsletters, Fall 2013, Winter 2014, Summer 2019): a sit-down desk, bowed toward the door, oak in front, its top
-    // a speckled brown laminate with an oak nosing; the two of them seated behind it in navy office chairs. On it: a screen, a
+    // the library's newsletters, Fall 2013, Winter 2014, Summer 2019): a counter at standing height (v1305, the user: "more of a standing desk. The staff stands behind the counter, and the public walks up to the other side"), bowed toward the door, oak in front, its top
+    // a speckled brown laminate with an oak nosing; the two of them standing behind it. On it: a screen, a
     // laptop with a green sticker, the bell, the Fine Free Conscience Jar, a date stamp, the phone, the Upcoming Programs binder,
     // a peace lily. Behind: oak wainscot, cream above, the two dark plaques (Orton P. Jackson, Jr., "whose vision & dedication
     // created this building"; Robert R. Pyle), an oak-cased door into the office, the book carts; over the desk a lowered soffit
     // with can lights and the clock. (The office's inside, and which end the door is at, aren't in the photographs.)
-    { const dx = 3.6, z0 = 5.5, z1 = 8.9, N = 14, BOW = 0.3, TD = 0.72, TOPY = 0.74, xo = t => dx + BOW * (1 - ((2 * (t - z0) / (z1 - z0)) - 1) ** 2);
+    { const dx = 3.6, z0 = 5.5, z1 = 8.9, N = 14, BOW = 0.3, TD = 0.72, TOPY = 1.04, xo = t => dx + BOW * (1 - ((2 * (t - z0) / (z1 - z0)) - 1) ** 2);
       let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
       const spk = tex(256, 256, (c, w, h) => { c.fillStyle = '#6c584a'; c.fillRect(0, 0, w, h); for (let k = 0; k < 2600; k++) { c.fillStyle = ['#8a7666', '#4e3e34', '#a08c7a', '#3a2e28', '#7a6658'][(rnd() * 5) | 0]; c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2); } });
       spk.repeat.set(1, 1); const TOP = lit(spk, [118, 110, 102]);
@@ -2224,14 +2224,12 @@ export function buildNEH({ W = 13.3, D = 19.1, floor = 0.45, ceil = 3.85, door =
       { const z = 5.95, x = xf(z) - 0.25; put(mat([238, 236, 228], 0.45), x, Y, z, 0.26, 0.055, 0.31); put(mat([30, 50, 120], 0.4), x + 0.13, Y, z, 0.02, 0.06, 0.31); }
       { const z = 5.72, x = xf(z) - 0.45, pt = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.18, 14), mat([170, 90, 60], 0.35)); pt.position.set(x, Y + 0.09, z); g.add(pt);
         for (let k = 0; k < 9; k++) { const lf = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), mat([40, 96, 52], 0.35)); lf.scale.set(0.5, 1.5, 0.25); lf.position.set(x + Math.cos(k * 0.7) * 0.12, Y + 0.32, z + Math.sin(k * 0.7) * 0.12); lf.rotation.y = k * 0.7; lf.rotation.z = Math.cos(k) * 0.3; g.add(lf); } }
-      // the two of them, seated, in navy office chairs
-      const seated = (x, z, a, shirt, hair, pants = [44, 46, 56]) => { const P = new THREE.Group(); P.position.set(x, floor, z); P.rotation.y = a; g.add(P); const B = (m, w, h, d, px, py, pz, rx = 0) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.position.set(px, py, pz); k.rotation.x = rx; P.add(k); };
-        const NV = mat([34, 44, 84], 0.35), MT = mat([40, 40, 44], 0.3);
-        B(NV, 0.5, 0.08, 0.48, 0, 0.46, 0); B(NV, 0.46, 0.55, 0.07, 0, 0.82, -0.27, -0.08); B(MT, 0.05, 0.36, 0.05, 0, 0.24, 0); for (let k = 0; k < 5; k++) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.03, 0.3), MT); s.position.set(Math.sin(k * 1.257) * 0.14, 0.06, Math.cos(k * 1.257) * 0.14); s.rotation.y = k * 1.257; P.add(s); }
-        const PM = mat(pants, 0.3), SM = mat(shirt, 0.35); B(PM, 0.34, 0.14, 0.44, 0, 0.56, 0.12); for (const s2 of [-0.09, 0.09]) B(PM, 0.12, 0.48, 0.12, s2, 0.24, 0.34); B(mat([30, 26, 24], 0.3), 0.32, 0.06, 0.2, 0, 0.03, 0.4);
-        B(SM, 0.4, 0.58, 0.24, 0, 0.92, -0.06); for (const s2 of [-1, 1]) { B(SM, 0.09, 0.3, 0.1, s2 * 0.24, 1.0, -0.04); B(SM, 0.08, 0.08, 0.34, s2 * 0.2, 0.84, 0.14); B(mat([224, 184, 156], 0.4), 0.07, 0.05, 0.1, s2 * 0.18, 0.85, 0.34); }
-        const hd = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), mat([224, 184, 156], 0.4)); hd.position.set(0, 1.36, -0.02); P.add(hd); const hr = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), mat(hair, 0.3)); hr.position.set(0, 1.375, -0.04); P.add(hr); };
-      seated(xo(7.85) - TD - 0.3, 7.85, Math.PI / 2, [84, 40, 66], [104, 76, 50]); seated(xo(6.45) - TD - 0.3, 6.45, Math.PI / 2, [36, 100, 86], [196, 196, 192]);
+      // the two of them, standing behind the counter, hands on it
+      const standing = (x, z, a, shirt, hair, pants = [44, 46, 56]) => { const P = new THREE.Group(); P.position.set(x, floor, z); P.rotation.y = a; g.add(P); const B = (m, w, h, d, px, py, pz, rx = 0) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.position.set(px, py, pz); k.rotation.x = rx; P.add(k); };
+        const PM = mat(pants, 0.3), SM = mat(shirt, 0.35), SK = mat([224, 184, 156], 0.4); for (const s2 of [-0.09, 0.09]) B(PM, 0.14, 0.86, 0.16, s2, 0.43, 0); B(mat([30, 26, 24], 0.3), 0.32, 0.06, 0.24, 0, 0.03, 0.04);
+        B(SM, 0.4, 0.62, 0.24, 0, 1.17, 0); for (const s2 of [-1, 1]) { B(SM, 0.09, 0.3, 0.1, s2 * 0.24, 1.3, 0.02); B(SM, 0.08, 0.08, 0.34, s2 * 0.21, 1.14, 0.18); B(SK, 0.07, 0.05, 0.1, s2 * 0.19, 1.12, 0.38); }
+        const hd = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), SK); hd.position.set(0, 1.62, 0); P.add(hd); const hr = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), mat(hair, 0.3)); hr.position.set(0, 1.635, -0.02); P.add(hr); };
+      standing(xo(7.85) - TD - 0.12, 7.85, Math.PI / 2, [84, 40, 66], [104, 76, 50]); standing(xo(6.45) - TD - 0.12, 6.45, Math.PI / 2, [36, 100, 86], [196, 196, 192]);
       blk(xo((z0 + z1) / 2) - TD - 0.7, dx + BOW + 0.12, z0 - 0.08, z1 + 0.08);
       // the wall behind: cream, oak wainscot with its cap rail; the doorway into the office toward the west end
       const WX = 1.9, wz0 = 4.1, DZ0 = 7.7, DZ1 = 8.6, DH = 2.1, F = WX + 0.07;

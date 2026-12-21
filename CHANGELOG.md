@@ -1,5 +1,8 @@
 # Changelog
 
+## v1305 — Northeast Harbor Library: the front desk is a standing counter
+- The user says it's a standing desk: the staff stand behind the counter, and the public walks up to the other side. The counter top is raised from 0.74 m to 1.04 m, and the two staff now stand behind it (their chairs are gone). Everything on the counter rides up with it.
+
 ## v1304 — Northeast Harbor Library: the front desk, rebuilt from photographs
 - Three photos of the desk turned up in the library's own newsletters (Fall 2013, Winter 2014, Summer 2019). Copies are in design/buildings/neh_desk_refs/.
 - The desk is sit-down height: oak in front, a speckled brown laminate top with an oak nosing, still bowed toward the front door. The two staff now sit in navy office chairs.
