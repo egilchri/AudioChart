@@ -1,5 +1,9 @@
 # Changelog
 
+## v1301 — Double-click a library's name to go in; Northeast Harbor's front desk against its wall
+- Bird's-eye: double-click (or double-tap) a library's name on the map to go straight inside it (bay3d.js landmark labels; how_do_i.js updated).
+- Northeast Harbor Library (the user: "the front desk is in front of a wall"): a cream wall now stands behind the long front desk, up to the floor above, with a clock and a notice board. The two staff are between the desk and the wall. The opening up to the teen floor is shorter, and the dark writing table moved clear of the wall.
+
 ## v1300 — Northeast Harbor reading room: the seating faces the fire
 - Corrected from the user's pictures 24 and 25 (v1299 had it backwards): the leather sectional, its return, the armchair and the caramel loveseat now all face the fireplace, with the low brochure table between the couch and the hearth.
 - From picture 44: the stair's oak handrail now sweeps round at the top onto the landing.

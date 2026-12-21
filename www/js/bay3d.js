@@ -4733,7 +4733,8 @@ function updateLabels() {
     }
     if (view.dist < 2500) for (const t of townList) for (const l of t.lmLbl || []) {   // a town's landmarks: the library, the amphitheatre, the falls (v1260)
       const d = Math.hypot(l.x - view.x, l.z - view.z);
-      if (d < 1500) cand.push({ text: l.text, x: l.x, y: l.y, z: l.z, cls: '', pri: 0.55 + d / 1e5 });
+      const Lb = LIBRARIES.find(L => L.name === l.text && !L.key);   // (v1301, asked: double-click a library's name on the map to go in)
+      if (d < 1500) cand.push({ text: l.text, x: l.x, y: l.y, z: l.z, cls: Lb ? 'tap' : '', pri: 0.55 + d / 1e5, dbl: Lb ? (l.go ||= () => teleportInside(Lb)) : null });   // (one function per name, kept: the two clicks are counted on it)
     }
     for (const l of lakes) {   // lakes and ponds (v1087)
       const d = Math.hypot(l.x - view.x, l.z - view.z);
@@ -4800,13 +4801,14 @@ function updateLabels() {
       el = document.createElement('div'); labelsEl.appendChild(el); pool[n] = el;
       el.addEventListener('click', () => {
         if (el._noClick) return;
+        if (el._dbl) { const t = performance.now(); if (t - (el._lastC || 0) < 450) { el._lastC = 0; el._dbl(); } else el._lastC = t; return; }   // (two clicks or taps: a library's name, in you go, v1301)
         if (el._rename) { const go = el._click; clearTimeout(el._clickT); el._clickT = setTimeout(() => go?.(), 280); return; }   // (a moment, in case it's a double-click)
         el._town ? goTown(el._town) : el._click?.();
       });
       el.addEventListener('dblclick', e => { if (!el._rename) return; clearTimeout(el._clickT); e.preventDefault(); el._rename(); });   // (My places: rename it, v1076)
       el.addEventListener('pointerdown', e => dragLabel(el, e));
     }
-    el.className = 'lbl ' + c.cls + (c.drag ? ' drag' : ''); el.textContent = c.text; el.style.left = x + 'px'; el.style.top = y + 'px'; el.hidden = false; el._town = c.town || null; el._click = c.click || null; el._drag = c.drag || null; el._rename = c.rename || null;
+    el.className = 'lbl ' + c.cls + (c.drag ? ' drag' : ''); el.textContent = c.text; el.style.left = x + 'px'; el.style.top = y + 'px'; el.hidden = false; el._town = c.town || null; el._click = c.click || null; el._drag = c.drag || null; el._rename = c.rename || null; if (el._dbl !== (c.dbl || null)) el._lastC = 0; el._dbl = c.dbl || null;
     n++;
   }
   for (let i = n; i < pool.length; i++) pool[i].hidden = true;
