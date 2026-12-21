@@ -2185,23 +2185,87 @@ export function buildNEH({ W = 13.3, D = 19.1, floor = 0.45, ceil = 3.85, door =
       const lp = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.26, 14), mat([70, 90, 80], 0.35)); lp.position.set(SX1 - 0.3, floor + 1.25, -7.6); g.add(lp); for (let k = 0; k < 7; k++) { const lf = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), mat([40, 90, 50], 0.35)); lf.scale.set(0.6, 1.4, 0.3); lf.position.set(SX1 - 0.3 + Math.cos(k) * 0.2, floor + 1.6, -7.6 + Math.sin(k) * 0.2); lf.rotation.y = k; g.add(lf); }
       shelves(OAK, OAKL, 'z', SX1 - 0.17, -8.0, -7.0, -1, 1.1, 3); blk(SX1 - 0.36, SX1, -8.0, -7.0); }
     // (v1299, the user: "when you walk in the front door, you see the front desk directly in front of you. The desk is long, and
-    // usually has two people behind it") the front desk: long, across the way in, bowed a little toward the door, oak, a grey
-    // top; screens; the two of them behind it
-    { const dx = 3.35, z0 = 5.4, z1 = 9.0, N = 12, BOW = 0.35;
-      for (let k = 0; k < N; k++) { const za = z0 + (z1 - z0) * k / N, zb = za + (z1 - z0) / N, zm = (za + zb) / 2, xo = t => dx + BOW * (1 - ((2 * (t - z0) / (z1 - z0)) - 1) ** 2), xa = xo(za), xb = xo(zb), L = Math.hypot(xb - xa, zb - za) + 0.01, ry = -Math.atan2(zb - za, xb - xa);
-        const p = put(OAK, (xa + xb) / 2, floor, zm, L, 1.05, 0.08); p.rotation.y = ry; const tp = put(mat([132, 128, 122], 0.4), (xa + xb) / 2 - 0.22, floor + 1.05, zm, L + 0.02, 0.04, 0.62); tp.rotation.y = ry;
-        const lt = put(OAKL, (xa + xb) / 2 - 0.3, floor + 0.74, zm, L, 0.03, 0.55); lt.rotation.y = ry; }
-      for (const z of [6.3, 8.2]) { put(DARK, dx - 0.35, floor + 0.78, z, 0.04, 0.34, 0.5); put(DARK, dx - 0.3, floor + 0.77, z, 0.1, 0.02, 0.2); }
-      put(mat([220, 220, 216], 0.4), dx - 0.35, floor + 0.77, 7.25, 0.4, 0.25, 0.45);
-      const person = (x, z, a, shirt, hair) => { const P = new THREE.Group(); P.position.set(x, floor, z); P.rotation.y = a; g.add(P); const B = (m, w, h, d, px, py, pz) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.position.set(px, py, pz); P.add(k); };
-        B(mat([50, 54, 66], 0.3), 0.32, 0.86, 0.2, 0, 0.43, 0); B(mat(shirt, 0.35), 0.4, 0.62, 0.24, 0, 1.17, 0); for (const s2 of [-1, 1]) B(mat(shirt, 0.35), 0.09, 0.56, 0.1, s2 * 0.25, 1.15, 0.04);
-        const hd = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), mat([224, 184, 156], 0.4)); hd.position.set(0, 1.62, 0); P.add(hd); const hr = new THREE.Mesh(new THREE.SphereGeometry(0.118, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(hair, 0.3)); hr.position.set(0, 1.635, -0.01); P.add(hr); };
-      person(dx - 0.75, 6.6, Math.PI / 2, [70, 110, 150], [70, 50, 36]); person(dx - 0.75, 8.1, Math.PI / 2, [150, 60, 70], [180, 180, 176]);
-      blk(dx - 1.0, dx + BOW + 0.2, z0 - 0.1, z1 + 0.1);
-      // (v1301, the user: the front desk is in front of a wall) the wall behind it, cream, an oak base, up to the floor above; a clock and a notice board on it
-      const WX = 2.0, wz0 = 4.1; put(CREAM, WX, floor, (wz0 + SZ1) / 2, 0.14, UP, SZ1 - wz0); put(OAK, WX + 0.08, floor, (wz0 + SZ1) / 2, 0.03, 0.14, SZ1 - wz0); put(CREAM, WX, floor, wz0, 0.2, UP, 0.2);
-      const ck = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 24), mat([250, 248, 240], 0.5)); ck.rotation.z = Math.PI / 2; ck.position.set(WX + 0.1, floor + 2.55, 7.25); g.add(ck); put(DARK, WX + 0.13, floor + 2.55, 7.25, 0.01, 0.14, 0.02);
-      put(mat([180, 150, 110], 0.4), WX + 0.09, floor + 1.35, 5.2, 0.03, 0.9, 1.1); blk(WX - 0.12, WX + 0.12, wz0, SZ1); }
+    // usually has two people behind it"; v1301: it stands in front of a wall) (v1304, rebuilt from the three photographs of it in
+    // the library's newsletters, Fall 2013, Winter 2014, Summer 2019): a sit-down desk, bowed toward the door, oak in front, its top
+    // a speckled brown laminate with an oak nosing; the two of them seated behind it in navy office chairs. On it: a screen, a
+    // laptop with a green sticker, the bell, the Fine Free Conscience Jar, a date stamp, the phone, the Upcoming Programs binder,
+    // a peace lily. Behind: oak wainscot, cream above, the two dark plaques (Orton P. Jackson, Jr., "whose vision & dedication
+    // created this building"; Robert R. Pyle), an oak-cased door into the office, the book carts; over the desk a lowered soffit
+    // with can lights and the clock. (The office's inside, and which end the door is at, aren't in the photographs.)
+    { const dx = 3.6, z0 = 5.5, z1 = 8.9, N = 14, BOW = 0.3, TD = 0.72, TOPY = 0.74, xo = t => dx + BOW * (1 - ((2 * (t - z0) / (z1 - z0)) - 1) ** 2);
+      let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const spk = tex(256, 256, (c, w, h) => { c.fillStyle = '#6c584a'; c.fillRect(0, 0, w, h); for (let k = 0; k < 2600; k++) { c.fillStyle = ['#8a7666', '#4e3e34', '#a08c7a', '#3a2e28', '#7a6658'][(rnd() * 5) | 0]; c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2); } });
+      spk.repeat.set(1, 1); const TOP = lit(spk, [118, 110, 102]);
+      for (let k = 0; k < N; k++) { const za = z0 + (z1 - z0) * k / N, zb = za + (z1 - z0) / N, zm = (za + zb) / 2, xa = xo(za), xb = xo(zb), L = Math.hypot(xb - xa, zb - za) + 0.01, ry = -Math.atan2(zb - za, xb - xa), xm = (xa + xb) / 2;
+        const p = put(OAK, xm, floor, zm, L, TOPY, 0.06); p.rotation.y = ry;                                              // the oak front
+        const tp = put(TOP, xm - TD / 2 + 0.03, floor + TOPY, zm, L + 0.02, 0.035, TD); tp.rotation.y = ry;               // the speckled top
+        const ns = put(OAKL, xm + 0.035, floor + TOPY - 0.015, zm, L + 0.02, 0.055, 0.05); ns.rotation.y = ry;          // its oak nosing
+        const kk = put(mat([40, 34, 30], 0.3), xm - 0.03, floor, zm, L, 0.08, 0.03); kk.rotation.y = ry; }               // the toe kick
+      for (const z of [z0, z1]) put(OAK, xo(z) - TD / 2 + 0.03, floor, z, TD, TOPY, 0.05);                              // the ends
+      put(OAK, dx + BOW - TD / 2 - 0.1, floor, (z0 + z1) / 2, 0.03, TOPY, 0.02);                                         // (the middle leg panel)
+      const Y = floor + TOPY + 0.035, xf = z => xo(z) - 0.06;
+      // a screen and its stand, facing the staff
+      put(DARK, xf(6.55) - 0.4, Y, 6.55, 0.18, 0.02, 0.2); put(DARK, xf(6.55) - 0.42, Y + 0.02, 6.55, 0.03, 0.12, 0.04); put(DARK, xf(6.55) - 0.4, Y + 0.12, 6.55, 0.035, 0.32, 0.52);
+      // the laptop, open toward the staff, a green sticker on its lid
+      { const z = 7.95, x = xf(z) - 0.38; put(mat([50, 52, 56], 0.3), x, Y, z, 0.26, 0.018, 0.34); const ld = put(mat([36, 38, 42], 0.3), x + 0.15, Y + 0.012, z, 0.012, 0.24, 0.34); ld.rotation.z = 0.2;
+        const st = put(mat([60, 150, 70], 0.4), x + 0.165, Y + 0.08, z + 0.05, 0.004, 0.06, 0.16); st.rotation.z = 0.2; }
+      // the bell: a black base, a nickel dome
+      { const z = 7.25, x = xf(z) - 0.14, b = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.07, 0.022, 20), DARK); b.position.set(x, Y + 0.011, z); g.add(b);
+        const d = new THREE.Mesh(new THREE.SphereGeometry(0.052, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat([196, 198, 204], 0.55)); d.position.set(x, Y + 0.022, z); g.add(d); }
+      // the Fine Free Conscience Jar: clear glass, its green label, coppers in the bottom
+      { const z = 7.48, x = xf(z) - 0.16, gl = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.055, 0.15, 20), new THREE.MeshLambertMaterial({ color: 0xdfe8ee, transparent: true, opacity: 0.32, depthWrite: false })); gl.position.set(x, Y + 0.075, z); g.add(gl);
+        const lb = tex(128, 32, (c, w, h) => { c.fillStyle = '#58c070'; c.fillRect(0, 0, w, h); c.fillStyle = '#123018'; c.font = 'bold 12px sans-serif'; c.textAlign = 'center'; c.fillText('Fine Free Conscience Jar', w / 2, 13); c.font = '8px sans-serif'; c.fillText('Drop in some change', w / 2, 25); });
+        const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.045), lit(lb, [140, 150, 140])); lab.position.set(x + 0.058, Y + 0.09, z); lab.rotation.y = Math.PI / 2; g.add(lab);
+        const cn = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.018, 16), mat([150, 92, 60], 0.4)); cn.position.set(x, Y + 0.012, z); g.add(cn); }
+      // the date stamp, the phone, a cup of pens, the binder of Upcoming Programs, the peace lily at the near end
+      put(mat([110, 112, 116], 0.35), xf(6.95) - 0.25, Y, 6.95, 0.08, 0.1, 0.06);
+      put(DARK, xf(6.05) - 0.45, Y, 6.05, 0.2, 0.06, 0.22);
+      { const pc = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.1, 12), mat([30, 50, 110], 0.35)); pc.position.set(xf(6.25) - 0.3, Y + 0.05, 6.25); g.add(pc); }
+      { const z = 5.95, x = xf(z) - 0.25; put(mat([238, 236, 228], 0.45), x, Y, z, 0.26, 0.055, 0.31); put(mat([30, 50, 120], 0.4), x + 0.13, Y, z, 0.02, 0.06, 0.31); }
+      { const z = 5.72, x = xf(z) - 0.45, pt = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.18, 14), mat([170, 90, 60], 0.35)); pt.position.set(x, Y + 0.09, z); g.add(pt);
+        for (let k = 0; k < 9; k++) { const lf = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), mat([40, 96, 52], 0.35)); lf.scale.set(0.5, 1.5, 0.25); lf.position.set(x + Math.cos(k * 0.7) * 0.12, Y + 0.32, z + Math.sin(k * 0.7) * 0.12); lf.rotation.y = k * 0.7; lf.rotation.z = Math.cos(k) * 0.3; g.add(lf); } }
+      // the two of them, seated, in navy office chairs
+      const seated = (x, z, a, shirt, hair, pants = [44, 46, 56]) => { const P = new THREE.Group(); P.position.set(x, floor, z); P.rotation.y = a; g.add(P); const B = (m, w, h, d, px, py, pz, rx = 0) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.position.set(px, py, pz); k.rotation.x = rx; P.add(k); };
+        const NV = mat([34, 44, 84], 0.35), MT = mat([40, 40, 44], 0.3);
+        B(NV, 0.5, 0.08, 0.48, 0, 0.46, 0); B(NV, 0.46, 0.55, 0.07, 0, 0.82, -0.27, -0.08); B(MT, 0.05, 0.36, 0.05, 0, 0.24, 0); for (let k = 0; k < 5; k++) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.03, 0.3), MT); s.position.set(Math.sin(k * 1.257) * 0.14, 0.06, Math.cos(k * 1.257) * 0.14); s.rotation.y = k * 1.257; P.add(s); }
+        const PM = mat(pants, 0.3), SM = mat(shirt, 0.35); B(PM, 0.34, 0.14, 0.44, 0, 0.56, 0.12); for (const s2 of [-0.09, 0.09]) B(PM, 0.12, 0.48, 0.12, s2, 0.24, 0.34); B(mat([30, 26, 24], 0.3), 0.32, 0.06, 0.2, 0, 0.03, 0.4);
+        B(SM, 0.4, 0.58, 0.24, 0, 0.92, -0.06); for (const s2 of [-1, 1]) { B(SM, 0.09, 0.3, 0.1, s2 * 0.24, 1.0, -0.04); B(SM, 0.08, 0.08, 0.34, s2 * 0.2, 0.84, 0.14); B(mat([224, 184, 156], 0.4), 0.07, 0.05, 0.1, s2 * 0.18, 0.85, 0.34); }
+        const hd = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), mat([224, 184, 156], 0.4)); hd.position.set(0, 1.36, -0.02); P.add(hd); const hr = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), mat(hair, 0.3)); hr.position.set(0, 1.375, -0.04); P.add(hr); };
+      seated(xo(7.85) - TD - 0.3, 7.85, Math.PI / 2, [84, 40, 66], [104, 76, 50]); seated(xo(6.45) - TD - 0.3, 6.45, Math.PI / 2, [36, 100, 86], [196, 196, 192]);
+      blk(xo((z0 + z1) / 2) - TD - 0.7, dx + BOW + 0.12, z0 - 0.08, z1 + 0.08);
+      // the wall behind: cream, oak wainscot with its cap rail; the doorway into the office toward the west end
+      const WX = 1.9, wz0 = 4.1, DZ0 = 7.7, DZ1 = 8.6, DH = 2.1, F = WX + 0.07;
+      put(CREAM, WX, floor, (wz0 + DZ0) / 2, 0.14, UP, DZ0 - wz0); put(CREAM, WX, floor, (DZ1 + SZ1) / 2, 0.14, UP, SZ1 - DZ1); put(CREAM, WX, floor + DH, (DZ0 + DZ1) / 2, 0.14, UP - DH, DZ1 - DZ0); put(CREAM, WX, floor, wz0, 0.2, UP, 0.2);
+      for (const [a, b] of [[wz0 + 0.1, DZ0], [DZ1, SZ1]]) { put(OAK, F + 0.01, floor, (a + b) / 2, 0.02, 0.95, b - a); put(OAKL, F + 0.025, floor + 0.95, (a + b) / 2, 0.05, 0.045, b - a); put(mat([150, 112, 70], 0.32), F + 0.02, floor, (a + b) / 2, 0.02, 0.12, b - a); }
+      for (const z of [DZ0 - 0.045, DZ1 + 0.045]) put(OAKL, F + 0.015, floor, z, 0.03, DH + 0.09, 0.09); put(OAKL, F + 0.015, floor + DH, (DZ0 + DZ1) / 2, 0.03, 0.11, DZ1 - DZ0 + 0.18);
+      for (const z of [DZ0, DZ1]) put(OAKL, WX, floor, z, 0.15, DH, 0.02); put(OAKL, WX, floor + DH - 0.01, (DZ0 + DZ1) / 2, 0.15, 0.02, DZ1 - DZ0);
+      { const dr = put(OAK, WX - 0.07 - 0.44, floor + 0.01, DZ1 - 0.04, 0.88, DH - 0.03, 0.04); void dr; const kn = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), mat([190, 170, 120], 0.5)); kn.position.set(WX - 0.85, floor + 1.0, DZ1 - 0.08); g.add(kn); }
+      // the office behind it: its walls; a desk, a screen, a chair under the back wall's window light
+      { const OX = 0.7, oz0 = 7.4; put(CREAM, OX, floor, (oz0 + SZ1) / 2, 0.12, UP, SZ1 - oz0); put(CREAM, (OX + WX) / 2, floor, oz0, WX - OX, UP, 0.12);
+        put(OAKL, OX + 0.4, floor + 0.72, 8.3, 0.6, 0.04, 1.2); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(OAK, OX + 0.4 + a * 0.26, floor, 8.3 + b * 0.55, 0.04, 0.72, 0.04); put(DARK, OX + 0.2, floor + 0.76, 8.3, 0.03, 0.3, 0.45);
+        blk(OX - 0.1, WX + 0.08, oz0 - 0.08, SZ1); }
+      // the two plaques, one over the other: dark wood, gold letters
+      const plaque = (z, y, lines) => { const t = tex(320, 160, (c, w, h) => { c.fillStyle = '#3a2416'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c8a24a'; c.lineWidth = 3; c.strokeRect(8, 8, w - 16, h - 16); c.fillStyle = '#e0bc5c'; c.textAlign = 'center';
+          lines.forEach(([s, big], i) => { c.font = big ? 'bold 26px serif' : 'italic 19px serif'; c.fillText(s, w / 2, 40 + i * 34); }); });
+        put(mat([50, 32, 20], 0.3), F + 0.012, floor + y - 0.02, z, 0.025, 0.42, 0.78); const p = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.37), lit(t, [150, 140, 120])); p.position.set(F + 0.026, floor + y + 0.19, z); p.rotation.y = Math.PI / 2; g.add(p); };
+      plaque(6.75, 1.88, [['In honor of'], ['ORTON P. JACKSON, JR.', 1], ['whose vision & dedication'], ['created this building']]);
+      plaque(6.75, 1.36, [['In gratitude to'], ['ROBERT R. PYLE', 1]]);
+      // (Fall 2013) the woollen picture of a full-rigged ship, in a dark frame, on the wall by the office door
+      { const t = tex(256, 192, (c, w, h) => { c.fillStyle = '#dcd4bc'; c.fillRect(0, 0, w, h); for (let k = 0; k < 14; k++) { c.fillStyle = k % 2 ? '#8c2a2a' : '#2a3a6a'; c.fillRect(0, k * 14, w, 3); }
+          c.fillStyle = '#e8e2d0'; c.fillRect(40, 30, w - 80, h - 60); c.fillStyle = '#3a3a3a'; c.beginPath(); c.moveTo(60, 130); c.lineTo(200, 130); c.lineTo(185, 148); c.lineTo(75, 148); c.fill();
+          c.fillStyle = '#f4f0e4'; for (const mx of [90, 128, 166]) for (let r = 0; r < 4; r++) c.fillRect(mx - 16 + r * 2, 46 + r * 20, 32 - r * 4, 15); c.strokeStyle = '#3a3a3a'; for (const mx of [90, 128, 166]) { c.beginPath(); c.moveTo(mx, 40); c.lineTo(mx, 130); c.stroke(); } });
+        put(mat([40, 28, 20], 0.3), F + 0.012, floor + 1.45, 9.0 - 0.02, 0.03, 0.62, 0.74); const p = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.54), lit(t, [140, 136, 124])); p.position.set(F + 0.03, floor + 1.76, 8.98); p.rotation.y = Math.PI / 2; g.add(p); }
+      // the book carts by the wall at the desk's south end: an oak one, a grey steel one, books on sloped shelves
+      const cart = (z, M) => { const x = WX + 0.32; for (const s of [-1, 1]) put(M, x, floor + 0.08, z + s * 0.38, 0.4, 0.92, 0.03); for (let r = 0; r < 3; r++) { const y = floor + 0.14 + r * 0.32; put(M, x, y, z, 0.4, 0.02, 0.76);
+          for (let k = 0; k < 13; k++) { const bk = put(mat(BINDINGS[(r * 13 + k * 3) % BINDINGS.length], 0.4), x, y + 0.02, z - 0.34 + k * 0.055, 0.2, 0.2 + ((k * 7 + r) % 4) * 0.02, 0.04); bk.rotation.x = 0.12; } }
+        for (const s of [-1, 1]) for (const t of [-1, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.03, 10), DARK); w.rotation.z = Math.PI / 2; w.position.set(x + t * 0.15, floor + 0.04, z + s * 0.34); g.add(w); } };
+      cart(4.62, OAK); cart(5.5, mat([150, 154, 160], 0.4)); blk(WX, WX + 0.6, 4.15, 5.95);
+      // the lowered soffit over the desk, its can lights; the clock on its front
+      { const sx0 = F, sx1 = 4.15, sz0 = 4.6, SY = 2.55; put(CREAM, (sx0 + sx1) / 2, floor + SY, (sz0 + SZ1) / 2, sx1 - sx0, SH - SY, SZ1 - sz0);
+        for (const x of [2.55, 3.55]) for (const z of [5.4, 6.7, 8.0]) { const d = new THREE.Mesh(new THREE.CircleGeometry(0.08, 16), BOWL); d.rotation.x = Math.PI / 2; d.position.set(x, floor + SY - 0.004, z); g.add(d); }
+        const ck = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.04, 24), mat([250, 248, 240], 0.5)); ck.rotation.z = Math.PI / 2; ck.position.set(sx1 + 0.02, floor + SY + 0.225, 7.6); g.add(ck);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.018, 8, 24), mat([60, 40, 26], 0.3)); rim.rotation.y = Math.PI / 2; rim.position.set(sx1 + 0.04, floor + SY + 0.225, 7.6); g.add(rim);
+        const hh = put(DARK, sx1 + 0.045, floor + SY + 0.225, 7.6, 0.008, 0.09, 0.014); hh.rotation.x = 0.9; const mh = put(DARK, sx1 + 0.047, floor + SY + 0.225, 7.6, 0.008, 0.13, 0.01); mh.rotation.x = -0.4; } }
     // the yellow chairs, their low round table; the lavender sofa; the red book cart; the dark writing table with its Windsor chairs
     { const Y = mat([214, 196, 60], 0.42), yc = (x, z, a) => { const C = new THREE.Group(); C.position.set(x, floor, z); C.rotation.y = a; g.add(C); const B = (M, w, h, d, px, py, pz, rx = 0) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M); k.position.set(px, py, pz); k.rotation.x = rx; C.add(k); };
         B(Y, 0.72, 0.16, 0.66, 0, 0.4, 0.02); B(Y, 0.72, 0.62, 0.14, 0, 0.72, -0.3, -0.2); for (const u of [-0.34, 0.34]) B(Y, 0.08, 0.26, 0.6, u, 0.56, 0); for (const [a2, b2] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) B(mat([150, 110, 70], 0.32), 0.03, 0.32, 0.03, a2 * 0.3, 0.16, b2 * 0.26); blk(x - 0.45, x + 0.45, z - 0.45, z + 0.45); };
@@ -2210,7 +2274,7 @@ export function buildNEH({ W = 13.3, D = 19.1, floor = 0.45, ceil = 3.85, door =
       const RC = mat([180, 40, 44], 0.4); put(RC, 1.7, floor + 0.12, 2.0, 0.9, 1.0, 0.42); for (let r = 0; r < 3; r++) for (let k = 0; k < 7; k++) put(mat(BINDINGS[(r * 7 + k) % BINDINGS.length], 0.4), 1.4 + k * 0.1, floor + 0.2 + r * 0.32, 2.23, 0.06, 0.24, 0.04); blk(1.15, 2.25, 1.7, 2.3);
       put(DARK, -0.5, floor + 0.74, 6.6, 1.2, 0.05, 0.6); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(DARK, -0.5 + a * 0.54, floor, 6.6 + b * 0.24, 0.05, 0.74, 0.05); blk(-1.2, 0.2, 6.2, 7.0); }
     // the pendant lights: nickel stems, white bowls; in the opening a three-bowl light hung from the teen floor's ceiling
-    for (const [x, z] of [[-3.4, -6.9], [-3.4, -3.1], [1.8, -6.9], [1.8, -3.4], [4.7, -4.6], [-4.0, 8.2], [3.6, 8.0], [-4.5, -0.6], [4.6, 1.0]]) { put(mat([150, 152, 156], 0.45), x, floor + SH - 0.6, z, 0.02, 0.6, 0.02); const b = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), BOWL); b.position.set(x, floor + SH - 0.58, z); g.add(b); }
+    for (const [x, z] of [[-3.4, -6.9], [-3.4, -3.1], [1.8, -6.9], [1.8, -3.4], [4.7, -4.6], [-4.0, 8.2], [-4.5, -0.6], [4.6, 1.0]]) { put(mat([150, 152, 156], 0.45), x, floor + SH - 0.6, z, 0.02, 0.6, 0.02); const b = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), BOWL); b.position.set(x, floor + SH - 0.58, z); g.add(b); }
     { const NI = mat([150, 152, 156], 0.45), cx = 0, cz = 2.25, cy = floor + UH - 1.4; put(NI, cx, cy, cz, 0.03, 1.4, 0.03); for (let k = 0; k < 3; k++) { const a = k * 2.094, ex = cx + Math.cos(a) * 0.5, ez = cz + Math.sin(a) * 0.5, b = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), BOWL); b.position.set(ex, cy, ez); g.add(b); const ar = put(NI, (cx + ex) / 2, cy + 0.02, (cz + ez) / 2, 0.5, 0.03, 0.03); ar.rotation.y = -a; } }
     // up on the teen floor: the YOUNG ADULT banner across the west wall, a canoe on a shelf under it; cases along the walls up there
     { const yb = tex(512, 64, (c, w, h) => { c.fillStyle = '#2a2a3a'; c.fillRect(0, 0, w, h); let s3 = 5; const r = () => (s3 = (s3 * 16807) % 2147483647) / 2147483647; for (let k = 0; k < 300; k++) { c.fillStyle = ['#e04050', '#40a0e0', '#f0c040', '#50b070', '#a060c0'][k % 5]; c.fillRect(r() * w, r() * h, 8, 6); } c.fillStyle = '#f8f4e8'; c.font = 'bold 44px sans-serif'; c.textAlign = 'center'; c.fillText('YOUNG ADULT', w / 2, 48); });

@@ -1,5 +1,13 @@
 # Changelog
 
+## v1304 — Northeast Harbor Library: the front desk, rebuilt from photographs
+- Three photos of the desk turned up in the library's own newsletters (Fall 2013, Winter 2014, Summer 2019). Copies are in design/buildings/neh_desk_refs/.
+- The desk is sit-down height: oak in front, a speckled brown laminate top with an oak nosing, still bowed toward the front door. The two staff now sit in navy office chairs.
+- On the desk: a screen, a laptop with a green sticker, the bell, the Fine Free Conscience Jar, a date stamp, the phone, a cup of pens, the Upcoming Programs binder and a peace lily.
+- Behind it: oak wainscot with a cap rail, and the two dark plaques with gold letters (Orton P. Jackson, Jr.; Robert R. Pyle). There's an oak-cased door, standing open, into a small office, a woollen picture of a ship, and two book carts (oak and grey steel).
+- Over the desk: a lowered soffit with can lights, and the clock on its front. The old notice board and the pendant light over the desk are gone.
+- Not in the photos, so guessed: the office's inside, and which end of the wall the door is at.
+
 ## v1303 — Somesville Library: the front end as the user's photo 8 shows it
 - The satellite view confirms the model's orientation: Main Street is to the northwest, the Mill Pond to the southwest and the dam to the southeast. So photo 8 looks down the main room to the front.
 - No children's room in the front corner (that was a guess; photo 8 shows the end open). Its walls and furnishings are gone.
