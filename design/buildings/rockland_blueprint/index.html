@@ -12,13 +12,13 @@
 <svg id="plan" width="760" height="900" viewBox="0 0 760 900"></svg>
 <div class="notes">
   <h1>Rockland Public Library: main floor</h1>
-  <div>Draft blueprint for the 3D rebuild. Drawn to scale from the building outline (OpenStreetMap) and an overhead photo, with rooms and furnishings placed from the user's 16 photographs (2026-12-19). North is up, turned 8° to square the 1903 block. <span class="q">Orange "?" = a guess to check.</span></div>
+  <div><b>Draft 2</b> (the user's corrections: the four doors and desks on one axis; the west desk a large ring with the librarian inside; the fireplace room bigger, reaching further south).<br>Draft blueprint for the 3D rebuild. Drawn to scale from the building outline (OpenStreetMap) and an overhead photo, with rooms and furnishings placed from the user's 16 photographs (2026-12-19). North is up, turned 8° to square the 1903 block. <span class="q">Orange "?" = a guess to check.</span></div>
   <h2>Walking through</h2>
   <ol>
     <li><b>West entrance</b> (2001 brick gable, granite arch, globe lamps): through two sets of wooden doors, then straight east along the middle hall.</li>
     <li><b>Middle hall / atrium</b>: glass skylight overhead. Ahead is the 1903 granite back gable with its arched fanlight window, and under it the <b>big circulation desk</b> (granite top, wood front), with the "Love your Library" banner.</li>
     <li>Through the <b>west arch</b> into the 1903 <b>barrel-vaulted hall</b> (coffered arches, red marble wainscot, terrazzo floor).</li>
-    <li><b>Information desk</b>: two curved wooden halves either side of the aisle, near the east doors.</li>
+    <li><b>East desk</b>: a circular desk area right inside the east doors.</li>
     <li>Coming in from the <b>lawn</b> through the east doors (facing west): the <b>fireplace room</b> through the iron gateway on your right (north), the <b>Non Fiction stacks</b> on your left (south).</li>
   </ol>
   <h2>Changes from the current 3D model</h2>
@@ -29,7 +29,7 @@
   </ul>
   <h2>To check</h2>
   <ul class="q">
-    <li>Is the west entrance in line with the 1903 hall? The outline puts its gable about 3.8 m south of the hall's axis.</li>
+    <li>How far south does the fireplace room reach? Drawn here to the hall's north screen (z −4.6), with the hall narrowed to 3 m.</li>
     <li>What's in the two wing arms (north and south)? No photos yet.</li>
     <li>Where is the skylight exactly? The overhead photo shows a strip about a third of the way in from the west; photo 13 shows glazing against the granite gable.</li>
     <li>Fireplace room: tables along the west windows, the sofa and flowered chairs by the hearth?</li>
@@ -51,8 +51,8 @@ const Q = (x, z) => el('text', { x: X(x), y: Z(z), fill: qc, 'font-size': 16, 'f
 // outside: the lawn (east), the garden court (north), the entrance plaza (west), Union St
 rect(5.5, -24, 9, 19, { fill: '#1d4a3a' }); label(7.4, 3, 'LAWN', { 'font-size': 10, fill: '#9fd0b0', transform: `rotate(90 ${X(7.4)} ${Z(3)})` });
 rect(-12.5, -12.5, -5.5, -5.6, { fill: '#1d4a3a', stroke: '#6fa88a', 'stroke-dasharray': '3 3' }); label(-9, -9.6, 'garden court\n(not a pond)', { 'font-size': 10, fill: '#bfe8cc' });
-rect(-30.5, -3.5, -27.1, 5, { fill: '#2a4466', stroke: thin, 'stroke-dasharray': '2 3' }); label(-28.8, 6.6, 'plaza,\nsteps', { 'font-size': 9, fill: thin });
-for (const z of [-2.6, 4.0]) el('circle', { cx: X(-28.6), cy: Z(z), r: 4, fill: '#d8cfa0' });   // the two globe lamps
+rect(-30.5, -6.6, -27.1, 0.4, { fill: '#2a4466', stroke: thin, 'stroke-dasharray': '2 3' }); label(-28.8, 2.0, 'plaza,\nsteps', { 'font-size': 9, fill: thin });
+for (const z of [-5.7, -0.5]) el('circle', { cx: X(-28.6), cy: Z(z), r: 4, fill: '#d8cfa0' });   // the two globe lamps
 
 // the whole outline
 const P = [[-24.54,-22.12],[-25.04,-5.91],[-26.74,-5.67],[-27.08,7.07],[-24.87,7.4],[-25.54,22.34],[-15.96,22.69],[-15.56,7.35],[-5.31,7.83],[-5.49,10.95],[-4.96,13.31],[-3.44,15.2],[-1.24,16.26],[1.19,16.26],[3.39,15.21],[4.91,13.32],[5.46,10.95],[5.46,-10.71],[-5.42,-11.09],[-5.48,-5.48],[-12.46,-5.78],[-12.57,-21.68]];
@@ -64,34 +64,35 @@ seg(-12.5, -5.75, -24.9, -5.75, { stroke: line, 'stroke-width': 2 }); seg(-15.6,
 label(-18.5, -14, '2001 WING\nnorth arm', { fill: thin }); Q(-18.5, -10.6); label(-20.5, 15, '2001 WING\nsouth arm', { fill: thin }); Q(-20.5, 18.4);
 
 // the middle hall: entrance vestibule, skylight, the big desk
-rect(-27.0, -1.4, -24.6, 2.8, { fill: 'none', stroke: thin }); label(-25.8, 0.9, 'vest.', { 'font-size': 9, fill: thin });
-seg(-27.08, -0.8, -27.08, 2.2, { stroke: hi, 'stroke-width': 5 }); label(-29.2, 0.0, 'MAIN\nENTRANCE', { 'font-size': 10, fill: hi, 'text-anchor': 'end' });
-seg(-24.6, -0.8, -24.6, 2.2, { stroke: hi, 'stroke-width': 3 });   // inner doors
+rect(-27.0, -4.4, -24.6, -1.8, { fill: 'none', stroke: thin }); label(-25.8, -0.6, 'vest.', { 'font-size': 9, fill: thin });
+seg(-27.08, -4.2, -27.08, -2.0, { stroke: hi, 'stroke-width': 5 }); label(-28.6, -8.6, 'MAIN (WEST)\nENTRANCE', { 'font-size': 10, fill: hi });
+seg(-24.6, -4.2, -24.6, -2.0, { stroke: hi, 'stroke-width': 3 });   // inner doors
 rect(-16.5, -5.6, -13, 7.3, { fill: 'rgba(190,225,255,0.18)', stroke: '#bfe3ff', 'stroke-dasharray': '5 3' }); label(-14.75, 6.4, 'skylight', { 'font-size': 9, fill: '#bfe3ff' }); Q(-14.75, 4.8);
-label(-19.5, 1.4, 'MIDDLE HALL / ATRIUM', { 'font-size': 11 });
-el('path', { d: `M ${X(-6.6)} ${Z(-5.2)} Q ${X(-9.2)} ${Z(-3.1)} ${X(-6.6)} ${Z(-1.0)}`, fill: 'none', stroke: hi, 'stroke-width': 9 });   // the big desk
-label(-8.2, 0.6, 'big circulation desk\n(granite top)', { 'font-size': 10, fill: hi });
+label(-19.5, 3.4, 'MIDDLE HALL / ATRIUM', { 'font-size': 11 });
+el('path', { d: `M ${X(-10.0)} ${Z(-3.9)} A ${S * 1.75} ${S * 1.55} 0 1 1 ${X(-10.0)} ${Z(-2.3)}`, fill: 'none', stroke: hi, 'stroke-width': 9 });   // the big west desk: a ring, its gap at the back
+  el('circle', { cx: X(-8.5), cy: Z(-3.1), r: 5, fill: '#e8f0ff' });   // (the librarian, standing inside it)
+label(-8.6, -0.1, 'WEST DESK (ring,\ngranite top),\nlibrarian inside', { 'font-size': 10, fill: hi });
 seg(-5.46, -4.3, -5.46, -1.9, { stroke: '#123459', 'stroke-width': 6 }); label(-5.9, -6.6, 'west arch +\nfanlight', { 'font-size': 9, fill: thin, 'text-anchor': 'end' });
-seg(-23, -3.1, -6.2, -3.1, { stroke: thin, 'stroke-dasharray': '1 6' }); Q(-21, -3.7);   // the walking line (is the entrance on the hall's axis?)
+seg(-30.5, -3.1, 9.5, -3.1, { stroke: hi, 'stroke-dasharray': '2 5', 'stroke-width': 1.2 }); label(-17, -3.5, 'one axis: west door · west desk · east desk · east door', { 'font-size': 9, fill: hi });
 
 // the 1903 hall: vault between the iron screens, the east doors, the information desk
-rect(-5.46, -5.4, 5.46, -0.8, { fill: 'rgba(255,255,255,0.05)' });
-label(-1.5, -2.3, 'BARREL-VAULTED HALL', { 'font-size': 10 });
-for (const z of [-5.4, -0.8]) { seg(-5.46, z, -1.2, z, { stroke: '#c9a24a', 'stroke-width': 3 }); seg(1.0, z, 3.9, z, { stroke: '#c9a24a', 'stroke-width': 3 }); }   // iron screens, gateways at x -1.2..1.0
-label(-0.1, -5.75, 'iron gateway', { 'font-size': 8, fill: '#e8c870' }); label(-0.1, -0.15, 'iron gateway', { 'font-size': 8, fill: '#e8c870' });
+rect(-5.46, -4.6, 5.46, -1.6, { fill: 'rgba(255,255,255,0.05)' });
+label(-1.6, -2.0, 'VAULTED HALL', { 'font-size': 10 });
+for (const z of [-4.6, -1.6]) { seg(-5.46, z, -1.2, z, { stroke: '#c9a24a', 'stroke-width': 3 }); seg(1.0, z, 3.9, z, { stroke: '#c9a24a', 'stroke-width': 3 }); }   // iron screens, gateways at x -1.2..1.0
+label(-0.1, -4.9, 'iron gateway', { 'font-size': 8, fill: '#e8c870' }); label(-0.1, -0.85, 'iron gateway', { 'font-size': 8, fill: '#e8c870' });
 for (const s of [-1, 1]) el('path', { d: `M ${X(2.4)} ${Z(-3.1 + s * 0.35)} A ${S * 1.05} ${S * 1.05} 0 0 ${s > 0 ? 0 : 1} ${X(2.4)} ${Z(-3.1 + s * 1.4)}`, fill: 'none', stroke: hi, 'stroke-width': 7 });
-label(3.5, -4.55, 'info desk', { 'font-size': 9, fill: hi, 'text-anchor': 'end' });
+label(2.3, -0.35, 'EAST DESK (circular)', { 'font-size': 9, fill: hi });
 rect(3.9, -4.3, 5.46, -1.9, { fill: 'none', stroke: thin }); seg(5.46, -3.95, 5.46, -2.25, { stroke: hi, 'stroke-width': 5 }); label(8.2, -4.5, 'east doors\n(fanlight)', { 'font-size': 9, fill: hi });
 
 // the fireplace room (north)
-label(0, -8.3, 'FIREPLACE ROOM', { 'font-size': 11 });
+label(0, -7.4, 'FIREPLACE ROOM', { 'font-size': 11 }); Q(3.6, -5.1);
 rect(-1.1, -11.05, 1.1, -10.35, { fill: '#8a4a2a', stroke: hi }); label(0, -11.5, 'fireplace', { 'font-size': 9, fill: hi });
 for (const x of [-2, 2]) seg(x - 0.55, -11.0, x + 0.55, -11.0, { stroke: '#bfe3ff', 'stroke-width': 4 });
 for (const z of [-10, -8.5, -7]) seg(5.46, z - 0.5, 5.46, z + 0.5, { stroke: '#bfe3ff', 'stroke-width': 4 });
 for (const z of [-9.8, -7.6]) seg(-5.42, z - 0.5, -5.42, z + 0.5, { stroke: '#bfe3ff', 'stroke-width': 4 });
 el('ellipse', { cx: X(0.2), cy: Z(-8.9), rx: S * 1.9, ry: S * 1.1, fill: 'none', stroke: '#c48a7a', 'stroke-dasharray': '2 2' }); label(0.2, -9.5, 'rug, flowered\nchairs, sofa', { 'font-size': 8, fill: '#e8b8a8' });
 for (const z of [-9.6, -7.2]) rect(-4.6, z - 0.45, -2.6, z + 0.45, { fill: 'none', stroke: thin }); label(-3.6, -6.0, 'tables', { 'font-size': 8, fill: thin }); Q(-3.6, -10.4);
-label(3.6, -6.2, 'Longfellow\nportrait', { 'font-size': 8, fill: thin });
+label(3.6, -9.4, 'Longfellow\nportrait', { 'font-size': 8, fill: thin });
 
 // the south room: Non Fiction stacks, the apse
 label(0, 2.2, 'NON FICTION STACKS', { 'font-size': 11 });
@@ -102,6 +103,6 @@ label(0, 13.4, 'apse\n(7 windows)', { 'font-size': 9, fill: thin });
 el('path', { d: 'M 60 70 L 70 40 L 80 70 L 70 62 Z', fill: line }); el('text', { x: 70, y: 34, fill: line, 'text-anchor': 'middle', 'font-size': 12 }, 'N');
 seg(-29, 20.5, -19, 20.5, { stroke: line, 'stroke-width': 2 }); for (const x of [-29, -24, -19]) seg(x, 20.2, x, 20.8, { stroke: line });
 label(-24, 21.8, '10 m', { 'font-size': 10 });
-el('text', { x: 380, y: 890, fill: thin, 'text-anchor': 'middle', 'font-size': 10 }, 'draft 1 · 2026-12-21 · AudioChart, design/buildings/rockland_blueprint');
+el('text', { x: 380, y: 890, fill: thin, 'text-anchor': 'middle', 'font-size': 10 }, 'draft 2 · 2026-12-21 · AudioChart, design/buildings/rockland_blueprint');
 </script>
 </body></html>
