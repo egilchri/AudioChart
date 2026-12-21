@@ -1,5 +1,11 @@
 # Changelog
 
+## v1303 — Somesville Library: the front end as the user's photo 8 shows it
+- The satellite view confirms the model's orientation: Main Street is to the northwest, the Mill Pond to the southwest and the dam to the southeast. So photo 8 looks down the main room to the front.
+- No children's room in the front corner (that was a guess; photo 8 shows the end open). Its walls and furnishings are gone.
+- The front wall now has two pairs of windows, inside and out, with the wall clock between them and low white shelves under them. The front desk stands in the east corner (white, grey top, printer, screen, the librarian), with an air conditioner high on the wall. The pale blue wing chair is by the side cases.
+- No window shades, as in the photos.
+
 ## v1302 — Somesville Library inside, first pass from the user's photographs
 - Fixed the user's "craziness": the front doorway was an empty hole inside, showing the dark ground through it. It now has a shut white door with nine lights and a brass knob.
 - From the user's photos 1–17: the walls and ceiling are white-painted level boards, not cream vertical beadboard. The fir floor is a deeper, calmer red-brown. A globe sits on the corner case and books stand along the tops, replacing the trophies. Overhead are a pale round medallion with the three-globe schoolhouse light, and track lights. The meeting room's carpet is charcoal.
