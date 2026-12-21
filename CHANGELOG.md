@@ -1,5 +1,9 @@
 # Changelog
 
+## v1302 — Somesville Library inside, first pass from the user's photographs
+- Fixed the user's "craziness": the front doorway was an empty hole inside, showing the dark ground through it. It now has a shut white door with nine lights and a brass knob.
+- From the user's photos 1–17: the walls and ceiling are white-painted level boards, not cream vertical beadboard. The fir floor is a deeper, calmer red-brown. A globe sits on the corner case and books stand along the tops, replacing the trophies. Overhead are a pale round medallion with the three-globe schoolhouse light, and track lights. The meeting room's carpet is charcoal.
+
 ## v1301 — Double-click a library's name to go in; Northeast Harbor's front desk against its wall
 - Bird's-eye: double-click (or double-tap) a library's name on the map to go straight inside it (bay3d.js landmark labels; how_do_i.js updated).
 - Northeast Harbor Library (the user: "the front desk is in front of a wall"): a cream wall now stands behind the long front desk, up to the floor above, with a clock and a notice board. The two staff are between the desk and the wall. The opening up to the teen floor is shorter, and the dark writing table moved clear of the wall.
