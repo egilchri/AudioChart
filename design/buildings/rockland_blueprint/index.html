@@ -80,8 +80,8 @@ rect(-5.46, -1.2, 5.46, 1.8, { fill: 'rgba(255,255,255,0.05)' });
 label(-1.6, 1.4, 'VAULTED HALL', { 'font-size': 10 });
 for (const z of [-1.2, 1.8]) { seg(-5.46, z, -1.2, z, { stroke: '#c9a24a', 'stroke-width': 3 }); seg(1.0, z, 3.9, z, { stroke: '#c9a24a', 'stroke-width': 3 }); }   // iron screens, gateways at x -1.2..1.0
 label(-0.1, -1.5, 'iron gateway', { 'font-size': 8, fill: '#e8c870' }); label(-0.1, 2.55, 'iron gateway', { 'font-size': 8, fill: '#e8c870' });
-for (const s of [-1, 1]) el('path', { d: `M ${X(2.4)} ${Z(0.3 + s * 0.35)} A ${S * 1.05} ${S * 1.05} 0 0 ${s > 0 ? 0 : 1} ${X(2.4)} ${Z(0.3 + s * 1.4)}`, fill: 'none', stroke: hi, 'stroke-width': 7 });
-label(2.3, 3.05, 'EAST DESK (circular)', { 'font-size': 9, fill: hi });
+{ const cx = 2.6, cz = 0.3, r = 1.0, a = 0.36, w = Math.sqrt(r * r - a * a); for (const s of [-1, 1]) el('path', { d: `M ${X(cx - w)} ${Z(cz + s * a)} A ${S * r} ${S * r} 0 1 ${s < 0 ? 0 : 1} ${X(cx + w)} ${Z(cz + s * a)}`, fill: 'none', stroke: hi, 'stroke-width': 7 }); }   // the east desk: a ring split by the aisle
+label(3.1, 2.6, 'EAST DESK', { 'font-size': 8, fill: hi }); label(2.6, 99, '', { 'font-size': 9, fill: hi });
 rect(3.9, -0.9, 5.46, 1.5, { fill: 'none', stroke: thin }); seg(5.46, -0.55, 5.46, 1.15, { stroke: hi, 'stroke-width': 5 }); label(8.2, -1.1, 'east doors\n(fanlight)', { 'font-size': 9, fill: hi });
 
 // the fireplace room (north)
