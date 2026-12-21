@@ -31,7 +31,7 @@
   <ul class="q">
     <li>Draft 3: the hall and the line of doors and desks moved about 3.4 m south, so the fireplace room is about 10 m deep (11 m wide), deep enough for a photo taken from 8 m back. That line now also meets the middle of the west entrance gable.</li>
     <li>What's in the two wing arms (north and south)? No photos yet.</li>
-    <li>Where is the skylight exactly? The overhead photo shows a strip about a third of the way in from the west; photo 13 shows glazing against the granite gable.</li>
+    <li>The glass roof is drawn against the granite gable, as photo 13 shows it; the overhead photo's lighter strip further west may be a second skylight.</li>
     <li>From the user's northeast-fireplace photo, the room is the block's full 11 m width: a tall central bay (lunette windows) with lower side aisles. It was taken from about 8 m back, which puts the camera at the hall. Was it taken from the iron gateway?</li>
   </ul>
 </div></div>
@@ -67,21 +67,21 @@ label(-18.5, -14, '2001 WING\nnorth arm', { fill: thin }); Q(-18.5, -10.6); labe
 rect(-27.0, -1, -24.6, 1.6, { fill: 'none', stroke: thin }); label(-25.8, 2.8, 'vest.', { 'font-size': 9, fill: thin });
 seg(-27.08, -0.8, -27.08, 1.4, { stroke: hi, 'stroke-width': 5 }); label(-28.6, -8.6, 'MAIN (WEST)\nENTRANCE', { 'font-size': 10, fill: hi });
 seg(-24.6, -0.8, -24.6, 1.4, { stroke: hi, 'stroke-width': 3 });   // inner doors
-rect(-16.5, -5.6, -13, 7.3, { fill: 'rgba(190,225,255,0.18)', stroke: '#bfe3ff', 'stroke-dasharray': '5 3' }); label(-14.75, 6.4, 'skylight', { 'font-size': 9, fill: '#bfe3ff' }); Q(-14.75, 4.8);
-label(-19.5, 3.4, 'MIDDLE HALL / ATRIUM', { 'font-size': 11 });
-el('path', { d: `M ${X(-10.0)} ${Z(-0.5)} A ${S * 1.75} ${S * 1.55} 0 1 1 ${X(-10.0)} ${Z(1.1)}`, fill: 'none', stroke: hi, 'stroke-width': 9 });   // the big west desk: a ring, its gap at the back
-  el('circle', { cx: X(-8.5), cy: Z(0.3), r: 5, fill: '#e8f0ff' });   // (the librarian, standing inside it)
-label(-8.6, 2.9, 'WEST DESK (ring,\ngranite top),\nlibrarian inside', { 'font-size': 10, fill: hi });
+rect(-9.6, -5.6, -5.5, 7.3, { fill: 'rgba(190,225,255,0.18)', stroke: '#bfe3ff', 'stroke-dasharray': '5 3' }); label(-7.55, 6.4, 'glass roof', { 'font-size': 9, fill: '#bfe3ff' });
+label(-13.5, 3.4, 'MIDDLE HALL / ATRIUM', { 'font-size': 11 });
+{ const cx = -18.7, cz = 0.3, r = 2.1, g2 = 0.32; el('path', { d: `M ${X(cx + Math.cos(-Math.PI / 2 + g2) * r)} ${Z(cz + Math.sin(-Math.PI / 2 + g2) * r)} A ${S * r} ${S * r} 0 1 1 ${X(cx + Math.cos(3 * Math.PI / 2 - g2) * r)} ${Z(cz + Math.sin(3 * Math.PI / 2 - g2) * r)}`, fill: 'none', stroke: hi, 'stroke-width': 9 }); }   // the big west desk: a ring, its opening to the north (photographs 3, 13)
+  el('circle', { cx: X(-18.7), cy: Z(0.3), r: 5, fill: '#e8f0ff' });   // (the librarian, standing inside it)
+label(-18.7, 4.0, 'WEST DESK (ring, granite top),\nlibrarian inside', { 'font-size': 10, fill: hi });
 seg(-5.46, -0.9, -5.46, 1.5, { stroke: '#123459', 'stroke-width': 6 }); label(-5.9, -1.9, 'west arch +\nfanlight', { 'font-size': 9, fill: thin, 'text-anchor': 'end' });
-seg(-30.5, 0.3, 9.5, 0.3, { stroke: hi, 'stroke-dasharray': '2 5', 'stroke-width': 1.2 }); label(-17.5, -0.2, 'one axis: west door · west desk · east desk · east door', { 'font-size': 9, fill: hi });
+seg(-30.5, 0.3, 9.5, 0.3, { stroke: hi, 'stroke-dasharray': '2 5', 'stroke-width': 1.2 }); label(-10.6, 1.25, 'one axis: west door · west desk · east desk · east door', { 'font-size': 9, fill: hi });
 
 // the 1903 hall: vault between the iron screens, the east doors, the information desk
-rect(-5.46, -1.2, 5.46, 1.8, { fill: 'rgba(255,255,255,0.05)' });
-label(-1.6, 1.4, 'VAULTED HALL', { 'font-size': 10 });
-for (const z of [-1.2, 1.8]) { seg(-5.46, z, -1.2, z, { stroke: '#c9a24a', 'stroke-width': 3 }); seg(1.0, z, 3.9, z, { stroke: '#c9a24a', 'stroke-width': 3 }); }   // iron screens, gateways at x -1.2..1.0
-label(-0.1, -1.5, 'iron gateway', { 'font-size': 8, fill: '#e8c870' }); label(-0.1, 2.55, 'iron gateway', { 'font-size': 8, fill: '#e8c870' });
-{ const cx = 2.6, cz = 0.3, r = 1.0, a = 0.36, w = Math.sqrt(r * r - a * a); for (const s of [-1, 1]) el('path', { d: `M ${X(cx - w)} ${Z(cz + s * a)} A ${S * r} ${S * r} 0 1 ${s < 0 ? 0 : 1} ${X(cx + w)} ${Z(cz + s * a)}`, fill: 'none', stroke: hi, 'stroke-width': 7 }); }   // the east desk: a ring split by the aisle
-label(3.1, 2.6, 'EAST DESK', { 'font-size': 8, fill: hi }); label(2.6, 99, '', { 'font-size': 9, fill: hi });
+rect(-5.46, -2.0, 5.46, 2.6, { fill: 'rgba(255,255,255,0.05)' });
+label(-3.0, 2.1, 'VAULTED HALL', { 'font-size': 10 });
+for (const z of [-2.0, 2.6]) { seg(-5.46, z, -1.3, z, { stroke: '#c9a24a', 'stroke-width': 3 }); seg(1.3, z, 5.46, z, { stroke: '#c9a24a', 'stroke-width': 3 }); }   // iron screens, gateways at x -1.2..1.0
+label(0, -2.3, 'iron gateway', { 'font-size': 8, fill: '#e8c870' }); label(0, 3.3, 'iron gateway', { 'font-size': 8, fill: '#e8c870' });
+{ const cx = 0, cz = 0.3, r = 1.25, a = 0.5, w = Math.sqrt(r * r - a * a); for (const s of [-1, 1]) el('path', { d: `M ${X(cx + s * a)} ${Z(cz - w)} A ${S * r} ${S * r} 0 0 ${s > 0 ? 1 : 0} ${X(cx + s * a)} ${Z(cz + w)}`, fill: 'none', stroke: hi, 'stroke-width': 7 }); }   // the east desk: a ring split north-south by the way between the gateways (photograph 12)
+label(2.6, 1.6, 'EAST DESK', { 'font-size': 8, fill: hi }); label(2.6, 99, '', { 'font-size': 9, fill: hi });
 rect(3.9, -0.9, 5.46, 1.5, { fill: 'none', stroke: thin }); seg(5.46, -0.55, 5.46, 1.15, { stroke: hi, 'stroke-width': 5 }); label(8.2, -1.1, 'east doors\n(fanlight)', { 'font-size': 9, fill: hi });
 
 // the fireplace room (north)
@@ -90,7 +90,7 @@ rect(-1.1, -11.05, 1.1, -10.35, { fill: '#8a4a2a', stroke: hi }); label(0, -11.5
 for (const x of [-2, 2]) seg(x - 0.55, -11.0, x + 0.55, -11.0, { stroke: '#bfe3ff', 'stroke-width': 4 });
 for (const z of [-10, -8.5, -7]) seg(5.46, z - 0.5, 5.46, z + 0.5, { stroke: '#bfe3ff', 'stroke-width': 4 });
 for (const z of [-9.8, -7.4, -5.0]) seg(-5.42, z - 0.5, -5.42, z + 0.5, { stroke: '#bfe3ff', 'stroke-width': 4 });
-rect(-3.3, -11.0, 3.3, -1.3, { fill: 'rgba(255,255,255,0.05)', stroke: thin, 'stroke-dasharray': '4 3' }); label(0, -2.4, 'tall central bay, lunette windows high up', { 'font-size': 8, fill: thin });
+rect(-3.3, -11.0, 3.3, -2.15, { fill: 'rgba(255,255,255,0.05)', stroke: thin, 'stroke-dasharray': '4 3' }); label(0, -4.5, 'tall central bay, lunette windows high up', { 'font-size': 8, fill: thin });
 label(-4.4, -3.4, 'west\naisle', { 'font-size': 8, fill: thin }); label(4.4, -3.4, 'east\naisle', { 'font-size': 8, fill: thin });
 for (const x of [-0.9, 0.9]) rect(x - 0.45, -9.6, x + 0.45, -8.8, { fill: 'none', stroke: '#e8b8a8' });   // the two flowered armchairs
 rect(-1.1, -7.2, 1.1, -6.4, { fill: 'none', stroke: '#c46a6a', 'stroke-width': 2 }); label(0, -5.7, 'leather sofa', { 'font-size': 8, fill: '#e8b8a8' });
@@ -108,6 +108,6 @@ label(0, 13.4, 'apse\n(7 windows)', { 'font-size': 9, fill: thin });
 el('path', { d: 'M 60 70 L 70 40 L 80 70 L 70 62 Z', fill: line }); el('text', { x: 70, y: 34, fill: line, 'text-anchor': 'middle', 'font-size': 12 }, 'N');
 seg(-29, 20.5, -19, 20.5, { stroke: line, 'stroke-width': 2 }); for (const x of [-29, -24, -19]) seg(x, 20.2, x, 20.8, { stroke: line });
 label(-24, 21.8, '10 m', { 'font-size': 10 });
-el('text', { x: 380, y: 890, fill: thin, 'text-anchor': 'middle', 'font-size': 10 }, 'draft 3 · 2026-12-21 · fireplace room ~10 m deep · AudioChart, design/buildings/rockland_blueprint');
+el('text', { x: 380, y: 890, fill: thin, 'text-anchor': 'middle', 'font-size': 10 }, 'draft 4 · 2026-12-21 · as built in 3D (v1308) · AudioChart, design/buildings/rockland_blueprint');
 </script>
 </body></html>

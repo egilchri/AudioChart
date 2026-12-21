@@ -1,5 +1,14 @@
 # Changelog
 
+## v1308 — Rockland Public Library rebuilt from the blueprint
+- Built from the main-floor blueprint drawn with the user (design/buildings/rockland_blueprint) and their photographs of 2026-12-19.
+- The "waterfall" is gone. It was a pit in NOAA's lidar ground in the garden court north of the library, down to 3 m below sea level. The ground shader drew it as water with boulders round its rim. terrain3d.js now fills listed pits (PITS) in the 3 m ground as it's read.
+- The fireplace room is about 9 m deep, its full 11 m width. It has a tall middle bay with its half-round windows high up, lower side aisles with their own ceilings and pendants, and a second long table. The vaulted hall and the front door moved 2.3 m south. The front door, the hall, the west arch, the atrium's desk and its doors are now on one line.
+- The east desk is a ring in the hall, in line with the iron gateways, split north and south by the way between them (photograph 12). Inside it are monitors and the librarian's chair.
+- The stacks have a long barrel vault down the middle and lower aisles each side. A gilt eagle with flags is over the apse arch (photograph 12).
+- New: the 2001 main hall, walked into through the old building's arched back door or from the plaza by its own glass doors. It has the granite back wall with the fanlight door and the "Love your Library" banner, a glazed roof against the granite, and terrazzo with dark bands. The big ring desk has a granite counter; the librarian stands inside it. There are windows on the courts, bookcases, and tables (interior3d.js buildRocklandAtrium).
+- Not known, so walled off: what's in the 2001 wing's north and south arms.
+
 ## v1307 — Northeast Harbor Library: the desk's two, sculpted
 - The user asked for the user and Inspector Clouseau to look "a couple of orders of magnitude more lifelike", sculpted rather than photo-based. A new module, portrait3d.js, builds them.
 - Each head is a fine mesh shaped into a face: eye sockets, brow, cheekbones, a nose with its bridge, tip and wings, lips, a chin, and for the user jowls, heavy lids and the folds of age. The skin is coloured by vertex.

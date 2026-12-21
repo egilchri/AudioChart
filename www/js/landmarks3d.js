@@ -4,7 +4,7 @@
 // front's central pavilion (Richard Morris Hunt's, 1902: three great arches between paired Corinthian columns, the
 // uncarved blocks over them, the cornice), its banners, the steps down to the avenue, and the two fountains.
 import * as THREE from 'three';
-import { buildInterior, buildWingRoom, buildCorridor, buildChildren, buildSomes, buildBernard, buildNEH } from './interior3d.js';
+import { buildInterior, buildWingRoom, buildCorridor, buildChildren, buildSomes, buildBernard, buildNEH, buildRocklandAtrium } from './interior3d.js';
 
 const mat = (rgb, extra = {}) => new THREE.MeshLambertMaterial({ color: new THREE.Color().setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace), ...extra });
 
@@ -819,6 +819,12 @@ function buildLibroom(b, wx, wz) {
   const e = { name, label: S.label || 'the reading room', panes: [], frame: L, inside: I.group, room: I.room, area: I.area, blocks: I.blocks, floor: I.floor, wins: I.wins, book: I.book, door: { x: x0, z: dr.at, w: dr.w, out } };
   if (i >= 0) INTERIORS[i] = e; else INTERIORS.push(e);
   if (S._outside) { e.panes.push(...S._outside); delete S._outside; }
+  // (v1308, the user's blueprint) Rockland: the 2001 hall west of the 1903 building, in at the main entrance's doors on its
+  // own (🚪 Go out of it to the plaza), through the old building's arched back door to the vaulted hall: the two ways meet
+  if (S.style === 'rockland') { const key = 'rockland-atrium', A = buildRocklandAtrium({ x0: -W / 2, zc: dr.at, floor: I.floor }); A.group.visible = false; L.add(A.group);
+    const ea = { name, key, label: 'the main hall and its desk', panes: [], frame: L, inside: A.group, room: A.room, blocks: A.blocks, floor: A.floor, wins: A.wins, door: A.door, links: [{ ...A.link, to: name }] };
+    const j = INTERIORS.findIndex(x => x.key === key); if (j >= 0) INTERIORS[j] = ea; else INTERIORS.push(ea);
+    e.links = [{ x: -W / 2 + 0.17, z: dr.at, w: 2.0, out: -1, to: key }]; }
   // (v1293) Southwest Harbor: the 2001 wing's front-desk hall (interior3d.js buildWingRoom), in at its own glass doors on
   // Village Green Way; the reading room's way through on its west wall and the hall's at its east end lead each to the
   // other (bay3d.js goThrough), the corridor between them walked in a blink

@@ -121,7 +121,33 @@ export async function readTopobathy(w, s, e, n, res) {
   const elev = new Float32Array(data.length);
   for (let i = 0; i < data.length; i++) { const v = data[i]; elev[i] = v > -11000 && v < 9000 ? v : -3; }   // no-data: sea level
   tmark('topobathy done');
-  return { w: img.getWidth(), h: img.getHeight(), west: ox, north: oy, dx: rx, dy: -ry, elev };
+  const g = { w: img.getWidth(), h: img.getHeight(), west: ox, north: oy, dx: rx, dy: -ry, elev };
+  fillPits(g); return g;
+}
+// (v1308, the user: "You have a waterfall on the side [of the Rockland library], which is crazy") pits in NCEI's lidar
+// ground, well above the sea, that it gives as holes down to below sea level: the ground's shader drew them as water,
+// boulders round their rims, and from the street their walls read as a waterfall. Each box's cells lower than `below`
+// are filled across, row by row, between the good ground either side.
+const PITS = [
+  { w: -69.11250, e: -69.11212, s: 44.10550, n: 44.10574, below: 6.0 },   // north of Rockland Public Library (to -3.3 m, in ground at 7-9 m)
+];
+function fillPits(g) {
+  for (const P of PITS) {
+    if (P.e < g.west || P.w > g.west + g.w * g.dx || P.n < g.north - g.h * g.dy || P.s > g.north) continue;
+    const c0 = Math.max(0, Math.floor((P.w - g.west) / g.dx)), c1 = Math.min(g.w - 1, Math.ceil((P.e - g.west) / g.dx));
+    const r0 = Math.max(0, Math.floor((g.north - P.n) / g.dy)), r1 = Math.min(g.h - 1, Math.ceil((g.north - P.s) / g.dy));
+    for (let r = r0; r <= r1; r++) {
+      const E = g.elev, row = r * g.w; let c = c0;
+      while (c <= c1) {
+        if (E[row + c] >= P.below) { c++; continue; }
+        let d = c; while (d + 1 <= c1 && E[row + d + 1] < P.below) d++;
+        const L = c > 0 && E[row + c - 1] >= P.below ? E[row + c - 1] : null, R = d < g.w - 1 && E[row + d + 1] >= P.below ? E[row + d + 1] : null;
+        const a = L ?? R ?? P.below + 1, b = R ?? L ?? P.below + 1;
+        for (let k = c; k <= d; k++) E[row + k] = a + (b - a) * (k - c + 1) / (d - c + 2);
+        c = d + 1;
+      }
+    }
+  }
 }
 
 const NAIP = 'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage';
