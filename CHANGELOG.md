@@ -1,5 +1,14 @@
 # Changelog
 
+## v1311 — Rockland: the elevator, the hallway and the children's room where the user remembers them
+- The user marked our picture: the elevator is on the main hall's west wall, to the right of the front doors as you face them, and further right a hallway leads off.
+  - The elevator moved there from the granite wall.
+  - The hallway runs north out of the hall's north-west corner (the window there gave way to it). The children's room is at its end. The user wasn't sure of that room's purpose.
+- The children's room is built from the 2011 blog's photograph taken inside it: a tiled drop ceiling with recessed light panels, cream walls, glass French doors with a transom onto the fenced children's garden (an iron railing of circles), shelves round the walls, a round table and oak chairs, a book cart, a tall plant, a framed poster.
+- The old guess at a children's room on the hall's south side is gone, along with the alphabet rug no photograph showed. The display rack moved to the south wall.
+- Walkable: the main hall's entry has an area() covering the hall, hallway and room. Tested both by the path search and by walking with the arrow keys.
+- design/tools/annotate.html: a page for the user to mark up our pictures (pins with notes, circles, arrows, drawing), saving the marked picture and a notes file to Downloads.
+
 ## v1310 — Northeast Harbor's long hall; room to move about inside
 - Northeast Harbor (the user; their photographs 45-48): the long hall south from the lobby, to your left as you face the front desk, through a new opening in the lobby's end wall. It has white walls over oak wainscot, square-patterned carpet and strip lights hung on rods.
   - West wall: the Joy Road Society's green donor board, a deacon's bench, a gilt-framed painting, the restrooms.

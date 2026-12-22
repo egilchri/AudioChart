@@ -822,7 +822,7 @@ function buildLibroom(b, wx, wz) {
   // (v1308, the user's blueprint) Rockland: the 2001 hall west of the 1903 building, in at the main entrance's doors on its
   // own (🚪 Go out of it to the plaza), through the old building's arched back door to the vaulted hall: the two ways meet
   if (S.style === 'rockland') { const key = 'rockland-atrium', A = buildRocklandAtrium({ x0: -W / 2, zc: dr.at, floor: I.floor }); A.group.visible = false; L.add(A.group);
-    const ea = { name, key, label: 'the main hall and its desk', panes: [], frame: L, inside: A.group, room: A.room, blocks: A.blocks, floor: A.floor, wins: A.wins, door: A.door, links: [{ ...A.link, to: name }] };
+    const ea = { name, key, label: 'the main hall and its desk', panes: [], frame: L, inside: A.group, room: A.room, area: A.area, blocks: A.blocks, floor: A.floor, wins: A.wins, door: A.door, links: [{ ...A.link, to: name }] };
     const j = INTERIORS.findIndex(x => x.key === key); if (j >= 0) INTERIORS[j] = ea; else INTERIORS.push(ea);
     e.links = [{ x: -W / 2 + 0.17, z: dr.at, w: 2.0, out: -1, to: key }]; }
   // (v1293) Southwest Harbor: the 2001 wing's front-desk hall (interior3d.js buildWingRoom), in at its own glass doors on

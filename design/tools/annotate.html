@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Annotate a picture</title>
+<style>
+  body { margin: 0; font: 15px -apple-system, Helvetica, sans-serif; background: #22262b; color: #eee; }
+  header { display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: #2f353c; flex-wrap: wrap; }
+  button, label.btn { background: #44505c; color: #fff; border: 0; border-radius: 6px; padding: 7px 12px; font: inherit; cursor: pointer; }
+  button.on { background: #d9822b; }
+  button.save { background: #2e8b57; font-weight: 600; }
+  #wrap { position: relative; margin: 12px auto; width: fit-content; }
+  canvas { display: block; max-width: calc(100vw - 24px); cursor: crosshair; }
+  #drop { margin: 60px auto; width: 520px; padding: 60px 20px; border: 3px dashed #667; border-radius: 12px; text-align: center; color: #aab; }
+  #notes { margin: 0 auto 30px; max-width: 900px; }
+  #notes div { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
+  #notes b { background: #e53935; border-radius: 50%; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  #notes input { flex: 1; font: inherit; padding: 5px 8px; border-radius: 5px; border: 0; }
+  .hint { color: #9aa; font-size: 13px; }
+</style></head>
+<body>
+<header>
+  <label class="btn">Open picture…<input id="file" type="file" accept="image/*" hidden></label>
+  <button data-tool="pin" class="on">📍 Pin + note</button>
+  <button data-tool="circle">◯ Circle</button>
+  <button data-tool="arrow">➜ Arrow</button>
+  <button data-tool="pen">✏️ Draw</button>
+  <button id="undo">Undo</button>
+  <button id="clear">Clear</button>
+  <button id="save" class="save">Save to Downloads</button>
+  <span class="hint">Pin: click. Circle / arrow / draw: drag. Or drop a picture anywhere.</span>
+</header>
+<div id="drop">Drop a picture here, or use “Open picture…”</div>
+<div id="wrap" hidden><canvas id="cv"></canvas></div>
+<div id="notes"></div>
+<script>
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), notes = document.getElementById('notes');
+let img = null, name = 'picture', tool = 'pin', marks = [], cur = null;
+document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { tool = b.dataset.tool; document.querySelectorAll('[data-tool]').forEach(x => x.classList.toggle('on', x === b)); });
+const load = f => { if (!f || !f.type.startsWith('image/')) return; name = f.name.replace(/\.[^.]+$/, ''); const r = new FileReader();
+  r.onload = () => { img = new Image(); img.onload = () => { cv.width = img.width; cv.height = img.height; marks = []; document.getElementById('drop').hidden = true; document.getElementById('wrap').hidden = false; draw(); list(); }; img.src = r.result; }; r.readAsDataURL(f); };
+document.getElementById('file').onchange = e => load(e.target.files[0]);
+addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); load(e.dataTransfer.files[0]); });
+const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+const W = () => Math.max(3, cv.width / 300);
+function draw() {
+  if (!img) return; ctx.drawImage(img, 0, 0); const w = W();
+  ctx.lineWidth = w; ctx.strokeStyle = '#ff2d2d'; ctx.fillStyle = '#ff2d2d'; ctx.lineCap = ctx.lineJoin = 'round';
+  let n = 0;
+  for (const m of [...marks, cur].filter(Boolean)) {
+    if (m.t === 'pin') { n++; const r = w * 4.5; ctx.beginPath(); ctx.arc(m.p[0], m.p[1], r, 0, 7); ctx.fillStyle = '#e53935'; ctx.fill(); ctx.lineWidth = w * 0.6; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = `bold ${r * 1.2}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(n, m.p[0], m.p[1] + 1);
+      if (m.note) { ctx.font = `bold ${r * 1.1}px sans-serif`; ctx.textAlign = 'left'; const tx = m.p[0] + r * 1.4, tw = ctx.measureText(m.note).width; ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(tx - 4, m.p[1] - r * 0.8, tw + 8, r * 1.6); ctx.fillStyle = '#fff'; ctx.fillText(m.note, tx, m.p[1] + 1); }
+      ctx.lineWidth = w; ctx.strokeStyle = '#ff2d2d'; continue; }
+    ctx.beginPath();
+    if (m.t === 'circle') { const [a, b] = m.p, [c, d] = m.q; ctx.ellipse((a + c) / 2, (b + d) / 2, Math.abs(c - a) / 2 + 1, Math.abs(d - b) / 2 + 1, 0, 0, 7); ctx.stroke(); }
+    if (m.t === 'arrow') { const [a, b] = m.p, [c, d] = m.q, ang = Math.atan2(d - b, c - a), h = w * 6; ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); ctx.beginPath(); ctx.moveTo(c, d); ctx.lineTo(c - h * Math.cos(ang - 0.45), d - h * Math.sin(ang - 0.45)); ctx.lineTo(c - h * Math.cos(ang + 0.45), d - h * Math.sin(ang + 0.45)); ctx.closePath(); ctx.fill(); }
+    if (m.t === 'pen') { m.pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
+  }
+}
+function list() {
+  notes.innerHTML = ''; let n = 0;
+  marks.forEach(m => { if (m.t !== 'pin') return; n++; const d = document.createElement('div'); d.innerHTML = `<b>${n}</b>`; const i = document.createElement('input'); i.value = m.note || ''; i.placeholder = 'What is here? e.g. "the elevator is here"'; i.oninput = () => { m.note = i.value; draw(); }; d.appendChild(i); notes.appendChild(d); });
+  const last = notes.querySelector('div:last-child input'); return last;
+}
+cv.onpointerdown = e => { const p = pt(e);
+  if (tool === 'pin') { marks.push({ t: 'pin', p, note: '' }); draw(); const i = list(); if (i) i.focus(); return; }
+  cur = tool === 'pen' ? { t: 'pen', pts: [p] } : { t: tool, p, q: p }; cv.setPointerCapture(e.pointerId); };
+cv.onpointermove = e => { if (!cur) return; const p = pt(e); if (cur.t === 'pen') cur.pts.push(p); else cur.q = p; draw(); };
+cv.onpointerup = () => { if (cur) { marks.push(cur); cur = null; draw(); } };
+document.getElementById('undo').onclick = () => { marks.pop(); draw(); list(); };
+document.getElementById('clear').onclick = () => { marks = []; draw(); list(); };
+document.getElementById('save').onclick = () => { if (!img) return; draw();
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+  const a = document.createElement('a'); a.download = `annotated_${name}_${stamp}.png`; a.href = cv.toDataURL('image/png'); a.click();
+  const notesTxt = marks.filter(m => m.t === 'pin').map((m, i) => `${i + 1}. ${m.note || '(no note)'}  at ${Math.round(m.p[0] / cv.width * 100)}% across, ${Math.round(m.p[1] / cv.height * 100)}% down`).join('\n');
+  if (notesTxt) { const b = document.createElement('a'); b.download = `annotated_${name}_${stamp}.txt`; b.href = URL.createObjectURL(new Blob([notesTxt + '\n'], { type: 'text/plain' })); setTimeout(() => b.click(), 300); } };
+</script>
+</body></html>
