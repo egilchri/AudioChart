@@ -669,6 +669,23 @@ body.underground #labels, body.underground #livemarks { display: none; }
   #insidemenu .imtown { color: #f0c060; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding: 6px 8px 2px; }
   #insidemenu button { text-align: left; background: none; border: 0; color: #fff; font: inherit; padding: 6px 10px; border-radius: 5px; cursor: pointer; }
   #insidemenu button:hover, #insidemenu button:focus { background: rgba(255,255,255,.14); outline: none; }
+/* NYC Live (v1315, ?app=nyc; bay3d.js NYCLIVE): the 3D city, its live trains and buses, a bar to find one, nothing else */
+body.nyclive #panel, body.nyclive #scale, body.nyclive #campad, body.nyclive #ovmap, body.nyclive #help, body.nyclive #rose,
+body.nyclive #followhud, body.nyclive #nestrep, body.nyclive #pegman, body.nyclive #underway, body.nyclive #clockpanel, body.nyclive #exagbox, body.nyclive #wxpanel, body.nyclive #flybar, body.nyclive #flypick { display: none !important; }
+body.nyclive #aisinfo .go button { display: none !important; }
+body.nyclive #aisinfo .go button[data-m=""], body.nyclive #aisinfo .go button[data-m="helm"] { display: inline-block !important; }
+#nycbar { display: none; }
+body.nyclive #nycbar { display: block; position: fixed; z-index: 40; left: 50%; transform: translateX(-50%); bottom: calc(26px + env(safe-area-inset-bottom, 0px));
+  width: min(560px, calc(100vw - 20px)); box-sizing: border-box; background: rgba(18, 26, 34, 0.9); color: #fff; border-radius: 14px; padding: 10px; box-shadow: 0 3px 14px rgba(0,0,0,0.35);
+  font: 15px system-ui, -apple-system, sans-serif; }
+#nycbar .nf { display: flex; gap: 8px; }
+#nycbar input { flex: 1; min-width: 0; border: 0; border-radius: 10px; padding: 11px 12px; font: 16px system-ui, sans-serif; }
+#nycbar button { border: 0; border-radius: 10px; padding: 11px 14px; font: 600 15px system-ui, sans-serif; cursor: pointer; background: #e2b04a; color: #1b1b1b; white-space: nowrap; }
+#nycbar .nb { display: flex; gap: 8px; margin-top: 8px; }
+#nycbar .nb button { flex: 1; background: #3a4652; color: #fff; }
+#nycbar .nn { margin-top: 7px; font-size: 13px; color: #c7d0d9; text-align: center; }
+body.nyclive #credit { font-size: 9px; }
+@media (max-width: 640px) { body.nyclive #aisinfo { top: calc(10px + env(safe-area-inset-top, 0px)); bottom: auto; max-height: 40vh; } }
 </style>
 </head>
 <body>

@@ -49,6 +49,14 @@ if (params.get('embed')) document.body.classList.add('embed');
 // name reads "Ted's Birdseye, from AudioChart", the About AudioChart link stays, the helicopter keeps its logo.
 const TED = params.get('app') === 'birdseye';
 if (TED) document.body.classList.add('ted');
+// NYC Live (v1315, asked: "a simplified version of the New York birdseye, for people who are just interested in
+// monitoring trains and buses ... drastically simplified ... not for me, but for those people", "keep the 3D", "dead
+// simple to operate"): ?app=nyc is New York's Bird's-eye with the live trains and buses on from the start and nearly
+// everything else hidden (the panel, the bays, the toolbar, the weather, the clock, the camera pad, the planes); a bar
+// at the bottom: Find (a subway line, a railroad, a bus route: flies to the nearest and follows her), Whole city, Subway
+// map. Tap a train or bus for her card: Follow, or ride in her cab. bay3d.html's body.nyclive rules; nycBar() below.
+const NYCLIVE = params.get('app') === 'nyc';
+if (NYCLIVE) document.body.classList.add('nyclive');
 // Empty Bay (v928, the user's idea: "a birdseye view, zoomable, of Penobscot Bay, with no water in it"):
 // NOAA's land-and-seabed surface in place of USGS's land-only one, no water, the seabed coloured by depth
 // with 10 m contours and deepened by EXAG (1-10x; 100 m of depth over 40 km is all but flat at 1x), and
@@ -157,7 +165,7 @@ function dryPits(g, maxM2) {
 // The bay's name on the page, and the switch between the bays (v992): another bay is a fresh page (its own world
 // frame, terrain and traffic), so the switch reloads with ?region=, keeping the embed, Empty Bay and route, and
 // remembers the choice for next time.
-document.title = TED ? `${REG.name} · Ted's Birdseye · AudioChart` : `${REG.name} 3D · AudioChart`;
+document.title = NYCLIVE ? 'NYC Live: trains and buses in 3D' : TED ? `${REG.name} · Ted's Birdseye · AudioChart` : `${REG.name} 3D · AudioChart`;
 {
   const h1 = document.querySelector('.panel h1'); if (h1?.firstChild) h1.firstChild.textContent = REG.name;
   if (TED && h1?.lastChild) h1.lastChild.textContent = "Ted's Birdseye, from AudioChart";
@@ -3654,8 +3662,8 @@ const ptBtn = WANT_AC ? null : document.getElementById('ptbtn'), PT_KEY = 'audio
 let ptOn = WANT_AC; if (!WANT_AC) try { ptOn = localStorage.getItem(PT_KEY) === '1'; } catch (_) {}
 function moversStart() {
   if (!ptOn) return;
-  if (AC) { buildArmchair(); air.start(); rail.start(); return; }
-  loadArmchair().then(() => { buildArmchair(); if (liveFeed.on && ptOn) { air.start(); rail.start(); } syncLiveBtn(); })
+  if (AC) { buildArmchair(); if (!NYCLIVE) air.start(); rail.start(); return; }   // (NYC Live: no planes)
+  loadArmchair().then(() => { buildArmchair(); if (liveFeed.on && ptOn) { if (!NYCLIVE) air.start(); rail.start(); } syncLiveBtn(); })
     .catch(err => { acLoading = null; console.warn('[bay3d] planes and trains', err); });
 }
 function syncLiveBtn(state = liveBtn?.dataset.state || 'off', note = '') {
@@ -3682,7 +3690,7 @@ if (liveBtn && !EMPTY) {   // (the relay listens to both bays: relay/ais/core.mj
   });
   // (v1220, asked: "make Live on by default") Ted's Birdseye starts with Live on, unless this browser has turned it
   // off; AudioChart's own Bird's-eye (the boaters') still starts with it off, as before
-  let was = TED; try { const v = localStorage.getItem(LIVE_KEY); if (v != null) was = v === '1'; } catch (_) {}
+  let was = TED || NYCLIVE; if (!NYCLIVE) try { const v = localStorage.getItem(LIVE_KEY); if (v != null) was = v === '1'; } catch (_) {}   // (NYC Live: always live)
   if (was || params.has('ais') || params.has('vessel')) { liveFeed.start(); moversStart(); }
   setInterval(() => { if (liveFeed.on && liveBtn.dataset.state === 'live') syncLiveBtn('live'); }, 5000);
   syncLiveBtn();
@@ -3691,6 +3699,42 @@ if (liveBtn && !EMPTY) {   // (the relay listens to both bays: relay/ais/core.mj
     if (ptOn) moversStart(); else { air.stop(); rail.stop(); }
     syncLiveBtn();
   });
+}
+
+// ── NYC Live's bar (v1315; see NYCLIVE at the top): Find, Whole city, Subway map, and a line saying what's going on
+if (NYCLIVE) {
+  const bar = document.createElement('div'); bar.id = 'nycbar';
+  bar.innerHTML = '<form class="nf"><input type="search" placeholder="Find a train or bus: A, 7, L, M15, B44, PATH…" autocomplete="off" autocapitalize="characters" enterkeyhint="search" aria-label="Find a train line or bus route"><button type="submit">🔍 Find</button></form>' +
+    '<div class="nb"><button type="button" class="whole">🏙 Whole city</button><button type="button" class="map">🚇 Subway map</button></div><div class="nn" aria-live="polite">Drag to move · pinch or scroll to zoom · tap a train or bus</div>';
+  document.body.appendChild(bar);
+  for (const ev of ['pointerdown', 'wheel', 'touchstart', 'keydown']) bar.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+  const note = t => { bar.querySelector('.nn').textContent = t; };
+  const inp = bar.querySelector('input');
+  // what she is, to match against what's typed: a subway line's letter or number, a bus route, a railroad's name
+  const norm = t => String(t || '').toUpperCase().replace(/\s+/g, '').replace(/-SBS$|\+$/, '');
+  const RR = { LIRR: 'LIRR', 'LONGISLAND': 'LIRR', 'METRONORTH': 'Metro-North', 'MNR': 'Metro-North', PATH: 'PATH', AMTRAK: 'Amtrak', SIR: 'Staten Island Railway', 'STATENISLAND': 'Staten Island Railway' };
+  const matches = (p, q) => {
+    if (p.bus) return norm(p.route ?? p.b?.route) === q;
+    const r = p.a?.rail || '', m = /^(\w) train$/.exec(r);
+    if (m) return m[1] === q || (q.length === 2 && q.endsWith('TRAIN') === false && q === m[1] + 'X');
+    const rr = RR[q.replace(/[^A-Z]/g, '')]; return !!rr && r === rr;
+  };
+  let lastQ = '', list = [], at = 0;
+  bar.querySelector('.nf').addEventListener('submit', e => {
+    e.preventDefault(); inp.blur();
+    const q = norm(inp.value).replace(/TRAIN$|BUS$/, ''); if (!q) { note('Type a subway line (A, 7, L…), a bus route (M15, B44…), or LIRR, Metro-North, PATH'); return; }
+    if (q !== lastQ || !list.length) {   // (a new search: all of them, nearest the view first; Find again for the next)
+      list = rail.items().filter(p => matches(p, q)).sort((a, b) => Math.hypot(a.x - view.x, a.z - view.z) - Math.hypot(b.x - view.x, b.z - view.z)); at = 0; lastQ = q;
+    } else at = (at + 1) % list.length;
+    const p = list[at];
+    if (!p) { note(rail.count ? `No ${inp.value.trim()} running right now (or no such line or route)` : 'The live trains and buses are still coming in: try again in a moment'); list = []; return; }
+    keepOverview(); if (nest.on) leaveRide(); markCurrent(null);
+    flyTo({ x: p.x, z: p.z, dist: followDist(p), tilt: 60 * DEG, az: ((p.h || 0) + 35) * DEG }, 2800);
+    follow = p; showCard(p);
+    note(list.length > 1 ? `${list.length} running · following the ${at === 0 ? 'nearest' : `${at + 1}${['th', 'st', 'nd', 'rd'][(at + 1) % 10 > 3 || [11, 12, 13].includes((at + 1) % 100) ? 0 : (at + 1) % 10]}`} · Find again for the next` : 'Following the only one running');
+  });
+  bar.querySelector('.whole').addEventListener('click', () => { follow = null; if (nest.on) leaveRide(); if (aisCard) { aisCard.hidden = true; cardV = null; } goWhole(); note('Drag to move · pinch or scroll to zoom · tap a train or bus'); });
+  bar.querySelector('.map').addEventListener('click', () => document.getElementById('ugbtn')?.click());
 }
 
 // 🔍 Search (v1155, asked in New York: "we need a search button to be able to jump to different areas"; search3d.js,
@@ -3932,7 +3976,8 @@ function fillMoverCard() {
   const rr = v.a?.rail || '', mbta = /^(Commuter Rail|Red Line|Orange Line|Blue Line|Green Line|Mattapan)/.test(rr);
   row('Source', air_ ? `Her own ADS-B, through adsb.lol${rl?.route ? '; route listed by adsbdb.com' : ''}` : v.mta ? 'MTA Bus Time (bustime.mta.info)' : v.bus ? "C&J's timetable (effective October 14, 2025); her road from OpenStreetMap" : mbta ? "The MBTA's live data (every 20 s)" : / train$|^Staten Island Railway$/.test(rr) ? "The MTA's live data (every 30 s): her place between stations worked out from when she's due" : rr === 'LIRR' ? "The MTA's live data for the LIRR (every 30 s)" : rr === 'Metro-North' ? "The MTA's live data for Metro-North (every 30 s)" : rr === 'PATH' ? "The Port Authority's next trains (every 30 s): her place worked out from when she's due" : rr === 'Amtrak' ? 'Amtrak, through Amtraker (every 2 min or so)' : 'The railroad, through 511.org (every 90 s or more)');
   const tb = aisCard.querySelector('table'); tb.innerHTML = '';
-  for (const [k, val, html] of rows) { const tr = tb.insertRow(), th = document.createElement('th'), td = tr.insertCell(); th.textContent = k; tr.prepend(th); if (html) td.innerHTML = val; else td.textContent = val; }
+  const skip = NYCLIVE ? new Set(['Heading', 'Position', 'Source', 'Where', 'Track']) : null;   // (NYC Live: what a rider wants, not how it's known)
+  for (const [k, val, html] of rows) { if (skip && (skip.has(k) || /^Not yet known/.test(val))) continue; const tr = tb.insertRow(), th = document.createElement('th'), td = tr.insertCell(); th.textContent = k; tr.prepend(th); if (html) td.innerHTML = val; else td.textContent = val; }
   for (const b of aisCard.querySelectorAll('.go button')) b.disabled = gone;
 }
 // the tap: the live vessel nearest it on the screen, within a finger's width of her or her name

@@ -1,5 +1,9 @@
 # Changelog
 
+## v1315 — NYC Live: a dead-simple 3D view of New York's trains and buses (Ted's Birdseye only)
+
+- `bay3d.html?app=nyc`: New York's 3D Bird's-eye with live trains and buses on from the start and everything else hidden (panel, bays, toolbar, weather, clock, camera pad, planes, walker). One bar: 🔍 Find (a subway line, a bus route, LIRR / Metro-North / PATH / Amtrak; flies to the nearest and follows; Find again for the next), 🏙 Whole city, 🚇 Subway map. A train's or bus's card shows only where it's bound and when last heard, with Follow and Cab.
+
 ## v1314 — London and the Thames in Bird's-eye (Ted's Birdseye only)
 
 - New region `?region=london` (dev-unlocked, like SF/NYC/Boston). Ground from Ordnance Survey Terrain 50 with the Thames, docks and reservoirs burnt in from OpenStreetMap (www/data/dem/london, built in 3DEP's file shape so terrain3d.js reads it as it reads 3DEP: regions3d.js `dem`, `demShift`).

@@ -145,6 +145,7 @@ const inBox = (b, lon, lat) => lon >= b[0] && lon <= b[2] && lat >= b[1] && lat 
 // Bird's-eye there); else, in Bird's-eye itself, the one you last switched to; else Penobscot.
 export function region3dId() {
   const q = new URLSearchParams(location.search), r = q.get('region');
+  if (q.get('app') === 'nyc') return 'new-york-harbor';   // (v1315 NYC Live: New York only)
   if (REGIONS3D[r]) return r;
   const lat = Number(q.get('lat')), lon = Number(q.get('lon'));
   if (q.get('lat') && q.get('lon') && Number.isFinite(lat) && Number.isFinite(lon)) {
