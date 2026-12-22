@@ -1,5 +1,10 @@
 # Changelog
 
+## v1317 — London's buildings west to Hammersmith and east to the Royal Docks; Thames boats ready in the relay (Ted's Birdseye only)
+
+- Five more areas (Hammersmith and Shepherd's Bush; Fulham, Putney and Barnes; Canning Town, Silvertown and the Royal Docks; the Greenwich Peninsula and Charlton; New Cross, Brockley and Lewisham): 157,535 buildings in all.
+- relay/ais/core.mjs LONDON_BOX (the tidal Thames, Teddington to Gravesend) added to the armchair relay's AIS boxes. Not live until the birdseye relay is redeployed (`npx wrangler deploy --env birdseye`).
+
 ## v1316 — London's Thames bridges; NYC Live's short link (Ted's Birdseye only)
 
 - 24 bridges across the Thames from Kew to Tower Bridge from OpenStreetMap (design/london/build_bridges.py: no US charts here, so decks at a typical 9–10 m, arch piers along them, duplicates on one crossing merged); Tower Bridge with its two Gothic towers and the chains of its side spans; Westminster green, Lambeth red.

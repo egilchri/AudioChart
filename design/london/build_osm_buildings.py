@@ -77,7 +77,13 @@ TILES = [('ldn-kensington', 'Kensington and Notting Hill', [-0.19, 51.4975, -0.1
          ('ldn-wapping', 'Whitechapel, Wapping and Bermondsey', [-0.07, 51.4975, -0.03, 51.523]),
          ('ldn-rotherhithe', 'Rotherhithe and Peckham', [-0.07, 51.472, -0.03, 51.4975]),
          ('ldn-canary-wharf', 'Limehouse, Poplar and Canary Wharf', [-0.03, 51.4975, 0.013, 51.523]),
-         ('ldn-greenwich', 'The Isle of Dogs, Deptford and Greenwich', [-0.03, 51.472, 0.013, 51.4975])]
+         ('ldn-greenwich', 'The Isle of Dogs, Deptford and Greenwich', [-0.03, 51.472, 0.013, 51.4975]),
+         # (v1317) west to Hammersmith, east to the Royal Docks, and south of Deptford
+         ('ldn-hammersmith', "Hammersmith and Shepherd's Bush", [-0.26, 51.4975, -0.19, 51.523]),
+         ('ldn-fulham', 'Fulham, Putney and Barnes', [-0.26, 51.472, -0.19, 51.4975]),
+         ('ldn-royal-docks', 'Canning Town, Silvertown and the Royal Docks', [0.013, 51.4975, 0.08, 51.523]),
+         ('ldn-charlton', 'The Greenwich Peninsula and Charlton', [0.013, 51.472, 0.08, 51.4975]),
+         ('ldn-lewisham', 'New Cross, Brockley and Lewisham', [-0.06, 51.455, 0.013, 51.472])]
 IP = os.path.join(OUT, 'index.json'); lines = [l for l in open(IP).read().rstrip().split('\n') if '"ldn-' not in l]; new = []
 for fid, name, (w, s, e, n) in TILES:
     L = []

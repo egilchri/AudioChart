@@ -113,5 +113,10 @@
   {"file": "ldn-wapping.json", "name": "Whitechapel, Wapping and Bermondsey, London", "bbox": [-0.07, 51.4975, -0.03, 51.523]},
   {"file": "ldn-rotherhithe.json", "name": "Rotherhithe and Peckham, London", "bbox": [-0.07, 51.472, -0.03, 51.4975]},
   {"file": "ldn-canary-wharf.json", "name": "Limehouse, Poplar and Canary Wharf, London", "bbox": [-0.03, 51.4975, 0.013, 51.523]},
-  {"file": "ldn-greenwich.json", "name": "The Isle of Dogs, Deptford and Greenwich, London", "bbox": [-0.03, 51.472, 0.013, 51.4975]}
+  {"file": "ldn-greenwich.json", "name": "The Isle of Dogs, Deptford and Greenwich, London", "bbox": [-0.03, 51.472, 0.013, 51.4975]},
+  {"file": "ldn-hammersmith.json", "name": "Hammersmith and Shepherd's Bush, London", "bbox": [-0.26, 51.4975, -0.19, 51.523]},
+  {"file": "ldn-fulham.json", "name": "Fulham, Putney and Barnes, London", "bbox": [-0.26, 51.472, -0.19, 51.4975]},
+  {"file": "ldn-royal-docks.json", "name": "Canning Town, Silvertown and the Royal Docks, London", "bbox": [0.013, 51.4975, 0.08, 51.523]},
+  {"file": "ldn-charlton.json", "name": "The Greenwich Peninsula and Charlton, London", "bbox": [0.013, 51.472, 0.08, 51.4975]},
+  {"file": "ldn-lewisham.json", "name": "New Cross, Brockley and Lewisham, London", "bbox": [-0.06, 51.455, 0.013, 51.472]}
 ]
