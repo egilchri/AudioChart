@@ -1,5 +1,8 @@
 # Changelog
 
+## v1312 (2026-12-22)
+- Rockland: no hallway (the user). The children's room now opens straight off the main hall through a wide opening in its south wall, as the 2011 photograph taken in that room shows it (the desk, the glass roof and the granite wall seen through the opening). Its French doors are in its east wall, onto a small fenced garden between it and the old building; a window in the hall's south wall looks onto the garden too. The elevator stays on the west wall, right of the front doors; the north wall has its two windows back.
+
 ## v1311 — Rockland: the elevator, the hallway and the children's room where the user remembers them
 - The user marked our picture: the elevator is on the main hall's west wall, to the right of the front doors as you face them, and further right a hallway leads off.
   - The elevator moved there from the granite wall.

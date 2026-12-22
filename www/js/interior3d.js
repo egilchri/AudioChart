@@ -1598,19 +1598,19 @@ export function buildRocklandAtrium({ x0 = -5.475, zc = 0.3, floor = 2.2, XW = -
         c.fillStyle = '#5a4a38'; c.beginPath(); c.arc(56, 52, 22, Math.PI, 0); c.fill(); });
       const q = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.32), lit(t, [150, 146, 140], { side: THREE.DoubleSide })); q.position.set(XE - 0.25, floor + AH - 0.15, zc); q.rotation.y = -Math.PI / 2; g.add(q); } }
   // the north and south walls: windows on the courts by the old building, bookcases on the rest; the west wall, its doors
-  const WIN = [], HX0 = XW + 0.2, HX1 = XW + 1.9, HH = 2.4, KZ1 = ZN - 2.6, KZ0 = KZ1 - 5.2, KX1 = XW + 6.2;   // (v1311: the hallway north, out of the hall's north-west corner; the children's room at its end)
+  const WIN = [], KH = 2.75, KZ0 = ZS, KZ1 = ZS + 5.0, KX1 = XE - 2.4, OX0 = XW + 0.6, OX1 = OX0 + 3.1;   // (v1312: the children's room south of the hall, x XW..KX1; the opening into it, x OX0..OX1)
   for (const [zw, nz] of [[ZN, 1], [ZS, -1]]) {
-    const xs = (nz > 0 ? [-8.6] : [-14.2, -11.4, -8.6]).filter(x => x > XW + 1.0), WW = 1.5, WH = 2.6, WY0 = floor + 0.7;
-    let xa = XW; for (const xw of [...xs, XE + WW / 2]) { const xb = Math.min(XE, xw - WW / 2); if (xb > xa) { if (nz > 0 && xa < HX1) {   // (v1311: the north wall's way through to the hallway)
-        wall((XW + HX0) / 2, zw - 0.1, HX0 - XW, CH, 0.2); wall((HX1 + xb) / 2, zw - 0.1, xb - HX1, CH, 0.2); wall((HX0 + HX1) / 2, zw - 0.1, HX1 - HX0, CH - HH, 0.2).position.y = floor + HH + (CH - HH) / 2;
-        for (const x of [HX0, HX1]) put(WHITE, x, floor, zw + 0.02, 0.1, HH + 0.05, 0.24); put(WHITE, (HX0 + HX1) / 2, floor + HH, zw + 0.02, HX1 - HX0 + 0.1, 0.08, 0.24); }
+    const xs = (nz > 0 ? [-11.4, -8.6] : [-6.6]).filter(x => x > XW + 1.0), WW = 1.5, WH = 2.6, WY0 = floor + 0.7;
+    let xa = XW; for (const xw of [...xs, XE + WW / 2]) { const xb = Math.min(XE, xw - WW / 2); if (xb > xa) { if (nz < 0 && xa < OX1) {   // (v1312: the south wall's wide opening into the children's room)
+        wall((XW + OX0) / 2, zw + 0.1, OX0 - XW, CH, 0.2); wall((OX1 + xb) / 2, zw + 0.1, xb - OX1, CH, 0.2); wall((OX0 + OX1) / 2, zw + 0.1, OX1 - OX0, CH - KH, 0.2).position.y = floor + KH + (CH - KH) / 2;
+        for (const x of [OX0, OX1]) put(WHITE, x, floor, zw + 0.1, 0.1, KH + 0.05, 0.24); put(WHITE, (OX0 + OX1) / 2, floor + KH, zw + 0.1, OX1 - OX0 + 0.1, 0.08, 0.24); }
       else wall((xa + xb) / 2, zw - nz * 0.1, xb - xa, CH, 0.2); } xa = xw + WW / 2; }
     for (const xw of xs) { wall(xw, zw - nz * 0.1, WW, 0.7, 0.2); wall(xw, zw - nz * 0.1, WW, CH - 0.7 - WH, 0.2).position.y = WY0 + WH + (CH - 0.7 - WH) / 2;
       const pane = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH), sky); pane.position.set(xw, WY0 + WH / 2, zw - nz * 0.05); pane.rotation.y = nz > 0 ? 0 : Math.PI; g.add(pane);
       for (const k of [-1, 1]) put(CHERRY, xw + k * (WW / 2 + 0.04), WY0, zw + nz * 0.02, 0.08, WH, 0.06); put(CHERRY, xw, WY0 - 0.06, zw + nz * 0.05, WW + 0.16, 0.06, 0.16); put(CHERRY, xw, WY0 + WH, zw + nz * 0.02, WW + 0.16, 0.08, 0.06);
       for (const f of [0.55]) put(WHITE, xw, WY0 + WH * f, zw + nz * 0.0, WW, 0.05, 0.04);
       WIN.push({ x: xw, z: zw, nx: 0, nz, half: WW / 2, y0: WY0, y1: WY0 + WH, stand: { u: xw, v: zw + nz * 1.05 } }); }
-    put(CHERRY, (XW + XE) / 2, floor, zw + nz * 0.02, XE - XW, 0.12, 0.04);   // (the base)
+    for (const [b0, b1] of nz < 0 ? [[XW, OX0], [OX1, XE]] : [[XW, XE]]) put(CHERRY, (b0 + b1) / 2, floor, zw + nz * 0.02, b1 - b0, 0.12, 0.04);   // (the base; v1312, not across the opening)
     // low bookcases along the wall west of the windows, books on them, things stood on top
     const bx0 = XW + 2.6, bx1 = (nz > 0 ? -11.4 : -14.2) - 1.3, D2 = 0.36, BH = 1.45; if (bx1 - bx0 < 0.8) continue;   // (v1309: the hall shortened, no room for them)
     put(CHERRY, (bx0 + bx1) / 2, floor, zw + nz * 0.04, bx1 - bx0, BH, 0.04); put(CHERRYL, (bx0 + bx1) / 2, floor + BH, zw + nz * (D2 / 2 + 0.02), bx1 - bx0 + 0.04, 0.04, D2 + 0.04);   // (its back, its top)
@@ -1667,75 +1667,74 @@ export function buildRocklandAtrium({ x0 = -5.475, zc = 0.3, floor = 2.2, XW = -
     // a sign on a stand by the front, south-west
     { const sx = cx - A * 0.62 - 0.35, sz = cz + B * 0.78 + 0.35; put(mat([214, 196, 160], 0.4), sx, floor, sz, 0.05, 1.05, 0.05); put(mat([226, 212, 180], 0.4), sx, floor + 1.05, sz, 0.03, 0.42, 0.56).rotation.y = 0.5; put(mat([90, 90, 90], 0.3), sx, floor, sz, 0.36, 0.03, 0.36); }
     blocks.push([cx - A, cx + 1.25, cz - B + 0.05, cz + B - 0.05]); }
-  // ── (v1311) the elevator on the west wall north of the front doors, and past it a hallway north to the children's room (the user:
-  // marking our picture, "down to the right there is an additional hallway and I believe a children's reading room"). The room
-  // from the 2011 blog's PICT0517, taken in it: a tiled drop ceiling, a recessed light, cream walls, glass French doors with a
-  // transom onto the fenced children's garden (an iron railing of circles), shelves, a round table and wooden chairs, a book cart, a tall plant
+  // ── (v1311) the elevator on the west wall north of the front doors (the user, marking our picture). (v1312) No hallway (the
+  // user: "maybe there's no hallway"): the children's room opens straight off the hall, through a wide opening in its south wall,
+  // as the 2011 blog's PICT0517 shows it, taken in the room looking north: the desk, the glass roof and the granite wall through
+  // the opening; a tiled drop ceiling, a recessed light, cream walls; in its east wall glass French doors with a transom onto the
+  // fenced children's garden (an iron railing of circles); shelves, a framed picture and a tall plant right of the opening;
+  // a round table and wooden chairs, a book cart by the doors
   { const EZ = zc - 2.1 - 1.15, EW = 1.1, EH = 2.15, STEEL = mat([182, 186, 190], 0.6);
     put(STEEL, XW + 0.03, floor, EZ, 0.04, EH, EW); put(mat([90, 92, 96], 0.4), XW + 0.055, floor, EZ, 0.01, EH, 0.012);
     for (const k of [-1, 1]) put(CHERRY, XW + 0.06, floor, EZ + k * (EW / 2 + 0.06), 0.12, EH + 0.12, 0.12); put(CHERRY, XW + 0.06, floor + EH, EZ, 0.12, 0.14, EW + 0.24);
     put(STEEL, XW + 0.03, floor + 1.0, EZ - EW / 2 - 0.3, 0.03, 0.2, 0.09); put(new THREE.MeshBasicMaterial({ color: col([255, 220, 150]) }), XW + 0.05, floor + 1.1, EZ - EW / 2 - 0.3, 0.01, 0.04, 0.04);
     blocks.push([XW, XW + 0.15, EZ - EW / 2 + 0.1, EZ + EW / 2 - 0.1]); }
-  { const CREAM = mat([236, 228, 206], 0.45), KH = 2.75, OAKT = mat([176, 124, 72], 0.32), OAKC = mat([150, 96, 56], 0.32), TILE = tex(128, 128, (c, w, h) => { c.fillStyle = '#ecebe6'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(120,120,116,0.55)'; c.fillRect(0, 0, w, 2); c.fillRect(0, 0, 2, h); for (let k = 0; k < 260; k++) { c.fillStyle = 'rgba(150,150,144,0.25)'; c.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); } });
+  { const CREAM = mat([236, 228, 206], 0.45), OAKT = mat([176, 124, 72], 0.32), OAKC = mat([150, 96, 56], 0.32), TILE = tex(128, 128, (c, w, h) => { c.fillStyle = '#ecebe6'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(120,120,116,0.55)'; c.fillRect(0, 0, w, 2); c.fillRect(0, 0, 2, h); for (let k = 0; k < 260; k++) { c.fillStyle = 'rgba(150,150,144,0.25)'; c.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); } });
     const kw = (x, z, w, d, h = KH) => put(CREAM, x, floor, z, w, h, d);
-    // the hallway: cream walls, a flat ceiling, a light
-    kw(HX0 - 0.1, (KZ1 + ZN) / 2, 0.2, ZN - KZ1); kw(HX1 + 0.1, (KZ1 + ZN) / 2, 0.2, ZN - KZ1);
     const ceil = (x0, x1, z0, z1, m) => { const c2 = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), m); c2.rotation.x = Math.PI / 2; c2.position.set((x0 + x1) / 2, floor + KH, (z0 + z1) / 2); g.add(c2); return c2; };
-    ceil(HX0, HX1, KZ1, ZN, mat([244, 242, 236], 0.45));
-    { const d = new THREE.Mesh(new THREE.CircleGeometry(0.2, 18), new THREE.MeshBasicMaterial({ color: col([255, 250, 236]) })); d.rotation.x = Math.PI / 2; d.position.set((HX0 + HX1) / 2, floor + KH - 0.01, (KZ1 + ZN) / 2); g.add(d); }
-    put(CHERRY, (HX0 + HX1) / 2, floor, (KZ1 + ZN) / 2, HX1 - HX0, 0.08, ZN - KZ1).visible = false;
-    // the room's walls: south (the hallway comes in at its west end), east, north; the west wall has the French doors
-    kw((HX1 + KX1) / 2, KZ1 + 0.1, KX1 - HX1, 0.2); kw(KX1 + 0.1, (KZ0 + KZ1) / 2, 0.2, KZ1 - KZ0); kw((XW + KX1) / 2, KZ0 - 0.1, KX1 - XW + 0.2, 0.2);
-    put(CREAM, (XW + HX0) / 2, floor, KZ1 + 0.1, HX0 - XW + 0.2, KH, 0.2);
-    const FZ = (KZ0 + KZ1) / 2, FW = 1.6, FH = 2.1;   // (the French doors, a pair, the transom over)
-    kw(XW - 0.1, (KZ1 + FZ + FW / 2 + 0.1) / 2, 0.2, KZ1 - FZ - FW / 2 - 0.1); kw(XW - 0.1, (KZ0 + FZ - FW / 2 - 0.1) / 2, 0.2, FZ - FW / 2 - 0.1 - KZ0);
-    put(CREAM, XW - 0.1, floor + FH + 0.55, FZ, 0.2, KH - FH - 0.55, FW + 0.2);
-    { const WB = mat([246, 246, 242], 0.5), gp = new THREE.Mesh(new THREE.PlaneGeometry(FW, FH + 0.55), glass); gp.position.set(XW - 0.12, floor + (FH + 0.55) / 2, FZ); gp.rotation.y = Math.PI / 2; g.add(gp);
-      for (const k of [-1, 0, 1]) put(WB, XW - 0.08, floor, FZ + k * (FW / 2), 0.1, FH + 0.55, 0.08); put(WB, XW - 0.08, floor + FH, FZ, 0.12, 0.1, FW + 0.08); put(WB, XW - 0.08, floor + FH + 0.55, FZ, 0.1, 0.06, FW + 0.08);
-      for (const zz of [FZ - FW / 4, FZ + FW / 4]) for (const y of [0.55, 1.05, 1.55]) put(WB, XW - 0.08, floor + y, zz, 0.06, 0.04, FW / 2 - 0.06);   // (the doors' glazing bars)
-      put(WB, XW - 0.08, floor + FH + 0.27, FZ, 0.06, 0.03, FW); put(mat([196, 160, 80], 0.4), XW - 0.02, floor + 1.0, FZ + 0.1, 0.04, 0.12, 0.03);
-      { const wr = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.035, 8, 20), mat([60, 100, 60], 0.35)); wr.position.set(XW - 0.02, floor + 1.55, FZ + FW / 4); wr.rotation.y = Math.PI / 2; g.add(wr); } }   // (a wreath on one, as in the photograph)
-    // the children's garden beyond: grass, shrubs, the iron railing of circles round it
-    { const gr = new THREE.Mesh(new THREE.PlaneGeometry(6, KZ1 - KZ0 + 2), mat([110, 140, 90], 0.5)); gr.rotation.x = -Math.PI / 2; gr.position.set(XW - 3.1, floor - 0.02, FZ); g.add(gr);
-      const IRON = mat([40, 40, 42], 0.3), RX = XW - 2.6;
-      put(IRON, RX, floor + 0.95, FZ, 0.04, 0.04, KZ1 - KZ0 + 1.6); put(IRON, RX, floor + 0.55, FZ, 0.04, 0.03, KZ1 - KZ0 + 1.6);
-      for (let z = KZ0 - 0.6; z <= KZ1 + 0.6; z += 0.36) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.015, 6, 18), IRON); r.position.set(RX, floor + 0.75, z + 0.18); r.rotation.y = Math.PI / 2; g.add(r); put(IRON, RX, floor, z, 0.03, 0.97, 0.03); }
-      for (const [dx, dz, r] of [[-1.2, -1.6, 0.5], [-0.8, 1.4, 0.42], [-4.0, 0.2, 0.7], [-1.6, 0.4, 0.35]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), mat([70, 100, 64], 0.4)); b.position.set(XW + dx, floor + r * 0.8, FZ + dz); g.add(b); } }
-    // the drop ceiling, its tiles, the recessed light panel
+    // the room's walls: west (on from the hall's), south; the east wall has the French doors. Its north wall is the hall's south wall
+    kw(XW - 0.1, (KZ0 + KZ1) / 2, 0.2, KZ1 - KZ0); kw((XW + KX1) / 2, KZ1 + 0.1, KX1 - XW + 0.4, 0.2);
+    put(CREAM, (OX0 + OX1) / 2, floor, ZS + 0.12, OX1 - OX0, KH, 0.02).visible = false;
+    const FZ = (KZ0 + KZ1) / 2 + 0.4, FW = 1.6, FH = 2.1;   // (the French doors, a pair, the transom over)
+    kw(KX1 + 0.1, (KZ1 + FZ + FW / 2 + 0.1) / 2, 0.2, KZ1 - FZ - FW / 2 - 0.1); kw(KX1 + 0.1, (KZ0 + FZ - FW / 2 - 0.1) / 2, 0.2, FZ - FW / 2 - 0.1 - KZ0);
+    put(CREAM, KX1 + 0.1, floor + FH + 0.55, FZ, 0.2, KH - FH - 0.55, FW + 0.2);
+    { const WB = mat([246, 246, 242], 0.5), gp = new THREE.Mesh(new THREE.PlaneGeometry(FW, FH + 0.55), glass); gp.position.set(KX1 + 0.12, floor + (FH + 0.55) / 2, FZ); gp.rotation.y = Math.PI / 2; g.add(gp);
+      for (const k of [-1, 0, 1]) put(WB, KX1 + 0.08, floor, FZ + k * (FW / 2), 0.1, FH + 0.55, 0.08); put(WB, KX1 + 0.08, floor + FH, FZ, 0.12, 0.1, FW + 0.08); put(WB, KX1 + 0.08, floor + FH + 0.55, FZ, 0.1, 0.06, FW + 0.08);
+      for (const zz of [FZ - FW / 4, FZ + FW / 4]) for (const y of [0.55, 1.05, 1.55]) put(WB, KX1 + 0.08, floor + y, zz, 0.06, 0.04, FW / 2 - 0.06);   // (the doors' glazing bars)
+      put(WB, KX1 + 0.08, floor + FH + 0.27, FZ, 0.06, 0.03, FW); put(mat([196, 160, 80], 0.4), KX1 + 0.02, floor + 1.0, FZ - 0.1, 0.04, 0.12, 0.03);
+      { const wr = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.035, 8, 20), mat([60, 100, 60], 0.35)); wr.position.set(KX1 + 0.02, floor + 1.55, FZ - FW / 4); wr.rotation.y = Math.PI / 2; g.add(wr); } }   // (a wreath on one, as in the photograph)
+    // the children's garden beyond, between the room and the old building: grass, shrubs, the iron railing of circles
+    { const GX1 = XE - 0.15, gr = new THREE.Mesh(new THREE.PlaneGeometry(GX1 - KX1, KZ1 - KZ0 + 1.2), mat([110, 140, 90], 0.5)); gr.rotation.x = -Math.PI / 2; gr.position.set((KX1 + GX1) / 2, floor - 0.02, (KZ0 + KZ1 + 1.2) / 2); g.add(gr);
+      const IRON = mat([40, 40, 42], 0.3), RX = KX1 + 1.5, R0 = KZ0 + 0.4, R1 = KZ1 + 1.0;
+      put(IRON, RX, floor + 0.95, (R0 + R1) / 2, 0.04, 0.04, R1 - R0); put(IRON, RX, floor + 0.55, (R0 + R1) / 2, 0.04, 0.03, R1 - R0);
+      for (let z = R0; z <= R1 - 0.3; z += 0.36) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.015, 6, 18), IRON); r.position.set(RX, floor + 0.75, z + 0.18); r.rotation.y = Math.PI / 2; g.add(r); put(IRON, RX, floor, z, 0.03, 0.97, 0.03); }
+      for (const [x, z, r] of [[RX + 0.45, KZ0 + 1.0, 0.4], [RX + 0.5, KZ1 - 0.6, 0.45], [KX1 + 0.7, KZ1 + 0.6, 0.35], [RX + 0.4, FZ + 0.3, 0.3]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), mat([70, 100, 64], 0.4)); b.position.set(x, floor + r * 0.8, z); g.add(b); }
+      const sk = new THREE.Mesh(new THREE.PlaneGeometry(KZ1 - KZ0 + 2, 6), sky); sk.position.set(GX1 + 0.05, floor + 1, (KZ0 + KZ1) / 2); sk.rotation.y = -Math.PI / 2; g.add(sk);
+      const sk2 = new THREE.Mesh(new THREE.PlaneGeometry(GX1 - KX1 + 0.4, 6), sky); sk2.position.set((KX1 + GX1) / 2, floor + 1, KZ1 + 1.3); sk2.rotation.y = Math.PI; g.add(sk2); }
+    // the drop ceiling, its tiles, the recessed light panels
     { TILE.wrapS = TILE.wrapT = THREE.RepeatWrapping; TILE.repeat.set((KX1 - XW) / 0.6, (KZ1 - KZ0) / 0.6); ceil(XW, KX1, KZ0, KZ1, lit(TILE, [120, 120, 116]));
-      for (const [x, z] of [[XW + 2.0, FZ - 1.2], [XW + 4.4, FZ + 1.0]]) { const pnl = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.6), new THREE.MeshBasicMaterial({ color: col([255, 236, 200]) })); pnl.rotation.x = Math.PI / 2; pnl.position.set(x, floor + KH - 0.01, z); g.add(pnl); }
-      const pl = new THREE.PointLight(col([255, 244, 226]), 1.0, 9, 1.4); pl.position.set(XW + 3.1, floor + 2.3, FZ); g.add(pl); }
-    // shelves: along the north wall and the east wall, picture books stood face out along the tops; a framed poster
+      for (const [x, z] of [[XW + 1.6, KZ0 + 1.5], [XW + 3.6, KZ0 + 3.3]]) { const pnl = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.6), new THREE.MeshBasicMaterial({ color: col([255, 236, 200]) })); pnl.rotation.x = Math.PI / 2; pnl.position.set(x, floor + KH - 0.01, z); g.add(pnl); }
+      const pl = new THREE.PointLight(col([255, 244, 226]), 1.0, 9, 1.4); pl.position.set((XW + KX1) / 2, floor + 2.3, (KZ0 + KZ1) / 2); g.add(pl); }
+    // shelves: along the south wall and the west wall, a low one right of the opening, picture books stood face out along the tops; a framed picture over it
     const shelf = (x0, x1, z0, z1, face, h = 1.5) => { const ax = Math.abs(x1 - x0) > Math.abs(z1 - z0), L = ax ? x1 - x0 : z1 - z0, D = 0.32;
       if (ax) { put(CHERRY, (x0 + x1) / 2, floor, z0 + face * D / 2, L, h, D); for (let k = 0; k < 4; k++) for (let x = x0 + 0.05; x < x1 - 0.05; x += 0.03 + rnd() * 0.03) put(mat(BINDINGS[(rnd() * BINDINGS.length) | 0], 0.35), x, floor + 0.08 + k * (h / 4), z0 + face * (D - 0.02), 0.025, 0.2 + rnd() * 0.06, 0.04);
         for (let x = x0 + 0.3; x < x1 - 0.2; x += 0.6) put(mat(BINDINGS[(rnd() * BINDINGS.length) | 0], 0.35), x, floor + h, z0 + face * 0.12, 0.28, 0.3, 0.03).rotation.x = face * 0.12;
         blocks.push([x0, x1, Math.min(z0, z0 + face * (D + 0.05)), Math.max(z0, z0 + face * (D + 0.05))]); }
       else { put(CHERRY, x0 + face * D / 2, floor, (z0 + z1) / 2, D, h, L); for (let k = 0; k < 4; k++) for (let z = z0 + 0.05; z < z1 - 0.05; z += 0.03 + rnd() * 0.03) put(mat(BINDINGS[(rnd() * BINDINGS.length) | 0], 0.35), x0 + face * (D - 0.02), floor + 0.08 + k * (h / 4), z, 0.04, 0.2 + rnd() * 0.06, 0.025);
         blocks.push([Math.min(x0, x0 + face * (D + 0.05)), Math.max(x0, x0 + face * (D + 0.05)), z0, z1]); } };
-    shelf(XW + 0.3, KX1 - 0.3, KZ0, KZ0, 1, 1.7); shelf(KX1, KX1, KZ0 + 0.5, KZ1 - 0.4, -1, 1.5); shelf(HX1 + 0.5, KX1 - 0.6, KZ1, KZ1, -1, 1.1);
+    shelf(XW + 0.3, KX1 - 0.3, KZ1, KZ1, -1, 1.7); shelf(XW, XW, KZ0 + 0.4, KZ1 - 0.4, 1, 1.5); shelf(OX1 + 0.12, KX1 - 0.8, ZS + 0.2, ZS + 0.2, 1, 1.2);
     { const t = tex(96, 128, (c, w, h) => { c.fillStyle = '#e8e2d0'; c.fillRect(0, 0, w, h); for (let k = 0; k < 24; k++) { c.fillStyle = ['#c84a3a', '#3a6ab0', '#e0b030', '#4a9a5a'][k % 4]; c.fillRect(10 + (k % 4) * 20, 14 + ((k / 4) | 0) * 18, 14, 12); } });
-      const q = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.8), lit(t, [120, 116, 108])); q.position.set(KX1 - 0.02, floor + 1.95, FZ); q.rotation.y = -Math.PI / 2; g.add(q); put(mat([30, 26, 22], 0.3), KX1 - 0.01, floor + 1.53, FZ, 0.02, 0.84, 0.64); }
+      const px = (OX1 + KX1) / 2 - 0.2, q = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.7), lit(t, [120, 116, 108])); q.position.set(px, floor + 1.95, ZS + 0.23); g.add(q); put(mat([30, 26, 22], 0.3), px, floor + 1.58, ZS + 0.215, 0.56, 0.76, 0.02); }
     // the round table and its wooden chairs (the photograph: pale top, oak captain's chairs)
-    { const tx = XW + 3.2, tz = FZ + 0.2; const top = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.04, 30), mat([210, 206, 192], 0.4)); top.position.set(tx, floor + 0.72, tz); g.add(top); put(OAKC, tx, floor, tz, 0.1, 0.72, 0.1);
+    { const tx = OX0 + 1.9, tz = KZ0 + 2.9; const top = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.04, 30), mat([210, 206, 192], 0.4)); top.position.set(tx, floor + 0.72, tz); g.add(top); put(OAKC, tx, floor, tz, 0.1, 0.72, 0.1);
       for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.5, c = new THREE.Group(); c.position.set(tx + Math.cos(a) * 0.85, floor, tz + Math.sin(a) * 0.85); c.rotation.y = -a - Math.PI / 2; g.add(c);
         for (const [x, y, z, w, h, d] of [[0, 0.44, 0, 0.42, 0.04, 0.4], [-0.18, 0, -0.16, 0.035, 0.44, 0.035], [0.18, 0, -0.16, 0.035, 0.44, 0.035], [-0.18, 0, 0.17, 0.035, 0.84, 0.035], [0.18, 0, 0.17, 0.035, 0.84, 0.035], [0, 0.66, 0.17, 0.4, 0.16, 0.03]]) { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), OAKT); q.position.set(x, y + h / 2, z); c.add(q); } }
       blocks.push([tx - 0.75, tx + 0.75, tz - 0.75, tz + 0.75]); }
-    // the book cart by the doors, the tall plant in the corner
-    { const cx = XW + 0.9, cz = FZ - FW / 2 - 0.75, MET = mat([150, 152, 156], 0.4); for (const y of [0.15, 0.55, 0.95]) put(MET, cx, floor + y, cz, 0.45, 0.03, 0.8); for (const a of [-1, 1]) for (const b of [-1, 1]) put(MET, cx + a * 0.21, floor + 0.05, cz + b * 0.38, 0.02, 0.95, 0.02);
+    // the book cart by the doors, the tall plant in the corner right of the opening
+    { const cx = KX1 - 0.35, cz = FZ - FW / 2 - 0.55, MET = mat([150, 152, 156], 0.4); for (const y of [0.15, 0.55, 0.95]) put(MET, cx, floor + y, cz, 0.45, 0.03, 0.8); for (const a of [-1, 1]) for (const b of [-1, 1]) put(MET, cx + a * 0.21, floor + 0.05, cz + b * 0.38, 0.02, 0.95, 0.02);
       for (const y of [0.18, 0.58, 0.98]) for (let z = cz - 0.36; z < cz + 0.36; z += 0.05) put(mat(BINDINGS[(rnd() * BINDINGS.length) | 0], 0.35), cx, floor + y, z, 0.3, 0.22, 0.035);
       blocks.push([cx - 0.3, cx + 0.3, cz - 0.45, cz + 0.45]);
-      const px = KX1 - 0.5, pz = KZ1 - 0.6; const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.4, 14), mat([120, 90, 70], 0.4)); pot.position.set(px, floor + 0.2, pz); g.add(pot);
+      const px = KX1 - 0.45, pz = ZS + 0.85; const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.4, 14), mat([120, 90, 70], 0.4)); pot.position.set(px, floor + 0.2, pz); g.add(pot);
       for (let k = 0; k < 10; k++) { const lf = new THREE.Mesh(new THREE.SphereGeometry(0.2 + (k % 3) * 0.06, 8, 6), mat([60, 96, 60], 0.35)); lf.position.set(px + Math.cos(k * 2.4) * 0.28, floor + 0.6 + k * 0.12, pz + Math.sin(k * 2.4) * 0.28); lf.scale.y = 0.5; g.add(lf); }
       blocks.push([px - 0.35, px + 0.35, pz - 0.35, pz + 0.35]); }
     // the carpet, the same green as the hall
-    { const cp = new THREE.Mesh(new THREE.PlaneGeometry(KX1 - XW, KZ1 - KZ0 + (ZN - KZ1)), mat([70, 110, 84], 0.5)); cp.rotation.x = -Math.PI / 2; cp.position.set((XW + KX1) / 2, floor + 0.002, (KZ0 + ZN) / 2); g.add(cp); } }
+    { const cp = new THREE.Mesh(new THREE.PlaneGeometry(KX1 - XW, KZ1 - KZ0), mat([70, 110, 84], 0.5)); cp.rotation.x = -Math.PI / 2; cp.position.set((XW + KX1) / 2, floor + 0.002, (KZ0 + KZ1) / 2); g.add(cp); } }
   // computers on tables along the granite wall, north of the doorway; a display rack by the west doors
   { const OAKT = mat([176, 124, 72], 0.32); const CZ = ZN + 0.95; put(OAKT, XE - 0.45, floor + 0.74, CZ, 0.8, 0.04, 1.5); for (const dz of [-0.65, 0.65]) put(OAKT, XE - 0.45, floor, CZ + dz, 0.7, 0.74, 0.04);
     for (const dz of [-0.45, 0.45]) { const M = new THREE.Group(); M.position.set(XE - 0.55, floor + 0.78, CZ + dz * 0.8); M.rotation.y = -Math.PI / 2; g.add(M); const DK = mat([30, 32, 36], 0.2);
       for (const [y, w, h, d] of [[0, 0.2, 0.02, 0.16], [0.02, 0.04, 0.16, 0.04], [0.16, 0.5, 0.32, 0.04]]) { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), DK); k.position.set(0, y + h / 2, 0); M.add(k); }
       const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.28), new THREE.MeshBasicMaterial({ color: col([150, 176, 200]) })); sc.position.set(0, 0.32, 0.022); M.add(sc); }
     blocks.push([XE - 0.85, XE, CZ - 0.7, CZ + 0.7]);
-    put(mat([120, 124, 130], 0.3), XW + 1.0, floor, ZS - 0.6, 0.9, 1.5, 0.5); blocks.push([XW + 0.5, XW + 1.5, ZS - 0.9, ZS]); }   // (v1311: the rack by the south wall, the hallway now in the north-west corner)
+    put(mat([120, 124, 130], 0.3), XW + 1.0, floor, ZN + 0.6, 0.9, 1.5, 0.5); blocks.push([XW + 0.5, XW + 1.5, ZN, ZN + 0.9]); }   // (v1312: the rack back in the north-west corner)
   // the lights: white bowls on rods from the ceiling, one hung in the glass roof over the desk
   { const L2 = new THREE.MeshBasicMaterial({ color: col([255, 240, 210]) }), BR = mat([160, 160, 160], 0.4);
     for (const [x, z, hy] of [[-11.2, -2.8, top], [-11.2, 2.4, top], [DX, zc, RIDGE - 0.4], [-7.4, -3.4, top + 0.5]]) { const y = floor + 2.9; put(BR, x, y, z, 0.02, hy - y, 0.02);
@@ -1746,8 +1745,8 @@ export function buildRocklandAtrium({ x0 = -5.475, zc = 0.3, floor = 2.2, XW = -
     F.position.x = XW - 0.1; F.add(new THREE.Mesh(new THREE.CircleGeometry(FR, 32, 0, Math.PI), glass));
     const WB = new THREE.MeshBasicMaterial({ color: col([244, 244, 240]) }); F.add(new THREE.Mesh(new THREE.RingGeometry(FR - 0.06, FR + 0.04, 32, 1, 0, Math.PI), WB)); F.add(new THREE.Mesh(new THREE.RingGeometry(0.36, 0.42, 24, 1, 0, Math.PI), WB));
     for (let k = 1; k < 6; k++) { const a = Math.PI * k / 6, b = new THREE.Mesh(new THREE.PlaneGeometry(0.04, FR - 0.42), WB); b.position.set(Math.cos(a) * (FR + 0.42) / 2, Math.sin(a) * (FR + 0.42) / 2, 0.002); b.rotation.z = a - Math.PI / 2; F.add(b); } }
-  const room = { x0: XW + 0.4, x1: XE - 0.4, z0: KZ0 + 0.4, z1: ZS - 0.4 };   // (v1311: down to the children's room, for the path search)
-  const area = (u, v) => (u >= XW + 0.4 && u <= XE - 0.4 && v >= ZN + 0.4 && v <= ZS - 0.4) || (u >= HX0 + 0.3 && u <= HX1 - 0.3 && v >= KZ1 - 0.45 && v <= ZN + 0.5) || (u >= XW + 0.4 && u <= KX1 - 0.4 && v >= KZ0 + 0.4 && v <= KZ1 - 0.1);
+  const room = { x0: XW + 0.4, x1: XE - 0.4, z0: ZN + 0.4, z1: KZ1 - 0.4 };   // (v1312: down into the children's room, for the path search)
+  const area = (u, v) => (u >= XW + 0.4 && u <= XE - 0.4 && v >= ZN + 0.4 && v <= ZS - 0.4) || (u >= OX0 + 0.3 && u <= OX1 - 0.3 && v >= ZS - 0.5 && v <= ZS + 0.5) || (u >= XW + 0.4 && u <= KX1 - 0.4 && v >= ZS + 0.1 && v <= KZ1 - 0.4);
   return { group: g, room, area, blocks, floor, wins: WIN, door: { x: XW, z: zc, w: 4.2, out: -1 }, link: { x: XE + 0.17, z: zc, w: 2.0, out: 1 } };
 }
 
