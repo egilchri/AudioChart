@@ -170,7 +170,7 @@ document.title = NYCLIVE ? 'NYC Live: trains and buses in 3D' : TED ? `${REG.nam
   const h1 = document.querySelector('.panel h1'); if (h1?.firstChild) h1.firstChild.textContent = REG.name;
   if (TED && h1?.lastChild) h1.lastChild.textContent = "Ted's Birdseye, from AudioChart";
 }
-statusEl.textContent = `Loading ${REG.name}…`;
+statusEl.textContent = NYCLIVE ? 'Loading New York…' : `Loading ${REG.name}…`;
 // Armchair bays (v1044, requested): San Francisco and New York have no chart in AudioChart, so Bird's-eye there leaves
 // out what leads to one: the route waypoints (your routes are Maine's), 🗺 Chart, and the link into the app (an
 // "About AudioChart" link to the sailors page instead).
@@ -597,7 +597,7 @@ tipBtn?.addEventListener('click', toggleTip);
 addEventListener('keydown', e => { if (e.target === document.body && (e.key === 't' || e.key === 'T') && !e.metaKey && !e.ctrlKey && !nest.on) { toggleTip(); e.preventDefault(); } });
 
 // ── The whole bay, coarse ──
-statusEl.textContent = EMPTY ? `Draining ${REG.name}…` : 'Downloading the bay…';
+statusEl.textContent = EMPTY ? `Draining ${REG.name}…` : NYCLIVE ? 'Loading New York…' : 'Downloading the bay…';
 const [OW, OS, OE, ON] = OVERVIEW;
 // The overview's photo in pieces (v1118, requested: the SF region out to Sacramento): one 4000 px photo over 140 km
 // would be 35 m a pixel, so a wide overview is cut into pieces of at most 0.7°, each its own photo and mesh (each

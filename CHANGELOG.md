@@ -1,5 +1,10 @@
 # Changelog
 
+## v1316 — London's Thames bridges; NYC Live's short link (Ted's Birdseye only)
+
+- 24 bridges across the Thames from Kew to Tower Bridge from OpenStreetMap (design/london/build_bridges.py: no US charts here, so decks at a typical 9–10 m, arch piers along them, duplicates on one crossing merged); Tower Bridge with its two Gothic towers and the chains of its side spans; Westminster green, Lambeth red.
+- NYC Live: egilchri.github.io/AudioChart/nyc/ opens it; it says "Loading New York…" and leaves out the loading checklist.
+
 ## v1315 — NYC Live: a dead-simple 3D view of New York's trains and buses (Ted's Birdseye only)
 
 - `bay3d.html?app=nyc`: New York's 3D Bird's-eye with live trains and buses on from the start and everything else hidden (panel, bays, toolbar, weather, clock, camera pad, planes, walker). One bar: 🔍 Find (a subway line, a bus route, LIRR / Metro-North / PATH / Amtrak; flies to the nearest and follows; Find again for the next), 🏙 Whole city, 🚇 Subway map. A train's or bus's card shows only where it's bound and when last heard, with Follow and Cab.
