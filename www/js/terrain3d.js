@@ -29,7 +29,11 @@ export const SYNTH = location.origin + '/__helm3d/';
 export const tlog = window.__helm3dLog = []; const T0 = performance.now(); export const tmark = (what) => tlog.push(`${Math.round(performance.now() - T0)} ${what}`);   // cache keys for data we compute (never fetched)
 
 // ── USGS 3DEP elevation: 1/3 arc-second COGs, read by window through geotiff.js ──
-const COG = cell => `https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/${cell}/USGS_13_${cell}.tif`;
+// (v1314, London) a region outside the United States names its own 1°-square files in its `dem` (regions3d.js): built in
+// the same shape as 3DEP's (design/london/build_dem.py: Ordnance Survey's Terrain 50, the water burnt in from OpenStreetMap)
+// and kept in www/data/dem/<region>/
+const LOCAL_DEM = new Set(REGIONS3D[REGION3D].dem || []);
+const COG = cell => LOCAL_DEM.has(cell) ? new URL(`./data/dem/${REGION3D}/USGS_13_${cell}.tif`, location.href).href : `https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/${cell}/USGS_13_${cell}.tif`;
 const cogs = new Map();
 // (v1230: "Why is SF inundated with water in the Marina District?" A failed open was kept for the whole visit and read as
 // "no file, open ocean": every ground tile after one network hiccup came up sea, and was cached so. Now a failed open is
@@ -65,7 +69,7 @@ export async function readDem(w, s, e, n, level, below = false) {
   let partial = false;
   const opened = (await Promise.all(cellsFor(w, s, e, n).map(async cell => {
     const tiff = await openCell(cell); if (tiff === undefined) partial = true; if (!tiff) return null;
-    const img0 = await tiff.getImage(0), img = await tiff.getImage(Math.min(level, (await tiff.getImageCount()) - 1));
+    const img0 = await tiff.getImage(0), lv = LOCAL_DEM.has(cell) ? Math.max(0, level - (REGIONS3D[REGION3D].demShift || 0)) : level, img = await tiff.getImage(Math.min(lv, (await tiff.getImageCount()) - 1));   // (v1314: a region's own files are coarser than 3DEP's; demShift levels nearer full size)
     const [ox, oy] = img0.getOrigin(), f = img0.getWidth() / img.getWidth();
     return { img, ox, oy, dx: img0.getResolution()[0] * f, dy: -img0.getResolution()[1] * f };
   }))).filter(Boolean);
@@ -157,7 +161,17 @@ const NAIP = 'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImage
 const USGS_IMG = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export';
 let naipFails = 0;
 export const PHOTO_SOURCES = new Set();   // (which have been used, for the credits)
+// (v1314, London) a region outside NAIP's reach names a WMS for its photos (regions3d.js photoWms): London's is EOX's
+// Sentinel-2 cloudless mosaic, 10 m a pixel
+const PHOTO_WMS = REGIONS3D[REGION3D].photoWms || null;
+async function wmsPhoto(w, s, e, n, maxPx) {
+  const res = Math.max(e - w, n - s) / maxPx, W = Math.min(4096, Math.round((e - w) / res)), H = Math.min(4096, Math.round((n - s) / res));
+  const u = `${PHOTO_WMS.url}?service=WMS&version=1.1.1&request=GetMap&layers=${PHOTO_WMS.layer}&styles=&srs=EPSG:4326&bbox=${w},${s},${e},${n}&width=${W}&height=${H}&format=image/jpeg`;
+  const blob = await (await cachedFetch(u)).blob(); PHOTO_SOURCES.add(PHOTO_WMS.src || 'wms');
+  return { img: await createImageBitmap(blob), west: w, east: e, south: s, north: n };
+}
 export async function photo(w, s, e, n, maxPx = 4000) {
+  if (PHOTO_WMS) return wmsPhoto(w, s, e, n, maxPx);
   const res = Math.max(e - w, n - s) / maxPx, W = Math.round((e - w) / res), H = Math.round((n - s) / res);
   const q = new URLSearchParams({ bbox: `${w},${s},${e},${n}`, bboxSR: 4326, imageSR: 4326, size: `${W},${H}`, format: 'jpg', compressionQuality: 82 });
   const naipUrl = `${NAIP}?${q}&f=image`, usgsUrl = `${USGS_IMG}?${q}&f=image`;
@@ -193,6 +207,7 @@ const MAINE_SETS = [
   ['orthoCoastalSouthCoast2021', [-70.884, 43.036, -70.178, 43.634]]];
 let maineFails = 0;
 export async function finePhoto(w, s, e, n, maxPx = 3200) {
+  if (PHOTO_WMS) return wmsPhoto(w, s, e, n, Math.min(maxPx, 2048));
   const sets = MAINE_SETS.filter(([, b]) => w >= b[0] && e <= b[2] && s >= b[1] && n <= b[3]);
   if (sets.length && maineFails < 3) {
     const res = Math.max(e - w, n - s) / maxPx, W = Math.round((e - w) / res), H = Math.round((n - s) / res);

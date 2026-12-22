@@ -1,5 +1,11 @@
 # Changelog
 
+## v1314 — London and the Thames in Bird's-eye (Ted's Birdseye only)
+
+- New region `?region=london` (dev-unlocked, like SF/NYC/Boston). Ground from Ordnance Survey Terrain 50 with the Thames, docks and reservoirs burnt in from OpenStreetMap (www/data/dem/london, built in 3DEP's file shape so terrain3d.js reads it as it reads 3DEP: regions3d.js `dem`, `demShift`).
+- Photos: EOX Sentinel-2 cloudless 2024 (regions3d.js `photoWms`); the region's own credit line.
+- 79,945 buildings from Kensington to Greenwich in ten tiles (ldn-*.json) from OpenStreetMap footprints, heights and storeys; London stock brick, red brick, stone and stucco; slate on houses and terraces; towers over 35 m in glass and grey. design/london/.
+
 ## v1313 (2026-12-22)
 - Northeast Harbor: upstairs, walkable. Walk onto the foot of the stair (or tap it) and you're at its head; walk back onto the head to come down (bay3d.js goStair, INTERIORS `stairs`; the floor above is its own entry, key `neh-up`, `upper`). From the user's photographs 38-43 and their directions ("2nd floor, back"; "go up the stairs and it's on your right"; partway down the hall, its windows on the side away from the front door): the landing (tall window, bookcase), the hall past the opening (its railing; the teen floor's counter and stools), and the Garden Room: oak door with its paper sign, drop ceiling with slot lights, curtained windows along the back wall, three windows at the far end with a pine table before them, a plant on a stand, bookcases, a long pine table, the teal wingback, a side table with lamp and poinsettia, the trophy cabinet, the Louisa Vaughan Conrad plaque, a filing cabinet. The opening up from the stacks narrowed east to make room for the hall. Plan sketch for the user to mark: design/buildings/neh_plan.
 

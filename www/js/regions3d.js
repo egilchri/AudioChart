@@ -119,6 +119,25 @@ export const REGIONS3D = {
     tz: 'America/New_York',
     armchair: true,
   },
+  // London and the Thames (v1314, requested: "do to London what we already did in Ted's Birdseye to New York and San
+  // Francisco ... start with the buildings and Thames"): the river from Kew down past Greenwich and the Barrier to Erith.
+  // Outside the United States, so neither 3DEP nor NAIP: its ground is Ordnance Survey's Terrain 50 with OpenStreetMap's
+  // water burnt in (www/data/dem/london/, design/london/build_dem.py), its photos Sentinel-2 cloudless (EOX)
+  'london': {
+    name: 'London and the Thames', short: 'London',
+    origin: [-0.1, 51.5],
+    heliport: { name: 'the London Heliport at Battersea', lon: -0.1797, lat: 51.4700 },
+    overview: [-0.85, 51.2, 0.65, 51.8],
+    bay: [-0.5, 51.36, 0.28, 51.62],
+    whole: { lon: -0.1, lat: 51.5, dist: 30000 },
+    hero: { lon: -0.105, lat: 51.502, dist: 3800, az: 60, tilt: 74 },   // (from over the river by Westminster, looking down it to the City)
+    dem: ['n52w001', 'n52w000'], demShift: 1,   // (its files 0.75" a cell against 3DEP's 1/3": one level nearer full size)
+    photoWms: { url: 'https://tiles.maps.eox.at/wms', layer: 's2cloudless-2024', src: 's2' },
+    credit: 'Elevation © Crown copyright, Ordnance Survey (Terrain 50, OGL) · Photos Sentinel-2 cloudless 2024 by EOX (contains modified Copernicus Sentinel data) · Water © OpenStreetMap contributors',
+    trees: 'broadleaf',
+    tz: 'Europe/London',
+    armchair: true,
+  },
 };
 export const REGION3D_KEY = 'audiochart-bay3d-region';
 const inBox = (b, lon, lat) => lon >= b[0] && lon <= b[2] && lat >= b[1] && lat <= b[3];
