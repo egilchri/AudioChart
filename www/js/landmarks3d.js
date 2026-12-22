@@ -819,6 +819,10 @@ function buildLibroom(b, wx, wz) {
   const e = { name, label: S.label || 'the reading room', panes: [], frame: L, inside: I.group, room: I.room, area: I.area, blocks: I.blocks, floor: I.floor, wins: I.wins, book: I.book, door: { x: x0, z: dr.at, w: dr.w, out }, start: S.start || null };   // (v1309, asked: start: where Go inside stands you, if not just inside the door)
   if (i >= 0) INTERIORS[i] = e; else INTERIORS.push(e);
   if (S._outside) { e.panes.push(...S._outside); delete S._outside; }
+  // (v1313) Northeast Harbor's upstairs: its own room to walk, a floor up, reached by the stair (bay3d.js goStair)
+  if (I.up) { e.stairs = I.stairs; const U = I.up, ug = new THREE.Group(); ug.visible = false; L.add(ug);
+    const eu = { name, key: 'neh-up', label: 'upstairs: the Garden Room', panes: e.panes, frame: L, inside: ug, room: U.room, area: U.area, blocks: U.blocks, floor: U.floor, wins: U.wins, door: e.door, inner: true, upper: true, stairs: U.stairs };
+    const ju = INTERIORS.findIndex(x => x.key === eu.key); if (ju >= 0) INTERIORS[ju] = eu; else INTERIORS.push(eu); }
   // (v1308, the user's blueprint) Rockland: the 2001 hall west of the 1903 building, in at the main entrance's doors on its
   // own (🚪 Go out of it to the plaza), through the old building's arched back door to the vaulted hall: the two ways meet
   if (S.style === 'rockland') { const key = 'rockland-atrium', A = buildRocklandAtrium({ x0: -W / 2, zc: dr.at, floor: I.floor }); A.group.visible = false; L.add(A.group);

@@ -1,5 +1,8 @@
 # Changelog
 
+## v1313 (2026-12-22)
+- Northeast Harbor: upstairs, walkable. Walk onto the foot of the stair (or tap it) and you're at its head; walk back onto the head to come down (bay3d.js goStair, INTERIORS `stairs`; the floor above is its own entry, key `neh-up`, `upper`). From the user's photographs 38-43 and their directions ("2nd floor, back"; "go up the stairs and it's on your right"; partway down the hall, its windows on the side away from the front door): the landing (tall window, bookcase), the hall past the opening (its railing; the teen floor's counter and stools), and the Garden Room: oak door with its paper sign, drop ceiling with slot lights, curtained windows along the back wall, three windows at the far end with a pine table before them, a plant on a stand, bookcases, a long pine table, the teal wingback, a side table with lamp and poinsettia, the trophy cabinet, the Louisa Vaughan Conrad plaque, a filing cabinet. The opening up from the stacks narrowed east to make room for the hall. Plan sketch for the user to mark: design/buildings/neh_plan.
+
 ## v1312 (2026-12-22)
 - Rockland: no hallway (the user). The children's room now opens straight off the main hall through a wide opening in its south wall, as the 2011 photograph taken in that room shows it (the desk, the glass roof and the granite wall seen through the opening). Its French doors are in its east wall, onto a small fenced garden between it and the old building; a window in the hall's south wall looks onto the garden too. The elevator stays on the west wall, right of the front doors; the north wall has its two windows back.
 

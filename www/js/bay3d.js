@@ -2131,6 +2131,13 @@ async function goThrough(I, Lk) {
   const w = inWorld(J, B.x - B.out * 1.2, 0, B.z); eye.lon = lonOf(w.x); eye.lat = latOf(w.z); eye.az = azOf(J, -B.out, 0); eye.pitch = 2; eye.inside = J;
   ground?.sync?.(); signT = 0; await veil(false, 350);
 }
+// (v1313) up or down a stair (Northeast Harbor's, to the floor above): a fade, then stood at the far end of it, facing on
+async function goStair(I, S) {
+  const J = INTERIORS.find(e => (e.key || e.name) === S.to); if (!J || !eye) return;
+  eye.goal = null; walkKeys.clear(); await veil(true, 350); if (!eye) { veil(false, 350); return; }
+  showRooms(J); const w = inWorld(J, S.at.x, 0, S.at.z); eye.lon = lonOf(w.x); eye.lat = latOf(w.z); eye.az = azOf(J, S.at.dx, S.at.dz); eye.pitch = S.at.pitch ?? 0; eye.inside = J;
+  ground?.sync?.(); signT = 0; await veil(false, 350);
+}
 function goOutside() {
   const I = eye?.inside; if (!I) return;
   const D = I.door, p = inWorld(I, D.x + D.out * 3.4, 0, D.z);
@@ -2138,7 +2145,8 @@ function goOutside() {
   ground?.sync?.(); signT = 0;
 }
 const inDoorway = (I, u, v) => (I.links || []).some(Lk => { const d = (u - Lk.x) * Lk.out; return d > -1.0 && d < 0.6 && Math.abs(v - Lk.z) < Lk.w / 2 - 0.3 && (Lk.joined ??= joined(I, Lk)); });   // (v1295)
-const freeIn = (I, u, v) => { const R = I.room; return ((I.area ? I.area(u, v) : u >= R.x0 && u <= R.x1 && v >= R.z0 && v <= R.z1) || inDoorway(I, u, v)) && !I.blocks.some(b => u > b[0] - BODY && u < b[1] + BODY && v > b[2] - BODY && v < b[3] + BODY); };
+const inStair = (I, u, v) => (I.stairs || []).find(S => u >= S.x0 && u <= S.x1 && v >= S.z0 && v <= S.z1);   // (v1313) a stair's foot or head: step in, and up or down it
+const freeIn = (I, u, v) => { const R = I.room; if (inStair(I, u, v)) return true; return ((I.area ? I.area(u, v) : u >= R.x0 && u <= R.x1 && v >= R.z0 && v <= R.z1) || inDoorway(I, u, v)) && !I.blocks.some(b => u > b[0] - BODY && u < b[1] + BODY && v > b[2] - BODY && v < b[3] + BODY); };
 const BODY = 0.28;   // (v1309, the user: "it's too hard to move around inside": the room kept round furniture, was 0.4 m)
 // (v1272, asked: "I want to be able to move around the main reading room, and also look out the windows") a tap or click
 // inside: you walk that way, as far as the floor goes or the furniture lets you, and end facing where you tapped; tap a
@@ -2172,7 +2180,8 @@ function indoorTap(cx, cy) {
   }
   if (win) { const path = roomPath(I, p.x, p.z, win.stand.u, win.stand.v); if (path) { eye.goal = { path, face: azOf(I, -win.nx, -win.nz) }; eye.pitch = 0; walkKeys.clear(); } return; }
   const R = I.room; let tu = p.x, tv = p.z;   // (where the tap lands, or the room's edge that way)
-  for (let s = 0.1; s <= far; s += 0.1) { const u = p.x + hx / hl * s, v = p.z + hz / hl * s; if (u < R.x0 || u > R.x1 || v < R.z0 || v > R.z1) break; tu = u; tv = v; }
+  let St = null; for (let s = 0.1; s <= far; s += 0.1) { const u = p.x + hx / hl * s, v = p.z + hz / hl * s; if (u < R.x0 || u > R.x1 || v < R.z0 || v > R.z1) break; tu = u; tv = v; if ((St = inStair(I, u, v))) break; }
+  if (St) { const pth = roomPath(I, p.x, p.z, (St.x0 + St.x1) / 2, (St.z0 + St.z1) / 2); if (pth) { eye.goal = { path: pth, face: eye.az, then: () => goStair(I, St) }; walkKeys.clear(); return; } }   // (v1313) tapped the stair: to it, and up (or down)
   for (const Lk of I.links || []) {   // (v1293) tapped through the way to the next room: there, and through it
     const ux = hx / hl; if (Math.abs(ux) < 1e-3 || ux * Lk.out <= 0) continue; const sL = (Lk.x - p.x) / ux, zL = p.z + hz / hl * sL;
     if (sL > 0 && far >= sL - 0.6 && Math.abs(zL - Lk.z) < Lk.w / 2) { const pth = roomPath(I, p.x, p.z, Lk.x - Lk.out * 0.7, Lk.z); if (pth) { eye.goal = { path: pth, face: azOf(I, Lk.out, 0), then: () => goThrough(I, Lk) }; walkKeys.clear(); return; } }
@@ -2376,7 +2385,8 @@ function roomPath(I, u0, v0, u1, v1) {
 function walkInside(I, step) {
   const a = eye.az * DEG, x = wx(eye.lon), z = wz(eye.lat), p = inLocal(I, x, z), q = inLocal(I, x + Math.sin(a) * step, z - Math.cos(a) * step);
   const R = I.room, D = I.door;
-  if ((q.x - p.x) * D.out > 0 && (q.x - D.x) * D.out > -0.95 && Math.abs(q.z - D.z) < D.w / 2 + 0.3) { goOutside(); return; }   // (out through the door)
+  { const S = inStair(I, q.x, q.z); if (S && !inStair(I, p.x, p.z)) { goStair(I, S); return; } }
+  if (!I.upper && (q.x - p.x) * D.out > 0 && (q.x - D.x) * D.out > -0.95 && Math.abs(q.z - D.z) < D.w / 2 + 0.3) { goOutside(); return; }   // (out through the door)
   for (const Lk of I.links || []) if ((q.x - p.x) * Lk.out > 0 && (q.x - Lk.x) * Lk.out > ((Lk.joined ??= joined(I, Lk)) ? 0.02 : -0.5) && Math.abs(q.z - Lk.z) < Lk.w / 2) { if (Lk.joined) { const w2 = inWorld(I, q.x, 0, q.z); eye.lon = lonOf(w2.x); eye.lat = latOf(w2.z); } goThrough(I, Lk); return; }   // (v1293: through to the next room)
   const free = (u, v) => freeIn(I, u, v);
   let u = q.x, v = q.z;

@@ -2222,7 +2222,7 @@ export function buildNEH({ W = 13.3, D = 19.1, floor = 0.45, ceil = 3.85, door =
   // ── the plan
   const AX = -1.24, AZ = -11.55, AR = 5.1, XL = AX - AR, XR = AX + AR, PZ = -8.4, H = ceil - floor;   // the reading room: the round end, its straight sides, its cross wall
   const SZ0 = PZ + 0.2, SX0 = -xi, SX1 = xi, SZ1 = zi, SH = 3.0, UP = 3.3, UH = 5.95;   // (UH under the lidar's upper roof block, terrain3d's, which shows inside)                  // the stacks: from the cross wall to the west end; their ceiling; the teen floor's level, its ceiling
-  const OP = { x0: -3.2, x1: 3.2, z0: 0.6, z1: 3.9 }, ST = { x0: -6.0, x1: 0.45, z0: PZ + 0.2, z1: PZ + 1.4 }; // the opening up to the teen floor; (v1299, the user) the stair, starting up along the wall behind the fireplace, rising west
+  const OP = { x0: -0.3, x1: 3.2, z0: 0.6, z1: 3.9 }, ST = { x0: -6.0, x1: 0.45, z0: PZ + 0.2, z1: PZ + 1.4 }; // the opening up to the teen floor; (v1299, the user) the stair, starting up along the wall behind the fireplace, rising west
   const DW = { x0: 0.85, x1: 2.35, h: 2.2, t: 2.85 };                                                  // the glazed doorway from the reading room into the stacks, its transom
   const SAGE = mat([196, 212, 198], 0.42), CREAM = mat([238, 234, 222], 0.45), PINE = mat([204, 152, 92], 0.34), PINEL = mat([220, 172, 112], 0.34), OAK = mat([206, 164, 110], 0.34), OAKL = mat([222, 186, 134], 0.34),
     WHITE = mat([244, 242, 236], 0.5), DARK = mat([28, 28, 30], 0.3), WALN = mat([74, 46, 30], 0.3), LEATH = mat([132, 74, 40], 0.34), LEATHD = mat([92, 52, 30], 0.32), GREEN = mat([62, 96, 92], 0.36), BOWL = new THREE.MeshBasicMaterial({ color: col([255, 240, 214]) });
@@ -2422,7 +2422,7 @@ export function buildNEH({ W = 13.3, D = 19.1, floor = 0.45, ceil = 3.85, door =
       const B = (M, u, y, ww, hh, d) => { const k = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, d), M); k.position.set(u, y + hh / 2, d / 2); G.add(k); };
       B(new THREE.MeshBasicMaterial({ map: DAY }), 0, y0, w, h + tr + 0.06, 0.01); for (const s of [-1, 1]) B(PINE, s * (w / 2 + 0.05), y0 - 0.02, 0.1, h + tr + 0.14, 0.06); B(PINE, 0, y0 + h + tr + 0.06, w + 0.24, 0.12, 0.06); B(PINEL, 0, y0 - 0.06, w + 0.2, 0.05, 0.16);
       B(PINE, 0, y0 + h, w, 0.07, 0.05); B(PINE, 0, y0, 0.06, h, 0.05); B(PINE, 0, y0 + h / 2, w, 0.05, 0.04); };
-    for (const z of [-6.2, -3.0]) dayWin(SX1 - 0.02, z, -1, 0, 1.5); for (const x of [-4.2, -1.0, 2.6]) dayWin(x, SZ1 - 0.02, 0, -1, 1.3, UP + 0.9, 1.3, 0.35);
+    for (const z of [-6.2, -3.0]) dayWin(SX1 - 0.02, z, -1, 0, 1.5); for (const x of [-1.0, 2.6]) dayWin(x, SZ1 - 0.02, 0, -1, 1.3, UP + 0.9, 1.3, 0.35);
     for (const x of [-2.2, 1.8]) dayWin(x, SZ1 - 0.02, 0, -1, 1.4, 0.95, 1.5, 0.4);
     // the oak cases: along the north wall, either side of the doorway on the cross wall, a row of freestanding ones, low ones round the posts
     shelves(OAK, OAKL, 'z', SX0 + 0.17, ST.z1 + 0.3, SZ1 - 0.5, 1, 2.05, 6); blk(SX0, SX0 + 0.36, ST.z1 + 0.3, SZ1 - 0.5);
@@ -2526,12 +2526,12 @@ export function buildNEH({ W = 13.3, D = 19.1, floor = 0.45, ceil = 3.85, door =
       put(DARK, -0.5, floor + 0.74, 6.6, 1.2, 0.05, 0.6); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(DARK, -0.5 + a * 0.54, floor, 6.6 + b * 0.24, 0.05, 0.74, 0.05); blk(-1.2, 0.2, 6.2, 7.0); }
     // the pendant lights: nickel stems, white bowls; in the opening a three-bowl light hung from the teen floor's ceiling
     for (const [x, z] of [[-3.4, -6.9], [-3.4, -3.1], [1.8, -6.9], [1.8, -3.4], [4.7, -4.6], [-4.0, 8.2], [-4.5, -0.6], [4.6, 1.0]]) { put(mat([150, 152, 156], 0.45), x, floor + SH - 0.6, z, 0.02, 0.6, 0.02); const b = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), BOWL); b.position.set(x, floor + SH - 0.58, z); g.add(b); }
-    { const NI = mat([150, 152, 156], 0.45), cx = 0, cz = 2.25, cy = floor + UH - 1.4; put(NI, cx, cy, cz, 0.03, 1.4, 0.03); for (let k = 0; k < 3; k++) { const a = k * 2.094, ex = cx + Math.cos(a) * 0.5, ez = cz + Math.sin(a) * 0.5, b = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), BOWL); b.position.set(ex, cy, ez); g.add(b); const ar = put(NI, (cx + ex) / 2, cy + 0.02, (cz + ez) / 2, 0.5, 0.03, 0.03); ar.rotation.y = -a; } }
+    { const NI = mat([150, 152, 156], 0.45), cx = (OP.x0 + OP.x1) / 2, cz = 2.25, cy = floor + UH - 1.4; put(NI, cx, cy, cz, 0.03, 1.4, 0.03); for (let k = 0; k < 3; k++) { const a = k * 2.094, ex = cx + Math.cos(a) * 0.5, ez = cz + Math.sin(a) * 0.5, b = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), BOWL); b.position.set(ex, cy, ez); g.add(b); const ar = put(NI, (cx + ex) / 2, cy + 0.02, (cz + ez) / 2, 0.5, 0.03, 0.03); ar.rotation.y = -a; } }
     // up on the teen floor: the YOUNG ADULT banner across the west wall, a canoe on a shelf under it; cases along the walls up there
     { const yb = tex(512, 64, (c, w, h) => { c.fillStyle = '#2a2a3a'; c.fillRect(0, 0, w, h); let s3 = 5; const r = () => (s3 = (s3 * 16807) % 2147483647) / 2147483647; for (let k = 0; k < 300; k++) { c.fillStyle = ['#e04050', '#40a0e0', '#f0c040', '#50b070', '#a060c0'][k % 5]; c.fillRect(r() * w, r() * h, 8, 6); } c.fillStyle = '#f8f4e8'; c.font = 'bold 44px sans-serif'; c.textAlign = 'center'; c.fillText('YOUNG ADULT', w / 2, 48); });
-      const bm = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.55), lit(yb, [170, 170, 170])); bm.position.set(0, floor + UH - 0.75, SZ1 - 0.03); bm.rotation.y = Math.PI; g.add(bm);
-      put(OAK, 0, floor + UP + 1.6, SZ1 - 0.12, 1.4, 0.03, 0.22); const cn = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.3, 10), mat([150, 92, 50], 0.35)); cn.rotation.z = Math.PI / 2; cn.scale.set(1, 1, 0.6); cn.position.set(0, floor + UP + 1.7, SZ1 - 0.14); g.add(cn);
-      shelves(OAK, OAKL, 'z', SX1 - 0.17, -7.5, 6.0, -1, 2.0, 6, 1.1, false, UP); shelves(OAK, OAKL, 'x', SZ0 + 0.17, 1.2, 5.5, 1, 2.0, 6, 1.1, false, UP); shelves(OAK, OAKL, 'z', SX0 + 0.17, ST.z1 + 0.4, 6.0, 1, 2.0, 6, 1.1, false, UP); }
+      const bm = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.4), lit(yb, [170, 170, 170])); bm.position.set(0.8, floor + UH - 0.75, SZ1 - 0.03); bm.rotation.y = Math.PI; g.add(bm);
+      put(OAK, 0.8, floor + UP + 1.6, SZ1 - 0.12, 1.4, 0.03, 0.22); const cn = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.3, 10), mat([150, 92, 50], 0.35)); cn.rotation.z = Math.PI / 2; cn.scale.set(1, 1, 0.6); cn.position.set(0.8, floor + UP + 1.7, SZ1 - 0.14); g.add(cn);
+      shelves(OAK, OAKL, 'z', SX1 - 0.17, -7.5, 6.0, -1, 2.0, 6, 1.1, false, UP); shelves(OAK, OAKL, 'x', SZ0 + 0.17, 1.2, 5.5, 1, 2.0, 6, 1.1, false, UP); shelves(OAK, OAKL, 'z', SX0 + 0.17, ST.z1 + 0.4, -2.7, 1, 2.0, 6, 1.1, false, UP); }   // (v1313: the landing's bookcase, the Garden Room beyond)
     // the stair: oak treads on white stringers, up along the north wall from by the door to the teen floor; green balusters, an oak rail
     { const N = 18, rise = UP / N, run = (ST.x1 - ST.x0) / N, sz = (ST.z0 + ST.z1) / 2, sw = ST.z1 - ST.z0;   // (up from the east end, by the reading room's doorway, to the west)
       for (let i = 0; i < N; i++) { const x = ST.x1 - (i + 0.5) * run, y = floor + (i + 1) * rise; put(OAKL, x, y - 0.04, sz, run + 0.03, 0.04, sw); put(WHITE, x + run / 2 - 0.01, y - rise, sz, 0.02, rise - 0.04, sw); }
@@ -2630,6 +2630,95 @@ export function buildNEH({ W = 13.3, D = 19.1, floor = 0.45, ceil = 3.85, door =
   // books: one instanced mesh
   if (books.length) { const unit = new THREE.BoxGeometry(1, 1, 1); unit.translate(0, 0.5, 0); const I = new THREE.InstancedMesh(unit, new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: col([60, 54, 46]) }), books.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
     books.forEach(([x, y, z, t, h, d, c, alongX], i) => { I.setMatrixAt(i, m4.compose(p.set(x, y, z), q, alongX ? sc.set(t, h, d) : sc.set(d, h, t))); I.setColorAt(i, col(c)); }); g.add(I); }
+  // ════ (v1313) upstairs, walked (bay3d.js goStair, from the stair's foot to its head): the user, "2nd floor, back"; "go up the
+  // stairs and it's on your right"; "partway down the hall, facing out the window on the opposite side of the building from the
+  // front entrance". Their photographs 38-43: the landing at the head of the stair (a tall window, a bookcase); the hall south
+  // from it past the opening (its railing, green balusters, an oak rail; the teen floor's counter and stools east); and the
+  // Garden Room, through an oak door with a glass panel and its paper sign: a drop ceiling with slot lights, grey carpet, cream
+  // walls, curtained windows along the back wall, three windows close together at its far end with a pine table before them,
+  // a plant on a stand, bookcases; a long pine table and chairs, a teal wingback, a side table with a lamp and a poinsettia;
+  // on the wall by the door the trophy cabinet on its tall legs, the plaque of the Louisa Vaughan Conrad Garden Room, a filing cabinet
+  const ublocks = [], uwins = [], ublk = (x0, x1, z0, z1) => ublocks.push([Math.min(x0, x1), Math.max(x0, x1), Math.min(z0, z1), Math.max(z0, z1)]);
+  const GX0 = SX0, GX1 = -2.4, GZ0 = -2.2, GZ1 = SZ1, GD = -1.2, GDW = 0.95, GC = UP + 2.6, FU = floor + UP;
+  { // the floor up there: the same carpet squares, the opening and the stair well cut out of it
+    const t = tileTex('#8e8676', 'rgba(70,66,58,0.4)'); const sh = new THREE.Shape(); sh.moveTo(SX0, -SZ0); sh.lineTo(SX1, -SZ0); sh.lineTo(SX1, -SZ1); sh.lineTo(SX0, -SZ1); sh.lineTo(SX0, -SZ0);
+    for (const H of [OP, ST]) { const hole = new THREE.Path(); hole.moveTo(H.x0, -H.z0); hole.lineTo(H.x0, -H.z1); hole.lineTo(H.x1, -H.z1); hole.lineTo(H.x1, -H.z0); hole.lineTo(H.x0, -H.z0); sh.holes.push(hole); }
+    const fg = new THREE.ShapeGeometry(sh); fg.rotateX(Math.PI / 2); fg.scale(1, 1, -1); const uv = fg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 1.0, uv.getY(i) / 1.0);
+    const fm = new THREE.Mesh(fg, lit(t, [168, 162, 150])); fm.material.side = THREE.DoubleSide; fm.position.y = FU + 0.004; g.add(fm); }
+  // the Garden Room's walls: east onto the hall (its door), north onto the landing
+  wallSeg(CREAM, GX1, GZ0, GX1, GZ1, UP, UH, [[GD - GDW / 2 - GZ0, GD + GDW / 2 - GZ0, 0, 2.12]]); wallSeg(CREAM, GX0, GZ0, GX1, GZ0, UP, UH);
+  for (const [x0, z0, x1, z1] of [[GX1, GZ0, GX1, GZ1], [GX0, GZ0, GX1, GZ0]]) { const L = Math.hypot(x1 - x0, z1 - z0); const k = put(OAK, (x0 + x1) / 2, FU, (z0 + z1) / 2, x0 === x1 ? 0.16 : L, 0.12, x0 === x1 ? L : 0.16); }
+  { // the door: oak casing; the leaf stood open into the room, its glass panels, the sign in the upper one
+    for (const k of [-1, 1]) put(OAKL, GX1, FU, GD + k * (GDW / 2 + 0.04), 0.2, 2.2, 0.08); put(OAKL, GX1, FU + 2.12, GD, 0.2, 0.1, GDW + 0.16);
+    const L = new THREE.Group(); L.position.set(GX1 - 0.05, FU, GD + GDW / 2); L.rotation.y = Math.PI / 2 - 0.1; g.add(L);
+    const B = (M, u, y, w, h, d) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M); k.position.set(-u, y + h / 2, 0); L.add(k); };
+    const GL = new THREE.MeshBasicMaterial({ color: col([200, 214, 222]), transparent: true, opacity: 0.4 });
+    B(OAK, GDW / 2, 0, GDW - 0.04, 0.5, 0.045); B(OAK, GDW / 2, 1.0, GDW - 0.04, 0.22, 0.045); B(OAK, GDW / 2, 1.98, GDW - 0.04, 0.12, 0.045); B(OAK, 0.1, 0, 0.16, 2.1, 0.045); B(OAK, GDW - 0.1, 0, 0.16, 2.1, 0.045);
+    B(GL, GDW / 2, 0.5, GDW - 0.36, 0.5, 0.01); B(GL, GDW / 2, 1.22, GDW - 0.36, 0.76, 0.01); B(mat([170, 172, 176], 0.4), GDW - 0.12, 0.98, 0.03, 0.14, 0.08);
+    const sg = tex(160, 200, (c, w, h) => { c.fillStyle = '#f6f6f2'; c.fillRect(0, 0, w, h); c.fillStyle = '#222'; c.textAlign = 'center'; c.font = '12px sans-serif'; c.fillText('Welcome', w / 2, 30); c.font = 'bold 22px sans-serif'; c.fillText('Garden Room', w / 2, 60);
+      c.font = '9px sans-serif'; ['Please no phone calls, food or drink', 'This is a quiet space for use', 'by patrons 18 and older', 'Collections will be accessible', 'to all at all times', 'This room is NOT available', 'for private use'].forEach((t2, i) => c.fillText(t2, w / 2, 86 + i * 15)); });
+    for (const sd of [1, -1]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.42), new THREE.MeshLambertMaterial({ map: sg, emissive: col([150, 150, 150]), emissiveMap: sg })); q.position.set(-GDW / 2, 1.62, sd * 0.03); if (sd < 0) q.rotation.y = Math.PI; L.add(q); }
+    ublk(GX1 - 0.2, GX1, GD + GDW / 2, GD + GDW / 2 + 0.95); }
+  // its drop ceiling, the slot lights in it, a light to see by
+  { const CT = tex(128, 128, (c, w, h) => { c.fillStyle = '#efeee8'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(150,148,140,0.5)'; c.lineWidth = 2; c.strokeRect(1, 1, w - 2, h - 2); }); CT.repeat.set((GX1 - GX0) / 0.6, (GZ1 - GZ0) / 1.2);
+    const c2 = new THREE.Mesh(new THREE.PlaneGeometry(GX1 - GX0, GZ1 - GZ0), lit(CT, [176, 174, 168])); c2.material.side = THREE.DoubleSide; c2.rotation.x = Math.PI / 2; c2.position.set((GX0 + GX1) / 2, floor + GC, (GZ0 + GZ1) / 2); g.add(c2);
+    for (const x of [GX0 + 1.3, GX1 - 1.1]) { const sl = new THREE.Mesh(new THREE.PlaneGeometry(0.1, GZ1 - GZ0 - 1.4), new THREE.MeshBasicMaterial({ color: col([255, 250, 236]) })); sl.rotation.x = Math.PI / 2; sl.position.set(x, floor + GC - 0.01, (GZ0 + GZ1) / 2); g.add(sl); }
+    const pl = new THREE.PointLight(col([255, 246, 230]), 1.0, 12, 1.3); pl.position.set((GX0 + GX1) / 2, floor + GC - 0.4, (GZ0 + GZ1) / 2); g.add(pl);
+    const pl2 = new THREE.PointLight(col([255, 246, 230]), 0.8, 10, 1.3); pl2.position.set(-3.6, floor + UH - 0.6, -5.0); g.add(pl2); }
+  // the windows: along the back wall, curtained (pale panels printed with ferns), and the three close together at the far end
+  { const SKY = tex(64, 96, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#a8cbe8'); gr.addColorStop(0.55, '#dceaf2'); gr.addColorStop(0.58, '#5a7a4a'); gr.addColorStop(1, '#7a8a6a'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
+    const dayWin = (x, z, nx, nz, w, y0, h, tr) => { const G = new THREE.Group(); G.position.set(x, floor, z); G.rotation.y = Math.atan2(nx, nz); g.add(G);
+      const B = (M, u, y, ww, hh, d) => { const k = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, d), M); k.position.set(u, y + hh / 2, d / 2); G.add(k); };
+      B(new THREE.MeshBasicMaterial({ map: SKY }), 0, y0, w, h + tr + 0.06, 0.01); for (const sd of [-1, 1]) B(PINE, sd * (w / 2 + 0.05), y0 - 0.02, 0.1, h + tr + 0.14, 0.06); B(PINE, 0, y0 + h + tr + 0.06, w + 0.24, 0.12, 0.06); B(PINEL, 0, y0 - 0.06, w + 0.2, 0.05, 0.16);
+      B(PINE, 0, y0 + h, w, 0.07, 0.05); B(PINE, 0, y0 + h / 2, w, 0.05, 0.04); B(PINE, 0, y0, 0.05, h, 0.04); }; const FERN = tex(64, 256, (c, w, h) => { c.fillStyle = '#eeeae0'; c.fillRect(0, 0, w, h); c.strokeStyle = '#8a9a7a'; c.lineWidth = 2; for (let y = 20; y < h; y += 52) { const x = (y / 52) % 2 ? 20 : 44; c.beginPath(); c.moveTo(x, y + 40); c.lineTo(x, y); c.stroke(); for (let k = 0; k < 7; k++) { c.beginPath(); c.moveTo(x, y + 6 + k * 5); c.lineTo(x - 9 + k, y + k * 5); c.moveTo(x, y + 6 + k * 5); c.lineTo(x + 9 - k, y + k * 5); c.stroke(); } } });
+    const CUR = new THREE.MeshLambertMaterial({ map: FERN, emissive: col([90, 88, 84]), emissiveMap: FERN }), ROD = mat([150, 112, 70], 0.35);
+    for (const z of [0.0, 2.65, 5.3]) { dayWin(GX0 + 0.02, z, 1, 0, 1.1, UP + 0.75, 1.45, 0.3);
+      for (const k of [-1, 1]) put(CUR, GX0 + 0.1, FU + 0.55, z + k * 0.76, 0.04, 2.0, 0.32); put(ROD, GX0 + 0.13, FU + 2.6 - 0.12, z, 0.03, 0.03, 2.1);
+      uwins.push({ x: GX0, z, nx: 1, nz: 0, half: 0.55, y0: FU + 0.75, y1: FU + 2.5, stand: { u: GX0 + 1.0, v: z } }); }
+    for (const x of [-5.45, -4.35, -3.25]) { dayWin(x, GZ1 - 0.02, 0, -1, 0.95, UP + 0.8, 1.45, 0.3); uwins.push({ x, z: GZ1, nx: 0, nz: -1, half: 0.48, y0: FU + 0.8, y1: FU + 2.5, stand: { u: x, v: GZ1 - 1.0 } }); }
+    dayWin(GX0 + 0.02, -5.0, 1, 0, 0.95, UP + 0.5, 2.1, 0.45); uwins.push({ x: GX0, z: -5.0, nx: 1, nz: 0, half: 0.48, y0: FU + 0.5, y1: FU + 3.0, stand: { u: GX0 + 1.0, v: -5.0 } }); }   // (the landing's tall window, picture 43)
+  // the furniture: pine tables and ladder-back chairs, the wingback, the side table, the plant stand, bookcases, the trophy cabinet
+  { const PN = mat([214, 166, 106], 0.34), PND = mat([186, 136, 80], 0.34), TEAL = mat([70, 128, 128], 0.42);
+    const chair = (x, z, a) => { const C = new THREE.Group(); C.position.set(x, FU, z); C.rotation.y = a; g.add(C); const B = (u, y, v, w, h, d) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), PND); k.position.set(u, y + h / 2, v); C.add(k); };
+      B(0, 0.44, 0, 0.42, 0.04, 0.4); for (const [u, v] of [[-0.18, -0.17], [0.18, -0.17]]) B(u, 0, v, 0.035, 0.44, 0.035); for (const u of [-0.18, 0.18]) B(u, 0, 0.18, 0.035, 0.98, 0.035); for (const y of [0.6, 0.74, 0.88]) B(0, y, 0.18, 0.36, 0.05, 0.025); };
+    const table = (x, z, w, d, n) => { put(PN, x, FU + 0.72, z, w, 0.05, d); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(PND, x + a * (w / 2 - 0.08), FU, z + b * (d / 2 - 0.08), 0.08, 0.72, 0.08);
+      for (let k = 0; k < n; k++) { const zz = z - d / 2 + d * (k % (n / 2) + 0.5) / (n / 2), s = k < n / 2 ? -1 : 1; chair(x + s * (w / 2 + 0.3), zz, s < 0 ? Math.PI / 2 : -Math.PI / 2); }
+      ublk(x - w / 2 - 0.35, x + w / 2 + 0.35, z - d / 2 - 0.05, z + d / 2 + 0.05); };
+    table(-4.35, 7.4, 0.95, 1.7, 4);   // (before the end windows, picture 38)
+    table(-4.2, 1.0, 0.95, 2.0, 6);    // (the long one, pictures 40, 41)
+    { const wx = -5.55, wz = 3.5, W = new THREE.Group(); W.position.set(wx, FU, wz); W.rotation.y = Math.PI / 2 - 0.35; g.add(W); const B = (u, y, v, w, h, d) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), TEAL); k.position.set(u, y + h / 2, v); W.add(k); };
+      B(0, 0, 0, 0.8, 0.42, 0.78); B(0, 0.42, -0.04, 0.6, 0.12, 0.66); B(0, 0.42, -0.36, 0.8, 0.82, 0.16); for (const s of [-1, 1]) { B(s * 0.36, 0.42, 0, 0.12, 0.26, 0.74); B(s * 0.34, 0.68, -0.26, 0.2, 0.52, 0.18); }
+      const cu = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.3, 0.12), mat([234, 226, 206], 0.5)); cu.position.set(0, 0.72, -0.22); W.add(cu); ublk(wx - 0.45, wx + 0.45, wz - 0.45, wz + 0.45); }
+    { const sx = GX0 + 0.3, sz = 5.3; put(PN, sx, FU + 0.72, sz, 0.42, 0.04, 0.95); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(PND, sx + a * 0.17, FU, sz + b * 0.42, 0.04, 0.72, 0.04);
+      put(mat([180, 150, 110], 0.4), sx, FU + 0.76, sz + 0.25, 0.06, 0.34, 0.06); const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 0.2, 14, 1, true), mat([240, 232, 210], 0.5)); sh.material.side = THREE.DoubleSide; sh.position.set(sx, FU + 1.18, sz + 0.25); g.add(sh);
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.08, 0.14, 12), mat([200, 196, 186], 0.4)); pot.position.set(sx, FU + 0.81, sz - 0.18); g.add(pot); for (let k = 0; k < 7; k++) { const lf = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), mat(k % 2 ? [196, 40, 50] : [50, 100, 50], 0.4)); lf.position.set(sx + Math.cos(k) * 0.1, FU + 0.95 + (k % 3) * 0.04, sz - 0.18 + Math.sin(k) * 0.1); lf.scale.y = 0.5; g.add(lf); }
+      ublk(GX0, sx + 0.25, sz - 0.5, sz + 0.5); }
+    { const px = GX1 - 0.45, pz = GZ1 - 0.45; put(PND, px, FU, pz, 0.28, 0.85, 0.28); const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.12, 0.2, 12), mat([170, 140, 100], 0.4)); pot.position.set(px, FU + 0.95, pz); g.add(pot);
+      for (let k = 0; k < 9; k++) { const lf = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), mat([70, 120, 70], 0.38)); lf.position.set(px + Math.cos(k * 2.4) * 0.22, FU + 1.1 + (k % 3) * 0.1, pz + Math.sin(k * 2.4) * 0.22); lf.scale.y = 0.55; g.add(lf); } ublk(px - 0.25, px + 0.25, pz - 0.25, pz + 0.25); }
+    shelves(PINE, PINEL, 'z', GX1 - 0.17, 4.9, 8.4, -1, 1.9, 6, 1.1, false, UP); ublk(GX1 - 0.36, GX1, 4.9, 8.4);
+    { const cx = -4.6, cz = GZ0 + 0.22, MAP = mat([214, 160, 96], 0.34), GL = new THREE.MeshBasicMaterial({ color: col([210, 224, 230]), transparent: true, opacity: 0.35 });   // (picture 39)
+      for (const a of [-1, 1]) for (const b of [-1, 1]) put(MAP, cx + a * 0.42, FU, cz + b * 0.1, 0.04, 0.75, 0.04); put(MAP, cx, FU + 0.75, cz, 1.0, 0.12, 0.34); put(MAP, cx, FU + 0.87, cz - 0.05, 0.96, 1.15, 0.24); put(GL, cx, FU + 0.92, cz + 0.08, 0.86, 1.05, 0.01); put(MAP, cx, FU + 2.02, cz, 1.06, 0.1, 0.34);
+      for (const [dx, y, r] of [[-0.25, 1.4, 0.09], [0.0, 1.45, 0.11], [0.25, 1.4, 0.09], [-0.15, 1.0, 0.1], [0.2, 1.0, 0.08]]) { const cup = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.6, 0.2, 14), mat([200, 202, 206], 0.75)); cup.position.set(cx + dx, FU + y, cz - 0.02); g.add(cup); }
+      const pq = tex(256, 96, (c, w, h) => { c.fillStyle = '#4a2a18'; c.fillRect(0, 0, w, h); c.fillStyle = '#e8d8a8'; c.font = 'bold 15px Georgia, serif'; c.textAlign = 'center'; c.fillText('The Louisa Vaughan Conrad Garden Room', w / 2, 24); c.font = '9px Georgia, serif'; for (let k = 0; k < 6; k++) c.fillRect(20, 38 + k * 9, w - 40, 2); });
+      const q = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.32), lit(pq, [130, 120, 110])); q.position.set(-5.75, FU + 1.75, GZ0 + 0.02); g.add(q);
+      put(mat([60, 40, 30], 0.3), -5.85, FU + 1.0, GZ0 + 0.015, 0.4, 0.5, 0.02); put(mat([214, 204, 186], 0.5), -5.85, FU + 1.05, GZ0 + 0.03, 0.3, 0.4, 0.01);
+      put(mat([196, 192, 176], 0.45), -3.65, FU, GZ0 + 0.32, 0.46, 1.35, 0.6); for (let k = 0; k < 4; k++) put(mat([150, 150, 146], 0.5), -3.65, FU + 0.25 + k * 0.32, GZ0 + 0.63, 0.14, 0.02, 0.02);
+      ublk(cx - 0.55, cx + 0.55, GZ0, GZ0 + 0.4); ublk(-3.9, -3.4, GZ0, GZ0 + 0.65); }
+    // the teen floor's counter along the opening's north rail, stools before it
+    { put(OAK, (OP.x0 + OP.x1) / 2 + 0.3, FU + 0.98, OP.z0 - 0.22, 2.6, 0.04, 0.42); for (const x of [-1.0, 1.0]) put(WHITE, (OP.x0 + OP.x1) / 2 + 0.3 + x, FU, OP.z0 - 0.22, 0.06, 0.98, 0.36);
+      for (const x of [0.4, 1.5, 2.6]) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 16), mat([176, 110, 60], 0.35)); st.position.set(x, FU + 0.72, OP.z0 - 0.75); g.add(st); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4; put(mat([176, 110, 60], 0.35), x + Math.cos(a) * 0.12, FU, OP.z0 - 0.75 + Math.sin(a) * 0.12, 0.03, 0.72, 0.03); } }
+      ublk(OP.x0, OP.x1 + 0.2, OP.z0 - 0.45, OP.z0); } }
+  // where you can stand up there: the landing, the hall, round the opening (not through its railing), the Garden Room by its door
+  const UM = 0.36, uarea = (x, z) => {
+    if (x >= GX0 + UM && x <= GX1 - UM && z >= GZ0 + UM && z <= GZ1 - UM) return true;
+    if (Math.abs(z - GD) < GDW / 2 && x > GX1 - UM - 0.05 && x < GX1 + UM + 0.05) return true;
+    if (x < GX1 + 0.12 && z > GZ0 - 0.12) return false;
+    if (x >= ST.x0 - 0.1 && x <= ST.x1 + 0.25 && z <= ST.z1 + 0.25) return false;
+    if (x >= OP.x0 - 0.25 && x <= OP.x1 + 0.25 && z >= OP.z0 - 0.25 && z <= OP.z1 + 0.25) return false;
+    return x >= SX0 + UM && x <= SX1 - UM && z >= SZ0 + UM && z <= SZ1 - UM; };
+  const up = { room: { x0: SX0 + 0.3, x1: SX1 - 0.3, z0: SZ0 + 0.2, z1: SZ1 - 0.3 }, area: uarea, blocks: ublocks, floor: FU, wins: uwins,
+    stairs: [{ x0: ST.x0, x1: ST.x0 + 1.4, z0: ST.z0 + 0.2, z1: ST.z1 + 0.3, to: 'Northeast Harbor Library', at: { x: 1.35, z: -7.55, dx: 1, dz: 0.25 } }] };
+  const stairs = [{ x0: ST.x1 - 0.3, x1: ST.x1 + 0.45, z0: ST.z0 + 0.25, z1: ST.z1 - 0.25, to: 'neh-up', at: { x: -5.2, z: -6.1, dx: 0.25, dz: 1 } }];
   // where you can stand: the reading room (the round end and the straight run), the stacks, the doorway between
   const M = 0.36, area = (x, z) => {
     if (z <= PZ - M && z >= AZ && x >= XL + M && x <= XR - M) return true;
@@ -2641,5 +2730,5 @@ export function buildNEH({ W = 13.3, D = 19.1, floor = 0.45, ceil = 3.85, door =
     if (x >= HX0 + M && x <= AXE - M && z >= HZ1 + M && z <= AZ1 - M) return true;
     return x >= SX0 + M && x <= SX1 - M && z >= SZ0 + M && z <= SZ1 - M; };
   blk(ST.x0 - 0.05, ST.x1 + 0.05, ST.z0, ST.z1);
-  return { group: g, room: { x0: SX0 + 0.3, x1: SX1 - 0.3, z0: AZ - AR + 0.3, z1: AZ1 - 0.3 }, area, blocks, floor, wins, ceil: floor + UH };
+  return { group: g, room: { x0: SX0 + 0.3, x1: SX1 - 0.3, z0: AZ - AR + 0.3, z1: AZ1 - 0.3 }, area, blocks, floor, wins, ceil: floor + UH, stairs, up };
 }
