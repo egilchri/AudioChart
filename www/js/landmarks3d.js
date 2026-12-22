@@ -313,7 +313,7 @@ function buildLibrary(b, wx, wz) {
     const I = buildInterior({ W, D, floor: 1.1, ceil: E - 1.9, doors: [{ side: 'x-', at: 0, w: 1.7, h: 2.7 }], windows: [...sides.filter(o => !walled(o)).map(o => ({ ...o, y0: 1.6, h: 2.75, w: 1.3 })), { side: 'z+', at: 0, y0: 1.6, h: 2.3, w: 1.5, arch: true }, { side: 'z+', at: -1.45, y0: 1.6, h: 2.55, w: 0.85 }, { side: 'z+', at: 1.45, y0: 1.6, h: 2.55, w: 0.85 }], vault: 1.1 });   // (v1285: the Renascence book taken out, asked)   // (v1282: the vault under the cornice's slab, E - 0.7)
     I.group.visible = false; L.add(I.group);
     const name = b.n || 'the library', i = INTERIORS.findIndex(e => e.name === name);
-    const e = { name, label: 'the Reading Room', panes, frame: L, inside: I.group, room: I.room, blocks: I.blocks, floor: I.floor, wins: I.wins, book: I.book, door: { x: -W / 2, z: 0, w: 1.7, out: -1 } };
+    const e = { name, label: 'the Reading Room', panes, frame: L, inside: I.group, room: I.room, blocks: I.blocks, floor: I.floor, wins: I.wins, book: I.book, door: { x: -W / 2, z: 0, w: 1.7, out: -1 }, start: { x: W / 2 - 2.6, z: 7.6, dx: 1, dz: 0 } };   // (v1309, asked: in, the harbour out of the east window at the south end)
     if (i >= 0) INTERIORS[i] = e; else INTERIORS.push(e); }
   // the cupola: a square base on the ridge, an octagonal lantern with arched openings, a dome and the weathervane
   const cz = b.cz || 0;
@@ -816,7 +816,7 @@ function buildLibroom(b, wx, wz) {
     windows: (S.wins || []).map(o => ({ side: o.side, at: o.at, w: o.w || 1.1, h: o.h || 1.9, y0: fl + (o.y0 ?? 0.8) })), seed: 5 });
   I.group.visible = false; L.add(I.group);
   const name = b.n || 'the library', i = INTERIORS.findIndex(e => (e.key || e.name) === name);
-  const e = { name, label: S.label || 'the reading room', panes: [], frame: L, inside: I.group, room: I.room, area: I.area, blocks: I.blocks, floor: I.floor, wins: I.wins, book: I.book, door: { x: x0, z: dr.at, w: dr.w, out } };
+  const e = { name, label: S.label || 'the reading room', panes: [], frame: L, inside: I.group, room: I.room, area: I.area, blocks: I.blocks, floor: I.floor, wins: I.wins, book: I.book, door: { x: x0, z: dr.at, w: dr.w, out }, start: S.start || null };   // (v1309, asked: start: where Go inside stands you, if not just inside the door)
   if (i >= 0) INTERIORS[i] = e; else INTERIORS.push(e);
   if (S._outside) { e.panes.push(...S._outside); delete S._outside; }
   // (v1308, the user's blueprint) Rockland: the 2001 hall west of the 1903 building, in at the main entrance's doors on its

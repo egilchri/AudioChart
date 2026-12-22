@@ -270,7 +270,8 @@
      },
      "part": -0.95,
      "style": "neh",
-     "label": "the reading room"
+     "label": "the reading room",
+     "start": { "x": -0.8, "z": -13.0, "dx": 0, "dz": 1 }
     }
    },
    {
@@ -928,7 +929,8 @@
       }
      ],
      "style": "nh",
-     "label": "the reading room"
+     "label": "the reading room",
+     "start": { "x": 1.2, "z": -3.0, "dx": 0, "dz": 1 }
     }
    }
   ]
@@ -1430,6 +1432,7 @@
      "front": "bernard",
      "style": "bernard",
      "label": "the 1922 reading room",
+     "start": { "x": 0.7, "z": 1.9, "dx": -0.15, "dz": -1 },
      "door": {
       "side": "x+",
       "at": 0,

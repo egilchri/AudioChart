@@ -2105,8 +2105,8 @@ function doorNear(x, z, r = 25) {   // the nearest door within r m, outside
 function goInside(I) {
   if (!ground || !eye) return;
   ground.endRoute?.(); ground.mode = 'walk'; ground.turnTo = null; ground.pending = null;
-  const D = I.door, p = inWorld(I, D.x - D.out * 1.3, 0, D.z);
-  eye.lon = lonOf(p.x); eye.lat = latOf(p.z); eye.az = azOf(I, -D.out, 0); eye.pitch = 2; eye.inside = I; eye.goal = null;
+  const D = I.door, S0 = I.start, p = S0 ? inWorld(I, S0.x, 0, S0.z) : inWorld(I, D.x - D.out * 1.3, 0, D.z);   // (v1309, asked: North Haven in its big room, Bass Harbor in its fireplace room)
+  eye.lon = lonOf(p.x); eye.lat = latOf(p.z); eye.az = S0 ? azOf(I, S0.dx, S0.dz) : azOf(I, -D.out, 0); eye.pitch = 2; eye.inside = I; eye.goal = null;
   showRooms(I);
   ground.sync?.(); signT = 0;
 }
@@ -5856,6 +5856,7 @@ window.__bay3d = {   // for AudioChart (returning to the chart where you were) a
   standInside: (lx, lz, lookX, lookZ, k = 0, pitch = 0) => {   // (v1272, for tests) at street level: stand in a room (INTERIORS[k]) at (lx, lz) in its frame, looking (lookX, lookZ)
     const I = typeof k === 'string' ? INTERIORS.find(e => e.key === k) || INTERIORS.find(e => e.name === k) : INTERIORS[k]; if (!I || !ground || !eye) return false; goInside(I);
     const w = inWorld(I, lx, 0, lz); eye.lon = lonOf(w.x); eye.lat = latOf(w.z); eye.az = azOf(I, lookX, lookZ); eye.pitch = pitch; return true; },
+  goInsideLib: name => teleportInside(LIBRARIES.find(L => L.name === name && !L.key)),   // (v1309, for tests: the Go inside menu's way in)
   eyeLocal: () => eye?.inside ? { ...inLocal(eye.inside, wx(eye.lon), wz(eye.lat)), key: eye.inside.key || eye.inside.name } : null,   // (v1293, for tests)
   interiorInfo: k => { const I = INTERIORS.find(e => e.key === k) || INTERIORS.find(e => e.name === k); return I ? { door: I.door, links: I.links, room: I.room, name: I.name, label: I.label, blocks: I.blocks } : null; },   // (v1293, for tests)
   standAt: (lon, lat, az, pitch = 0) => { if (!ground || !eye) return false; eye.lon = lon; eye.lat = lat; eye.az = az; eye.pitch = pitch; return true; },   // (v1289, for tests: the walker, outdoors, at a spot facing a bearing)

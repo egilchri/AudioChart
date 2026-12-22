@@ -1,5 +1,14 @@
 # Changelog
 
+## v1309 — Rockland's two desks from photographs; where each library starts you
+- Rockland, from the 2011 Library Space Traveler blog tour and the City of Rockland's library gallery (refs kept locally in design/buildings/work/rockland_desk_refs, not committed):
+  - The east desk in the vaulted hall is one horseshoe of raised cherry panels in two tiers under a pale green counter, with a tall unit of open shelves across its back (binders on them) and the staff opening at its north-west corner. It replaces the split ring.
+  - The main hall's desk is an oval of horizontal mahogany planks under a granite counter, books stood along its front, a brass plate and book drop, a straight back counter facing the arch. It now stands 3 m in front of the granite wall, not by the west doors, on a disc of pale stone with a dark band, green carpet round it.
+  - The main hall is shortened from 19 m to 7.5 m (west doors at x −13). The west doors are glass now: you see out to the parking lot. A half-round window over them.
+  - On the granite wall: a cherry-cased doorway north of the arch, an elevator south of it (the user). South of the desk, through a wide opening by the granite wall, the children's room (the user; the blog's photo taken from it): picture-book shelves, the alphabet rug, a round table and small chairs, an armchair.
+- Go inside now starts you where the user asked (new optional `start` on a room, building record `in.start` or set in landmarks3d.js): North Haven in the big room, Bass Harbor in the 1922 fireplace room, Northeast Harbor in the reading room facing its fireplace, Camden at the east window over the harbour.
+- Northeast Harbor: the two figures at the front desk are gone (the user: they looked like dolls).
+
 ## v1308 — Rockland Public Library rebuilt from the blueprint
 - Built from the main-floor blueprint drawn with the user (design/buildings/rockland_blueprint) and their photographs of 2026-12-19.
 - The "waterfall" is gone. It was a pit in NOAA's lidar ground in the garden court north of the library, down to 3 m below sea level. The ground shader drew it as water with boulders round its rim. terrain3d.js now fills listed pits (PITS) in the 3 m ground as it's read.
