@@ -2138,7 +2138,8 @@ function goOutside() {
   ground?.sync?.(); signT = 0;
 }
 const inDoorway = (I, u, v) => (I.links || []).some(Lk => { const d = (u - Lk.x) * Lk.out; return d > -1.0 && d < 0.6 && Math.abs(v - Lk.z) < Lk.w / 2 - 0.3 && (Lk.joined ??= joined(I, Lk)); });   // (v1295)
-const freeIn = (I, u, v) => { const R = I.room; return ((I.area ? I.area(u, v) : u >= R.x0 && u <= R.x1 && v >= R.z0 && v <= R.z1) || inDoorway(I, u, v)) && !I.blocks.some(b => u > b[0] - 0.4 && u < b[1] + 0.4 && v > b[2] - 0.4 && v < b[3] + 0.4); };
+const freeIn = (I, u, v) => { const R = I.room; return ((I.area ? I.area(u, v) : u >= R.x0 && u <= R.x1 && v >= R.z0 && v <= R.z1) || inDoorway(I, u, v)) && !I.blocks.some(b => u > b[0] - BODY && u < b[1] + BODY && v > b[2] - BODY && v < b[3] + BODY); };
+const BODY = 0.28;   // (v1309, the user: "it's too hard to move around inside": the room kept round furniture, was 0.4 m)
 // (v1272, asked: "I want to be able to move around the main reading room, and also look out the windows") a tap or click
 // inside: you walk that way, as far as the floor goes or the furniture lets you, and end facing where you tapped; tap a
 // window and you're at it, looking out
@@ -5856,6 +5857,8 @@ window.__bay3d = {   // for AudioChart (returning to the chart where you were) a
   standInside: (lx, lz, lookX, lookZ, k = 0, pitch = 0) => {   // (v1272, for tests) at street level: stand in a room (INTERIORS[k]) at (lx, lz) in its frame, looking (lookX, lookZ)
     const I = typeof k === 'string' ? INTERIORS.find(e => e.key === k) || INTERIORS.find(e => e.name === k) : INTERIORS[k]; if (!I || !ground || !eye) return false; goInside(I);
     const w = inWorld(I, lx, 0, lz); eye.lon = lonOf(w.x); eye.lat = latOf(w.z); eye.az = azOf(I, lookX, lookZ); eye.pitch = pitch; return true; },
+  pathTest: (k, u0, v0, u1, v1) => { const I = INTERIORS.find(e => e.key === k) || INTERIORS.find(e => e.name === k && !e.key); const P = I && roomPath(I, u0, v0, u1, v1); return P ? P.map(q => [+q.u.toFixed(2), +q.v.toFixed(2)]) : null; },   // (v1309, for tests: a way across a room, or null)
+  freeTest: (k, u, v) => { const I = INTERIORS.find(e => e.key === k) || INTERIORS.find(e => e.name === k && !e.key); return I ? freeIn(I, u, v) : null; },   // (v1309, for tests)
   goInsideLib: name => teleportInside(LIBRARIES.find(L => L.name === name && !L.key)),   // (v1309, for tests: the Go inside menu's way in)
   eyeLocal: () => eye?.inside ? { ...inLocal(eye.inside, wx(eye.lon), wz(eye.lat)), key: eye.inside.key || eye.inside.name } : null,   // (v1293, for tests)
   interiorInfo: k => { const I = INTERIORS.find(e => e.key === k) || INTERIORS.find(e => e.name === k); return I ? { door: I.door, links: I.links, room: I.room, name: I.name, label: I.label, blocks: I.blocks } : null; },   // (v1293, for tests)

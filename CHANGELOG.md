@@ -1,5 +1,17 @@
 # Changelog
 
+## v1310 — Northeast Harbor's long hall; room to move about inside
+- Northeast Harbor (the user; their photographs 45-48): the long hall south from the lobby, to your left as you face the front desk, through a new opening in the lobby's end wall. It has white walls over oak wainscot, square-patterned carpet and strip lights hung on rods.
+  - West wall: the Joy Road Society's green donor board, a deacon's bench, a gilt-framed painting, the restrooms.
+  - East wall: a slanted display case, coat hooks, the program room's oak door stood open on its bright rug, and the painted map of Mount Desert Island near the end. The island is traced from the chart's own coastline (MDI_OUTLINE).
+  - An alcove at the end: an oak cabinet, plants, a little framed map, the exit sign.
+  - It's part of the main room's walkable area: you can walk from the fireplace to the end of the hall.
+- Moving about inside is easier (the user: "it's too hard to move around inside"):
+  - Every library: the clearance kept round furniture drops from 0.4 m to 0.28 m (bay3d.js BODY).
+  - Rockland: the east desk is smaller, with a way past on either side. The main-hall desk stands a little further from the granite wall, and the computer tables moved north, so you can walk round behind it to the arch. Tested both ways through the arch.
+  - Northeast Harbor's reading room: the potted plant moved into the corner, and the long table's block is the table itself, so there's a way from the fireplace to the stacks.
+- Test hooks: __bay3d.pathTest, freeTest, goInsideLib.
+
 ## v1309 — Rockland's two desks from photographs; where each library starts you
 - Rockland, from the 2011 Library Space Traveler blog tour and the City of Rockland's library gallery (refs kept locally in design/buildings/work/rockland_desk_refs, not committed):
   - The east desk in the vaulted hall is one horseshoe of raised cherry panels in two tiers under a pale green counter, with a tall unit of open shelves across its back (binders on them) and the staff opening at its north-west corner. It replaces the split ring.
