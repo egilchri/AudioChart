@@ -1,5 +1,13 @@
 # Changelog
 
+## v1333 — The British Museum, from photographs (Ted's Birdseye only)
+
+- Asked: "And after that, the British Museum?". Smirke's south front with its 44 Ionic columns, each where OpenStreetMap has it;
+  the pediment's figures; the porch, great door and steps; the residences; the forecourt's lawns, lamps, railings and gates; the
+  Great Court's glass roof round the Reading Room's green dome; the King Edward VII front on Montague Place.
+- New: www/js/britishmuseum3d.js; www/js/masonry3d.js, the classical stonework taken out of buckingham3d.js for both to use.
+  tag_landmarks.py marks the Museum's footprints. Its galleries and exhibits come next.
+
 ## v1332 — Buckingham Palace and the Victoria Memorial, from photographs (Ted's Birdseye only)
 
 - Asked: "Can you start on sharpening up buckingham palace?". It was plain blocks. Now modelled over its OpenStreetMap footprints
