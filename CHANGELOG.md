@@ -1,5 +1,17 @@
 # Changelog
 
+## v1336 — Central Park's trees, each where it stands (Ted's Birdseye only)
+
+- Asked: "start on the trees, and how do I find the rocks?". The round-ball trees were guesses, some of them in the Lake. Now
+  14,443 trees measured from New York City's lidar: where each stands, how high, how wide. None in water, on a road or a path.
+- Trunks, limbs and clumps of leaves in six shapes (round, elm, plane, conifer, blossom, pin oak). About 280 have their kind from
+  the city's tree survey or OpenStreetMap, the Mall's are its elms, 67 read as evergreen in the leaf-off photo; every
+  other kind is a guess from size, not surveyed.
+- 🔍 Search knows the park's rocks: "rock", "rocks" or "central park" lists them; also the Ramble, the Mall, the Lake, the North Woods.
+- The park's close-up ground photo (early spring's): its navy shadows and brown grass brought nearer to summer.
+- New: `www/js/parktrees3d.js`, `www/data/trees/`, `design/parks/fetch_canopy.py`, `design/parks/build_trees.py`. Only for a bay
+  with `parkTrees` in regions3d.js.
+
 ## v1335 — Central Park's rock formations, from lidar and photographs (Ted's Birdseye only)
 
 - Asked: "Let's drill down on Central park and make it super realistic. Let's start with the rock formations". The 10 m ground

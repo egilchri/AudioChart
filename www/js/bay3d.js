@@ -658,6 +658,7 @@ const airports = [];   // (the region's airports' ground, v1111: below, once the
 const OV_STRIDE = ov.w * ov.h > 1.2e6 ? 2 : 1;
 const ovMats = new Set();
 for (const P of ovPieces) { P.mesh = gridMesh(ov, P.rect, OV_STRIDE, PLAIN, yOf); scene.add(P.mesh); }
+let parkTrees = null;   // (Central Park's own trees: parktrees3d.js, below)
 let parkRocks = null;   // (Central Park's bedrock: parkrocks3d.js, below)
 function heightAt(lon, lat) {
   for (const T of tiles) {
@@ -953,6 +954,7 @@ function treeSpots(T, dem) {
     if (dem.elev[i] <= 0.6 || dem.canopy[i] < 0.45 || dem.rock?.[i] > 0.25) continue;   // (none on a cliff's face: v1191)
     const lon = dem.west + (x + rnd()) * dem.dx, lat = dem.north - (y + rnd()) * dem.dy;
     if (lon < T.w || lon >= T.e || lat < T.s || lat >= T.n) continue;   // the overlap belongs to the neighbour
+    if (parkTrees?.covers(wx(lon), wz(lat))) { rnd(); rnd(); rnd(); rnd(); rnd(); rnd(); continue; }   // (a park with its own trees, each where it stands)
     if (trackNear?.(wx(lon), wz(lat), BROADLEAF ? 13 : 9) || roadNear?.(wx(lon), wz(lat), BROADLEAF ? 7 : 4)) { rnd(); rnd(); rnd(); rnd(); rnd(); rnd(); continue; }   // (v1163: a city's round crowns, up to 7 m across, kept off the track too: a cab looked into them)
     if (BROADLEAF) {   // a city's trees (v1032): shorter, round crowns, a lighter green
       const hgt = 7 + rnd() * 8;
@@ -976,6 +978,7 @@ const TREES = (() => {
 let treesDirty = false, treeFogCut = -Infinity;   // above a fog bank, trees standing in it are hidden (v871)
 function updateTrees() {
   const cp = camera.position, on = view.dist < DETAIL_BELOW;
+  if (parkTrees) { if (treesDirty) parkTrees.dirty(); parkTrees.update(camera, on, treeFogCut); }
   const moved = !TREES.at || Math.hypot(cp.x - TREES.at.x, cp.y - TREES.at.y, cp.z - TREES.at.z) > Math.max(40, view.dist * 0.06);
   if (!treesDirty && !moved) return;
   treesDirty = false; TREES.at = cp.clone();
@@ -1089,6 +1092,11 @@ if (REG.parkRocks && !EMPTY && !NYCLIVE) import('./parkrocks3d.js').then(m => m.
   wrap: map => { const m2 = new THREE.MeshLambertMaterial({ map }); return detailPhoto(ownPhoto(seabed(m2))); } })).then(p => {
   parkRocks = p; for (const T of tiles) if (T.spots) p.seat(T.spots, SP); treesDirty = true; try { updateCredit(); } catch (_) {}
 }).catch(err => console.warn('[bay3d] park rocks', err));
+// and its trees (asked: "start on the trees"): each one where the city's lidar has it (parktrees3d.js; design/parks/build_trees.py)
+if (REG.parkTrees && !EMPTY && !NYCLIVE) import('./parktrees3d.js').then(m => m.makeParkTrees({ scene, url: `./data/trees/${REG.parkTrees}`, wx, wz, aniso: ANISO,
+  ground: (x, z) => tiles.some(T => T.state === 'ready' && x >= T.x0 && x < T.x1 && z >= T.z0 && z < T.z1) ? heightAt(lonOf(x), latOf(z)) : null })).then(p => {
+  parkTrees = p; for (const T of tiles) if (T.state === 'ready' && T.dem?.canopy) T.spots = treeSpots(T, T.dem); treesDirty = true; try { updateCredit(); } catch (_) {}
+}).catch(err => console.warn('[bay3d] park trees', err));
 
 const DETAIL_BELOW = 7000;   // camera distance under which 10 m tiles load
 function updateTiles() {
@@ -1139,7 +1147,7 @@ const VER = (self.BIRDSEYE_VERSION || self.APP_VERSION) ? `${self.BIRDSEYE_VERSI
 creditEl.textContent = VER + creditEl.textContent;
 function updateCredit() {
   const shown = townList.filter(t => t.group);
-  creditEl.textContent = VER + (REG.armchair && !EMPTY && !NYCLIVE ? OPENWATERS_CREDIT + ' · ' : '') + (EMPTY ? 'Land and seabed NOAA NCEI CUDEM · Photos USDA NAIP' : REG.credit ? REG.credit : `Elevation USGS 3DEP · Photos ${PHOTO_SOURCES.has('usgs') && !PHOTO_SOURCES.has('naip') ? 'USGS The National Map' : PHOTO_SOURCES.has('usgs') ? 'USDA NAIP, USGS The National Map' : 'USDA NAIP'}${PHOTO_SOURCES.has('maine') ? ', Maine GeoLibrary' : ''}${PHOTO_SOURCES.has('nys') ? ', NYS ITS' : ''}`) + (parkRocks ? ' · ' + parkRocks.credit : '') + (bridges ? ' · ' + bridges.credit : '') + (freeway ? ' · ' + freeway.credit : '') + (airports.length ? ' · ' + airports[0].credit : '') + (shown.length ? ' · Buildings © OpenStreetMap contributors' + (shown.some(t => /Microsoft/.test(t.credit)) ? ', Microsoft' : '') + (shown.some(t => /NYC Open Data/.test(t.credit)) ? ', NYC Open Data' : '') : '');
+  creditEl.textContent = VER + (REG.armchair && !EMPTY && !NYCLIVE ? OPENWATERS_CREDIT + ' · ' : '') + (EMPTY ? 'Land and seabed NOAA NCEI CUDEM · Photos USDA NAIP' : REG.credit ? REG.credit : `Elevation USGS 3DEP · Photos ${PHOTO_SOURCES.has('usgs') && !PHOTO_SOURCES.has('naip') ? 'USGS The National Map' : PHOTO_SOURCES.has('usgs') ? 'USDA NAIP, USGS The National Map' : 'USDA NAIP'}${PHOTO_SOURCES.has('maine') ? ', Maine GeoLibrary' : ''}${PHOTO_SOURCES.has('nys') ? ', NYS ITS' : ''}`) + (parkRocks ? ' · ' + parkRocks.credit : '') + (parkTrees ? ' · ' + parkTrees.credit : '') + (bridges ? ' · ' + bridges.credit : '') + (freeway ? ' · ' + freeway.credit : '') + (airports.length ? ' · ' + airports[0].credit : '') + (shown.length ? ' · Buildings © OpenStreetMap contributors' + (shown.some(t => /Microsoft/.test(t.credit)) ? ', Microsoft' : '') + (shown.some(t => /NYC Open Data/.test(t.credit)) ? ', NYC Open Data' : '') : '');
 }
 // An airport's ground (v1111, requested: "let's add lots of detail to San Francisco Airport"; airport3d.js): her
 // runways and their markings, taxiways, aprons, lights, jet bridges, tower, AirTrain, set on the 10 m elevation the
@@ -3876,6 +3884,7 @@ if (NYCLIVE) {
     const places = () => [
       ...LIBRARIES.map(L => ({ name: libLabel(L), kind: 'Library: go inside', go: () => goLibrary(L) })),
       ...townList.map(t => ({ name: t.name, kind: 'Neighbourhood', go: () => goTown(t) })),
+      ...(REG.sights || []).map(([name, kind, lat, lon, dist, az]) => ({ name, kind, tags: /rock/.test(kind) ? 'rock rocks central park rocks' : 'central park', go: () => { markCurrent(null); flyTo({ x: wx(lon), z: wz(lat), dist, tilt: 58 * DEG, az: az * DEG }, 3200); } })),
       ...(bridges?.places || []).map(b => ({ name: b.name, kind: 'Bridge', go: () => { markCurrent(null); flyTo(bridgeView(b), 3200); } })),
       ...placesGJ.features.filter(f => f.geometry?.type === 'Point' && f.properties?.name && inBay(f.geometry.coordinates)).map(f => ({ name: f.properties.name, kind: 'Place', lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] })),
     ];

@@ -236,7 +236,7 @@ async function nysPhoto(w, s, e, n, maxPx) {
     const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const g = cv.getContext('2d');
     g.drawImage(img, 0, 0); g.globalCompositeOperation = 'screen'; g.globalAlpha = 0.5; g.drawImage(img, 0, 0);
     img.close?.(); img = await createImageBitmap(cv); cv.width = cv.height = 0;
-    PHOTO_SOURCES.add('nys'); return { img, ...b }; } finally { clearTimeout(kill); }
+    PHOTO_SOURCES.add('nys'); return { img, ...b, spring: true }; } finally { clearTimeout(kill); }
 }
 export async function finePhoto(w, s, e, n, maxPx = 3200) {
   if (PHOTO_WMS) return wmsPhoto(w, s, e, n, Math.min(maxPx, 2048));
@@ -269,18 +269,25 @@ export async function finePhoto(w, s, e, n, maxPx = 3200) {
 // The close-up photo layer (v1255 in Bird's-eye; v1262 shared with the helm): one sharper photo where you're looking,
 // laid over every ground material wrapped with detailPhoto() in its shader, faded out at its box's edges. DETAIL keeps
 // its texture, its box (world x0, z0, x1, z1) and the fetch's bookkeeping; showDetail() puts a fetched photo in.
-export const DETAIL = { tex: { value: null }, rect: { value: new THREE.Vector4(0, 0, -1, -1) }, on: { value: 0 }, busy: false, key: '', still: 0, last: '' };
+// (the State's photo is early spring's: its long shadows navy blue, its ground bare and brown under trees drawn in leaf. The
+// shadows to a plain dark, the brown part of the way to grass; a pool's blue and a path's grey left alone)
+export const SUMMER = `vec3 summer(vec3 c) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c.g = max(c.g, min((c.r + c.b) * 0.5, c.g * 1.18));   // (its purple cast)
+  float sat = (c.b - c.r) / max(l, 0.004), navy = smoothstep(0.0, 0.35, sat) * (1.0 - smoothstep(0.05, 0.12, l) * smoothstep(0.95, 1.4, sat)) * (1.0 - smoothstep(0.2, 0.36, l));
+  c = mix(c, l * vec3(1.0, 1.02, 0.74) + vec3(0.012, 0.013, 0.007), navy);
+  float brown = smoothstep(1.15, 1.7, c.r / max(c.b, 0.004)) * (1.0 - smoothstep(0.16, 0.34, l)); return mix(c, l * vec3(0.88, 1.10, 0.42), 0.5 * brown); }`;
+export const DETAIL = { spring: { value: 0 }, tex: { value: null }, rect: { value: new THREE.Vector4(0, 0, -1, -1) }, on: { value: 0 }, busy: false, key: '', still: 0, last: '' };
 DETAIL.tex.value = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); DETAIL.tex.value.needsUpdate = true;
 export function detailPhoto(mat) {
   const was = mat.onBeforeCompile, key = mat.customProgramCacheKey, DET = DETAIL;
   mat.onBeforeCompile = (sh, r) => {
     was?.call(mat, sh, r);
-    sh.uniforms.uDet = DET.tex; sh.uniforms.uDetRect = DET.rect; sh.uniforms.uDetOn = DET.on;
+    sh.uniforms.uDet = DET.tex; sh.uniforms.uDetRect = DET.rect; sh.uniforms.uDetOn = DET.on; sh.uniforms.uDetSpring = DET.spring;
     sh.vertexShader = 'varying vec2 vDetW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vDetW = (modelMatrix * vec4(transformed, 1.0)).xz;');
-    sh.fragmentShader = 'uniform sampler2D uDet;\nuniform vec4 uDetRect;\nuniform float uDetOn;\nvarying vec2 vDetW;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    sh.fragmentShader = 'uniform sampler2D uDet;\nuniform vec4 uDetRect;\nuniform float uDetOn;\nuniform float uDetSpring;\nvarying vec2 vDetW;\n' + SUMMER + '\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
   if (uDetOn > 0.0) { vec2 du = (vDetW - uDetRect.xy) / (uDetRect.zw - uDetRect.xy);
     vec2 eg = min(du, 1.0 - du); float k = smoothstep(0.0, 0.12, min(eg.x, eg.y)) * uDetOn;
-    if (k > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(uDet, du).rgb, k); }`);
+    if (k > 0.0) { vec3 dc = texture2D(uDet, du).rgb; if (uDetSpring > 0.5) dc = summer(dc); diffuseColor.rgb = mix(diffuseColor.rgb, dc, k); } }`);
   };
   mat.customProgramCacheKey = () => (key ? key.call(mat) : '') + '+det';
   return mat;
@@ -288,7 +295,7 @@ export function detailPhoto(mat) {
 export function showDetail(ph, aniso = 8) {
   const t = new THREE.Texture(ph.img); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
   const old = DETAIL.tex.value; DETAIL.tex.value = t; old.image?.close?.(); old.dispose();
-  DETAIL.rect.value.set(wx(ph.west), wz(ph.north), wx(ph.east), wz(ph.south)); DETAIL.on.value = 1;
+  DETAIL.rect.value.set(wx(ph.west), wz(ph.north), wx(ph.east), wz(ph.south)); DETAIL.on.value = 1; DETAIL.spring.value = ph.spring ? 1 : 0;
 }
 
 // Sample a photo onto a DEM grid: one RGBA value per cell.

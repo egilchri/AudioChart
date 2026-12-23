@@ -92,7 +92,7 @@ float rkBump(vec3 p, float fine) { vec2 f = rkUV(p); f.y += rkWarp(f);
     vec3 ph = texture2D(uRk, uv).rgb, far = textureLod(uRk, uv, 5.5).rgb;
     float l = dot(ph, vec3(0.2126, 0.7152, 0.0722)), lf = dot(far, vec3(0.2126, 0.7152, 0.0722));
     // trodden earth round it, as the photo has it
-    vec3 dirt = ph * vec3(1.12, 1.0, 0.86) * 1.15;
+    vec3 dirt = summer(ph) * vec3(1.06, 1.0, 0.92) * 1.4;
     float worn = smoothstep(-3.2, -0.3, e) * smoothstep(0.3, 0.62, rkF(q * 0.33 + 5.0) + 0.16 * smoothstep(-2.0, 0.0, e));
     diffuseColor.rgb = mix(diffuseColor.rgb, dirt, worn * 0.8 * (1.0 - rkOn));
     if (rkOn > 0.0) {

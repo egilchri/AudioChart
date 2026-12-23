@@ -97,6 +97,12 @@ export const REGIONS3D = {
     hero: { lon: -74.017, lat: 40.706, dist: 4200, az: 42, tilt: 75 },   // (v1165: the opening shot: Lower Manhattan's towers from over the Upper Bay, Liberty before them)
     streets: true,   // (v1193: its streets in asphalt, sidewalks and markings, round the building areas: www/data/streets/, design/streets; streets3d.js)
     cliffs: true,   // (v1191: the Palisades, from OSM's natural=cliff: www/data/cliffs/, design/cliffs; bay3d.js)
+    // (sights 🔍 Search flies to, close: [name, kind, lat, lon, distance m, looking °]; "how do I find the rocks?")
+    sights: [['Umpire Rock (Rat Rock)', 'Central Park rock', 40.76917, -73.97775, 130, 330], ['The Hernshead', 'Central Park rock', 40.77753, -73.97279, 130, 300], ['Summit Rock', 'Central Park rock', 40.78314, -73.97004, 160, 330],
+      ['Vista Rock (Belvedere Castle)', 'Central Park rock', 40.77941, -73.96907, 170, 180], ['Overlook Rock', 'Central Park rock', 40.76627, -73.97311, 120, 330], ['Crime Busters Rock', 'Central Park rock', 40.76783, -73.97561, 120, 330],
+      ["Children's Rock", 'Central Park rock', 40.76994, -73.96962, 120, 300], ['Great Hill', 'Central Park rock', 40.79694, -73.95889, 220, 330], ['Worthless Boulder', 'Central Park rock', 40.79831, -73.95476, 110, 330],
+      ['North Woods', 'Central Park', 40.7984, -73.9556, 300, 200], ['The Mall and Literary Walk', 'Central Park', 40.7717, -73.9719, 260, 20], ['The Ramble', 'Central Park', 40.7776, -73.9697, 350, 330], ['The Lake', 'Central Park', 40.7763, -73.9721, 500, 330]],
+    parkTrees: 'central-park',   // (its trees, each where the lidar has it: www/data/trees/; parktrees3d.js)
     parkRocks: 'central-park',   // (Central Park's outcrops, from lidar and photos: www/data/rocks/, design/parks; parkrocks3d.js)
     rail: 'new-york-harbor',   // (v1154: the subway, PATH, the LIRR, Metro-North and NJ Transit's tracks, tunnels marked; the MTA's live trains)
     armchair: true,   // (v1044: no chart in AudioChart; Bird's-eye leaves out what leads to one: bay3d.js)
