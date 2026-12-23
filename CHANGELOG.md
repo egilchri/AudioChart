@@ -9,6 +9,15 @@
 - The Memorial's pools were sea in the ground data (fill_pools.py), and the far landscape stood through the ground at the edge
   between two tiles (sinkOverview): both drew a sandy slope over its steps.
 
+## v1331 — The London Eye as itself (Ted's Birdseye only)
+
+- Asked: "that big ferris wheel along the Thames ... much more realistic". It had been a ring of stepped slabs from the map's
+  building parts. Now: the braced three-chord rim, 64 spoke cables and 16 rotation cables, the hub and spindle, the two leaning
+  legs and backstays, the yellow drive platforms, the boarding deck, and 32 glass capsules with people in them.
+- It turns as it does, clockwise seen from across the river, once in 30 minutes, the capsules staying level. Pink at night.
+- New: `www/js/londoneye3d.js`, `design/london/build_eye.py` (run after `build_moored.py`: takes the map's 426 parts out of the
+  Westminster tile); look page `design/pending/thames-look/eye.html`. Loaded only for a bay with `eye` in regions3d.js.
+
 ## v1330 — A drone to drag onto the map and fly (Ted's Birdseye only)
 
 - Asked: "Let's setup a drone icon next to little man icon that we can drag onto the map, and fly around, like over the river at

@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#a9bccb}</style>
+<script type="importmap">{ "imports": { "three": "../../../www/js/lib/three/three.module.min.js" } }</script></head><body>
+<script type="module">
+// (v1331) the London Eye: from the north bank, the hub, a capsule, the platforms; ?night=1
+import * as THREE from 'three';
+import { makeEye } from '../../../www/js/londoneye3d.js';
+const night = new URLSearchParams(location.search).get('night'), r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(1400, 1000); document.body.appendChild(r.domElement); r.setScissorTest(true);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(night ? 0x0b1220 : 0x7fa8d0);
+sc.add(new THREE.HemisphereLight(0xdfe8f0, 0x5a6066, night ? 0.25 : 1.6)); const sun = new THREE.DirectionalLight(0xfff4e0, night ? 0.1 : 2.2); sun.position.set(-60, 80, 35); sc.add(sun);
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshLambertMaterial({ color: 0x6d6a55 })); sea.rotation.x = -Math.PI / 2; sc.add(sea);
+const e = makeEye({ wx: () => 0, wz: () => 0, bearing: 0 }); sc.add(e.group); e.night(night ? 1 : 0);
+const views = [[[-190, 25, 105], [0, 66, 0], 42], [[-24, 80, 22], [4, 69, 0], 40], [[-15, 118, 62], [0, 114, 46], 40], [[-48, 14, 48], [0, 9, 8], 50]];
+views.forEach(([p, t, f], i) => { const c = new THREE.PerspectiveCamera(f, 1.4, 0.1, 3000); c.position.set(...p); c.lookAt(...t); e.update(c.position); r.setViewport((i % 2) * 700, i < 2 ? 500 : 0, 700, 500); r.setScissor((i % 2) * 700, i < 2 ? 500 : 0, 700, 500); r.render(sc, c); });
+let n = 0, tri = 0; e.group.traverse(o => { if (o.isMesh) { n++; tri += o.geometry.attributes.position.count / 3 * (o.count || 1); } }); document.title = 'ready ' + n + ' meshes ' + tri + ' triangles';
+</script></body></html>

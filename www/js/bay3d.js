@@ -1505,6 +1505,10 @@ makeBridges(RID, heightAt, camera.position).then(B => { LOAD.done('bridges', nul
 let moored = null;
 if (REG.moored && !EMPTY) Promise.all([import('./mooredships3d.js'), mooredP]).then(([m, data]) => { if (!data) return; moored = m.makeMoored({ data, wx, wz, heightAt }); scene.add(moored.group); moored.night(env.lightsK); })
   .catch(err => console.warn('[bay3d] moored ships', err));
+// ── The London Eye (v1331; londoneye3d.js, fetched only for a bay that has it) ──
+let eyeWheel = null;
+if (REG.eye && !EMPTY) import('./londoneye3d.js').then(m => { eyeWheel = m.makeEye({ wx, wz }); scene.add(eyeWheel.group); eyeWheel.night(env.lightsK); })
+  .catch(err => console.warn('[bay3d] London Eye', err));
 const navs = navGJ.features.filter(f => f.geometry?.type === 'Point' && inBay(f.geometry.coordinates));
 const BUOY_T = ['BOYLAT', 'BCNLAT', 'BOYSAW', 'BOYSPP', 'BOYCAR', 'BOYISD'];
 const buoys = navs.filter(f => BUOY_T.includes(f.properties.objtype)).map(f => ({ x: wx(f.geometry.coordinates[0]), z: wz(f.geometry.coordinates[1]), c: (f.properties.colour || '').split('/')[0], num: ((f.properties.name || '').replace(/"/g, '').match(/(\S{1,3})$/)?.[1] || '').replace(/^(?!.*\d).*$/, '') }));
@@ -1651,7 +1655,7 @@ const glows = litNavs.filter(l => l.fl).map(l => {
 let wxPanel = null, aboveFog = null;
 function applyConditions(next = {}) {
   env.apply(next);
-  TOWN_NIGHT.value = env.lightsK; bridges?.night(env.lightsK); moored?.night(env.lightsK); freeway?.night(env.lightsK);
+  TOWN_NIGHT.value = env.lightsK; bridges?.night(env.lightsK); moored?.night(env.lightsK); eyeWheel?.night(env.lightsK); freeway?.night(env.lightsK);
   blanket.flat.material.color.copy(env.fogC); blanket.skin.material.color.copy(env.fogC).lerp(new THREE.Color(0xffffff), env.night ? 0.05 : 0.35);
   aboveFog = null;   // re-decide the sky in the next frame
   wxPanel?.sync(env.C, env.W);
@@ -4920,7 +4924,7 @@ function updateLabels() {
       const d = Math.hypot(l.x - view.x, l.z - view.z);
       if (d < Math.max(view.dist * 2.5, 6000)) cand.push({ text: l.name, x: l.x, y: l.y, z: l.z, cls: 'lake tap', pri: 0.3 + d / 1e6, click: l.click });
     }
-    for (const l of moored?.labels || []) {   // the moored ships' names, close in (v1321)
+    for (const l of [...(moored?.labels || []), ...(eyeWheel?.labels || [])]) {   // the moored ships' names, close in (v1321), and the London Eye's (v1331)
       const d = Math.hypot(l.x - view.x, l.z - view.z);
       if (d < 3000 && view.dist < l.far) cand.push({ text: l.text, x: l.x, y: l.y, z: l.z, cls: '', pri: 0.46 + d / 1e6 });
     }
@@ -5967,6 +5971,7 @@ function frame(now) {
   updateTraffic();
   bridges?.update(dt);   // the cars on them (v1043)
   moored?.update(camera.position);   // (v1321)
+  eyeWheel?.update(camera.position);   // (v1331)
   freeway?.update(dt);   // and on the freeways (v1145)
   updateLive(dt); air.update(dt, camera); rail.update(dt, camera); for (const ap of airports) ap.update(t);
   updateWaypoints();
