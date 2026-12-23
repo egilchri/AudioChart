@@ -1,5 +1,17 @@
 # Changelog
 
+## v1334 — Central Park's rock formations, from lidar and photographs (Ted's Birdseye only)
+
+- Asked: "Let's drill down on Central park and make it super realistic. Let's start with the rock formations". The 10 m ground
+  had smoothed them all into lawn. Now 44,000 m² of the park's bedrock, Umpire Rock to the North Woods: outlines from
+  OpenStreetMap, shapes from USGS's 1 m lidar, cracks and colour from New York State's 15 cm leaf-off photos.
+- Manhattan schist: thin steep layers running southwest to northeast (measured from the photos), joints, rust, pale veins, lichen,
+  moss, mica close to. The low ledges finer than the lidar's metre are the renderer's, not surveyed.
+- Walkers stand on the rock; no trees grow out of bare rock.
+- The park's ground close up uses the State's photo too: early spring's, so brown under the trees.
+- New: `www/js/parkrocks3d.js`, `www/data/rocks/`, `design/parks/build_rocks.py`; test drivers in `design/pending/central-park/`.
+  Only for a bay with `parkRocks` in regions3d.js.
+
 ## v1333 — The Tower of London, Tower Bridge and London Bridge as themselves (Ted's Birdseye only)
 
 - Asked: "more iconic sites like London Bridge and the Tower of London".

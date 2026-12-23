@@ -76,13 +76,14 @@ export async function makeParkRocks({ scene, url, tiles, wx, wz, wrap, aniso = 8
 // along the layers, and across them (they stand steep, leaning southeast: a face shows them too)
 vec2 rkUV(vec3 p) { return vec2(dot(p.xz, uRkS), dot(p.xz, vec2(-uRkS.y, uRkS.x)) + p.y * 0.55); }
 // one set of layers, s counting them and u along them: each its own height, dying out along its length (not a ruled line)
-float rkStep(float s, float u) { float i = floor(s), k = s - i, a = smoothstep(0.42, 0.85, rkN(vec2(u + i * 13.7, i * 7.31))); return a * (k < 0.16 ? k / 0.16 : 1.0 - (k - 0.16) / 0.84); }
+float rkStep(float s, float u) { float i = floor(s), k = s - i, a = smoothstep(0.42, 0.85, rkN(vec2(u + i * 13.7, i * 7.31))), w = 0.05 + 0.09 * rkN(vec2(u * 6.0, i * 3.7));   // (w: the riser's width, ragged)
+  return a * (k < w ? k / w : 1.0 - (k - w) / (1.0 - w)); }
 float rkWarp(vec2 f) { return 1.9 * rkN(f * vec2(0.11, 0.17) + 3.0) + 0.5 * rkN(f * vec2(0.5, 0.6) + 9.0) + 0.1 * rkN(f * 2.3 + 5.0); }
 float rkBump(vec3 p, float fine) { vec2 f = rkUV(p); f.y += rkWarp(f);
   float amp = 0.25 + 0.95 * smoothstep(0.3, 0.7, rkN(p.xz * 0.23 + 13.0));   // (the layers stand out in places, are worn smooth in others)
   float a = rkN(f * vec2(0.3, 2.6)), b = rkN(f * vec2(0.9, 8.0) + 7.0);
   float j = 1.0 - smoothstep(0.0, 0.05, abs(rkN(f * vec2(0.31, 0.13) + 21.0) - 0.5));   // joints, across the layers
-  return amp * (0.09 * a + 0.035 * b + 0.13 * rkStep(f.y * 1.9 + 1.6 * rkN(f * vec2(0.45, 0.5) + 31.0), f.x * 0.42) + fine * 0.035 * rkStep(f.y * 7.0 + 1.4 * rkN(f * vec2(1.1, 1.5)), f.x * 1.3)) - 0.05 * j + fine * (0.02 * rkN(f * vec2(3.0, 34.0)) + 0.012 * rkN(p.xz * 31.0 + p.y * 17.0)); }
+  return amp * (0.09 * a + 0.035 * b + 0.075 * rkStep(f.y * 1.9 + 1.6 * rkN(f * vec2(0.45, 0.5) + 31.0), f.x * 0.42) + fine * 0.035 * rkStep(f.y * 7.0 + 1.4 * rkN(f * vec2(1.1, 1.5)), f.x * 1.3)) - 0.05 * j + fine * (0.02 * rkN(f * vec2(3.0, 34.0)) + 0.012 * rkN(p.xz * 31.0 + p.y * 17.0)); }
 ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
   {
     vec3 p = vRkP; vec2 q = p.xz, uv = q / (uRkR.zw - uRkR.xy); float dd = length(fwidth(q)) + abs(fwidth(p.y)), up = normalize(vRkN).y;
@@ -144,7 +145,7 @@ float rkBump(vec3 p, float fine) { vec2 f = rkUV(p); f.y += rkWarp(f);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const fx = x / k, fy = y / k, sd = bAt(P.sd, P, fx, fy) * sdq; if (sd < -margin) continue;
       const X = P.X0 + (fx + 0.5) * mx, Z = P.Z0 + (fy + 0.5) * mz, lon = lonOf(X), lat = latOf(Z), o = own(sd), g = o < 1 ? ground(T.dem, lon, lat) : 0;
-      const rw = ss(0.15, 1.3, sd);
+      const rw = ss(0.15, 1.3, sd) * (P.soil && sd > 0 ? 1 - bAt(P.soil, P, fx, fy) / 255 : 1);
       id[y * w + x] = pos.length / 3; pos.push(X, (o ? hAt(P, fx, fy) * o : 0) + (rw ? rw * ledges(X - P.X0, Z - P.Z0) : 0) + g * (1 - o) - (sd < 1.2 - margin ? 0.05 : 0), Z);
       uv.push((lon - t.west) / (t.east - t.west), (t.north - lat) / (t.north - t.south)); rk.push(sd, bAt(P.sky, P, fx, fy) / 255);
     }
@@ -158,7 +159,12 @@ float rkBump(vec3 p, float fine) { vec2 f = rkUV(p); f.y += rkWarp(f);
   const over = P => tiles.filter(T => T.x1 > P.X0 && T.x0 < P.X1 && T.z1 > P.Z0 && T.z0 < P.Z1);
   const loader = new THREE.ImageBitmapLoader(); loader.setOptions({ imageOrientation: 'none' });
   const tex = P => P.loading ||= new Promise((ok, no) => loader.load(`${url}/${P.k}.jpg`, ok, undefined, no)).then(img => {
-    const t = new THREE.Texture(img); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; t.needsUpdate = true; P.tex = t; }, err => { console.warn('[parkrocks] photo', P.k, err); setTimeout(() => { P.loading = null; }, 15000); });
+    const t = new THREE.Texture(img); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; t.needsUpdate = true;
+    // where the photo shows earth or turf on it (tan or green, as the shader reads it), a cell at a time: no ledges there
+    try { const cv = document.createElement('canvas'); cv.width = P.w; cv.height = P.h; const g = cv.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, P.w, P.h);
+      const d = g.getImageData(0, 0, P.w, P.h).data, lin = v => Math.pow(v / 255, 2.2) + 0.003; P.soil = new Uint8Array(P.w * P.h);
+      for (let i = 0; i < P.soil.length; i++) { const R = lin(d[i * 4]), G = lin(d[i * 4 + 1]), B = lin(d[i * 4 + 2]); P.soil[i] = 255 * Math.max(ss(1.2, 1.6, R / B), ss(1.02, 1.2, G / R)); } } catch (err) { console.warn('[parkrocks] soil', err); }
+    P.tex = t; }, err => { console.warn('[parkrocks] photo', P.k, err); setTimeout(() => { P.loading = null; }, 15000); });
   const dist = (P, x, z) => Math.hypot(Math.max(P.X0 - x, 0, x - P.X1), Math.max(P.Z0 - z, 0, z - P.Z1));
   return {
     credit: meta.credit, patches,
