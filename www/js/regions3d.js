@@ -138,6 +138,7 @@ export const REGIONS3D = {
     rail: 'london', railFeed: 'tube',   // (v1322: the Tube's tracks, and its trains from TfL: tube3d.js)
     river: true,   // (v1329: her boats carried on round its bends)
     moored: 'london',   // (v1321: www/data/moored/, mooredships3d.js)
+    eye: true,   // (v1331: the London Eye, londoneye3d.js)
     trees: 'broadleaf',
     tz: 'Europe/London',
     armchair: true,
