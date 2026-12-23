@@ -88,7 +88,7 @@ const LOAD = (() => {
   function draw() {
     if (!el) return;
     const all = [...rows.values()], fin = all.filter(r => r.state === 'done' || r.state === 'fail' || r.state === 'skip').length, f = all.length ? fin / all.length : 0;
-    el.innerHTML = `<div class="lh">Loading ${REG.name}<span>${Math.round(f * 100)}%</span></div><div class="lbar"><i style="width:${(f * 100).toFixed(0)}%"></i></div>`
+    el.innerHTML = `<div class="lh">Loading ${REG.city || REG.name}<span>${Math.round(f * 100)}%</span></div><div class="lbar"><i style="width:${(f * 100).toFixed(0)}%"></i></div>`
       + all.map(r => `<div class="lr ${r.state}"><b></b>${r.label}<em>${r.note}</em></div>`).join('');
     if (fin === all.length) { if (!hideT && !held) hideT = setTimeout(() => el.classList.add('gone'), 2500); }
     else if (hideT) { clearTimeout(hideT); hideT = null; }
@@ -186,7 +186,8 @@ document.title = NYCLIVE ? 'NYC Live: trains and buses in 3D' : TED ? `${REG.nam
   const h1 = document.querySelector('.panel h1'); if (h1?.firstChild) h1.firstChild.textContent = REG.name;
   if (TED && h1?.lastChild) h1.lastChild.textContent = "Ted's Birdseye, from AudioChart";
 }
-statusEl.textContent = NYCLIVE ? 'Loading New York…' : `Loading ${REG.name}…`;
+const LOADING = `Loading ${REG.city || REG.name}…`;   // (v1325, asked: "Downloading the bay" wasn't right for a city)
+statusEl.textContent = LOADING;
 // Armchair bays (v1044, requested): San Francisco and New York have no chart in AudioChart, so Bird's-eye there leaves
 // out what leads to one: the route waypoints (your routes are Maine's), 🗺 Chart, and the link into the app (an
 // "About AudioChart" link to the sailors page instead).
@@ -613,7 +614,7 @@ tipBtn?.addEventListener('click', toggleTip);
 addEventListener('keydown', e => { if (e.target === document.body && (e.key === 't' || e.key === 'T') && !e.metaKey && !e.ctrlKey && !nest.on) { toggleTip(); e.preventDefault(); } });
 
 // ── The whole bay, coarse ──
-statusEl.textContent = EMPTY ? `Draining ${REG.name}…` : NYCLIVE ? 'Loading New York…' : 'Downloading the bay…';
+statusEl.textContent = EMPTY ? `Draining ${REG.name}…` : LOADING;
 const [OW, OS, OE, ON] = OVERVIEW;
 // The overview's photo in pieces (v1118, requested: the SF region out to Sacramento): one 4000 px photo over 140 km
 // would be 35 m a pixel, so a wide overview is cut into pieces of at most 0.7°, each its own photo and mesh (each

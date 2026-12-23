@@ -49,7 +49,7 @@ export const REGIONS3D = {
   // AIS only, so far; no chart data (place names, marks) or buildings yet. Offered like Casco: ?region=sf-bay, or
   // the switch on an unlocked device.
   'sf-bay': {
-    name: 'San Francisco Bay', short: 'SF Bay',
+    name: 'San Francisco Bay', city: 'San Francisco', short: 'SF Bay',
     origin: [-122.35, 37.8],
     heliport: { name: 'San Francisco International', lon: -122.3752, lat: 37.6261 },
     airports: ['sfo'], rail: 'sf-bay', roads: 'sf-bay',   // (v1128: her freeways, for their traffic: www/data/roads/)
@@ -85,7 +85,7 @@ export const REGIONS3D = {
   // New York Harbor (v1032, requested: "Manhattan and Brooklyn, etc"): the Lower and Upper Bay, the Hudson to the
   // George Washington Bridge, the East and Harlem Rivers, the Kills, Jamaica Bay. Chart data from the region build.
   'new-york-harbor': {
-    name: 'New York Harbor', short: 'New York',
+    name: 'New York Harbor', city: 'New York', short: 'New York',
     origin: [-74.0, 40.69],
     heliport: { name: 'the Downtown Manhattan Heliport', lon: -74.0089, lat: 40.7011 },   // (where the Flyover's helicopter takes off: v1049)
     overview: [-74.35, 40.4, -73.6, 41.0],
@@ -104,7 +104,7 @@ export const REGIONS3D = {
   // the Inner Harbor, the Charles and Mystic mouths, the Harbor Islands, Quincy and Hingham Bays to Hull, Winthrop,
   // Nahant and Lynn; Logan in the middle of it. Chart data from the region build (23 ENC cells, boston_only).
   'boston-harbor': {
-    name: 'Boston Harbor', short: 'Boston',
+    name: 'Boston Harbor', city: 'Boston', short: 'Boston',
     origin: [-71.0, 42.34],
     heliport: { name: 'Boston Logan International', lon: -71.0181, lat: 42.3730 },   // (the north cargo ramp)
     airports: ['bos'], rail: 'boston-harbor', roads: 'boston-harbor',   // (v1146: her freeways' traffic: www/data/roads/)
@@ -124,7 +124,7 @@ export const REGIONS3D = {
   // Outside the United States, so neither 3DEP nor NAIP: its ground is Ordnance Survey's Terrain 50 with OpenStreetMap's
   // water burnt in (www/data/dem/london/, design/london/build_dem.py), its photos Sentinel-2 cloudless (EOX)
   'london': {
-    name: 'London and the Thames', short: 'London',
+    name: 'London and the Thames', city: 'London', short: 'London',
     origin: [-0.1, 51.5],
     heliport: { name: 'the London Heliport at Battersea', lon: -0.1797, lat: 51.4700 },
     overview: [-0.85, 51.2, 0.65, 51.8],

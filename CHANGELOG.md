@@ -1,5 +1,11 @@
 # Changelog
 
+## v1325 — Loading messages by the place's name (Ted's Birdseye only)
+
+- **"Downloading the bay…" is gone**, asked: "change the message ... to something more appropriate. Do this for all cities".
+  It says "Loading London…", New York, Boston or San Francisco; the bays go by their own names ("Loading Penobscot Bay…").
+  The page no longer says Penobscot Bay for a moment before a city opens.
+
 ## v1324 — London's Elizabeth line and Overground (Ted's Birdseye only)
 
 - **The Elizabeth line and the Overground's six lines, live**, asked: "yes, add the Elizabeth line and Overground". About 140
