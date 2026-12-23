@@ -52,12 +52,12 @@ const ROCK_GEO = (() => { const geo = new THREE.DodecahedronGeometry(1, 1), p = 
  * scene: the THREE scene; ledges: [[x, z], …] world positions of ledges awash.
  * update(dt, t, focus {x, z}, cam (a Vector3), opts {night, hidden, boat {x, z} | null, scale(d) → number})
  */
-export function makeWildlife({ scene, ledges = [] }) {
+export function makeWildlife({ scene, ledges = [], gulls: nGulls = 16 }) {
   ledges = ledges.slice();
   let sd = 9172; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   // gulls: flock 0 follows your boat (or the view), flock 1 hangs round the nearest seal ledge
   const gulls = [];
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < nGulls; i++) {
     const b = makeGull(); scene.add(b.group);
     gulls.push({ ...b, flock: i < 9 ? 0 : 1, r: 18 + rnd() * 45, h: 14 + rnd() * 26, a: rnd() * 6.28, w: (rnd() < 0.5 ? 1 : -1) * (0.16 + rnd() * 0.12), ph: rnd() * 6.28, glide: rnd() * 4, dx: (rnd() - 0.5) * 40, dz: (rnd() - 0.5) * 40 });
   }

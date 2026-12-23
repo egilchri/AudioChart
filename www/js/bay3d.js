@@ -1810,7 +1810,21 @@ function helmPitch(v) {
   if (ahead < 2) return -3;
   return clamp((wh ? 17 : 12) - Math.atan2(drop, ahead) / DEG, wh ? -16 : -14, -3);
 }
-const helmOf = v => vGroup(v).userData.helm || v.boat?.helm || [0, 2, vLen(v) * 0.35];
+const helmOf = v => vGroup(v).userData.helmOut || vGroup(v).userData.helm || v.boat?.helm || [0, 2, vLen(v) * 0.35];
+// (v1329, reported: "I can't see anything out. From the helm": a Thames Clipper's wheel is inside her cabin, and its walls and
+// dark glass were all round the eye) what of her own model stands within 7 m ahead of the eye: the eye goes just ahead of it,
+// to her windscreen's outside, where the wheelhouse drawn round the view has its own windows. Worked out once for each model.
+const _hr = new THREE.Raycaster();
+function helmClear(v) {
+  const g = vGroup(v), H = g?.userData.helm; if (!H || g.userData.helmOut || v.boat) return;
+  g.updateWorldMatrix(true, true); const m = g.matrixWorld, eye = new THREE.Vector3(...H), k = g.scale.x || 1, o = new THREE.Vector3(), d = new THREE.Vector3(); let out = H[2];
+  for (const [yaw, pitch] of [[0, 0], [0, -12], [0, 10], [25, 0], [-25, 0], [25, -10], [-25, -10]]) {
+    d.set(Math.sin(yaw * DEG), Math.sin(pitch * DEG), -Math.cos(yaw * DEG) * Math.cos(pitch * DEG)).normalize().transformDirection(m);
+    _hr.set(o.copy(eye).applyMatrix4(m), d); _hr.near = 0; _hr.far = 7 * k;
+    for (const h of _hr.intersectObject(g, true)) { if (!h.object.visible) continue; const L = g.worldToLocal(h.point.clone()); if (L.y > H[1] - 0.9) out = Math.min(out, L.z); }   // (her foredeck and rails, below the eye, stay in the picture)
+  }
+  g.userData.helmOut = out < H[2] ? [H[0], H[1], Math.max(out - 0.35, -vLen(v) / 2 - 0.5)] : H;
+}
 // Stern, Side and Bow (v968, requested: "view this boat from the stern, bow, and sides, like we did elsewhere",
 // as the helm view's v955): a camera boat keeping station off her, low on the water, looking at her: astern with
 // her wake running toward you, abeam to starboard, or ahead and a little off her starboard bow as she comes on.
@@ -2558,7 +2572,7 @@ function nestCamera() {   // after every vessel has moved: the eye aboard her, l
     insidePlane(v, false);
   } else {
     if (nest.mode === 'nest') { g.updateMatrixWorld(true); v.boat.nest.getWorldPosition(_nw); camera.position.copy(_nw); }
-    else { camera.position.copy(toWorld(helmOf(v), _nw)); if (isMover(v)) camera.position.y += v.y; }
+    else { if (nest.mode === 'helm' && inWheelhouse(v)) helmClear(v); camera.position.copy(toWorld(helmOf(v), _nw)); if (isMover(v)) camera.position.y += v.y; }
     camera.rotation.set(nest.pitch * DEG, -(v.h + nest.yaw) * DEG, 0, 'YXZ');
     camera.fov = (nest.mode === 'helm' && inWheelhouse(v) ? WH_FOV : 50) / nest.zoom;   // (v1172: a wheelhouse's wider: her foredeck in the windows)
     view.x = v.x; view.z = v.z; view.dist = Math.max(6000, airReach(v)); view.az = (v.h + nest.yaw) * DEG;
@@ -3513,7 +3527,8 @@ function liveData(snap) {
     v.A = A; v.what = cls.what;
     if (v.group.userData.crew) v.group.userData.crew.visible = (A.sog || 0) >= 1;   // (v1320: a lifeboat's crew aboard her under way, not at her berth)
     v.fix = { x: wx(A.lon), z: wz(A.lat), t: now - (A.age || 0) * 1000 };
-    v.reach = reachOf(v.fix, A);   // (v1157: how far on her course she may be carried before land or a pier)
+    v.way = REG.river ? riverWay(v.fix, A) : null;   // (v1329)
+    v.reach = v.way ? Infinity : reachOf(v.fix, A);   // (v1157: how far on her course she may be carried before land or a pier)
     const st = aisStatus(A.status), kn = A.sog || 0;
     v.ashore = ashoreAt(A.lon, A.lat);
     // (v1200, asked of a sightseeing boat showing 6.6 kn and standing still: "why doesn't it appear to be moving?") she's
@@ -3544,6 +3559,22 @@ function dropLive(v) {
 // at 20 kn as she came in to her slip went on through it and into the town till her next report. Now no further than
 // 15 m short of where her course first meets land or a pier (looked along it in 10 m steps, from where it's first
 // clear of what's round her start: one leaving her slip between its piers still goes)
+// (v1329: Thomas Doggett, 11 knots at Limehouse, carried straight on into Wapping's houses) on a river she's carried on
+// round its bends: 12 m at a time on her course, turned the least that keeps 90 m of water ahead of her and 14 m to each
+// side; where there's none, she waits there for her next report. → [[x, z, heading, metres on], …] or null (stopped)
+function riverWay(fix, A) {
+  const kn = A.sog || 0; if (kn < 1) return null;
+  const far = kn * NMm / 3600 * STALE_S, wet = (x, z) => heightAt(lonOf(x), latOf(z)) <= 0.3; let x = fix.x, z = fix.z, h = A.cog ?? A.hdg ?? 0;
+  if (!wet(x, z)) return null;
+  const run = a => { const sx = Math.sin(a * DEG), sz = -Math.cos(a * DEG); let n = 0; for (let s = 12; s <= 90; s += 13) { const px = x + sx * s, pz = z + sz * s, w = Math.min(14, s); if (!wet(px, pz) || !wet(px - sz * w, pz + sx * w) || !wet(px + sz * w, pz - sx * w)) break; n++; } return n; };
+  const W = [[x, z, h, 0]];
+  for (let s = 12; s <= far; s += 12) {
+    let best = null; for (const o of [0, 6, -6, 12, -12, 20, -20, 30, -30, 45, -45, 60, -60]) { const n = run(h + o), v = n * 10 - Math.abs(o) * 0.5; if (!best || v > best.v) best = { v, n, o }; if (o === 0 && n === 7) break; }
+    if (!best.n) break;
+    h += clamp(best.o, -9, 9); x += Math.sin(h * DEG) * 12; z -= Math.cos(h * DEG) * 12; if (!wet(x, z)) break; W.push([x, z, (h + 360) % 360, s]);
+  }
+  return W;
+}
 function reachOf(fix, A) {
   const kn = A.sog || 0; if (kn < 0.5) return Infinity;
   const cog = (A.cog ?? A.hdg ?? 0) * DEG, sx = Math.sin(cog), sz = -Math.cos(cog), far = kn * NMm / 3600 * 300;
@@ -3580,7 +3611,8 @@ function updateLive(dt) {
     const A = v.A, kn = A.sog || 0, cog = A.cog ?? A.hdg ?? v.h;
     // where she is now: her last report, moved on at her speed and course (for up to five minutes)
     const s = Math.min(v.reach ?? Infinity, kn * NMm / 3600 * clamp((now - v.fix.t) / 1000, 0, STALE_S)); v.stale = now - v.fix.t > STALE_S * 1000;
-    let tx = v.fix.x + Math.sin(cog * DEG) * s, tz = v.fix.z - Math.cos(cog * DEG) * s;
+    let tx = v.fix.x + Math.sin(cog * DEG) * s, tz = v.fix.z - Math.cos(cog * DEG) * s, bend = null;
+    if (v.way && s > 0) { const i = Math.min(v.way.length - 1, s / 12), a = v.way[Math.floor(i)], b = v.way[Math.min(v.way.length - 1, Math.floor(i) + 1)], f = i - Math.floor(i); tx = a[0] + (b[0] - a[0]) * f; tz = a[1] + (b[1] - a[1]) * f; bend = ((b[2] - v.way[0][2] + 540) % 360) - 180; }
     // (v1187) a ferry stopped at a dock: alongside it (findBerth, as the timetabled ferries at Maine's landings), her
     // bow the way she lay; looked for again with each report
     if (kn < 1 && dockSets.length && FERRYISH.test(`${v.what || ''} ${v.model || ''}`)) {
@@ -3603,7 +3635,7 @@ function updateLive(dt) {
     } else v.shove = 0;
     const k = v.placed ? Math.min(1, dt * 1.5) : 1; v.placed = true;   // a new report eases her across, no jump
     v.x += (tx - v.x) * k; v.z += (tz - v.z) * k;
-    const want = v.berth ? v.berth.h : aisHead(A);
+    const want = v.berth ? v.berth.h : bend != null && aisHead(A) != null ? (aisHead(A) + bend + 360) % 360 : aisHead(A);
     if (want != null) { const turn = ((want - v.h + 540) % 360) - 180; v.h = (v.h + clamp(turn, -20 * dt, 20 * dt) + 360) % 360; }
     v.on = liveFeed.on && !aboveFog; v.group.visible = v.on && !v.ashore && !(nest.on && nest.v === v && nest.mode === 'helm' && atConsole(v));   // (v1170: at an open boat's console, her model hidden: the camera had been inside her cabin)
     v.group.position.set(v.x, 0, v.z); v.group.rotation.y = -v.h * DEG;
@@ -4430,8 +4462,9 @@ const moorings = EMPTY ? null : makeMoorings({
 });
 setInterval(() => moorings?.update(view), 2000);
 
-// ── Seagulls and seals (v888, requested; wildlife3d.js), round where you're looking ──
-const wildlife = makeWildlife({ scene });
+// ── Seals (v888, requested; wildlife3d.js), round where you're looking. No seagulls (v1329, asked: "those seagulls are
+// annoying. Please get rid of them") ──
+const wildlife = makeWildlife({ scene, gulls: 0 });
 getJSON(`./data/regions/${RID}/hazards.geojson`).then(fc => wildlife.setLedges(ledgesFrom(fc, wx, wz))).catch(() => {});
 
 // ── Route waypoints (v873, requested: as in the helm view) ──

@@ -1,5 +1,12 @@
 # Changelog
 
+## v1329 — See out from the helm on the Thames; boats round the river's bends; no seagulls (Ted's Birdseye only)
+
+- Reported: "I can't see anything out. From the helm". A Thames Clipper's wheel is inside her cabin, and her own walls and dark
+  glass were all round the eye. The eye's now just ahead of whatever of her own model stands in front of it.
+- A boat on the Thames is carried on round its bends between reports, not straight ahead into the houses.
+- Asked: "those seagulls are annoying. Please get rid of them". Gone from Bird's-eye, every city.
+
 ## v1328 — London's aerial photos load at once (Ted's Birdseye only)
 
 - Reported: "It seems to be stuck on loading aerial photos in the British London view". The photos came from a free service in
