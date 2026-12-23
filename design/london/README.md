@@ -14,6 +14,7 @@ Outside the United States, so no USGS 3DEP, NAIP or lidar. Run from a scratch fo
    `python3 build_osm_buildings.py b1.json ... parts.json rel.json`. Walls: terrain3d.js wallMat, house 8 (masonry) and 9 (glass).
    Streets: `STYLE=uk python3 ../streets/build_streets.py ldn-westminster ...`. Bridges: `python3 build_bridges.py water.geojson br.json`.
    Then the **moored ships** (v1321): `python3 build_moored.py b1.json ... b7.json rel.json` writes www/data/moored/london.json and takes the ships out of the tiles.
+   **Landmarks** (v1332): `python3 fill_pools.py` after build_dem.py, `python3 tag_landmarks.py` after build_osm_buildings.py (it rewrites the tiles).
 5. **Photos**: EOX Sentinel-2 cloudless 2024 WMS (CORS open), regions3d.js `photoWms`; credit line in `credit`.
 
 Not yet: the Tube (TfL's feed answers without a key; `api.tfl.gov.uk/Mode/tube/Arrivals?count=-1`); the birdseye relay's AIS box is committed, not deployed.

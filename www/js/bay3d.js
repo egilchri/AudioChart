@@ -681,7 +681,10 @@ for (const P of ovPieces) P.photoP.then(ph => {
 // Lower the overview under a loaded detail tile (and restore it when the tile goes). Within `inset` of a tile's edge it
 // stays up to cover the seam, unless the tile on the other side is loaded too: then it goes 3 m under, as it was level
 // with the detail and flickered against it on flat ground (v1097, Echo Lake's grey band: a tile edge crosses the lake)
+// (v1332, a sandy slope across the Victoria Memorial's steps: the overview's cells are ~150 m, and there one stood 7 m over
+// the real ground) under the lowest of the detail round it, out to the overview's next cells
 function sinkOverview(T, down, only = null) {
+  const under = (lon, lat, y) => { for (const a of [-1, -0.5, 0, 0.5, 1]) for (const b of [-1, -0.5, 0, 0.5, 1]) { const h = heightAt(lon + a * ov.dx, lat + b * ov.dy); if (h < y) y = h; } return y; };
   for (const P of only ? [only] : ovPieces) {
   if (T.e < P.rect.west - 0.01 || T.w > P.rect.east + 0.01 || T.n < P.rect.south - 0.01 || T.s > P.rect.north + 0.01) continue;
   const pos = P.mesh.geometry.attributes.position, gidx = P.mesh.userData.gidx, inset = 0.0006;
@@ -692,7 +695,7 @@ function sinkOverview(T, down, only = null) {
     if (lon <= T.w - inset || lon >= T.e + inset || lat <= T.s - inset || lat >= T.n + inset) continue;
     const t = tileAt(lon, lat), y = yOf ? yOf(ov.elev[gi]) : ov.elev[gi];
     if (up(t) && lon > t.w + inset && lon < t.e - inset && lat > t.s + inset && lat < t.n - inset) pos.setY(i, EMPTY ? -2000 : -40);
-    else pos.setY(i, at(lon - inset, lat - inset) && at(lon + inset, lat - inset) && at(lon - inset, lat + inset) && at(lon + inset, lat + inset) ? y - 3 : y);
+    else pos.setY(i, at(lon - inset, lat - inset) && at(lon + inset, lat - inset) && at(lon - inset, lat + inset) && at(lon + inset, lat + inset) ? under(lon, lat, y) - 3 : y);
   }
   pos.needsUpdate = true;
   }
@@ -4496,6 +4499,7 @@ setInterval(() => moorings?.update(view), 2000);
 // ── Seals (v888, requested; wildlife3d.js), round where you're looking. No seagulls (v1329, asked: "those seagulls are
 // annoying. Please get rid of them") ──
 const wildlife = makeWildlife({ scene, gulls: 0 });
+globalThis.__landmarkIn = () => { treesDirty = true; };   // (v1332: a landmark's clearings, once it's in)
 getJSON(`./data/regions/${RID}/hazards.geojson`).then(fc => wildlife.setLedges(ledgesFrom(fc, wx, wz))).catch(() => {});
 
 // ── Route waypoints (v873, requested: as in the helm view) ──

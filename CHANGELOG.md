@@ -1,5 +1,14 @@
 # Changelog
 
+## v1332 — Buckingham Palace and the Victoria Memorial, from photographs (Ted's Birdseye only)
+
+- Asked: "Can you start on sharpening up buckingham palace?". It was plain blocks. Now modelled over its OpenStreetMap footprints
+  (buckingham3d.js), its fronts measured from photographs: the 1913 east front's bays, pilasters, pediments and balcony, the
+  courtyard and its porch, the garden front and its bow, the railings, gates and lamps, the Memorial and its gilded Victory.
+- design/london/tag_landmarks.py marks a landmark's footprints in the building tiles; run it after build_osm_buildings.py.
+- The Memorial's pools were sea in the ground data (fill_pools.py), and the far landscape stood through the ground at the edge
+  between two tiles (sinkOverview): both drew a sandy slope over its steps.
+
 ## v1330 — A drone to drag onto the map and fly (Ted's Birdseye only)
 
 - Asked: "Let's setup a drone icon next to little man icon that we can drag onto the map, and fly around, like over the river at
