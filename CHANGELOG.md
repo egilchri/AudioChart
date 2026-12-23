@@ -1,5 +1,11 @@
 # Changelog
 
+## v1328 — London's aerial photos load at once (Ted's Birdseye only)
+
+- Reported: "It seems to be stuck on loading aerial photos in the British London view". The photos came from a free service in
+  Austria, asked for 4,000 pixels where its mosaic holds 800, several seconds each. London's 87 are kept with the site now
+  (design/london/fetch_photos.py, 12.6 MB, EOX Sentinel-2 cloudless 2024, CC BY-NC-SA 4.0): in after 2.5 s, not 8 or more.
+
 ## v1327 — Where a plane's headed (Ted's Birdseye only; the relay needs deploying)
 
 - **Riding with a plane, or following her, says where she's headed**, asked: "There should be a way to get info about the

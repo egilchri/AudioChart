@@ -165,9 +165,17 @@ export const PHOTO_SOURCES = new Set();   // (which have been used, for the cred
 // Sentinel-2 cloudless mosaic, 10 m a pixel
 const PHOTO_WMS = REGIONS3D[REGION3D].photoWms || null;
 async function wmsPhoto(w, s, e, n, maxPx) {
+  // (v1328, reported: "It seems to be stuck on loading aerial photos in the British London view") kept with the site, the
+  // overview's and the tiles' (design/london/fetch_photos.py); anything else asked of the service, for no more pixels than it
+  // has: it was asked for 4,000 where its mosaic holds 800, and took many seconds over each
+  maxPx = Math.max(64, Math.min(maxPx, Math.round(Math.max(e - w, n - s) / 0.00006)));
   const res = Math.max(e - w, n - s) / maxPx, W = Math.min(4096, Math.round((e - w) / res)), H = Math.min(4096, Math.round((n - s) / res));
+  const kept = PHOTO_WMS.kept && maxPx > 700 ? `${PHOTO_WMS.kept}/${[w, s, e, n].map(v => v.toFixed(3)).join('_')}.jpg` : null;
   const u = `${PHOTO_WMS.url}?service=WMS&version=1.1.1&request=GetMap&layers=${PHOTO_WMS.layer}&styles=&srs=EPSG:4326&bbox=${w},${s},${e},${n}&width=${W}&height=${H}&format=image/jpeg`;
-  const blob = await (await cachedFetch(u)).blob(); PHOTO_SOURCES.add(PHOTO_WMS.src || 'wms');
+  let blob = null;
+  if (kept) try { const r = await cachedFetch(kept); if (r.ok) blob = await r.blob(); } catch (_) {}
+  if (!blob) { const ctl = new AbortController(), kill = setTimeout(() => ctl.abort(), 30000); try { blob = await (await cachedFetch(u, u, { signal: ctl.signal })).blob(); } finally { clearTimeout(kill); } }
+  PHOTO_SOURCES.add(PHOTO_WMS.src || 'wms');
   let img = await createImageBitmap(blob);
   // (v1318: Sentinel-2's mosaic is dark, a mean of 64 where NAIP's is over 100: a city at dusk. `lift` screens it on itself,
   // 1 - (1 - x)^2, that much of the way)
