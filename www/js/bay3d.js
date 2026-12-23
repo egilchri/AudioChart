@@ -2019,7 +2019,7 @@ function insidePlane(v, inside) {
   }
   document.body.classList.remove('inwheel'); document.body.classList.remove('atconsole');
   // (v1161) a train's cab: her front window's frame, her speed and the next stop
-  if (v?.kind === 'rail') { if (!inside || nest.mode !== 'helm') { cockpit?.hide(); return; } cockpit?.show(v.bus ? 'bus' : / train$|^PATH$|^Staten Island Railway$|Line$|Trolley$/.test(v.a?.rail || '') ? 'train' : 'railroad'); cockpit?.update({ gs: (v.vs ?? v.v ?? 0) * 2.237, next: v.a?.next || '', dest: v.a?.dest || '', turn: v.turn || 0 }); return; }
+  if (v?.kind === 'rail') { if (!inside || nest.mode !== 'helm') { cockpit?.hide(); return; } cockpit?.show(v.bus ? 'bus' : / train$|^PATH$|^Staten Island Railway$|[Ll]ine$|Trolley$/.test(v.a?.rail || '') ? 'train' : 'railroad'); cockpit?.update({ gs: (v.vs ?? v.v ?? 0) * 2.237, next: v.a?.next || '', dest: v.a?.dest || '', turn: v.turn || 0 }); return; }
   if (v?.kind !== 'air') { cockpit?.hide(); return; }
   if (v.model) v.model.visible = !inside;
   if (!inside) { cockpit?.hide(); return; }
@@ -3654,7 +3654,7 @@ function buildArmchair() {
   const ck = document.getElementById('cockpit'); if (ck) cockpit = AC.makeCockpit(ck);
   air = AC.makeAircraft({ scene, bbox: OVERVIEW, wx, wz, onCount: () => syncLiveBtn(), focus: moverFocus, onDrop: moverGone, riding: p => nest.on && nest.v === p, shown: p => (!airDest && !airFrom) || p === follow || p === cardV || (airDest ? destOf(p.a)?.code === airDest : originOf(p.a)?.code === airFrom), groundAt: (lon, lat) => Math.max(0, heightAt(lon, lat) || 0) });
   // and the trains (v1099): Caltrain, SMART and ACE from 511.org; the MBTA's (v1138); Amtrak's (v1121)
-  rail = AC.makeTrains({ scene, bbox: OVERVIEW, wx, wz, heightAt, onCount: () => syncLiveBtn(), focus: moverFocus, onDrop: moverGone });
+  rail = AC.makeTrains({ scene, bbox: OVERVIEW, wx, wz, heightAt, feed: REG.railFeed === 'tube' ? AC.tubeFeed() : null, onCount: () => syncLiveBtn(), focus: moverFocus, riding: () => nest.on ? nest.v : null, onDrop: moverGone });
   // (v1183) and in New York, C&J's coaches from New Hampshire, to their timetable (buses3d.js): with the trains, as one
   // (v1186) and the city's buses, live from MTA Bus Time, all in one instanced mesh
   if (RID === 'new-york-harbor') rail = AC.withBuses(rail, AC.makeMtaBuses({ scene, wx, wz, heightAt, laneAt, bbox: OVERVIEW, roadDecks: () => bridges?.roadDecks, onCount: () => syncLiveBtn(), focus: moverFocus, riding: () => nest.on ? nest.v : null, onDrop: moverGone }), AC.makeBuses({ scene, wx, wz, heightAt, laneAt, clockMin, roadDecks: () => bridges?.roadDecks, onCount: () => syncLiveBtn(), focus: moverFocus, onDrop: moverGone,
@@ -3673,7 +3673,7 @@ function buildArmchair() {
   if (REG.roads && !EMPTY) AC.makeTraffic({ scene, rid: REG.roads, wx, wz, heightAt, clockMin: () => clockMin(), eye: camera.position }).then(T => {
     LOAD.done('roads'); if (!T) return; freeway = T; updateCredit(); if (bridges?.roadDecks) T.setDecks(bridges.roadDecks); try { T.night(env.lightsK); } catch (_) {}
   }).catch(err => { LOAD.fail('roads', null, 'failed'); console.warn('[bay3d] traffic', err); });
-  if (REG.rail) getJSON(`./data/rail/${REG.rail}-trips.json`).then(d => rail.setTrips(d)).catch(err => console.warn('[bay3d] rail timetables', err));   // (v1117: each train's origin, destination and ETA)   // (v1116: each train on her track)
+  if (REG.rail && !REG.railFeed) getJSON(`./data/rail/${REG.rail}-trips.json`).then(d => rail.setTrips(d)).catch(err => console.warn('[bay3d] rail timetables', err));   // (v1117: each train's origin, destination and ETA)   // (v1116: each train on her track)
   // the tunnel she's in, when riding a train underground (v1149): Cab, Ahead, Side and Behind look round her in it
   subway = AC.makeSubway({ scene, rail, platforms: REG.rail ? () => getJSON(`./data/rail/${REG.rail}-platforms.json`) : null });   // (v1152: the real platforms, fetched at the first station)
 }
@@ -3701,7 +3701,7 @@ function syncLiveBtn(state = liveBtn?.dataset.state || 'off', note = '') {
   liveBtn.textContent = !liveFeed.on ? '📡 Live' : tuning ? '📡 Live · tuning in…' : state === 'live' ? `📡 Live · ${live.length}${air.count ? ` · ✈ ${air.count}` : ''}${rail.count - (rail.busCount || 0) ? ` · 🚆 ${rail.count - (rail.busCount || 0)}` : ''}${rail.busCount ? ` · 🚌 ${rail.busCount}` : ''}` : state === 'offline' ? '📡 Live · offline' : '📡 Live · …';
   liveBtn.title = !liveFeed.on ? 'Show the vessels in the bay right now, from their AIS (needs an internet connection)'
     : tuning ? 'The live feed has only just started listening: vessels come in over the next few minutes, as each one reports. Tap to turn Live off.'
-    : state === 'offline' ? `${note || 'Live AIS is unavailable'}. Tap to turn Live off.` : state === 'live' ? `${live.length} vessels broadcasting AIS${air.count ? `, ${air.count} aircraft ADS-B` : ''}${rail.count ? `, ${rail.count} trains` : ''} in the bay now. Tap to turn Live off.\n${REG.armchair ? 'AIS from AISStream (aisstream.io).' : AIS_CREDIT}${AC ? ` ${AC.ADSB_CREDIT}. ${AC.TRAIN_CREDIT}.` : ''}` : `${note || 'Listening for ships…'} Tap to turn Live off.`;
+    : state === 'offline' ? `${note || 'Live AIS is unavailable'}. Tap to turn Live off.` : state === 'live' ? `${live.length} vessels broadcasting AIS${air.count ? `, ${air.count} aircraft ADS-B` : ''}${rail.count ? `, ${rail.count} trains` : ''} in the bay now. Tap to turn Live off.\n${REG.armchair ? 'AIS from AISStream (aisstream.io).' : AIS_CREDIT}${AC ? ` ${AC.ADSB_CREDIT}. ${REG.railFeed === 'tube' ? AC.TFL_CREDIT : AC.TRAIN_CREDIT}.` : ''}` : `${note || 'Listening for ships…'} Tap to turn Live off.`;
 }
 if (liveBtn && !EMPTY) {   // (the relay listens to both bays: relay/ais/core.mjs BOXES; each bay shows its own, by OVERVIEW)
   liveBtn.hidden = false;
@@ -3978,6 +3978,13 @@ function fillMoverCard() {
     row('Speed', v.v >= 1 ? `About ${Math.round(v.v * 2.237)} mph (a guess)` : 'Stopped');
   } else {
     const R = v.run;
+    if (a.est) {   // (v1322) the Tube: TfL's times and words, no position
+      row('Line', `London Underground, ${a.rail}`); row('Train', a.trip && `${a.trip} (TfL's number for her)`); row('Bound for', v.dest);
+      if (a.atStop) row('At', a.at); if (a.next) row('Next stop', `${a.next}${a.nextExp ? `, ${hhmm(minOfDay(a.nextExp))}` : ''}`);
+      if (R?.destT != null) row('ETA', `${R.hhmm(R.destT)}${R.dest ? ` at ${R.dest}` : ''}`);
+      row('Where', 'Worked out from TfL\'s arrival times, which give no exact position');
+      row('Speed', a.atStop || v.v < 1 ? 'Stopped' : `About ${Math.round(v.v * 2.237)} mph (an estimate)`);
+    } else {
     row('Railroad', a.rail === 'Amtrak' && a.line ? `Amtrak, ${a.line}` : a.rail === 'Commuter Rail' ? `MBTA Commuter Rail${a.line ? ', ' + a.line : ''}` : /Line$|Trolley$/.test(a.rail) ? `MBTA, ${a.rail}${a.line ? ' (' + a.line + ')' : ''}` : a.rail); row('Train', R?.num || (/^\d{1,4}$/.test(a.trip) ? a.trip : ''));
     if (R) {   // (v1117: her run, from the timetable; ETAs with how late she's running)
       row('From', R.fromT == null ? R.from : `${R.from} (timetabled ${R.hhmm(R.fromT)})`);
@@ -3987,6 +3994,7 @@ function fillMoverCard() {
       row('Running', R.late == null ? 'Can\'t tell: she\'s far off the timetable, which may be out of date' : R.late >= 2 ? `About ${Math.round(R.late)} min late${R.live ? '' : ' (from where she is)'}` : 'On time');
     } else { row('From', v.from); row('Bound for', v.dest); }
     row('Speed', !v.vKnown ? 'Not yet known: it takes two reports, a minute and a half apart' : v.v >= 1 ? `About ${Math.round(v.v * 2.237)} mph (from her last two reports)` : 'Stopped');
+    }
     row('Heading', `${deg3(v.h)}° true`);
   }
   row('Position', aisPos(latOf(v.z), lonOf(v.x)));
@@ -3996,7 +4004,7 @@ function fillMoverCard() {
   if (air_ && navigator.onLine !== false) row('More', `<a href="https://globe.adsb.lol/?icao=${encodeURIComponent(a.hex)}" target="_blank" rel="noopener">See her on adsb.lol ↗</a>`, true);
   // (v1140: the MBTA's and Amtrak's come from their own feeds, not 511's)
   const rr = v.a?.rail || '', mbta = /^(Commuter Rail|Red Line|Orange Line|Blue Line|Green Line|Mattapan)/.test(rr);
-  row('Source', air_ ? `Her own ADS-B, through adsb.lol${rl?.route ? '; route listed by adsbdb.com' : ''}` : v.mta ? 'MTA Bus Time (bustime.mta.info)' : v.bus ? "C&J's timetable (effective October 14, 2025); her road from OpenStreetMap" : mbta ? "The MBTA's live data (every 20 s)" : / train$|^Staten Island Railway$/.test(rr) ? "The MTA's live data (every 30 s): her place between stations worked out from when she's due" : rr === 'LIRR' ? "The MTA's live data for the LIRR (every 30 s)" : rr === 'Metro-North' ? "The MTA's live data for Metro-North (every 30 s)" : rr === 'PATH' ? "The Port Authority's next trains (every 30 s): her place worked out from when she's due" : rr === 'Amtrak' ? 'Amtrak, through Amtraker (every 2 min or so)' : 'The railroad, through 511.org (every 90 s or more)');
+  row('Source', air_ ? `Her own ADS-B, through adsb.lol${rl?.route ? '; route listed by adsbdb.com' : ''}` : v.a?.est ? "TfL's live arrival times (every 30 s): Powered by TfL Open Data" : v.mta ? 'MTA Bus Time (bustime.mta.info)' : v.bus ? "C&J's timetable (effective October 14, 2025); her road from OpenStreetMap" : mbta ? "The MBTA's live data (every 20 s)" : / train$|^Staten Island Railway$/.test(rr) ? "The MTA's live data (every 30 s): her place between stations worked out from when she's due" : rr === 'LIRR' ? "The MTA's live data for the LIRR (every 30 s)" : rr === 'Metro-North' ? "The MTA's live data for Metro-North (every 30 s)" : rr === 'PATH' ? "The Port Authority's next trains (every 30 s): her place worked out from when she's due" : rr === 'Amtrak' ? 'Amtrak, through Amtraker (every 2 min or so)' : 'The railroad, through 511.org (every 90 s or more)');
   const tb = aisCard.querySelector('table'); tb.innerHTML = '';
   const skip = NYCLIVE ? new Set(['Heading', 'Position', 'Source', 'Where', 'Track']) : null;   // (NYC Live: what a rider wants, not how it's known)
   for (const [k, val, html] of rows) { if (skip && (skip.has(k) || /^Not yet known/.test(val))) continue; const tr = tb.insertRow(), th = document.createElement('th'), td = tr.insertCell(); th.textContent = k; tr.prepend(th); if (html) td.innerHTML = val; else td.textContent = val; }

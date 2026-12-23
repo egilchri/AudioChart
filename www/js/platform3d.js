@@ -21,7 +21,10 @@ const LINE_COL = { 'Red Line': '#da291c', 'Orange Line': '#ed8b00', 'Blue Line':
 // (v1154) New York's subway lines, by the MTA's colours ('A train', '1 train', the Staten Island Railway's)
 const NYC_COL = { 1: '#ee352e', 2: '#ee352e', 3: '#ee352e', 4: '#00933c', 5: '#00933c', 6: '#00933c', 7: '#b933ad', A: '#0039a6', C: '#0039a6', E: '#0039a6',
   B: '#ff6319', D: '#ff6319', F: '#ff6319', M: '#ff6319', G: '#6cbe45', J: '#996633', Z: '#996633', L: '#a7a9ac', N: '#fccc0a', Q: '#fccc0a', R: '#fccc0a', W: '#fccc0a', S: '#808183' };
-export const lineColour = rail => LINE_COL[rail] || (rail === 'LIRR' ? '#1d4f91' : rail === 'PATH' ? '#0d3b70' : rail === 'Metro-North' ? '#ee0034' : null) || NYC_COL[(rail || '').replace(/ train$/, '')] || (rail === 'Staten Island Railway' ? '#0039a6' : null);
+// (v1322) London's Underground lines, by TfL's colours; the deep-level ones in round tube tunnels, the others just under the street
+const LU_COL = { 'Bakerloo line': '#b26300', 'Central line': '#dc241f', 'Circle line': '#ffc80a', 'District line': '#007d32', 'Hammersmith & City line': '#f589a6', 'Jubilee line': '#838d93', 'Metropolitan line': '#9b0058', 'Northern line': '#1a1a1a', 'Piccadilly line': '#0019a8', 'Victoria line': '#039be5', 'Waterloo & City line': '#76d0bd' };
+const LU_SUB = /^(Circle|District|Hammersmith|Metropolitan)/;
+export const lineColour = rail => LU_COL[rail] || LINE_COL[rail] || (rail === 'LIRR' ? '#1d4f91' : rail === 'PATH' ? '#0d3b70' : rail === 'Metro-North' ? '#ee0034' : null) || NYC_COL[(rail || '').replace(/ train$/, '')] || (rail === 'Staten Island Railway' ? '#0039a6' : null);
 // ── textures, made once ──
 const TEX = {};
 function canvasTex(key, w, h, draw, rep) {
@@ -74,6 +77,15 @@ function nameTex(name, band) {
     x.fillText(name, w / 2, (h - 22) / 2 + 4);
   });
 }
+// (v1322) the Underground's roundel, a red ring and a blue bar with the station's name; and her line's name strip
+const roundelTex = name => canvasTex('roundel:' + name, 768, 512, (x, w, h) => {
+  x.fillStyle = '#f7f7f4'; x.fillRect(0, 0, w, h); x.strokeStyle = '#dc241f'; x.lineWidth = 62; x.beginPath(); x.arc(w / 2, h / 2, 178, 0, 7); x.stroke();
+  x.fillStyle = '#0019a8'; x.fillRect(24, h / 2 - 50, w - 48, 100); x.fillStyle = '#fff'; luFit(x, name, 72, w - 80, w / 2, h / 2 + 3);
+});
+const luSignTex = (name, col) => canvasTex('lusign:' + name + col, 1024, 160, (x, w, h) => {
+  x.fillStyle = '#f7f7f4'; x.fillRect(0, 0, w, h); x.fillStyle = col; x.fillRect(0, h - 30, w, 30); x.fillStyle = '#0019a8'; luFit(x, name, 84, w - 80, w / 2, (h - 30) / 2 + 3);
+});
+function luFit(x, name, s, max, cx, cy) { x.textAlign = 'center'; x.textBaseline = 'middle'; const f = () => { x.font = `bold ${s}px "Gill Sans", "Gill Sans MT", Helvetica, Arial, sans-serif`; }; f(); while (x.measureText(name).width > max && s > 26) { s -= 2; f(); } x.fillText(name, cx, cy); }
 // ── (v1159, "do the New York station looks next") New York's stations ──
 // From the record (the MTA's and the stations' own histories): the IRT's 1904 stations, cream tile with a mosaic frieze
 // and mosaic name tablets in a terracotta frame; the BMT's, white tile, a coloured trim, mosaic tablets in its colour;
@@ -172,12 +184,12 @@ const szeTex = () => canvasTex('sze', 1024, 512, (x, w, h) => {   // 96 St: blue
   for (let i = 0; i < 26; i++) { const cx = Math.random() * w, cy = Math.random() * h; x.beginPath(); x.moveTo(cx - 14, cy); x.quadraticCurveTo(cx - 6, cy - 9, cx, cy); x.quadraticCurveTo(cx + 6, cy - 9, cx + 14, cy); x.stroke(); }   // birds
   x.fillStyle = 'rgba(42,90,176,0.5)'; for (let i = 0; i < 14; i++) { x.beginPath(); x.ellipse(Math.random() * w, Math.random() * h, 22, 8, Math.random() * 3, 0, Math.PI * 2); x.fill(); }   // leaves blowing
 }, true);
-function ledTex(dest) {   // the countdown sign: her destination, and BRD (she's boarding)
-  return canvasTex('led:' + dest, 512, 128, (x, w, h) => {
+function ledTex(dest, lu) {   // the countdown sign: her destination, and BRD (she's boarding)
+  return canvasTex('led:' + (lu ? 'lu:' : '') + dest, 512, 128, (x, w, h) => {
     x.fillStyle = '#050505'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffb21e'; x.textBaseline = 'middle';
     let s = 46; x.font = `bold ${s}px "Courier New", monospace`; while (x.measureText(dest).width > w - 140 && s > 22) { s -= 2; x.font = `bold ${s}px "Courier New", monospace`; }
-    x.fillText(dest, 18, h * 0.32); x.textAlign = 'right'; x.font = 'bold 46px "Courier New", monospace'; x.fillText('BRD', w - 18, h * 0.32);
-    x.textAlign = 'left'; x.globalAlpha = 0.25; x.font = 'bold 30px "Courier New", monospace'; x.fillText('Stand back from the platform edge', 18, h * 0.76);
+    x.fillText(dest, 18, h * 0.32); x.textAlign = 'right'; x.font = 'bold 46px "Courier New", monospace'; if (!lu) x.fillText('BRD', w - 18, h * 0.32);
+    x.textAlign = 'left'; x.globalAlpha = 0.25; x.font = 'bold 30px "Courier New", monospace'; x.fillText(lu ? 'Mind the gap' : 'Stand back from the platform edge', 18, h * 0.76);
   });
 }
 
@@ -249,6 +261,10 @@ export function stationStyle(name = '', rail = '') {
   if (red && /Kendall/.test(name)) s.art.push('band');
   if (red && /Porter/.test(name)) { s.vault = 'single'; s.rise = 4; s.wall = 'concrete'; }
   if (/Government Center/.test(name)) { s.floor = lineColour(rail) || null; if (/Blue/.test(rail)) s.art.push('under:SCOLLAY UNDER'); }
+  // (v1322) London's: the deep lines' stations are round tubes, white tile to the vault, no columns; the older lines'
+  // (Circle, District, Hammersmith & City, Metropolitan) just under the street, columns along the platforms. In
+  // general, not each station's own tile.
+  if (LU_COL[rail]) { s.lu = LU_SUB.test(rail) ? 'sub' : 'deep'; s.cols = 0x2f4a6a; if (s.lu === 'deep') { s.vault = 'single'; s.rise = 1.5; } else s.rise = 0.6; }
   // (v1159) New York's, by her line's era (above, at tabletTex); the special ones by name
   const ny = (rail || '').match(/^([1-7A-Z]) train$/);
   if (ny) {
@@ -450,7 +466,7 @@ export function buildStation({ P, sd, R, platY, rail, name, dest, under, ceil, l
       else if (nyOld) strip(s0, s1, () => [u - s * 0.01, platY + 2.6, u - s * 0.01, platY + 2.9], mat({ map: trimTex(style.trim), glow: 1.5 }), 2, 0.3);   // (the BMT's and IND's trim line)
       else if (!NY && style.wall !== 'concrete') strip(s0, s1, () => [u - s * 0.01, platY + 2.45, u - s * 0.01, platY + 2.75], mat({ color: band, glow: 1.6 }));
     }
-    const nameM = mat({ map: nameTex(name, band), glow: 1.5 });
+    const LU = style.lu, nameM = mat({ map: LU ? luSignTex(name, band) : nameTex(name, band), glow: 1.5 }), rondM = LU ? mat({ map: roundelTex(name), glow: 1.5 }) : null;
     const tabletM = nyOld ? mat({ map: tabletTex(name, NY, style.trim), glow: 1.5 }) : null, nySignM = NY ? mat({ map: nycSignTex(name, style.line, style.lineCol), glow: 1.6 }) : null;
     const under_ = style.art.find(a => a.startsWith('under:'));
     // (Park Street) the mosaic on the wall with a track beside it
@@ -465,10 +481,10 @@ export function buildStation({ P, sd, R, platY, rail, name, dest, under, ceil, l
     }
     let k = 0;
     for (let d = s0 + 8; d <= s1 - 6; d += 6, k++) {
-      const what = k % 4 === 0 ? 'name' : under_ && k % 4 === 2 ? 'mosaic' : k % 8 === 2 ? 'map' : 'poster';
+      const what = k % 4 === 0 ? 'name' : under_ && k % 4 === 2 ? 'mosaic' : k % 8 === 2 && !LU ? 'map' : 'poster';
       for (const [u0, s] of walls) {
         const u = u0 - s * 0.02, y0 = backed(u0) ? platY : platY - 0.2;
-        if (what === 'name') { if (tabletM) panel(d, u, y0 + 1.95, 2.6, 0.65, tabletM, s); else if (NY) panel(d, u, y0 + 2.7, 3.2, 0.5, nySignM, s); else panel(d, u, y0 + 3.15, 3.6, 0.56, nameM, s); }
+        if (what === 'name') { if (tabletM) panel(d, u, y0 + 1.95, 2.6, 0.65, tabletM, s); else if (NY) panel(d, u, y0 + 2.7, 3.2, 0.5, nySignM, s); else if (LU) panel(d, u, y0 + 1.6, 1.8, 1.2, rondM, s); else panel(d, u, y0 + 3.15, 3.6, 0.56, nameM, s); }
         else if (style.art.includes('fossils') && k % 2) panel(d, u, y0 + 1.5, 2.4, 1.2, mat({ map: fossilTex(), glow: 1.5 }), s);
         else if (style.art.includes('sze')) panel(d, u, y0 + 2.2, 4.8, 2.4, mat({ map: szeTex(), glow: 1.4 }), s);
         else if (muralWall && muralWall[0] === u0 && Math.abs(d - sd) < 31) continue;
@@ -511,12 +527,12 @@ export function buildStation({ P, sd, R, platY, rail, name, dest, under, ceil, l
       }
       for (let i = 0; i + 1 < R.tracks.length; i++) { const a = R.tracks[i], b = R.tracks[i + 1]; if (b - a > 2.8 && !pls.some(o => o.u0 > a && o.u1 < b)) for (let d = s0 + 3; d <= s1 - 3; d += 4.6) ibeam(d, (a + b) / 2, -0.3, top + 0.3); }
       for (let d = s0 + 3; d <= s1 - 3; d += 4.6) boxAt(R.hi - R.lo, 0.32, 0.22, d, (R.lo + R.hi) / 2, top - 0.32, along(ring(d)), style.cols, 0, 0, 0, 0.9);
-    } else if (!NY) {
+    } else if (!NY && LU !== 'deep') {
     for (const o of pls) if (o.w >= 4.5) for (let d = o.d0 + 5; d <= o.d1 - 4; d += 9) if (!inStair(d, o.m)) boxAt(0.36, top - platY, 0.36, d, o.m, platY, along(ring(d)), style.cols, 0, 0, 0, 1.1);
     for (let i = 0; i + 1 < R.tracks.length; i++) { const a = R.tracks[i], b = R.tracks[i + 1]; if (b - a > 2.8 && !pls.some(o => o.u0 > a && o.u1 < b)) for (let d = s0 + 3; d <= s1 - 3; d += 6) boxAt(0.3, top + 0.3, 0.3, d, (a + b) / 2, -0.3, along(ring(d)), style.cols, 0, 0, 0, 1.0); }
     }
     // hanging signs over each platform: the name, and the countdown
-    const led = mat({ map: ledTex(dest || name), glow: 1.6 });
+    const led = mat({ map: ledTex(dest || name, style.lu), glow: 1.6 });
     for (const o of pls) for (let d = o.d0 + 18; d <= o.d1 - 10; d += 32) {
       const r = ring(d), y = top - 0.8, u = o.u0 + o.w * (o.w > 4 ? 0.4 : 0.5);
       for (const t of [1, -1]) { const nm = panel(d, u, y, NY ? 2.8 : 2.4, NY ? 0.44 : 0.38, nySignM || nameM, null); nm.rotation.y = facing(r, -1) + t * Math.PI / 2; }
@@ -557,13 +573,13 @@ export function buildStation({ P, sd, R, platY, rail, name, dest, under, ceil, l
         for (let d = o.d0 + 1; d <= o.d1 - 1; d += 2.5) boxAt(0.05, 1.1, 0.05, d, e + sb * 0.12, platY, along(ring(d)), 0x3d454a);
         strip(o.d0, o.d1, () => [e + sb * 0.12, platY + 1.08, e + sb * 0.12, platY + 1.14], mat({ color: 0x3d454a }));
       }
-      const nameM = mat({ map: nameTex(name, band) });
+      const nameM = mat({ map: style.lu ? luSignTex(name, band) : nameTex(name, band) });
       for (let d = o.d0 + 10; d <= o.d1 - 8; d += 28) {
         const nu = o.eL && o.eH ? o.m : o.eL ? o.u1 - 0.6 : o.u0 + 0.6;
         for (const s of o.eL && o.eH ? [-1, 1] : [o.eL ? 1 : -1]) panel(d, nu + s * 0.03, platY + 2.3, 2.6, 0.42, nameM, s);
         for (const lz of [-1.1, 1.1]) boxAt(0.07, 2.5, 0.07, d, nu, platY, along(ring(d)), 0x3d454a, 0, 0, lz);
       }
-      if (canopy !== 'shelter' && /Line|Mattapan| train$|Railway/.test(rail || '')) { const r = ring(sd + 6), led = mat({ map: ledTex(dest || name), glow: 1 }); for (const t of [0, Math.PI]) { const l = panel(sd + 6, o.m, cy - 0.75, 1.9, 0.48, led, null); l.rotation.y = along(r) + t; } }
+      if (canopy !== 'shelter' && /Line|Mattapan| train$|Railway/.test(rail || '')) { const r = ring(sd + 6), led = mat({ map: ledTex(dest || name, style.lu), glow: 1 }); for (const t of [0, Math.PI]) { const l = panel(sd + 6, o.m, cy - 0.75, 1.9, 0.48, led, null); l.rotation.y = along(r) + t; } }
     }
   }
   // ── benches and bins: along a side platform's back, down an island's middle; facing the track ──
@@ -659,6 +675,7 @@ export function platformFor(rail, name, trainLen) {
   if (/Green|Mattapan/.test(rail || '')) return { platY: 0.3, len: Math.max(60, trainLen + 15), canopy: 'shelter' };
   if (/ train$|^Staten Island Railway$|^PATH$/.test(rail || '')) return { platY: 1.1, len: Math.max(160, trainLen + 15), canopy: 'all' };   // (v1154: New York's subway; PATH's, v1160)
   if (rail === 'LIRR' || rail === 'Metro-North') return { platY: 1.15, len: Math.max(260, trainLen + 20), canopy: 'middle' };   // (Metro-North's high platforms too: v1163)   // (v1160: the LIRR's high platforms, all of them)
+  if (LU_COL[rail]) return { platY: LU_SUB.test(rail) ? 1.0 : 0.7, len: Math.max(128, trainLen + 10), canopy: 'all' };   // (v1322: London's; a deep train's floor is lower)
   if (/Line/.test(rail || '')) return { platY: 1.05, len: Math.max(125, trainLen + 15), canopy: 'all' };
   return { platY: CR_HIGH.test(name || '') ? 1.1 : 0.25, len: Math.max(170, trainLen + 40), canopy: 'middle' };
 }

@@ -12,14 +12,14 @@
 import * as THREE from 'three';
 
 const TEX = {};
-function canvasTex(key, w, h, draw) {
+export function canvasTex(key, w, h, draw) {
   if (TEX[key]) return TEX[key];
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return (TEX[key] = t);
 }
 const css = n => '#' + n.toString(16).padStart(6, '0');
-function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+export function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function flutes(c, x0, x1, y0, y1, gap, base = '#c3c8cd') {
   c.fillStyle = base; c.fillRect(x0, y0, x1 - x0, y1 - y0);
   for (let y = y0 + gap / 2; y < y1; y += gap) { c.fillStyle = 'rgba(255,255,255,0.3)'; c.fillRect(x0, y, x1 - x0, 1.5); c.fillStyle = 'rgba(60,66,72,0.3)'; c.fillRect(x0, y + 2, x1 - x0, 1.5); }
@@ -212,7 +212,7 @@ function paintMat(glow) {
   return (PAINT[glow] = m);
 }
 const decalMat = (t, glow) => { const k = t.uuid + glow; if (!DECAL_MAT.has(k)) DECAL_MAT.set(k, new THREE.MeshLambertMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: glow })); return DECAL_MAT.get(k); };
-function builder(glow) {
+export function builder(glow) {
   // each part's colour, and how much more it glows than the rest (the lamps: as bright as they come)
   const COL = { magenta: [C.magenta, 1], gold: [C.gold, 1], silver: [C.silver, 1], steel: [C.steel, 1], roof: [C.roof, 0.9], dark: [C.dark, 0], skirt: [C.skirt, 0], under: [C.under, 0],
     bogie: [C.bogie, 0], glass: [C.glass, 0.1], white: [C.white, 1], lamp: [C.lamp, 2.4], tail: [C.tail, 2.4] };
@@ -241,7 +241,8 @@ function builder(glow) {
     for (const [tex, gs] of decals) group.add(new THREE.Mesh(merge(gs, [['position', 3], ['normal', 3], ['uv', 2]]), decalMat(tex, glow)));
     return group;
   };
-  return { put, box, decal, roof, bogies, finish };
+  const geo = (tex, g) => { (decals.get(tex) || decals.set(tex, []).get(tex)).push(g); };   // (v1322: a shaped, painted side of one's own: the Tube's round trains)
+  return { put, box, decal, geo, roof, bogies, finish };
 }
 
 // the commuter rail: the HSP46 and `cars` bilevels, the last a cab car; locoFront: she leads (outbound)

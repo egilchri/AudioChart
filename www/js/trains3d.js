@@ -10,9 +10,12 @@ import { makeCaltrain } from './caltrain3d.js';
 import { makeSmart } from './smart3d.js';
 import { makeAmtrak } from './amtrak3d.js';
 import { makeMbtaCR, makeTTrain, T_RAILS, NYC_RAIL, NYC_LINES, nycLine } from './mbta3d.js';
+import { isTube, tubeLook, makeTubeTrain } from './tube3d.js';
+import { TFL_CREDIT, tubeFeed } from './tubefeed.js';
 import { minOfDay, bayDay } from './regiontime.js';
 
 export const TRAIN_CREDIT = 'Trains from 511.org, Amtrak (via Amtraker), the MBTA, the MTA (the subway, the LIRR, Metro-North) and the Port Authority (PATH)';
+export { TFL_CREDIT, tubeFeed };
 const DEG = Math.PI / 180;
 const LONG = /starlight|zephyr|chief|sunset|eagle|builder|cardinal|crescent|limited/i;   // (Amtrak's long-distance trains: Superliners or their like)
 // each railroad's train: cars, car length (m), and livery (body, band)
@@ -38,7 +41,7 @@ const LOOK = {
 const TOP = { 'Red Line': 25, 'Orange Line': 25, 'Blue Line': 22, 'Green Line': 20, 'Mattapan Trolley': 16, 'Commuter Rail': 36, LIRR: 36, PATH: 25, 'Metro-North': 40, BART: 32 };
 // (v1154) New York's subway: each line's look from afar in her colour (her cars close in: mbta3d.js makeTTrain), at
 // ~25 m/s at most (55 mph, the expresses' best); Staten Island's a little faster
-const lookOf = a => LOOK[a.rail] || (NYC_RAIL.test(a.rail) ? (LOOK[a.rail] = { cars: 10, len: 17, body: 0xc6cace, band: parseInt((NYC_LINES[nycLine(a.rail)] || '#808183').slice(1), 16) }) : LOOK.Caltrain);
+const lookOf = a => LOOK[a.rail] || (isTube(a.rail) ? (LOOK[a.rail] = tubeLook(a.rail)) : NYC_RAIL.test(a.rail) ? (LOOK[a.rail] = { cars: 10, len: 17, body: 0xc6cace, band: parseInt((NYC_LINES[nycLine(a.rail)] || '#808183').slice(1), 16) }) : LOOK.Caltrain);
 const topOf = rail => TOP[rail] || (rail === 'Staten Island Railway' ? 30 : NYC_RAIL.test(rail) ? 25 : 50);
 // a train's name on her label and card: Amtrak's by her route ("Capitol Corridor"), the MBTA's commuter rail by her
 // line ("Worcester Line"), the Green Line by her branch ("Green Line E"), the rest by the railroad's or line's own
@@ -126,7 +129,7 @@ const metres = (a, b) => Math.hypot((b.lon - a.lon) * 111320 * Math.cos(a.lat * 
 
 // Each train is also a 'vessel' to Bird's-eye's card, Follow and ride views (v1104): kind 'rail', as the aircraft's
 // (aircraft3d.js), her cab at the front of her first car.
-export function makeTrains({ scene, bbox, wx, wz, heightAt, every = 30000, onCount, focus = () => false, onDrop = () => {} }) {
+export function makeTrains({ scene, bbox, wx, wz, heightAt, every = 30000, feed = null, onCount, focus = () => false, riding = () => null, onDrop = () => {} }) {
   let trackY = null;   // (the drawn tracks' heights: track3d.js, v1125)
   const trains = new Map();   // id -> { a, g, model, label, fix, prev, v (m/s), h, x, z }
   let on = false, timer = null, inflight = null, hover = null;
@@ -222,7 +225,16 @@ export function makeTrains({ scene, bbox, wx, wz, heightAt, every = 30000, onCou
     return best;
   }
   const near = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
-  function drop(p) { pinned.delete(p); if (hover === p) hover = null; trains.delete(p.id); onDrop(p); scene.remove(p.g); p.g.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); trains.delete(p.id); }
+  // (v1322, London's 460 trains at midday: 2 frames a second) each Tube line's cars are built once, every train of the line
+  // a copy sharing their shapes and paint
+  const tubeSets = new Map();
+  function tubeSet(rail) {
+    let S = tubeSets.get(rail);
+    if (!S) { const t = makeTubeTrain(rail); splitCars(t.group, t.spans); tubeSets.set(rail, S = t); }
+    const group = S.group.clone(true); return { group, length: S.length, cab: S.cab, cars: [...group.children] };
+  }
+  const freeOf = p => { if (!p.shared) for (const top of [p.g, p.model]) top.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); else { p.tag.material.map?.dispose(); p.tag.material.dispose(); } };
+  function drop(p) { pinned.delete(p); if (hover === p) hover = null; trains.delete(p.id); onDrop(p); scene.remove(p.g); freeOf(p); }
   function data(j) {
     const now = Date.now(), seen = new Set();
     for (const a of j.trains || []) {
@@ -238,15 +250,15 @@ export function makeTrains({ scene, bbox, wx, wz, heightAt, every = 30000, onCou
         // (v1140, Boston) the MBTA's commuter rail: an HSP46 and six bilevels, her locomotive at the outbound end (leading
         // away from Boston, pushing toward it); the T's trains each in her line's cars (mbta3d.js)
         const look = lookOf(a), kiss = a.rail === 'Caltrain' ? makeCaltrain() : a.rail === 'SMART' ? makeSmart() : a.rail === 'Amtrak' ? makeAmtrak(LONG.test(a.line || '') ? { kind: 'long' } : { cars: 4, locoFront: !/sacramento|auburn/i.test(a.dest || '') })
-          : a.rail === 'Commuter Rail' ? makeMbtaCR({ cars: 6, locoFront: !/south station|north station|back bay|boston/i.test(a.dest || '') }) : T_RAILS.includes(a.rail) || NYC_RAIL.test(a.rail) ? makeTTrain(a.rail) : null;
+          : a.rail === 'Commuter Rail' ? makeMbtaCR({ cars: 6, locoFront: !/south station|north station|back bay|boston/i.test(a.dest || '') }) : isTube(a.rail) ? tubeSet(a.rail) : T_RAILS.includes(a.rail) || NYC_RAIL.test(a.rail) ? makeTTrain(a.rail) : null;
         const g = new THREE.Group(), model = kiss ? kiss.group : trainModel(look), label = labelSprite();
         g.add(model, label); scene.add(g);
         const L = kiss ? kiss.length : look.cars * look.len + (look.cars - 1) * 1.2;
         g.userData.helm = kiss ? kiss.cab : [0, 3.6, -L / 2 + 1.6];   // (her cab: the front of her first car)
-        const cars = splitCars(model, kiss?.spans || Array.from({ length: look.cars }, (_, i) => { const z = i * (look.len + 1.2) - (look.cars - 1) * (look.len + 1.2) / 2; return [z - look.len / 2, z + look.len / 2]; }));
+        const cars = kiss?.cars || splitCars(model, kiss?.spans || Array.from({ length: look.cars }, (_, i) => { const z = i * (look.len + 1.2) - (look.cars - 1) * (look.len + 1.2) / 2; return [z - look.len / 2, z + look.len / 2]; }));
         // (L sizes the ride views' distances: her whole 160 m put the drone 380 m back, end-on she was a post; as a
         // 45 m vessel it stands ~100 m off. len is her real length)
-        p = { kind: 'rail', id: a.id, g, group: g, L: 45, len: L, y: 0, model, tag: label, x: wx(a.lon), z: wz(a.lat), h: a.dir === 'S' ? 135 : a.dir === 'N' ? 315 : 0, v: 0, placed: false, cars, helm0: g.userData.helm };
+        p = { kind: 'rail', id: a.id, g, group: g, L: 45, len: L, y: 0, model, tag: label, x: wx(a.lon), z: wz(a.lat), h: a.dir === 'S' ? 135 : a.dir === 'N' ? 315 : 0, v: 0, placed: false, cars, shared: !!kiss?.cars, helm0: g.userData.helm };
         trains.set(a.id, p);
       }
       const at = now - (a.age || 0) * 1000;
@@ -268,14 +280,17 @@ export function makeTrains({ scene, bbox, wx, wz, heightAt, every = 30000, onCou
       }
       // Amtrak gives her speed and heading (to 45°) herself: known from her first report (v1121)
       if (a.mph != null) { p.v = a.mph / 2.237; p.vKnown = true; if (a.brg != null && a.mph > 2 && !p.seenMove) { p.h = a.brg; p.moved = true; } }
+      if (a.est) { p.h = a.brg; p.moved = p.seenMove = true; }   // (v1322) the Tube's: her heading's her service's path's, standing too
       p.a = a;
       const tr = trips?.[a.rail]?.[a.trip]; p.run = tr ? runOf(a, tr, now) : a.destAim || a.destExp ? liveRun(a, now) : null;
       const num = p.run?.num || (/^\d{1,4}$/.test(a.trip) ? a.trip : '');   // (Caltrain's train number; SMART's, from her timetable: her trip ids are long)
-      p.dest = p.run?.dest || place(a.dest); p.from = p.run?.from || place(a.from) || '';
+      if (a.est && p.run) p.run.dest = a.dest;
+      p.dest = a.est ? a.dest : p.run?.dest || place(a.dest); p.from = p.run?.from || place(a.from) || '';
       p.tag.userData.draw(`${trainName(a)} ${num} → ${p.dest || '?'}`.replace(/\s+/g, ' '));
       p.title = `${trainName(a)} ${num}`.trim();   // (Amtrak's by her route: "Capitol Corridor 723")
       const speed = !p.vKnown ? '' : p.v >= 1 ? `about ${Math.round(p.v * 2.237)} mph` : 'stopped';
-      p.labelBase = p.run ? `${p.from} → ${p.dest}, ${p.run.late == null ? 'timetabled' : 'due'} ${p.run.destDay || ''}${hhmm(p.run.destT)}${p.run.late >= 2 ? ` (${Math.round(p.run.late)} min late)` : ''}${speed ? ` · ${speed}` : ''}`
+      p.labelBase = a.est ? `${a.atStop && a.at ? `At ${a.at}` : a.next ? `Next ${a.next}${a.nextExp ? `, ${hhmm(minOfDay(a.nextExp))}` : ''}` : 'Under way'}${p.dest && !(a.atStop && p.dest === a.at) ? ` · to ${p.dest}` : ''}${p.run?.destT != null && !(a.atStop && p.dest === a.at) ? `, due ${hhmm(p.run.destT)}` : ''}`   // (v1322: the Tube's)
+        : p.run ? `${p.from} → ${p.dest}, ${p.run.late == null ? 'timetabled' : 'due'} ${p.run.destDay || ''}${hhmm(p.run.destT)}${p.run.late >= 2 ? ` (${Math.round(p.run.late)} min late)` : ''}${speed ? ` · ${speed}` : ''}`
         : `${speed ? speed[0].toUpperCase() + speed.slice(1) : 'Speed due in a minute or so'}${p.dest ? `, bound for ${p.dest}` : ''}`;
       p.label = (p.under ? 'In the tunnel · ' : '') + p.labelBase;
     }
@@ -284,10 +299,11 @@ export function makeTrains({ scene, bbox, wx, wz, heightAt, every = 30000, onCou
   }
   async function poll() {
     if (!on) return;
-    const ctl = new AbortController(); inflight = ctl; const kill = setTimeout(() => ctl.abort(), 8000); let got = null;
+    const ctl = new AbortController(); inflight = ctl; const kill = setTimeout(() => ctl.abort(), feed ? 20000 : 8000); let got = null;
     try {
-      const r = await fetch(`${relayUrl('birdseye')}/trains?bbox=${bbox.map(v => v.toFixed(3)).join(',')}`, { signal: ctl.signal, cache: 'no-store' });
-      const j = await r.json(); if (on && r.ok) got = j;
+      if (feed) { const j = await feed(ctl.signal); if (on && j) got = j; }   // (v1322, London: TfL's own, tube3d.js)
+      else { const r = await fetch(`${relayUrl('birdseye')}/trains?bbox=${bbox.map(v => v.toFixed(3)).join(',')}`, { signal: ctl.signal, cache: 'no-store' });
+      const j = await r.json(); if (on && r.ok) got = j; }
     } catch (_) {} finally { clearTimeout(kill); if (inflight === ctl) inflight = null; }   // (the network's failures, quietly)
     try { if (got) data(got); } catch (e) { console.error('[live] couldn\'t take in the answer', e); }   // (ours, loudly: v1104 lost all but one plane a poll to a quiet one)
     if (on) timer = setTimeout(poll, every);
@@ -302,6 +318,8 @@ export function makeTrains({ scene, bbox, wx, wz, heightAt, every = 30000, onCou
     farN = 0;
     if (!trains.size) { farMesh.count = 0; return; }
     const now = Date.now(), cp = camera.position;
+    const rid = riding(), mine = p => p === rid || p === hover || focus(p);
+    let dive = false; for (const p of trains.values()) if (p.under && mine(p)) { dive = true; break; }   // (riding or following one underground: the others in the tunnels near her are seen too, subway3d.js)
     for (const p of trains.values()) {
       // (v1121, asked: "you can achieve some optimizations by knowing that trains run on tracks") between reports she runs
       // on along her own track at her speed, round its curves, for up to 1.5 of her reports' gap (Amtrak's are ~5 min
@@ -387,9 +405,12 @@ export function makeTrains({ scene, bbox, wx, wz, heightAt, every = 30000, onCou
       // wide whatever the distance (a 3 m train is a fraction of a pixel from 20 km), and long in proportion
       const d = Math.hypot(p.x - cp.x, cp.y - p.g.position.y, p.z - cp.z), w = Math.max(1, d * 0.0058 / 3.1), l = Math.max(1, d * 0.02 / 160, w * 0.35);
       p.model.scale.set(w, Math.max(1, w * 0.5), l);
-      const far = d > FAR_AT && !focus(p) && p !== hover;
+      const far = d > FAR_AT && !mine(p);
       p.markCol ??= '#' + (p.a.col ? p.a.col.slice(1) : lookOf(p.a).band.toString(16).padStart(6, '0'));   // (v1165: her mark's colour, zoomed out: her line's)
-      p.model.matrixWorldAutoUpdate = !far;   // (her hidden cars' matrices not worked out each frame: a third of the time with them)
+      // (v1322) her cars out of the scene while they can't be seen (far off, or in a tunnel no one's in). v1155 only told
+      // three.js not to update them, but it does all the same under a parent that moves, as hers does each frame
+      const out = far || (p.under && !mine(p) && !(dive && d < 800));
+      if (out !== !p.model.parent) { if (out) p.g.remove(p.model); else p.g.add(p.model); }
       if (far) {
         p.model.visible = false;
         if (!p.under && farN < FAR_MAX) {
@@ -403,7 +424,7 @@ export function makeTrains({ scene, bbox, wx, wz, heightAt, every = 30000, onCou
       // from her middle to each end), turned and tilted to their line, on the track's heights. Her cab's camera with her
       // first car. Farther off, or off her track, the cars in a straight line as before
       // (v1127: at any distance, her cars each made bigger in place when she's far: v1126 straightened her at 530 m, a snap)
-      let art = walked && !!p.cars && !!p.cur && !far;   // (v1155: not far off, where she's a box)
+      let art = walked && !!p.cars && !!p.cur && !out;   // (v1155: not far off, where she's a box)
       if (art) {
         const at = f => step(p.cur, f);
         const P = p.cars.map(c => { const b = c.userData.half * 0.7, cf = -c.userData.zc; return [at(cf + b), at(cf - b), b]; });

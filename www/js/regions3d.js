@@ -133,8 +133,9 @@ export const REGIONS3D = {
     hero: { lon: -0.105, lat: 51.502, dist: 3800, az: 60, tilt: 74 },   // (from over the river by Westminster, looking down it to the City)
     dem: ['n52w001', 'n52w000'], demShift: 1,   // (its files 0.75" a cell against 3DEP's 1/3": one level nearer full size)
     photoWms: { url: 'https://tiles.maps.eox.at/wms', layer: 's2cloudless-2024', src: 's2', lift: 1 },
-    credit: 'Elevation © Crown copyright, Ordnance Survey (Terrain 50, OGL) · Photos Sentinel-2 cloudless 2024 by EOX (contains modified Copernicus Sentinel data) · Water © OpenStreetMap contributors',
+    credit: 'Elevation © Crown copyright, Ordnance Survey (Terrain 50, OGL) · Photos Sentinel-2 cloudless 2024 by EOX (contains modified Copernicus Sentinel data) · Water © OpenStreetMap contributors · Powered by TfL Open Data (contains OS data © Crown copyright and database rights)',
     streets: true,   // (v1318: OpenStreetMap's, STYLE=uk)
+    rail: 'london', railFeed: 'tube',   // (v1322: the Tube's tracks, and its trains from TfL: tube3d.js)
     moored: 'london',   // (v1321: www/data/moored/, mooredships3d.js)
     trees: 'broadleaf',
     tz: 'Europe/London',

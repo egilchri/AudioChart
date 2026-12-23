@@ -19,6 +19,8 @@ const DEG = Math.PI / 180;
 const LIGHT_RAIL = r => /Green|Mattapan/.test(r || '');
 const BACK = 350, AHEAD = 450, STEP = 2, LAMP = 15, TRACKS = 3.9;   // (v1161: lamps 15 m apart, in pools: the tunnel dark between, each lamp a flash as she passes)   // m: the tunnel's reach, its rings, the lamps' spacing, between the two tracks' middles
 
+// the station she's standing at: the others' feeds give it as her next stop; TfL's trains have both (v1322)
+const hereOf = a => a.at || a.next;
 export function makeSubway({ scene, rail, platforms }) {
   // (v1152) the region's real platforms (OpenStreetMap's), fetched the first time she stops at a station
   let plats = null, platsAsked = false;
@@ -91,7 +93,8 @@ export function makeSubway({ scene, rail, platforms }) {
     const other = otherSide(P);
     const light = LIGHT_RAIL(p.a.rail), H = light ? 6 : 5;
     // the station (where she's stopped at one): its middle where she stood, kept as she pulls out
-    if (p.a.atStop && p.a.next && station?.name !== p.a.next) station = { name: p.a.next, x: p.fix?.x ?? p.x, z: p.fix?.z ?? p.z, rail: p.a.rail };   // (the station where the MBTA puts her, stopped: her walk along the track may lag it)
+    const here = hereOf(p.a);
+    if (p.a.atStop && here && station?.name !== here) station = { name: here, x: p.fix?.x ?? p.x, z: p.fix?.z ?? p.z, rail: p.a.rail };   // (the station where the MBTA puts her, stopped: her walk along the track may lag it)
     let sd = null;
     if (station) { let bd = 40 * 40; for (const r of P) { const e = (r.x - station.x) ** 2 + (r.z - station.z) ** 2; if (e < bd) { bd = e; sd = r.d; } } if (sd == null) station = null; }
     // (v1161, asked: "when we pull into a station and see the people on the platforms") the next station along her track,
@@ -206,20 +209,20 @@ export function makeSubway({ scene, rail, platforms }) {
   function buildSurface(p) {
     clearSurf();
     const P = rings(p, 260, 260); if (!P) return;
-    const other = otherSide(P), F = platformFor(p.a.rail, p.a.next, p.len || 60), sSide = other ? -other : 1;
+    const other = otherSide(P), F = platformFor(p.a.rail, hereOf(p.a), p.len || 60), sSide = other ? -other : 1;
     const sd = dAtOf(P)(p.fix?.x ?? p.x, p.fix?.z ?? p.z);   // (where her report puts her, stopped)
     wantPlats();
     const R = fitStation(plats, P, sd, p.fix, rail.nearTrack, false) || oneSide(sd, F.len, sSide, other, TRACKS, P);
-    const st = buildStation({ P, sd, R, platY: F.platY, rail: p.a.rail, name: p.a.next, dest: p.a.dest, under: false, canopy: F.canopy, layer: 0 });
+    const st = buildStation({ P, sd, R, platY: F.platY, rail: p.a.rail, name: hereOf(p.a), dest: p.a.dest, under: false, canopy: F.canopy, layer: 0 });
     scene.add(st.group);
-    surf = { st, p, name: p.a.next, s0: st.s0, s1: st.s1, x: p.x, z: p.z, P, other, sd, platY: F.platY, cam: R.cam, real: R.real, inSta: d => d >= st.s0 && d <= st.s1, dAt: dAtOf(P) };
+    surf = { st, p, name: hereOf(p.a), s0: st.s0, s1: st.s1, x: p.x, z: p.z, P, other, sd, platY: F.platY, cam: R.cam, real: R.real, inSta: d => d >= st.s0 && d <= st.s1, dAt: dAtOf(P) };
   }
   function clearSurf() { surf?.st.dispose(); surf = null; }
   // the trains in it: hers and any other underground near her, drawn on layer 1 too
   function showTrains(p) {
     for (const q of rail.items()) {
       const near = q === p || (q.under && Math.hypot(q.x - p.x, q.z - p.z) < 700);
-      if (near) { if (!q._ug) { q.g.traverse(o => o.layers.enable(UNDER)); q._ug = true; } q.model.visible = true; shown.add(q); }
+      if (near) { if (!q._ug) { for (const top of [q.g, q.model]) top.traverse(o => o.layers.enable(UNDER)); q._ug = true; } q.model.visible = true; shown.add(q); }
       else if (shown.has(q)) { q.model.visible = !q.under; shown.delete(q); }
     }
   }
@@ -271,14 +274,14 @@ export function makeSubway({ scene, rail, platforms }) {
       if (!(p.under && mode !== 'drone')) {
         off();
         // (v1151) above ground: a platform where she's stopped, and Side, Ahead and Behind standing on it while she's at it
-        if (!p.under && p.a.atStop && p.a.next && (!surf || surf.p !== p || surf.name !== p.a.next || surf.stale)) buildSurface(p);
+        if (!p.under && p.a.atStop && hereOf(p.a) && (!surf || surf.p !== p || surf.name !== hereOf(p.a) || surf.stale)) buildSurface(p);
         if (surf && (surf.p !== p || Math.hypot(p.x - surf.x, p.z - surf.z) > 600)) clearSurf();
         if (!surf || p.under || !['side', 'bow', 'stern'].includes(mode) || !surf.inSta(surf.dAt(p.x, p.z))) return false;
         cur = 'surface'; placeCam(surf, p, mode, nest, camera, true); return cur;
       }
       clearSurf();
       if (active !== p) { off(); active = p; }
-      if (!built || built.p !== p || Math.hypot(p.x - built.x, p.z - built.z) > 150 || (p.a.atStop && p.a.next && station?.name !== p.a.next) || built.stale) build(p);
+      if (!built || built.p !== p || Math.hypot(p.x - built.x, p.z - built.z) > 150 || (p.a.atStop && hereOf(p.a) && station?.name !== hereOf(p.a)) || built.stale) build(p);
       if (!built) { off(); return false; }
       showTrains(p);
       for (const l of [hemi, eye, head]) l.visible = true;
@@ -304,7 +307,7 @@ export function makeSubway({ scene, rail, platforms }) {
     // above her: a second pass after the scene's, of her alone (layer 2), every part in the ghost's material
     ghost(renderer, camera, p) {
       if (!p?.model) return;
-      if (!p._gh) { p.g.traverse(o => o.layers.enable(GHOST)); p._gh = true; }
+      if (!p._gh) { for (const top of [p.g, p.model]) top.traverse(o => o.layers.enable(GHOST)); p._gh = true; }
       const col = lineColour(p.a.rail) || (p.a.rail === 'Commuter Rail' ? '#c4428e' : '#ffffff');
       if (!GHOSTS.has(col)) GHOSTS.set(col, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5, depthTest: false, depthWrite: false, fog: false }));
       const vis = p.model.visible, auto = renderer.autoClear, f = scene.fog;

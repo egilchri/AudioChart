@@ -1,5 +1,21 @@
 # Changelog
 
+## v1322 — London's live Tube trains (Ted's Birdseye only)
+
+- **The Underground, live**, asked: "start on the live Tube trains". All 11 lines, from TfL's open data, asked every 30
+  seconds straight from the page (no key, no relay). TfL gives no positions: each train is put on her line from the time
+  she's due at her next stop and TfL's words about where she is ("Between Park Royal and Alperton"). Her card says so.
+- **Her cars from photographs**: the full-height S stock (Circle, District, Hammersmith & City, Metropolitan) and the round
+  deep-level trains, with each kind's own face. On the Piccadilly, the 1973 trains, not the new ones.
+- **Her tracks** from OpenStreetMap, tunnels and all; ride her in the cab, or stand on the platform: white tile, her line's
+  colour, the roundel with the station's name. The stations are general, not each one's own tile and shape.
+- **Faster everywhere with many trains**: a train too far off, or in a tunnel, is taken out of the scene. With 463 made-up
+  trains (a full day's), London went from about 2 frames a second to over 60; New York is quicker too.
+- Left out: trains TfL gives no number, and those in sidings. The DLR, Overground and Elizabeth line aren't in yet.
+- For developers: `tubefeed.js` (where each is), `tube3d.js` (her cars), `design/rail/build_london_tube.py` (the lines'
+  paths); `test/test_tube.js` puts 7,424 trains on paper back on their lines: under 1% astray, mostly where a branch can't
+  be told without TfL's words.
+
 ## v1321 — London's moored ships and houseboats (Ted's Birdseye only)
 
 - The ships that lie along the Thames have their own shapes, from photographs, in place of plain dark hulls: HMS Belfast in her blue and grey camouflage, HMS Wellington, the Cutty Sark over her glass canopy, the Golden Hinde, the paddle steamer Tattershall Castle, the Sunborn and Good Hotel, Lightship 95, the SS Robin on her pontoon, Tamesis Dock and St Peter's Barge. Their names show close in.
