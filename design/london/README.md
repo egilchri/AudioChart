@@ -8,9 +8,11 @@ Outside the United States, so no USGS 3DEP, NAIP or lidar. Run from a scratch fo
    `-A "AudioChart-build/1.0" -H "Accept: */*"` or overpass-api.de answers 406), `ogr2ogr -f GeoJSON water.geojson water.osm multipolygons`.
 3. `python3 build_dem.py` (from that folder): 0.75" cells, water -3, land ≥ 0.8 m, overviews where a coarse cell is water
    only if ≥ 35% of it is; copy `out/USGS_13_*.tif` to `www/data/dem/london/`. regions3d.js `dem`, `demShift: 1`.
-4. **Buildings**: Overpass `way["building"];relation["building"]["type"="multipolygon"]; out geom tags;` in strips
-   (the whole 51.472..51.523, -0.19..0.013 box at once gets a 502), then
-   `python3 build_osm_buildings.py b1.json b2.json ...` and `python3 ../buildings/tower_palette.py 35 ../../www/data/buildings/ldn-*.json`.
+4. **Buildings**: Overpass, box 51.455,-0.26,51.523,0.08: `way["building"]; out geom tags;` in strips (all at once gets a
+   502); `way["building:part"]; out geom tags;` (parts.json); and the multipolygon relations of both with `out geom;`
+   (rel.json: `out geom tags` leaves out the members' inner/outer roles, so the courtyards were filled until v1318). Then
+   `python3 build_osm_buildings.py b1.json ... parts.json rel.json`. Walls: terrain3d.js wallMat, house 8 (masonry) and 9 (glass).
+   Streets: `STYLE=uk python3 ../streets/build_streets.py ldn-westminster ...`. Bridges: `python3 build_bridges.py water.geojson br.json`.
 5. **Photos**: EOX Sentinel-2 cloudless 2024 WMS (CORS open), regions3d.js `photoWms`; credit line in `credit`.
 
-Not yet: courtyards (OSM inner rings are filled), bridges, landmarks, Tube (TfL key needed), AIS box in the birdseye relay.
+Not yet: the Tube (TfL's feed answers without a key; `api.tfl.gov.uk/Mode/tube/Arrivals?count=-1`); the birdseye relay's AIS box is committed, not deployed.

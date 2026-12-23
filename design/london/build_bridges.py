@@ -1,93 +1,89 @@
-# The Thames's bridges for London's Bird's-eye (v1316). build_bridges.py takes its clearances from NOAA's charts, which
-# stop at the US coast; here every road, rail and foot bridge OpenStreetMap has across the Thames gets a deck on piers
-# at a typical Thames height (about 9 m over the water), its arches' piers spaced along it, and Tower Bridge its two
-# Gothic towers and the chains of its side spans. Writes www/data/bridges/london.json in bridges3d.js's form.
+# The Thames's bridges for London's Bird's-eye (v1316, rebuilt v1318). build_bridges.py takes its clearances from NOAA's
+# charts, which stop at the US coast; here each bridge's line is OpenStreetMap's (the carriageway's, its pieces joined, the
+# middle of a pair), its width and kind from WIDTH and SUSP below (published figures, rounded), its deck about 9 m over
+# the water. Tower Bridge's towers and walkways are among the buildings (OpenStreetMap's parts); here are its deck and the
+# chains of its side spans. Writes www/data/bridges/london.json in bridges3d.js's form.
 #   python3 build_bridges.py WATER.geojson BRIDGES.json   (Overpass: way[bridge][highway|railway], out geom tags)
 import json, math, os, sys, time
+import numpy as np
 from shapely.geometry import LineString, Point, shape
-from shapely.ops import unary_union
-from shapely.strtree import STRtree
+from shapely.ops import transform, unary_union
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..'))
-W, S, E, N = -0.33, 51.44, 0.03, 51.52
+KY = 111320; KX = KY * math.cos(math.radians(51.5)); LAT0 = 51.5
+M = lambda x, y, z=None: (x * KX, (y - LAT0) * KY)
+ll = lambda x, y: [round(x / KX, 6), round(y / KY + LAT0, 6)]
 polys = []
 for f in json.load(open(sys.argv[1]))['features']:
-    ot = (f['properties'].get('other_tags') or '')
-    if '"water"=>"river"' not in ot and '"waterway"=>"riverbank"' not in ot and '"water"=>"tidal' not in ot: continue
-    g = shape(f['geometry'])
-    if g.bounds[2] < W or g.bounds[0] > E or g.bounds[3] < S or g.bounds[1] > N or g.area < 2e-6: continue
-    polys.append(g.buffer(0))
-river = unary_union(polys); print('river pieces', len(polys))
-KM = 111320; cosl = math.cos(math.radians(51.5))
-def m(g):
-    if hasattr(g, 'geoms'): return sum(m(x) for x in g.geoms)
-    if g.geom_type != 'LineString': return 0
-    return LineString([(x * KM * cosl, y * KM) for x, y in g.coords]).length
-COLOR = {'Westminster Bridge': 0x3f6f52, 'Lambeth Bridge': 0x9a3a32, 'Blackfriars Bridge': 0x9a3a32, 'Albert Bridge': 0xc9a3b0,
-         'Chelsea Bridge': 0xb23a3a, 'Vauxhall Bridge': 0x8a2f2f, 'Southwark Bridge': 0x6c8a6a, 'Hammersmith Bridge': 0x6f8f6a, 'Tower Bridge': 0x6a8fb3}
-groups = {}
+    if '"water"=>"river"' not in (f['properties'].get('other_tags') or ''): continue
+    g = shape(f['geometry']); b = g.bounds
+    if b[2] < -0.33 or b[0] > 0.03 or b[3] < 51.44 or b[1] > 51.52 or g.area < 2e-6: continue
+    polys.append(transform(lambda x, y, z=None: M(x, y), g).buffer(0))
+river = unary_union(polys)
+WIDTH = {'Westminster Bridge': 26, 'Tower Bridge': 18, 'London Bridge': 32, 'Waterloo Bridge': 25, 'Blackfriars Bridge': 32, 'Southwark Bridge': 17, 'Lambeth Bridge': 18, 'Vauxhall Bridge': 24,
+         'Chelsea Bridge': 25, 'Albert Bridge': 12, 'Battersea Bridge': 13, 'Wandsworth Bridge': 18, 'Putney Bridge': 23, 'Hammersmith Bridge': 13, 'Chiswick Bridge': 21, 'Kew Bridge': 17, 'Millennium Bridge': 4,
+         'Hungerford Bridge': 16, 'Cannon Street Railway Bridge': 24, 'Blackfriars Railway Bridge': 25, 'Grosvenor Bridge': 50}
+COLOR = {'Westminster Bridge': 0x4f7f62, 'Lambeth Bridge': 0xa5473c, 'Blackfriars Bridge': 0xb0574a, 'Albert Bridge': 0xe6d3cf, 'Chelsea Bridge': 0xd8d4cc, 'Vauxhall Bridge': 0xa8693c, 'Southwark Bridge': 0x7f9a72,
+         'Hammersmith Bridge': 0x5f7d5a, 'Tower Bridge': 0x7fa6c4, 'Waterloo Bridge': 0xd6d2c6, 'London Bridge': 0xc4bfb2, 'Millennium Bridge': 0xb9bfc4, 'Blackfriars Railway Bridge': 0xa5473c}
+SUSP = {'Hammersmith Bridge': (122, 25), 'Chelsea Bridge': (107, 26), 'Albert Bridge': (117, 30)}   # main span, towers' tops over the water, m
+RAILNAME = [((-0.1032, 51.5085), 'Blackfriars Railway Bridge'), ((-0.1202, 51.5061), 'Hungerford Bridge'), ((-0.0921, 51.5079), 'Cannon Street Railway Bridge'), ((-0.1477, 51.4845), 'Grosvenor Bridge'),
+            ((-0.1791, 51.4731), 'Battersea Railway Bridge'), ((-0.2096, 51.4658), 'Fulham Railway Bridge'), ((-0.2538, 51.4727), 'Barnes Railway Bridge'), ((-0.2793, 51.4841), 'Kew Railway Bridge')]
+FOOT = {'footway', 'pedestrian', 'path', 'cycleway', 'steps'}
+G = {}
 for el in json.load(open(sys.argv[2]))['elements']:
-    t = el.get('tags', {}); g = el.get('geometry')
-    if not g or len(g) < 2: continue
-    ls = LineString([(p['lon'], p['lat']) for p in g])
-    inside = ls.intersection(river)
-    if inside.is_empty or m(inside) < 100: continue
-    rail = 'railway' in t; foot = t.get('highway') in ('footway', 'pedestrian', 'path', 'cycleway')
-    name = t.get('bridge:name') or t.get('name') or ('Railway bridge' if rail else 'Bridge')
-    if rail and not t.get('bridge:name'): name = t.get('bridge:name') or (t.get('name') or 'Railway bridge')
-    key = (name, rail)
-    if key not in groups or ls.length > groups[key][0].length: groups[key] = (ls, t, rail, foot)
-# (one bridge, one deck: a railway's line name, a station's platforms over the river (Blackfriars) and a bridge's own
-# name can all be on the same crossing; the one named a Bridge is kept, else the longest, and the rail ones widened)
-def mid(ls):
-    g = ls.intersection(river); return g.centroid
-items = sorted(groups.items(), key=lambda kv: (('Bridge' not in kv[0][0]), -m(kv[1][0])))
-kept = []
-for kv in items:
-    c = mid(kv[1][0])
-    if any(math.hypot((c.x - k[2].x) * cosl, c.y - k[2].y) * KM < 45 for k in kept): continue
-    kept.append((kv[0], kv[1], c))
-groups = {k: v for k, v, _ in kept}
-REN = {'Platform 1': 'Blackfriars Railway Bridge', 'Thameslink': 'Blackfriars Railway Bridge', 'Chatham Main Line': 'Grosvenor Bridge', 'West London line': 'Battersea Railway Bridge', 'South Eastern Main Line': 'Cannon Street Railway Bridge'}
+    t, g = el['tags'], el.get('geometry') or []
+    if len(g) < 2: continue
+    ls = LineString([M(p['lon'], p['lat']) for p in g])
+    if ls.intersection(river).length < 15: continue
+    rail = 'railway' in t and t['railway'] in ('rail', 'subway', 'light_rail')
+    if rail:
+        c = ls.intersection(river).centroid; d, name = min((c.distance(Point(M(*p))), n) for p, n in RAILNAME)
+        if d > 150: continue
+    elif t.get('highway'):
+        name = t.get('bridge:name') or t.get('name') or ''
+        if 'Bridge' not in name or name == 'Bridge': continue
+    else: continue
+    G.setdefault(name, []).append((ls, rail, t.get('highway') in FOOT))
 out = []
-for (name, rail), (ls, t, rail, foot) in sorted(groups.items()):
-    name = REN.get(name, name)
-    L = m(ls); n = max(2, int(L / 10)); deck = 10.0 if rail else 9.0
-    pts = []; wet = []
+for name, W in sorted(G.items()):
+    rail = W[0][1]; road = [w[0] for w in W if not w[2]] or [w[0] for w in W]
+    if not any(not w[2] for w in W) and name not in WIDTH: continue   # (a footbridge beside a railway's)
+    # its centreline: all its lines' points over the river and its banks, along their common axis, the middle of each 8 m
+    near = river.buffer(45); S = [l.interpolate(d) for l in road for d in np.arange(0, l.length, 3)] + [Point(l.coords[-1]) for l in road]
+    S = np.array([(q.x, q.y) for q in S if near.contains(q)]); wetS = np.array([river.contains(Point(q)) for q in S])
+    if wetS.sum() < 10: print('  short', name); continue
+    c0 = S[wetS].mean(axis=0); ux = np.linalg.svd(S[wetS] - c0, full_matrices=False)[2][0]; s_, o_ = (S - c0) @ ux, (S - c0) @ np.array([-ux[1], ux[0]])
+    bins = {}
+    for v, q in zip(s_, o_): bins.setdefault(int(v // 8), []).append(q)
+    main = LineString([tuple(c0 + ux * (k * 8 + 4) + np.array([-ux[1], ux[0]]) * (min(v) + max(v)) / 2) for k, v in sorted(bins.items())]).simplify(1.5)
+    L = road
+    w = WIDTH.get(name, 12 if rail else 14); deck = 10.0 if rail else 9.0
+    wet = [main.project(Point(p)) for s_ in getattr(main.intersection(river), 'geoms', [main.intersection(river)]) if s_.geom_type == 'LineString' for p in (s_.coords[0], s_.coords[-1])]
+    s0, s1 = min(wet), max(wet); a0, a1 = max(0, s0 - 45), min(main.length, s1 + 45); n = max(6, round((a1 - a0) / 9)); pts = []
+    at = lambda s_: ll(*main.interpolate(s_).coords[0])
     for i in range(n + 1):
-        p = ls.interpolate(i / n, normalized=True); w_ = river.contains(p); wet.append(w_); pts.append([round(p.x, 6), round(p.y, 6), None])
-    first = wet.index(True); last = len(wet) - 1 - wet[::-1].index(True)
-    a0, a1 = max(0, first - 3), min(len(pts) - 1, last + 3)
-    for i in range(a0, a1 + 1):
-        if i < first: pts[i][2] = round(deck * (i - a0 + 1) / (first - a0 + 1), 1)
-        elif i > last: pts[i][2] = round(deck * (a1 - i + 1) / (a1 - last + 1), 1)
-        else: pts[i][2] = deck
-    pts = pts[max(0, a0 - 1): a1 + 2]
-    if pts[0][2] is not None: pts[0][2] = None
-    if pts[-1][2] is not None: pts[-1][2] = None
-    x0, y0 = ls.coords[0]; x1, y1 = ls.coords[-1]; az = round((math.degrees(math.atan2((x1 - x0) * cosl, y1 - y0)) + 90) % 360)
-    wetpts = [p for p in pts if p[2] == deck]; span = 55 if not foot else 80
-    piers = []
-    if len(wetpts) > 2:
-        k = max(1, round(len(wetpts) * 10 / span))
-        for j in range(1, k):
-            p = wetpts[int(j * len(wetpts) / k)]; piers.append([p[0], p[1], round(deck - 1.8, 1), az])
-    B = {'name': name, 'short': name, 'kind': 'girder', 'color': COLOR.get(name, 0x9a9890 if not rail else 0x6d6a66),
-         'w': 4.5 if foot else 12 if rail else 18, 'depth': 1.0 if foot else 1.8, 'pts': pts, 'piers': piers, 'towers': [], 'cables': [], 'truss': [], 'blocks': []}
-    if name == 'Tower Bridge':
-        # (its two towers 65 m high, 61 m apart across the bascules; the side spans hung from chains up to the towers'
-        # walkway level, 44 m. The towers' places: the two piers OSM's line crosses, a third and two thirds across)
-        cx = sum(p[0] for p in wetpts) / len(wetpts); cy = sum(p[1] for p in wetpts) / len(wetpts)
-        ux, uy = (x1 - x0), (y1 - y0); d = math.hypot(ux * cosl, uy) * KM; ux /= d; uy /= d
-        T = [[cx - ux * 30.5, cy - uy * 30.5], [cx + ux * 30.5, cy + uy * 30.5]]
-        B['kind'] = 'suspension'; B['piers'] = []
-        B['towers'] = [{'lon': round(x, 6), 'lat': round(y, 6), 'top': 65, 'az': az, 'kind': 'gothic', 'w': 20, 'deck': deck} for x, y in T]
-        for (tx, ty), sgn in ((T[0], -1), (T[1], 1)):
-            C = []
-            for i in range(11):   # out from the tower to the shore, 82 m: down from 44 m to the deck
-                f = i / 10; x = tx + sgn * ux * 82 * f; y = ty + sgn * uy * 82 * f; C.append([round(x, 6), round(y, 6), round(deck + 1 + (44 - deck - 1) * (1 - f) ** 2, 1), deck])
-            B['cables'].append(C)
-        B['color'] = 0x6a8fb3
-    out.append(B)
-print(len(out), 'bridges:', ', '.join(sorted(set(b['name'] for b in out))))
-json.dump({'made': time.strftime('%Y-%m-%d'), 'credit': 'Bridges © OpenStreetMap contributors', 'bridges': out},
-          open(os.path.join(ROOT, 'www/data/bridges/london.json'), 'w'), separators=(',', ':'))
+        s_ = a0 + (a1 - a0) * i / n; f = min(1, (s_ - a0) / max(1, s0 - a0), (a1 - s_) / max(1, a1 - s1)); pts.append(at(s_) + [None if i in (0, n) else round(6 + (deck - 6) * max(0, f), 1)])
+    p0, p1 = main.interpolate(s0).coords[0], main.interpolate(s1).coords[0]
+    az = round((math.degrees(math.atan2(p1[0] - p0[0], p1[1] - p0[1]))) % 360, 1)   # (the way it runs)
+    foot = name == 'Millennium Bridge'; depth = 1.0 if foot else 2.2
+    B = {'name': name, 'short': name, 'kind': 'girder', 'color': COLOR.get(name, 0x7d7a74 if rail else 0xb8b2a4), 'w': w, 'depth': depth, 'pts': pts, 'piers': [], 'towers': [], 'cables': [], 'truss': [], 'blocks': []}
+    side = lambda s_, k: ll(*(lambda c: (c.x + math.cos(math.radians(az)) * k, c.y - math.sin(math.radians(az)) * k))(main.interpolate(s_)))
+    def cable(A, za, C, zc, sag):   # from A up at za to C at zc, sagging to `sag` between (None: a straight-ish side span)
+        for k in (-w / 2, w / 2):
+            K = []
+            for i in range(17):
+                f = i / 16; h = (sag + (za - sag) * (2 * f - 1) ** 2) if sag is not None else za + (zc - za) * f - 4 * 2.2 * f * (1 - f); K.append(side(A + (C - A) * f, k) + [round(h, 1), deck])
+            B['cables'].append(K)
+    c = (s0 + s1) / 2
+    if name in SUSP:
+        span, top = SUSP[name]; t0, t1 = c - span / 2, c + span / 2; B['kind'] = 'suspension'; B['cable_r'] = 0.35
+        B['towers'] = [dict(zip(('lon', 'lat'), at(s_)), top=top, az=az, kind='portal', w=w, deck=deck) for s_ in (t0, t1)]
+        cable(t0, top - 1, t1, top - 1, deck + 2); cable(t0, top - 1, max(a0, s0 - 5), deck + 1, None); cable(t1, top - 1, min(a1, s1 + 5), deck + 1, None)
+    elif name == 'Tower Bridge':   # (its towers, OpenStreetMap's: 0.0756 W and 0.07513 W)
+        T = sorted(main.project(Point(M(*p))) for p in ((-0.0756, 51.50518), (-0.07514, 51.50585))); B['cable_r'] = 0.6
+        cable(T[0] - 9, 40, max(a0, s0 - 5), deck + 3, None); cable(T[1] + 9, 40, min(a1, s1 + 5), deck + 3, None)
+    else:
+        k = max(2, round((s1 - s0) / (110 if foot else 52)))
+        B['piers'] = [at(s0 + (s1 - s0) * i / k) + [round(deck - depth, 1), az] for i in range(1, k)]
+    out.append(B); print(f'{name}: {round(s1 - s0)} m over the water, {w} wide, {len(L)} lines, az {az}')
+json.dump({'made': time.strftime('%Y-%m-%d'), 'credit': 'Bridges © OpenStreetMap contributors', 'bridges': out}, open(os.path.join(ROOT, 'www/data/bridges/london.json'), 'w'), separators=(',', ':'))
+print(len(out), 'bridges')

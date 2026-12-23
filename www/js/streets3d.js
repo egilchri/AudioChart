@@ -7,7 +7,7 @@
 // it, so the ground's own photo of the street shows nowhere. Part of the armchair layer (bay3d.js loadArmchair).
 import * as THREE from 'three';
 
-const SIDEWALK = 4.2, STEP = 7;   // a sidewalk's width (m); the most between heights along a road
+const CITY_WALK = 4.2, STEP = 7;   // a sidewalk's width (m); the most between heights along a road
 let MATS = null;
 function mats() {
   if (MATS) return MATS;
@@ -208,6 +208,9 @@ export function makeStreets({ data, wx, wz, hAt, lonOf, latOf, furn = null }) {
   // gives them (r.sw: b both, l left, r right), and none of the city's meters or litter baskets; a through road (Route 1,
   // tagged trunk) is a street with its double yellow, not an expressway; a side street has no centre line
   const V = data.style === 'village';
+  // (v1318) London's (data.style 'uk'): pavements where the data gives them, 3 m wide; a dashed white centre line on the
+  // through roads, none on side streets; no hydrants, meters, baskets or ladder crosswalks (New York's)
+  const UK = data.style === 'uk', SIDEWALK = UK ? 3 : CITY_WALK, NOX = UK ? 1.2 : 4.2;
   const M = mats(), lift = { walk: 0.45, road: 0.3, paint: 0.36, mall: 0.47 };   // (v1199: the sidewalks 15 cm over the roadway, on their kerbs)
   const trees = [], benches = [], lights = [], hydrants = [], meters = [], bins = [];
   const B = { walk: [[], [], []], road: [[], [], []], paint: [[], [], [], []], mall: [[], [], []], curb: [[], [], []] };   // positions, uvs or colours, indices
@@ -261,16 +264,16 @@ export function makeStreets({ data, wx, wz, hAt, lonOf, latOf, furn = null }) {
   const byName = new Map(); for (const w of W) if (w.r.o && w.r.n) (byName.get(w.r.n) || byName.set(w.r.n, []).get(w.r.n)).push(w);
   for (const { r, Q, N } of W) {
     const L = Q.at(-1).s;
-    const hw = r.w / 2, big = r.c === 'mot' || (r.c === 'tru' && !V), svc = r.c === 'ser', bare = V && !r.sw;
+    const hw = r.w / 2, big = r.c === 'mot' || (r.c === 'tru' && !V), svc = r.c === 'ser', bare = (V || UK) && !r.sw;
     const gap = r.o && r.n && !big ? twinGap(r, Q, N, byName) : 0, mall = gap / 2 > hw + 1 ? gap / 2 : 0;   // (her half of the mall, on her left)
     // (her roadway's width is a guess from her lanes, wide for Broadway: by her mall it's kept to leave the mall 3 m a side)
     const hwL = mall ? Math.max(Math.min(hw, mall - 3), r.l * 1.6 + 0.5, 3) : hw;
     // where the crosswalks across her land (as drawn below: past each crossing street's kerb)
-    const crossAt = big || svc || bare || L < 12 ? [] : Q.filter(q => q.j).flatMap(q => [q.s - q.j / 2 - 2, q.s + q.j / 2 + 2]).filter(c => c >= 2 && c <= L - 2);
+    const crossAt = big || svc || bare || UK || L < 12 ? [] : Q.filter(q => q.j).flatMap(q => [q.s - q.j / 2 - 2, q.s + q.j / 2 + 2]).filter(c => c >= 2 && c <= L - 2);
     // the sidewalks (v1199, asked: "add real curbs to the sidewalks"): 15 cm up on their kerbs, a granite face down to the
     // roadway and its granite top along the edge; each side stopping at the kerb line of a street crossing from that side
     // (the far side of a T runs on), the crossing street's own sidewalks taking the corner
-    if (!big && !svc) for (const sd of V ? (r.sw === 'b' ? [-1, 1] : r.sw === 'l' ? [-1] : r.sw === 'r' ? [1] : []) : [-1, 1]) {
+    if (!big && !svc) for (const sd of V || UK ? (r.sw === 'b' ? [-1, 1] : r.sw === 'l' ? [-1] : r.sw === 'r' ? [1] : []) : [-1, 1]) {
       const o0 = sd < 0 ? -hwL : hw, o1 = sd < 0 && mall ? -mall : sd * (hw + SIDEWALK), cuts = [];
       for (const q of Q) if (q.j) { const out = ends.get(`${q.x},${q.z}`) || [], n = N[Q.indexOf(q)];
         if (out.some(o => o.r !== r && (o.dx * n.nx + o.dz * n.nz) * sd > 0.3)) cuts.push([q.s - q.j / 2, q.s + q.j / 2]); }
@@ -299,12 +302,12 @@ export function makeStreets({ data, wx, wz, hAt, lonOf, latOf, furn = null }) {
           if (!(sd < 0 && mall)) {
             const clear = x => !here.some(c => Math.abs(x - c) < 2.6) && x > s + 1 && x < c0 - 1, edge = o0 + sd * 0.55;
             for (let x = s + (sd > 0 ? 9 : 25); x < c0 - 4; x += 32) if (clear(x)) lights.push({ ...at(Q, N, x, edge), sd, s: x, side: sd, r });
-            if (c0 - s > 18) { const x = [s + 4.5, s + 5.5, s + 7].find(clear); if (x != null && (sd > 0 || r.o !== 1)) hydrants.push({ ...at(Q, N, x, o0 + sd * 0.7), sd }); }
+            if (c0 - s > 18 && !UK) { const x = [s + 4.5, s + 5.5, s + 7].find(clear); if (x != null && (sd > 0 || r.o !== 1)) hydrants.push({ ...at(Q, N, x, o0 + sd * 0.7), sd }); }
             // (v1200, asked: "add parking meters and trash cans to the sidewalks") a Muni-Meter mid-block (two on a long
             // block), off the lights; a litter basket at the block's far corner, by the crosswalk
             const off = x => clear(x) && !lights.some(l => Math.abs(l.s - x) < 2 && l.side === sd && l.r === r);
-            if (c0 - s > 30 && !V) for (const f of c0 - s > 70 ? [0.33, 0.67] : [0.5]) { const x = [0, 2.5, -2.5, 5].map(d => s + (c0 - s) * f + d).find(off); if (x != null) meters.push({ ...at(Q, N, x, o0 + sd * 0.55), sd }); }
-            if (c0 < L - 1 && c0 - s > 12 && !V) { const x = [c0 - 4.4, c0 - 5.4].find(clear); if (x != null) bins.push({ ...at(Q, N, x, o0 + sd * 0.75), sd }); }
+            if (c0 - s > 30 && !V && !UK) for (const f of c0 - s > 70 ? [0.33, 0.67] : [0.5]) { const x = [0, 2.5, -2.5, 5].map(d => s + (c0 - s) * f + d).find(off); if (x != null) meters.push({ ...at(Q, N, x, o0 + sd * 0.55), sd }); }
+            if (c0 < L - 1 && c0 - s > 12 && !V && !UK) { const x = [c0 - 4.4, c0 - 5.4].find(clear); if (x != null) bins.push({ ...at(Q, N, x, o0 + sd * 0.75), sd }); }
           }
         }
         s = Math.max(s, c1);
@@ -319,9 +322,9 @@ export function makeStreets({ data, wx, wz, hAt, lonOf, latOf, furn = null }) {
     if (svc || L < 12) continue;
     // the markings, in the runs between junctions, each kept back from the junction past the crossing street's kerb and
     // its crosswalk
-    const js = Q.filter(q => q.j).map(q => ({ s: q.s, keep: q.j / 2 + 4.2 }));
-    const runs = []; let a = { s: 0, keep: Q[0].j ? Q[0].j / 2 + 4.2 : 0 };
-    for (const b of [...js.filter(j => j.s > 0), { s: L, keep: Q.at(-1).j ? Q.at(-1).j / 2 + 4.2 : 0 }]) {
+    const js = Q.filter(q => q.j).map(q => ({ s: q.s, keep: q.j / 2 + NOX }));
+    const runs = []; let a = { s: 0, keep: Q[0].j ? Q[0].j / 2 + NOX : 0 };
+    for (const b of [...js.filter(j => j.s > 0), { s: L, keep: Q.at(-1).j ? Q.at(-1).j / 2 + NOX : 0 }]) {
       if (b.s === L && js.at(-1)?.s === L) b.keep = js.at(-1).keep;
       const s0 = a.s + a.keep, s1 = b.s - b.keep; if (s1 - s0 > 4) runs.push([s0, s1]); a = b;
       if (b.s >= L) break;
@@ -337,7 +340,8 @@ export function makeStreets({ data, wx, wz, hAt, lonOf, latOf, furn = null }) {
     }
     const travel = Math.min(r.w - 1, r.l * 3.2), lanes = r.l;
     for (const [s0, s1] of runs) {
-      if (!r.o && lanes >= 2 && !(V && (r.c === 'res' || r.c === 'unc' || r.c === 'liv'))) for (const o of [-0.12, 0.12]) strip(B.paint, Q, N, o - 0.06, o + 0.06, s0, s1, lift.paint, YELLOW);   // the double yellow
+      if (UK) { if (!r.o && lanes >= 2 && r.c !== 'res' && r.c !== 'liv' && r.c !== 'unc') for (let s = s0 + 1; s + 2 < s1; s += 6) strip(B.paint, Q, N, -0.06, 0.06, s, s + 2, lift.paint, WHITE); }
+      else if (!r.o && lanes >= 2 && !(V && (r.c === 'res' || r.c === 'unc' || r.c === 'liv'))) for (const o of [-0.12, 0.12]) strip(B.paint, Q, N, o - 0.06, o + 0.06, s0, s1, lift.paint, YELLOW);   // the double yellow
       // white lane lines between lanes going the same way: dashed
       const per = r.o ? lanes : Math.floor(lanes / 2), lw = travel / lanes;
       for (const sd of r.o ? [0] : [-1, 1]) for (let k = 1; k < per; k++) {
@@ -347,7 +351,7 @@ export function makeStreets({ data, wx, wz, hAt, lonOf, latOf, furn = null }) {
       if (big || (V && bare && (r.c === 'tru' || r.c === 'pri' || r.c === 'sec'))) for (const sd of [-1, 1]) strip(B.paint, Q, N, sd * (hw - 0.4) - 0.07, sd * (hw - 0.4) + 0.07, s0, s1, lift.paint, WHITE);
     }
     // the crosswalks: a ladder of bars across the roadway, 3 m deep, at each junction (not on the expressways)
-    if (!big && !bare) for (const { s, keep } of js) for (const at of [s - keep + 2.2, s + keep - 2.2]) {
+    if (!big && !bare && !UK) for (const { s, keep } of js) for (const at of [s - keep + 2.2, s + keep - 2.2]) {
       if (at < 2 || at > L - 2) continue;
       for (let o = -hw + 0.6; o + 0.5 < hw - 0.4; o += 1.2) strip(B.paint, Q, N, o, o + 0.55, at - 1.5, at + 1.5, lift.paint, WHITE);
     }

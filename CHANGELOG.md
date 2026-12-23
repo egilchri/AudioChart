@@ -1,5 +1,15 @@
 # Changelog
 
+## v1318 — London looks like London (Ted's Birdseye only)
+
+- Landmarks in their real shapes, from OpenStreetMap's 12,562 building parts: the Shard's leaning glass faces, Big Ben and the Palace of Westminster, St Paul's dome, Westminster Abbey, the Tower and Tower Bridge, the London Eye. Before, any outline tagged building:part=no was skipped, the Shard and Big Ben among them. Courtyards are open.
+- London's own walls (terrain3d.js, tiles named "…, London"): stock brick and stone with sash windows, some with a stuccoed ground floor; glass curtain walls on the towers; parapets, rooftop plant, chimneys. The rest of the app's buildings are drawn as before.
+- Its streets, in asphalt with pavements and white centre lines (streets3d.js style 'uk').
+- Bridges rebuilt: Hammersmith is back, 27 in all, each at its real width with an asphalt roadway; traffic keeps left at 20 mph.
+- The satellite photos brightened (they came out nearly black).
+- NYC Live: in a train's cab only its name and one Leave button (on a phone the panels piled up); the subway map loses Walk here and Drone here.
+- Heights: about 60% of the buildings still have no height or storey count in OpenStreetMap, and are guessed by kind.
+
 ## v1317 — London's buildings west to Hammersmith and east to the Royal Docks; Thames boats ready in the relay (Ted's Birdseye only)
 
 - Five more areas (Hammersmith and Shepherd's Bush; Fulham, Putney and Barnes; Canning Town, Silvertown and the Royal Docks; the Greenwich Peninsula and Charlton; New Cross, Brockley and Lewisham): 157,535 buildings in all.

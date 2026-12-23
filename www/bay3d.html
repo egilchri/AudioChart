@@ -685,6 +685,11 @@ body.nyclive #nycbar { display: block; position: fixed; z-index: 40; left: 50%; 
 #nycbar .nb button { flex: 1; background: #3a4652; color: #fff; }
 #nycbar .nn { margin-top: 7px; font-size: 13px; color: #c7d0d9; text-align: center; }
 body.nyclive #credit { font-size: 9px; }
+/* (v1318) aboard, only where she is and one button out; the map without its street-level buttons */
+body.nyclive.innest #aisinfo, body.nyclive.innest #nycbar, body.nyclive.innest #ridechart, body.nyclive.innest #loading { display: none !important; }
+body.nyclive #nesthud button:not(#nestdown), body.nyclive #nesthud .hint { display: none !important; }
+body.nyclive #nesthud #nestdown { font-size: 16px; padding: 10px 18px; }
+body.nyclive .m2bar .gw { display: none !important; }
 @media (max-width: 640px) { body.nyclive #aisinfo { top: calc(10px + env(safe-area-inset-top, 0px)); bottom: auto; max-height: 40vh; } }
 </style>
 </head>

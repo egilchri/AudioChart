@@ -54,6 +54,11 @@ export async function makeBridges(rid, heightAt, eye) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     const deck = new THREE.Mesh(g, mat(B.color)); deck.material.side = THREE.DoubleSide; group.add(deck);
+    if (rid === 'london' && !/rail|Millennium/i.test(B.name)) {   // (v1318) its roadway: asphalt between its pavements, not the bridge's own paint
+      const rp = [], ri = [], add = (o0, o1, up) => { const b0 = rp.length / 3; P.forEach((p, i) => { rp.push(p.x + p.nx * o0, p.h + up, p.z + p.nz * o0, p.x + p.nx * o1, p.h + up, p.z + p.nz * o1); if (i) { const o = b0 + (i - 1) * 2; ri.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); } }); };
+      const lay = c => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); q.setIndex(ri); q.computeVertexNormals(); const m = new THREE.Mesh(q, mat(c)); m.material.side = THREE.DoubleSide; group.add(m); rp.length = ri.length = 0; };
+      const kerb = w2 - Math.min(4, B.w * 0.16); add(-kerb, kerb, 0.12); lay(0x4b4d50); add(-w2 + 0.3, -kerb, 0.2); add(kerb, w2 - 0.3, 0.2); lay(0xa8a59d);
+    }
     if (!B.minor && !/rail/i.test(B.name)) roads.push([P, B]);
     if (/rail/i.test(B.name)) railDecks.push(P.map(p => ({ x: p.x, z: p.z, h: p.h })));
     else if (!B.minor) roadDecks.push(P.map(p => ({ x: p.x, z: p.z, h: p.h })));   // (v1128: the freeways' traffic leaves these to ours)
@@ -169,29 +174,33 @@ export async function makeBridges(rid, heightAt, eye) {
     });
     mats.set('parts', im.material); group.add(im);
   }
-  const cars = makeTraffic(roads, eye);
+  const cars = makeTraffic(roads, eye, rid === 'london');
   if (cars) group.add(cars.mesh);
   const night = k => { for (const m of mats.values()) m.emissive.copy(m.color).multiplyScalar(0.3 * k); cars?.night(k); };
   return { group, labels: [...labels.values()], places: [...places.values()].sort((a, b) => a.name.localeCompare(b.name)), credit: J.credit, railDecks, roadDecks, night, update: dt => cars?.update(dt) };
 }
 
 // the traffic: one instanced mesh of boxes, each car a distance along its deck and a lane, moved on every frame
-function makeTraffic(roads, eye) {
+// (uk, v1318: on the left, at 20 mph, between the pavements, no articulated lorries; none on the Millennium footbridge or
+// Hammersmith Bridge, closed to motors since 2019)
+function makeTraffic(roads, eye, uk = false) {
   const LANE = 3.6, list = [];
-  for (const [P, B] of roads) {
-    const len = [0];
+  for (const [P, B0] of roads) {
+    if (uk && /Millennium|Hammersmith/.test(B0.name)) continue;
+    const B = uk ? { ...B0, w: B0.w - 2 * Math.min(4, B0.w * 0.16) } : B0, len = [0];
     for (let i = 1; i < P.length; i++) len.push(len[i - 1] + Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z, P[i].h - P[i - 1].h));
     const L = len.at(-1); if (L < 200) continue;
     const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) < 800;
-    const oneWay = roads.some(([Q, C]) => C !== B && C.short === B.short && ((near(P[0], Q.at(-1)) && near(P.at(-1), Q[0])) || (near(P[0], Q[0]) && near(P.at(-1), Q.at(-1)))));
-    const lanes = Math.max(oneWay ? 1 : 2, Math.min(oneWay ? 5 : 6, Math.floor((B.w - 2) / LANE)));
+    const oneWay = roads.some(([Q, C]) => C !== B0 && C.short === B.short && ((near(P[0], Q.at(-1)) && near(P.at(-1), Q[0])) || (near(P[0], Q[0]) && near(P.at(-1), Q.at(-1)))));
+    const lanes = Math.max(oneWay ? 1 : 2, Math.min(oneWay ? 5 : 6, Math.floor((B.w - (uk ? 0 : 2)) / (uk ? 3.1 : LANE))));
     const road = { P, len, L };
     for (let ln = 0; ln < lanes; ln++) {
       // forward lanes on the right of the line (its +normal side), the others back the other way on the left
       const fwd = oneWay || ln < lanes / 2, k = oneWay ? ln - (lanes - 1) / 2 : fwd ? ln + 0.5 : -(ln - lanes / 2 + 0.5);
-      const off = k * Math.min(LANE, (B.w - 1.5) / lanes), v = (21 + Math.random() * 6) * (fwd ? 1 : -1);
+      const off = k * Math.min(LANE, (B.w - (uk ? 0.4 : 1.5)) / lanes) * (uk ? -1 : 1), v = (uk ? 7.5 + Math.random() * 2 : 21 + Math.random() * 6) * (fwd ? 1 : -1);
       for (let s = Math.random() * 30; s < L; s += 22 + Math.random() * 45) {
-        list.push({ road, off, v, s, ...pickVehicle() });   // (v1149: modelled, vehicles3d.js; v1150: in FHWA's shares)
+        let car = pickVehicle(); if (uk) for (let t = 0; t < 9 && /semi|artic|trailer/.test(car.kind); t++) car = pickVehicle();
+        list.push({ road, off, v, s, ...car });   // (v1149: modelled, vehicles3d.js; v1150: in FHWA's shares)
       }
     }
   }

@@ -46,6 +46,10 @@ def fetch_osmapi(S, W, N, E):
 # only where OpenStreetMap says so (sidewalk=both/left/right) or the road's middle is in a DOWNTOWN box (w,s,e,n;
 # several split by ';'), where they have parking too; the drawer (streets3d.js) leaves out the rest of the city kit.
 VILLAGE = os.environ.get('STYLE') == 'village'
+# (v1318) STYLE=uk: London's: two lanes unless OpenStreetMap says otherwise, a pavement both sides unless it says none;
+# streets3d.js draws the centre line in white dashes and zebra-less junctions
+UK = os.environ.get('STYLE') == 'uk'
+if UK: DEF.update({**{k: (2, 0) for k in ('primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'trunk')}, 'living_street': (2, 0)})
 ADD_BRIDGES = os.environ.get('ADD_BRIDGES') == '1'
 if ADD_BRIDGES: VILLAGE = True
 def seglen(tg):   # a way's length (m)
@@ -68,7 +72,7 @@ for tid in sys.argv[1:]:
         try: lanes = max(1, min(8, int(str(g.get('lanes', '')).split(';')[0])))
         except ValueError: lanes = lanes0
         oneway = g.get('oneway') in ('yes', '1', '-1') or hw in ('motorway',) or g.get('junction') == 'roundabout'
-        if not oneway and 'lanes' not in g and hw in ('primary', 'secondary'): lanes = max(lanes, 4 if hw == 'primary' else 2)
+        if not oneway and 'lanes' not in g and hw in ('primary', 'secondary'): lanes = max(lanes, 4 if hw == 'primary' and not UK else 2)
         try: w = float(str(g.get('width', '')).replace('m', '').strip())
         except ValueError: w = 0
         if not (4 <= w <= 40): w = lanes * 3.2 + (4.6 if park else 0.8) + (0 if oneway or lanes < 2 else 0.4)
@@ -122,8 +126,9 @@ for tid in sys.argv[1:]:
             if not code and sw != 'no' and downtown(e) and not minor: code = 'b'   # (the downtown's streets, not its lanes and wharf roads)
             if code: rec['sw'] = code
             if bridge and ADD_BRIDGES: rec.pop('sw', None); rec.update(swOf(rec))
+        if UK and hw not in ('service', 'motorway') and g.get('sidewalk') not in ('no', 'none'): rec['sw'] = {'left': 'l', 'right': 'r'}.get(g.get('sidewalk'), 'b')
         out.append(rec)
     dst = os.path.join(HERE, '..', '..', 'www', 'data', 'streets', tid + '.json'); os.makedirs(os.path.dirname(dst), exist_ok=True)
     if ADD_BRIDGES: out = OLD + out   # (the area's other streets as they were, its bridges after them)
-    json.dump({'credit': 'Streets © OpenStreetMap contributors (ODbL)', **({'style': 'village'} if VILLAGE else {}), 'ways': out}, open(dst, 'w'), separators=(',', ':'))
+    json.dump({'credit': 'Streets © OpenStreetMap contributors (ODbL)', **({'style': 'village'} if VILLAGE else {'style': 'uk'} if UK else {}), 'ways': out}, open(dst, 'w'), separators=(',', ':'))
     print(tid, len(out), 'roads', round(os.path.getsize(dst) / 1024), 'KB'); time.sleep(5)
