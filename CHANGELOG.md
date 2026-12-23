@@ -1,5 +1,11 @@
 # Changelog
 
+## v1330 — A drone to drag onto the map and fly (Ted's Birdseye only)
+
+- Asked: "Let's setup a drone icon next to little man icon that we can drag onto the map, and fly around, like over the river at
+  various heights". Dropped anywhere, water and roofs too; ↑↓ fly, ←→ turn, W and S (or the ▲ ▼ buttons, held) up and down, 2 to
+  600 m, drag to look round and straight down, 11 to 270 mph. Kept clear of the roofs. 🕹 Fly is on the street-level bar too.
+
 ## v1329 — See out from the helm on the Thames; boats round the river's bends; no seagulls (Ted's Birdseye only)
 
 - Reported: "I can't see anything out. From the helm". A Thames Clipper's wheel is inside her cabin, and her own walls and dark
