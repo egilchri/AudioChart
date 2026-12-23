@@ -15,7 +15,7 @@ const RELAY_V = 1153;   // (v1153: Maine's bays only; the armchair bays moved to
 // Ted's Birdseye's relay (v1153: wrangler.toml [env.birdseye], ROLE 'birdseye', at birdseye-relay.<you>.workers.dev):
 // its own hub for the armchair bays, named by its own version, bumped when its AIS code or bays change. Its
 // trains and aircraft need no bump (their object keeps no connection). Boaters' relay: RELAY_V, above.
-const ARMCHAIR_V = 1153;
+const ARMCHAIR_V = 1317;   // (v1317: London)
 
 export class AisHub {
   constructor(state, env) {
