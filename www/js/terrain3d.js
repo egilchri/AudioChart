@@ -273,8 +273,8 @@ export async function finePhoto(w, s, e, n, maxPx = 3200) {
 // shadows to a plain dark, the brown part of the way to grass; a pool's blue and a path's grey left alone)
 export const SUMMER = `vec3 summer(vec3 c) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c.g = max(c.g, min((c.r + c.b) * 0.5, c.g * 1.18));   // (its purple cast)
-  float sat = (c.b - c.r) / max(l, 0.004), navy = smoothstep(0.0, 0.35, sat) * (1.0 - smoothstep(0.05, 0.12, l) * smoothstep(0.95, 1.4, sat)) * (1.0 - smoothstep(0.2, 0.36, l));
-  c = mix(c, l * vec3(1.0, 1.02, 0.74) + vec3(0.012, 0.013, 0.007), navy);
+  float sat = (c.b - c.r) / max(l, 0.004), navy = smoothstep(0.0, 0.35, sat) * (1.0 - smoothstep(0.08, 0.13, l) * smoothstep(0.55, 0.8, sat)) * (1.0 - smoothstep(0.2, 0.36, l));
+  c = mix(c, l * vec3(1.02, 1.0, 0.92) + vec3(0.012, 0.012, 0.010), navy);
   float brown = smoothstep(1.15, 1.7, c.r / max(c.b, 0.004)) * (1.0 - smoothstep(0.16, 0.34, l)); return mix(c, l * vec3(0.88, 1.10, 0.42), 0.5 * brown); }`;
 export const DETAIL = { spring: { value: 0 }, tex: { value: null }, rect: { value: new THREE.Vector4(0, 0, -1, -1) }, on: { value: 0 }, busy: false, key: '', still: 0, last: '' };
 DETAIL.tex.value = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); DETAIL.tex.value.needsUpdate = true;
