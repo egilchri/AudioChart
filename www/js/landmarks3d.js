@@ -857,5 +857,12 @@ function buildLibroom(b, wx, wz) {
   return g;
 }
 
-const BUILDERS = { met: buildMet, steeple: buildSteeple, lighthouse: buildLighthouse, stonetower: buildStoneTower, falls: buildFalls, library: buildLibrary, libroom: buildLibroom, amphitheatre: buildAmphitheatre };
+// (v1332) London's, each in its own file, fetched when its town is built (so a boater's Maine bay never loads them)
+const LATER = { buckingham: () => import('./buckingham3d.js') };
+function buildLater(b, wx, wz) {
+  const g = new THREE.Group(); g.name = b.n || b.lm;
+  LATER[b.lm]().then(m => { for (const [x, z, r] of m.clearings?.(b, wx, wz) || []) clear(x, z, r); (m.fill || m.fillPalace)(g, b, wx, wz); g.updateMatrixWorld(true); globalThis.__landmarkIn?.(); }).catch(e => console.warn('[landmark]', b.lm, e));
+  return g;
+}
+const BUILDERS = { buckingham: buildLater, by: () => new THREE.Group(), met: buildMet, steeple: buildSteeple, lighthouse: buildLighthouse, stonetower: buildStoneTower, falls: buildFalls, library: buildLibrary, libroom: buildLibroom, amphitheatre: buildAmphitheatre };
 export function buildLandmark(b, wx, wz) { const f = BUILDERS[b.lm]; return f ? f(b, wx, wz) : null; }

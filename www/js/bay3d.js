@@ -682,7 +682,10 @@ for (const P of ovPieces) P.photoP.then(ph => {
 // Lower the overview under a loaded detail tile (and restore it when the tile goes). Within `inset` of a tile's edge it
 // stays up to cover the seam, unless the tile on the other side is loaded too: then it goes 3 m under, as it was level
 // with the detail and flickered against it on flat ground (v1097, Echo Lake's grey band: a tile edge crosses the lake)
+// (v1332, a sandy slope across the Victoria Memorial's steps: the overview's cells are ~150 m, and there one stood 7 m over
+// the real ground) under the lowest of the detail round it, out to the overview's next cells
 function sinkOverview(T, down, only = null) {
+  const under = (lon, lat, y) => { for (const a of [-1, -0.5, 0, 0.5, 1]) for (const b of [-1, -0.5, 0, 0.5, 1]) { const h = heightAt(lon + a * ov.dx, lat + b * ov.dy); if (h < y) y = h; } return y; };
   for (const P of only ? [only] : ovPieces) {
   if (T.e < P.rect.west - 0.01 || T.w > P.rect.east + 0.01 || T.n < P.rect.south - 0.01 || T.s > P.rect.north + 0.01) continue;
   const pos = P.mesh.geometry.attributes.position, gidx = P.mesh.userData.gidx, inset = 0.0006;
@@ -693,7 +696,7 @@ function sinkOverview(T, down, only = null) {
     if (lon <= T.w - inset || lon >= T.e + inset || lat <= T.s - inset || lat >= T.n + inset) continue;
     const t = tileAt(lon, lat), y = yOf ? yOf(ov.elev[gi]) : ov.elev[gi];
     if (up(t) && lon > t.w + inset && lon < t.e - inset && lat > t.s + inset && lat < t.n - inset) pos.setY(i, EMPTY ? -2000 : -40);
-    else pos.setY(i, at(lon - inset, lat - inset) && at(lon + inset, lat - inset) && at(lon - inset, lat + inset) && at(lon + inset, lat + inset) ? y - (BROADLEAF ? 30 : 3) : y);   // (a city's: 30 m, as the overview's ground has its treetops in it: at 3 a green ridge crossed Central Park along the tiles' edge, burying its trees)
+    else pos.setY(i, at(lon - inset, lat - inset) && at(lon + inset, lat - inset) && at(lon - inset, lat + inset) && at(lon + inset, lat + inset) ? under(lon, lat, y) - 3 : y);
   }
   pos.needsUpdate = true;
   }
@@ -1515,6 +1518,10 @@ if (REG.moored && !EMPTY) Promise.all([import('./mooredships3d.js'), mooredP]).t
 let eyeWheel = null;
 if (REG.eye && !EMPTY) import('./londoneye3d.js').then(m => { eyeWheel = m.makeEye({ wx, wz }); scene.add(eyeWheel.group); eyeWheel.night(env.lightsK); })
   .catch(err => console.warn('[bay3d] London Eye', err));
+// ── The Tower of London, Tower Bridge, London Bridge (v1333; londonlandmarks3d.js) ──
+let landmarks = null;
+if (REG.landmarks && !EMPTY) Promise.all([import('./londonlandmarks3d.js'), getJSON('./data/landmarks/tower-of-london.json').catch(() => null)]).then(([m, castleData]) => { landmarks = m.makeLandmarks({ wx, wz, castleData }); scene.add(landmarks.group); landmarks.night(env.lightsK); })
+  .catch(err => console.warn('[bay3d] landmarks', err));
 const navs = navGJ.features.filter(f => f.geometry?.type === 'Point' && inBay(f.geometry.coordinates));
 const BUOY_T = ['BOYLAT', 'BCNLAT', 'BOYSAW', 'BOYSPP', 'BOYCAR', 'BOYISD'];
 const buoys = navs.filter(f => BUOY_T.includes(f.properties.objtype)).map(f => ({ x: wx(f.geometry.coordinates[0]), z: wz(f.geometry.coordinates[1]), c: (f.properties.colour || '').split('/')[0], num: ((f.properties.name || '').replace(/"/g, '').match(/(\S{1,3})$/)?.[1] || '').replace(/^(?!.*\d).*$/, '') }));
@@ -1661,7 +1668,7 @@ const glows = litNavs.filter(l => l.fl).map(l => {
 let wxPanel = null, aboveFog = null;
 function applyConditions(next = {}) {
   env.apply(next);
-  TOWN_NIGHT.value = env.lightsK; bridges?.night(env.lightsK); moored?.night(env.lightsK); eyeWheel?.night(env.lightsK); freeway?.night(env.lightsK);
+  TOWN_NIGHT.value = env.lightsK; bridges?.night(env.lightsK); moored?.night(env.lightsK); eyeWheel?.night(env.lightsK); landmarks?.night(env.lightsK); freeway?.night(env.lightsK);
   blanket.flat.material.color.copy(env.fogC); blanket.skin.material.color.copy(env.fogC).lerp(new THREE.Color(0xffffff), env.night ? 0.05 : 0.35);
   aboveFog = null;   // re-decide the sky in the next frame
   wxPanel?.sync(env.C, env.W);
@@ -4509,6 +4516,7 @@ setInterval(() => moorings?.update(view), 2000);
 // ── Seals (v888, requested; wildlife3d.js), round where you're looking. No seagulls (v1329, asked: "those seagulls are
 // annoying. Please get rid of them") ──
 const wildlife = makeWildlife({ scene, gulls: 0 });
+globalThis.__landmarkIn = () => { treesDirty = true; };   // (v1332: a landmark's clearings, once it's in)
 getJSON(`./data/regions/${RID}/hazards.geojson`).then(fc => wildlife.setLedges(ledgesFrom(fc, wx, wz))).catch(() => {});
 
 // ── Route waypoints (v873, requested: as in the helm view) ──
@@ -4929,7 +4937,7 @@ function updateLabels() {
       const d = Math.hypot(l.x - view.x, l.z - view.z);
       if (d < Math.max(view.dist * 2.5, 6000)) cand.push({ text: l.name, x: l.x, y: l.y, z: l.z, cls: 'lake tap', pri: 0.3 + d / 1e6, click: l.click });
     }
-    for (const l of [...(moored?.labels || []), ...(eyeWheel?.labels || [])]) {   // the moored ships' names, close in (v1321), and the London Eye's (v1331)
+    for (const l of [...(moored?.labels || []), ...(eyeWheel?.labels || []), ...(landmarks?.labels || [])]) {   // the moored ships' names, close in (v1321), and the London Eye's (v1331)
       const d = Math.hypot(l.x - view.x, l.z - view.z);
       if (d < 3000 && view.dist < l.far) cand.push({ text: l.text, x: l.x, y: l.y, z: l.z, cls: '', pri: 0.46 + d / 1e6 });
     }
@@ -5977,6 +5985,7 @@ function frame(now) {
   bridges?.update(dt);   // the cars on them (v1043)
   moored?.update(camera.position);   // (v1321)
   eyeWheel?.update(camera.position);   // (v1331)
+  landmarks?.update(camera.position);   // (v1333)
   freeway?.update(dt);   // and on the freeways (v1145)
   updateLive(dt); air.update(dt, camera); rail.update(dt, camera); for (const ap of airports) ap.update(t);
   updateWaypoints();
