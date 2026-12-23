@@ -1,4 +1,4 @@
-// The British Museum (v1333, asked: "And after that, the British Museum?"), over the footprints OpenStreetMap has (b.parts):
+// The British Museum (v1334, asked: "And after that, the British Museum?"), over the footprints OpenStreetMap has (b.parts):
 // Smirke's south front and its 44 Ionic columns, 13.7 m tall, each where OpenStreetMap has it; Westmacott's pediment figures;
 // the residences either side; the Reading Room's dome in the Great Court's glass roof; the King Edward VII front on Montague
 // Place. Measured from photographs on Wikimedia Commons (the front from the north-east, the pediment, the 2015 aerial view).

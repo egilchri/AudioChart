@@ -139,6 +139,7 @@ export const REGIONS3D = {
     river: true,   // (v1329: her boats carried on round its bends)
     moored: 'london',   // (v1321: www/data/moored/, mooredships3d.js)
     eye: true,   // (v1331: the London Eye, londoneye3d.js)
+    landmarks: true,   // (v1333: the Tower, Tower Bridge and London Bridge, londonlandmarks3d.js)
     trees: 'broadleaf',
     tz: 'Europe/London',
     armchair: true,

@@ -1,4 +1,4 @@
-// The stonework kit (v1333): what London's classical buildings share, each piece drawn from photographs of them: walls,
+// The stonework kit (v1334): what London's classical buildings share, each piece drawn from photographs of them: walls,
 // fluted columns, pilasters, cornices, pediments, sash windows and arches, as instanced copies. A building asks masonry(g)
 // for its kit, lays its pieces out in its own frame (u along the front to the right as you face it, v up, w out toward you)
 // and calls K.done() at the end. buckingham3d.js, britishmuseum3d.js.

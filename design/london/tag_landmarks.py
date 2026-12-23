@@ -28,7 +28,7 @@ for b in P + V: b.pop('parts', None); b['lm'] = 'by'
 main.update(lm='buckingham', n='Buckingham Palace', lbl=1, parts=parts)
 save(f, d); print('Buckingham Palace:', len(P), 'parts', [p.get('k') for p in parts])
 
-# The British Museum: everything touching the Reading Room's building, and the columns standing in its porches (v1333)
+# The British Museum: everything touching the Reading Room's building, and the columns standing in its porches (v1334)
 f = 'ldn-westminster.json'; d = json.load(open(os.path.join(D, f))); L = d['buildings']
 N = near(L, -0.1270, 51.5194, 190); A = math.radians(55); U0 = (-0.12636624, 51.51892749); KM = 111320 * math.cos(math.radians(51.519))
 def fr(p): x, y = (p[0] - U0[0]) * KM, (p[1] - U0[1]) * KY; return x * math.sin(A) + y * math.cos(A), x * math.cos(A) - y * math.sin(A)   # along its front, out from it
