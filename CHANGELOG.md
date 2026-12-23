@@ -1,5 +1,18 @@
 # Changelog
 
+## v1327 — Where a plane's headed (Ted's Birdseye only; the relay needs deploying)
+
+- **Riding with a plane, or following her, says where she's headed**, asked: "There should be a way to get info about the
+  plane I'm following", "Like where it's headed, etc.": from and to, and how far and about how long to go. **ⓘ Info** beside
+  the views opens her card: airline route, aircraft, registration, altitude, speed. Trains, buses and live ships have it too.
+- A listed route is checked against a plane just taken off or about to land: UAL2348, climbing out of Boston, was listed
+  Houston to New York. When it does not fit, the panel says where she is headed is not known.
+- The ⛴ Underway list's tabs say **Ships** and **Planes**, not Water and Air, as asked.
+- **Ships are back in London, New York, Boston and San Francisco**, asked: "Nobody is showing ships. Perhaps you should see if
+  the problem is on your side". AISStream had gone silent and shuts down for good on 31 December 2026. They come from Open
+  Waters AIS now, asked by the page itself: free, no key, no relay. Maine and Casco keep the relay, which has Open Waters too.
+- The relay's planes have an object of their own: v1326's was deployed, and the old one went on answering.
+
 ## v1326 — Planes on a daily allowance (Ted's Birdseye only; the relay needs deploying)
 
 - **The planes had gone from every city**: adsb.lol, the free plane feed, now allows 500 asks a day, and the relay used them

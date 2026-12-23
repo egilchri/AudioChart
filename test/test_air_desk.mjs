@@ -24,6 +24,6 @@ const NY = [-74.35, 40.4, -73.6, 41], BOS = [-71.3, 42.1, -70.6, 42.6];
   d.t = 50000e3; const idle = d.asks; for (; d.t < 53600e3; d.t += 10e3, await tick()) await d.desk.ask(NY);
   console.log(`an hour in the morning: ${a} asks; nobody looking: ${idle - a}; an hour in the evening: ${d.asks - idle}`); ok(idle === a && d.asks - idle >= 60, 'the evening slow, or asks with nobody looking'); }
 { // refused from the start: says so, and tries only now and then
-  const d = day(0); let r; for (d.t = 1000; d.t < 7200e3; d.t += 10e3, await tick()) r = await d.desk.ask(NY); ok(r.status === 502 && /used up/.test(r.body.error), 'says why'); ok(d.refused <= 6, `hammering a refusal: ${d.refused}`); }
+  const d = day(0); let r; for (d.t = 1000; d.t < 7200e3; d.t += 10e3, await tick()) r = await d.desk.ask(NY); ok(r.status === 502 && /used up/.test(r.body.error), 'says why'); ok(d.refused <= 25, `hammering a refusal: ${d.refused}`); }
 ok(airPause() === 30 && airPause({ limit: 500, remaining: 10, reset: 40000 }) === 900, 'pause');
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

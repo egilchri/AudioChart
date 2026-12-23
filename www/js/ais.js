@@ -10,6 +10,25 @@ export const RELAY_DEFAULT = 'https://audiochart-ais.egilchri.workers.dev';   //
 export const RELAY_BIRDSEYE = 'https://birdseye-relay.egilchri.workers.dev';
 // The feeds the relay listens to (relay/ais/core.mjs FEEDS), credited as they ask (v1011)
 export const AIS_CREDIT = 'AIS from AISStream (aisstream.io), and Open Waters AIS (openwaters.io/ais) with AISHub (aishub.net).';
+// (v1327, asked: "Nobody is showing ships. Perhaps you should see if the problem is on your side") AISStream went silent, and
+// shuts down for good on 31 December 2026. The armchair bays now ask Open Waters AIS itself, from the page: free for
+// non-commercial use, no key, open to browsers, 20 asks a minute from one address (we make 4). No relay between, so no
+// cost. https://openwaters.io/api/ais/ (its bbox is south,west,north,east). A ship lying still is shown up to 3 hours after
+// her last report, a moving one 15 minutes, as the relay did.
+export const OPENWATERS = 'https://ais.openwaters.io/v1/vessels';
+export const OPENWATERS_CREDIT = 'Ships from Open Waters AIS (openwaters.io/ais), with AISHub (aishub.net) and volunteer receivers (ODbL)';
+export const openWatersUrl = ([w, s, e, n]) => `${OPENWATERS}?bbox=${[s, w, n, e].map(v => v.toFixed(3)).join(',')}&kind=vessel&max_age=3h&max_age_moving=15m`;
+export function fromOpenWaters(j, now = Date.now()) {   // → the relay's own form: { t, vessels }
+  const vessels = [];
+  for (const f of j?.features || []) {
+    const p = f.properties || {}, [lon, lat] = f.geometry?.coordinates || []; if (!Number.isFinite(lon) || !Number.isFinite(lat) || !p.mmsi) continue;
+    const v = { mmsi: String(p.mmsi).padStart(9, '0'), name: (p.name || '').trim(), lat, lon, sog: p.sog ?? null, cog: p.cog ?? null, hdg: p.heading ?? null, status: p.nav_status ?? null,
+      type: p.type || 0, L: p.length || 0, B: p.beam || 0, dest: p.destination || '', callsign: p.callsign || '', imo: p.imo || 0, draught: p.draught || 0, eta: p.eta || '', rot: p.rot ?? null, src: p.source || '',
+      age: Math.max(0, Math.round((now - Date.parse(p.seen)) / 1000)) || 0 };
+    vessels.push(v);
+  }
+  return { t: now, vessels };
+}
 const RELAY_KEY = 'audiochart-ais-relay';
 export function relayUrl(which = 'boats') {   // 'boats', or 'birdseye' for the armchair bays, trains and aircraft (v1153)
   try { const q = new URLSearchParams(location.search).get('ais'); if (q) return q.replace(/\/$/, ''); } catch (_) {}
@@ -59,14 +78,25 @@ export const aisDest = d => /^[A-Z][A-Z .,&'\/-]{2,}$/i.test(d || '') && /[A-Z]{
 // The feed: polls the relay while on. onData({ vessels, t }) with each answer; onState({ state, note }) with
 // 'listening' (connected, nothing heard yet), 'live', or 'offline' (no internet, or the relay's not there).
 export function makeAisFeed({ onData, onState, every = 10000, bbox = null, relay = 'boats' }) {   // relay: relayUrl's (v1153)   // bbox [w, s, e, n]: only those (v1019)
+  const direct = relay === 'birdseye' && bbox && relayUrl(relay) === RELAY_BIRDSEYE; let wait = 0;   // (v1327: Open Waters itself; ?ais= still points at a relay)
+  if (direct) every = 15000;
   let on = false, timer = null, inflight = null, state = '';
   const say = (s, note = '') => { if (s !== state || note) { state = s; onState?.({ state: s, note }); } };
   async function poll() {
     if (!on) return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) { say('offline', 'No internet connection'); return schedule(); }
+    if (direct && document.hidden) return schedule();   // (out of sight, doesn't ask)
     const ctl = new AbortController(); inflight = ctl;
-    const kill = setTimeout(() => ctl.abort(), 8000);
+    const kill = setTimeout(() => ctl.abort(), direct ? 15000 : 8000);
     try {
+      if (direct) {
+        const r = await fetch(openWatersUrl(bbox), { signal: ctl.signal, cache: 'no-store' });
+        if (r.status === 429) wait = Math.min(900, Math.max(60, Number(r.headers.get('Retry-After')) || 60)) * 1000;   // (asked to wait: we do)
+        if (!on) return;
+        if (!r.ok) say('offline', r.status === 429 ? 'The ship feed (Open Waters) asked us to wait a moment' : `The ship feed (Open Waters) answered ${r.status}`);
+        else { const j = fromOpenWaters(await r.json()); if (!on) return; onData?.(j); say(j.vessels.length ? 'live' : 'listening', j.vessels.length ? '' : 'No ships heard just now'); }
+        return;
+      }
       const r = await fetch(relayUrl(relay) + '/vessels' + (bbox ? `?bbox=${bbox.map(v => v.toFixed(3)).join(',')}` : ''), { signal: ctl.signal, cache: 'no-store' });
       const j = await r.json();
       if (!on) return;
@@ -74,10 +104,9 @@ export function makeAisFeed({ onData, onState, every = 10000, bbox = null, relay
       else { onData?.(j); say(j.vessels.length ? 'live' : 'listening', j.vessels.length ? '' : 'Listening for ships…'); }
     } catch (e) {
       if (on) say('offline', 'Live AIS needs an internet connection');
-    } finally { clearTimeout(kill); if (inflight === ctl) inflight = null; }
-    schedule();
+    } finally { clearTimeout(kill); if (inflight === ctl) inflight = null; schedule(); }
   }
-  function schedule() { clearTimeout(timer); if (on) timer = setTimeout(poll, every); }
+  function schedule() { clearTimeout(timer); if (on) timer = setTimeout(poll, Math.max(every, wait)); wait = 0; }
   return {
     start() { if (on) return; on = true; say('listening', 'Connecting…'); poll(); },
     stop() { on = false; clearTimeout(timer); inflight?.abort(); say('off'); },

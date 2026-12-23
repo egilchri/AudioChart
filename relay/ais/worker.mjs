@@ -14,8 +14,10 @@ const IDLE_MS = 5 * 60e3;
 const RELAY_V = 1153;   // (v1153: Maine's bays only; the armchair bays moved to Ted's Birdseye's relay)
 // Ted's Birdseye's relay (v1153: wrangler.toml [env.birdseye], ROLE 'birdseye', at birdseye-relay.<you>.workers.dev):
 // its own hub for the armchair bays, named by its own version, bumped when its AIS code or bays change. Its
-// trains and aircraft need no bump (their object keeps no connection). Boaters' relay: RELAY_V, above.
+// trains need no bump (their object keeps no connection). Boaters' relay: RELAY_V, above.
 const ARMCHAIR_V = 1317;   // (v1317: London)
+const AIR_V = 1327;   // (v1327: the planes' desk in an object of its own, bumped when its code changes: v1326 was deployed, and the trains' busy
+                      // object went on answering with the old code)
 
 export class AisHub {
   constructor(state, env) {
@@ -138,7 +140,7 @@ export class AisHub {
   }
 }
 
-// GET /aircraft?bbox=w,s,e,n: adsb.lol's aircraft in the box. Answered in the trains' Durable Object (v1219), one for the
+// GET /aircraft?bbox=w,s,e,n: adsb.lol's aircraft in the box. Answered in one Durable Object (v1219; its own since v1327) for the
 // whole world, in memory only, so every viewer shares one day's allowance (core.mjs makeAirDesk, v1326). ADSBLOL_KEY, optional:
 // adsb.lol's free key, counted by itself; without it the count is by address, and a Worker's is shared with strangers'.
 let desk = null;
@@ -161,7 +163,7 @@ export default {
       const { success } = await env.RATE.limit({ key: req.headers.get('CF-Connecting-IP') || 'unknown' });
       if (!success) return new Response(JSON.stringify({ error: 'Busy just now: back in a moment' }), { status: 429, headers: { ...corsHeaders(origin), 'Retry-After': '60' } });
     }
-    if (url.pathname === '/aircraft') return env.AIS_HUB.get(env.AIS_HUB.idFromName('trains')).fetch(req);   // (v1219: aircraft() runs in the trains' object)
+    if (url.pathname === '/aircraft') return env.AIS_HUB.get(env.AIS_HUB.idFromName(`air-${AIR_V}`)).fetch(req);
     if (url.pathname === '/mtabus') return env.AIS_HUB.get(env.AIS_HUB.idFromName('trains')).fetch(req);   // (v1186: the trains' object, its one cache)
     if (url.pathname === '/trains') {
       return env.AIS_HUB.get(env.AIS_HUB.idFromName('trains')).fetch(req);   // (one object, so one cache: 511's 60 an hour)

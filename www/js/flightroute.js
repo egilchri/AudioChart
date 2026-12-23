@@ -45,6 +45,12 @@ export function judgeRoute(route, a) {
   const dO = distNM(a.lat, a.lon, o.lat, o.lon), dD = distNM(a.lat, a.lon, d.lat, d.lon), dOD = distNM(o.lat, o.lon, d.lat, d.lon);
   if (a.ground) return dO < 5 || dD < 5 ? { ok: true } : { ok: false, why: `she's on the ground away from ${o.code} and ${d.code}` };
   if (dO + dD > dOD * 1.5 + 150) return { ok: false, why: `she's far off the line from ${o.code} to ${d.code}` };
+  // (v1327: UAL2348, listed Houston to New York, climbing out of Boston at 1,000 ft) low and climbing, she's just left somewhere;
+  // low and coming down, she's about to land: it should be the listed place
+  if (a.alt != null && a.alt < 8000 && a.vr != null) {
+    if (a.vr > 500 && dO > 50) return { ok: false, why: `she's just taken off, ${Math.round(dO)} nm from ${o.code}` };
+    if (a.vr < -500 && a.alt < 5000 && dD > 60) return { ok: false, why: `she's coming in to land, ${Math.round(dD)} nm from ${d.code}` };
+  }
   if (a.trk == null) return { ok: true };
   const toO = off(a.trk, bearing(a.lat, a.lon, o.lat, o.lon)), toD = off(a.trk, bearing(a.lat, a.lon, d.lat, d.lon));
   const descending = a.vr != null && a.vr < -300, climbing = a.vr != null && a.vr > 300;

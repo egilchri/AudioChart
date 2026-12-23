@@ -93,6 +93,7 @@ export const CATALOGUE = [
   { t: 'Show the surface currents in 3D', k: 'currents current arrows flow forecast necofs', ...beBtn('curbtn', '🌀 Currents') },
   { t: 'Show the boats on the water right now (live AIS)', k: 'live ais ships boats vessels ferries traffic now real', ...beBtn('livebtn', '📡 Live') },
   { t: 'Show the aircraft and trains too', k: 'aircraft planes airplanes trains rail flights', ...beBtn('ptbtn', '✈🚆') },
+  { t: 'See where a plane is headed', k: 'plane flight info destination origin where going headed from to route aircraft', ...beBtn('underwaybtn', '⛴ Underway') },
   { t: 'Flash the live vessels so I can see them', k: 'find flash where vessels boats highlight', ...beBtn('findbtn', '✨ Find') },
   { t: `Search for a place in ${BE}`, k: 'search fly to place address street station', ...beBtn('searchbtn', '🔍 Search') },
   { t: 'Fly to a town or harbor', k: 'places fly town harbor bridge tour visit', ...beBtn('placesbtn', '✈ Places') },

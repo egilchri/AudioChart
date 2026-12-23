@@ -33,7 +33,7 @@ import * as Voice from './piper_voice.js';
 import { makeOverview } from './overview2d.js';
 // (v1153) The armchair layer (aircraft, trains, the T's tunnels and stations, freeway traffic, airports) is loaded
 // only where it's wanted (`WANT_AC`, below), so a boater's Bird's-eye in Maine doesn't download it: loadArmchair().
-import { makeAisFeed, aisStatus, aisName, aisDest, setKnown, knownFor, aisFlag, aisRot, aisPos, aisAgo, aisLookup, aisImo, aisCallsign, AIS_CREDIT } from './ais.js';
+import { makeAisFeed, OPENWATERS_CREDIT, aisStatus, aisName, aisDest, setKnown, knownFor, aisFlag, aisRot, aisPos, aisAgo, aisLookup, aisImo, aisCallsign, AIS_CREDIT } from './ais.js';
 
 const statusEl = document.getElementById('status');
 const loadingEl = document.getElementById('loading');
@@ -1103,7 +1103,7 @@ const VER = (self.BIRDSEYE_VERSION || self.APP_VERSION) ? `${self.BIRDSEYE_VERSI
 creditEl.textContent = VER + creditEl.textContent;
 function updateCredit() {
   const shown = townList.filter(t => t.group);
-  creditEl.textContent = VER + (EMPTY ? 'Land and seabed NOAA NCEI CUDEM · Photos USDA NAIP' : REG.credit ? REG.credit : `Elevation USGS 3DEP · Photos ${PHOTO_SOURCES.has('usgs') && !PHOTO_SOURCES.has('naip') ? 'USGS The National Map' : PHOTO_SOURCES.has('usgs') ? 'USDA NAIP, USGS The National Map' : 'USDA NAIP'}${PHOTO_SOURCES.has('maine') ? ', Maine GeoLibrary' : ''}`) + (bridges ? ' · ' + bridges.credit : '') + (freeway ? ' · ' + freeway.credit : '') + (airports.length ? ' · ' + airports[0].credit : '') + (shown.length ? ' · Buildings © OpenStreetMap contributors' + (shown.some(t => /Microsoft/.test(t.credit)) ? ', Microsoft' : '') + (shown.some(t => /NYC Open Data/.test(t.credit)) ? ', NYC Open Data' : '') : '');
+  creditEl.textContent = VER + (REG.armchair && !EMPTY && !NYCLIVE ? OPENWATERS_CREDIT + ' · ' : '') + (EMPTY ? 'Land and seabed NOAA NCEI CUDEM · Photos USDA NAIP' : REG.credit ? REG.credit : `Elevation USGS 3DEP · Photos ${PHOTO_SOURCES.has('usgs') && !PHOTO_SOURCES.has('naip') ? 'USGS The National Map' : PHOTO_SOURCES.has('usgs') ? 'USDA NAIP, USGS The National Map' : 'USDA NAIP'}${PHOTO_SOURCES.has('maine') ? ', Maine GeoLibrary' : ''}`) + (bridges ? ' · ' + bridges.credit : '') + (freeway ? ' · ' + freeway.credit : '') + (airports.length ? ' · ' + airports[0].credit : '') + (shown.length ? ' · Buildings © OpenStreetMap contributors' + (shown.some(t => /Microsoft/.test(t.credit)) ? ', Microsoft' : '') + (shown.some(t => /NYC Open Data/.test(t.credit)) ? ', NYC Open Data' : '') : '');
 }
 // An airport's ground (v1111, requested: "let's add lots of detail to San Francisco Airport"; airport3d.js): her
 // runways and their markings, taxiways, aprons, lights, jet bridges, tower, AirTrain, set on the 10 m elevation the
@@ -1858,7 +1858,22 @@ function leaveRide() {
   markCurrent(null); follow = v;
 }
 function setNest(on) { if (on) ride(bowdoin, 'nest'); else leaveRide(); }   // (the crow's nest, as before)
+// where a plane's headed (v1327, asked: "There should be a way to get info about the plane I'm following ... Like where it's
+// headed, etc."): from and to, as listed for her flight unless what she's doing contradicts it, and how far she has to go
+const toGo = (d, a) => d?.nm == null || a.ground ? '' : `${Math.round(d.nm).toLocaleString('en-US')} nm${a.gs > 60 && (a.gs > 250 || d.nm < 40) ? `, about ${(m => m < 90 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`)(Math.max(1, Math.round(d.nm / a.gs * 60)))}` : ''} to go`;
+function planeRoute(v) {
+  if (v?.kind !== 'air' || !AC) return '';
+  const a = v.a, rl = navigator.onLine !== false ? AC.routeLookup(a.flight) : null, d = destOf(a), go = toGo(d, a);
+  if (rl && rl.route === undefined) return 'Looking up where she\'s headed…';
+  if (rl?.route && AC.judgeRoute(rl.route, a).ok) return `${rl.route.from.city} (${rl.route.from.code}) → ${rl.route.to.city} (${rl.route.to.code})${go ? ` · ${go}` : ''}`;
+  if (d) return `Looks headed for ${d.city ? `${d.city} (${d.code})` : d.code}${go ? ` · ${go}` : ''}`;
+  return rl?.route ? 'Where she\'s headed isn\'t known: her listed route doesn\'t fit' : 'Where she\'s headed isn\'t listed';
+}
+const setRoute = (id, v) => { const el = document.getElementById(id), t = v ? planeRoute(v) : ''; if (el) { el.textContent = t; el.hidden = !t; } };
+for (const [id, who] of [['rideinfo', () => nest.v], ['followinfo', () => follow]]) document.getElementById(id)?.addEventListener('click', () => { const v = who(); if (v) toggleCard(v); });
+const hasCard = v => !!aisCard && !!v && (isMover(v) || v.kind === 'ais');
 function rideStatus() {   // what she's doing, under the title
+  if (nest.on) { setRoute('rideroute', nest.v); const ib = document.getElementById('rideinfo'); if (ib) ib.hidden = !hasCard(nest.v); }
   const el = document.getElementById('ridestat'); if (!el || !nest.on) return;
   const v = nest.v;
   el.textContent = v.kind ? v.label : v === own ? sailNote.textContent : vDoing(v);
@@ -2777,6 +2792,7 @@ if (followHud) {
   fc.hidden = !chartHook(); fc.addEventListener('click', () => follow && showOnChart(follow));
   setInterval(() => {   // her nearest mark, its bearing from her and range (v1000)
     const el = document.getElementById('followfix'), v = !followHud.hidden && follow;
+    setRoute('followroute', v || null);
     el.textContent = v ? (o => o ? `${o.m.n} bears ${fixBrg(o)}, ${fixRange(o.d)}` : '')(marksNear(v.x, v.z, 1)[0]) : '';
   }, 1000);
 }
@@ -2787,6 +2803,7 @@ syncFollowHud = function sync() {   // every frame: cheap unless who's followed 
   sync.v = v; followHud.hidden = !v;
   if (v) followHud.querySelector('#followname').textContent = `Following ${vName(v)}${v === own ? ' (yours)' : v.kind === 'ferry' || v.kind === 'ais' || isMover(v) ? ' · ' + v.label : ''}`;
   if (v) relabel(followHud.querySelectorAll('button[data-m], #followchart'), isMover(v) ? v.kind : null);
+  { const ib = document.getElementById('followinfo'); if (ib) ib.hidden = !hasCard(v); setRoute('followroute', v); }
   if (v && !isMover(v)) document.getElementById('followchart').hidden = !chartHook();
 };
 document.getElementById('bowdoinbtn').addEventListener('click', () => {
@@ -3469,7 +3486,7 @@ if (uwBtn && uwPanel && !EMPTY) {
 // cruise ships stand aside for the real ones. With no internet, or no relay, the button says so and nothing else
 // changes. The choice is remembered.
 const live = [];   // { kind: 'ais', mmsi, A (her last report), fix: {x, z, t}, group, boat?, trim?, L, x, z, h, on, what, label }
-let liveOK = false, liveListen = 1e9;
+let liveOK = false, liveListen = 1e9, liveAsked = false;
 const liveBtn = document.getElementById('livebtn'), LIVE_KEY = 'audiochart-bay3d-live';
 // a boat whose AIS puts her ashore (v997, reported: "The Chebeague water taxi is showing up on land" — she was, by her
 // own AIS, hauled out up on Chebeague with her set still on): high ground under her and all round her, so not a boat
@@ -3606,7 +3623,7 @@ let liveGrace = null;
 const liveFeed = makeAisFeed({
   bbox: OVERVIEW,   // (this bay's vessels only: v1019)
   relay: REG.armchair ? 'birdseye' : 'boats',   // (v1153: the armchair bays' ships from Ted's Birdseye's relay)
-  onData: snap => { liveListen = snap.listening ?? 1e9; liveData(snap); },   // (how long the relay has been tuned in: v1010)
+  onData: snap => { liveAsked = true; liveListen = snap.listening ?? 1e9; liveData(snap); },   // (how long the relay has been tuned in: v1010)
   onState: ({ state, note }) => {
     // (v1172) turned off: her ships gone now. Offline: kept two minutes first, through a relay's missed answer or a moment
     // without signal; one missed poll had dropped every ship in the bay, and with her the one you were riding
@@ -3693,7 +3710,7 @@ function moversStart() {
 function syncLiveBtn(state = liveBtn?.dataset.state || 'off', note = '') {
   // (v1324, asked: "I'm not seeing any boats on the Thames right now") the relay's been listening five minutes to a busy port
   // and heard no ship: the ship feed itself is silent. Said so, and the planes and trains not kept waiting for it
-  const mute = liveFeed.on && REG.armchair && !live.length && liveListen >= 300 && liveListen < 1e9 && state !== 'offline', others = air.count + rail.count > 0;
+  const mute = liveFeed.on && REG.armchair && !live.length && liveListen >= 300 && state === 'listening' && liveAsked, others = air.count + rail.count > 0;
   if (LOAD.has('live')) {   // (v1169) the loading list's live row
     const what = `${live.length} ship${live.length === 1 ? '' : 's'}${air.count ? ` · ${air.count} planes` : ''}${rail.count - (rail.busCount || 0) ? ` · ${rail.count - (rail.busCount || 0)} trains` : ''}${rail.busCount ? ` · ${rail.busCount} buses` : ''}`;
     if (!liveFeed.on) LOAD.skip('live', null, 'Live is off'); else if (state === 'live' || mute || others) LOAD.done('live', null, what); else if (state === 'offline') LOAD.fail('live', null, 'offline'); else LOAD.start('live', null, live.length ? what : 'listening');
@@ -3705,9 +3722,9 @@ function syncLiveBtn(state = liveBtn?.dataset.state || 'off', note = '') {
   const tuning = liveFeed.on && state !== 'offline' && !live.length && liveListen < 300;   // (the relay only just reconnected to the feed: vessels come in over a few minutes, v1010)
   liveBtn.textContent = !liveFeed.on ? '📡 Live' : tuning && !others ? '📡 Live · tuning in…' : state === 'live' || mute || (others && state !== 'offline') ? `📡 Live · ${live.length}${air.count ? ` · ✈ ${air.count}` : air.err ? ' · ✈ none' : ''}${rail.count - (rail.busCount || 0) ? ` · 🚆 ${rail.count - (rail.busCount || 0)}` : ''}${rail.busCount ? ` · 🚌 ${rail.busCount}` : ''}` : state === 'offline' ? '📡 Live · offline' : '📡 Live · …';
   liveBtn.title = !liveFeed.on ? 'Show the vessels in the bay right now, from their AIS (needs an internet connection)'
-    : mute ? `No ships: the ship feed (AISStream) is sending nothing just now. They come back by themselves when it does.${rail.count ? ` The ${air.count ? 'planes and ' : ''}trains are live.` : ''} Tap to turn Live off.`
+    : mute ? `No ships: the ship feed (Open Waters AIS) has none here just now. They come back by themselves when it does.${rail.count ? ` The ${air.count ? 'planes and ' : ''}trains are live.` : ''} Tap to turn Live off.`
     : tuning ? 'The live feed has only just started listening: vessels come in over the next few minutes, as each one reports. Tap to turn Live off.'
-    : state === 'offline' ? `${note || 'Live AIS is unavailable'}. Tap to turn Live off.` : state === 'live' ? `${live.length} vessels broadcasting AIS${air.count ? `, ${air.count} aircraft ADS-B` : ''}${rail.count ? `, ${rail.count} trains` : ''} in the bay now. Tap to turn Live off.\n${REG.armchair ? 'AIS from AISStream (aisstream.io).' : AIS_CREDIT}${AC ? ` ${AC.ADSB_CREDIT}. ${REG.railFeed === 'tube' ? AC.TFL_CREDIT : AC.TRAIN_CREDIT}.` : ''}` : `${note || 'Listening for ships…'} Tap to turn Live off.`;
+    : state === 'offline' ? `${note || 'Live AIS is unavailable'}. Tap to turn Live off.` : state === 'live' ? `${live.length} vessels broadcasting AIS${air.count ? `, ${air.count} aircraft ADS-B` : ''}${rail.count ? `, ${rail.count} trains` : ''} in the bay now. Tap to turn Live off.\n${REG.armchair ? OPENWATERS_CREDIT + '.' : AIS_CREDIT}${AC ? ` ${AC.ADSB_CREDIT}. ${REG.railFeed === 'tube' ? AC.TFL_CREDIT : AC.TRAIN_CREDIT}.` : ''}` : `${note || 'Listening for ships…'} Tap to turn Live off.`;
   if (liveFeed.on && air.err && !air.count) liveBtn.title += `\nNo planes: the plane feed (adsb.lol) isn't answering just now (${air.err}). They come back by themselves.`;   // (v1326)
 }
 if (liveBtn && !EMPTY) {   // (the relay listens to both bays: relay/ais/core.mjs BOXES; each bay shows its own, by OVERVIEW)
@@ -3939,6 +3956,7 @@ function fillCard() {
   row('Last heard', aisAgo((Date.now() - v.fix.t) / 1000));
   const mine = own.r && own.boat.group.visible, fx = mine ? own.x : view.x, fz = mine ? own.z : view.z, d = Math.hypot(v.x - fx, v.z - fz);
   if (d > 30) row(mine ? 'From your boat' : 'From the view', `${(d / NMm).toFixed(d < 10 * NMm ? 1 : 0)} nm, ${deg3(Math.atan2(v.x - fx, -(v.z - fz)) / DEG)}° true`);
+  if (A.src) row('Source', `Her own AIS, through Open Waters AIS${A.src === 'aishub' ? ' and AISHub' : ''}`);
   if (navigator.onLine !== false) row('More', `<a href="${aisLookup(A.mmsi)}" target="_blank" rel="noopener">Look her up on VesselFinder ↗</a>`, true);
   const tb = aisCard.querySelector('table'); tb.innerHTML = '';
   for (const [k, val, html] of rows) { const tr = tb.insertRow(), th = document.createElement('th'), td = tr.insertCell(); th.textContent = k; tr.prepend(th); if (html) td.innerHTML = val; else td.textContent = val; }
@@ -3963,6 +3981,7 @@ function fillMoverCard() {
       row('From', pl(rl.route.from), true); row('To', pl(rl.route.to), true);
       if (!j.ok) row('', `<span class="stale">Listed route, likely out of date: ${esc(j.why)}</span>`, true);
     }
+    { const d = destOf(a), go = toGo(d, a); if (d && !(rl?.route && AC.judgeRoute(rl.route, a).ok)) row('Looks headed for', d.city ? `${d.city} (${d.code})` : d.code); row('To go', go.replace(/ to go$/, '')); }   // (v1327)
     row('Registration', a.reg); row('Aircraft', a.type);
     row('Altitude', a.ground ? 'On the ground' : `${(Math.round(v.y * 3.281 / 50) * 50).toLocaleString('en-US')} ft`);
     row('Speed', a.gs != null ? `${Math.round(a.gs)} kn (${Math.round(a.gs * 1.151)} mph)` : '');

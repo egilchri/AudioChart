@@ -132,7 +132,7 @@ export function makeAirDesk({ get = (...a) => fetch(...a), key = null, clock = D
         const r = await get(up, { headers: { 'User-Agent': 'birdseye-map/1.0', ...(key ? { 'x-api-key': key } : {}) }, signal: AbortSignal.timeout(8e3) });
         const h = n => { const v = parseInt(r.headers.get(n), 10); return Number.isFinite(v) ? v : null; }, left = h('x-ratelimit-remaining');
         if (left != null) quota = { limit: h('x-ratelimit-limit') || 500, remaining: left, reset: h('x-ratelimit-reset') || 86400 };
-        if (r.status === 429) { const s = Math.min(1800, Math.max(60, h('retry-after') || 600)); blocked = clock() + s * 1000; throw new Error("the day's free requests are used up"); }   // (tried again within half an hour, however long it says)
+        if (r.status === 429) { const s = Math.min(300, Math.max(60, h('retry-after') || 300)); blocked = clock() + s * 1000; throw new Error("the day's free requests are used up"); }   // (tried again in five minutes, however long it says: a Worker's address is shared and changes, and a refusal can lift: seen v1327)
         if (!r.ok) throw new Error(`adsb.lol answered ${r.status}`);
         e.j = await r.json(); e.jAt = clock(); delete e.err;
       } catch (err) { e.err = String(err.message || err); } finally { delete e.p; }
