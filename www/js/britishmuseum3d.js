@@ -5,6 +5,8 @@
 // Frame: u along the front (right as you face it), v up, w out toward Great Russell Street, from the middle of its back wall.
 import * as THREE from 'three';
 import { C3, mat, DEG, frame, canvas, pointIn, masonry } from './masonry3d.js';
+import { INTERIORS } from './landmarks3d.js';
+import { museumRooms } from './museumrooms3d.js';
 
 const LON = -0.12636624, LAT = 51.51892749, ALONG = 55;
 const D = 1.5, V0 = 2, CH = 13.7, VT = V0 + CH, U0 = -55.8, U1 = -31.8, U2 = -16.9, U3 = 17, U4 = 31, U5 = 55.7, WF = 29.6, WR = 5.4, WP = 10.2;
@@ -123,4 +125,7 @@ export function fill(g, b, wx, wz) {
   // the forecourt's lamps: a standard with three globes
   for (const [u, w] of [[-13, 34.5], [13, 34.5], [-13, 60], [13, 60]]) { B(F, M.p, u, 0, w, 1.3, 1.3, 1.3); K.put(rod, M.iron, F.at(u, 1.3, w), 0, 0.22, 3.6, 0.22); K.put(rod, M.iron, F.at(u - 0.8, 4.2, w), F.yaw, 0.1, 1.6, 0.1, -Math.PI / 2); for (const [x, y] of [[0, 5.3], [-0.8, 4.6], [0.8, 4.6]]) K.put(ball, M.lamp, F.at(u + x, y, w), 0, 0.55, 0.62, 0.55); }
   K.done();
+  // (v1336) inside: the hall, the Great Court and Room 4 (museumrooms3d.js); all of the above out of the way while you're in
+  const panes = [...g.children], name = 'British Museum', e = { name, label: 'the Great Court and Room 4', panes, ...museumRooms(g, wx(LON), wz(LAT), ALONG, G) }, i = INTERIORS.findIndex(q => q.name === name);
+  if (i >= 0) INTERIORS[i] = e; else INTERIORS.push(e);
 }
