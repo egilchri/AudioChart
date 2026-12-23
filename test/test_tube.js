@@ -39,5 +39,17 @@ const fs = require('fs'), path = require('path'), W = path.join(__dirname, '..',
   const u1 = M.trimTube(un(0), T, now, mm).trains, u2 = M.trimTube(un(20e3).reverse(), T, now + 20e3, mm).trains;
   ok(u1.length === 2 && u2.length === 2 && u1.every(a => { const b = u2.find(q => q.id === a.id); return b && dist(a, b) < 900; }), 'unnumbered trains');
   ok(T.byLine.central.filter(s => s.at.has('940GZZLUOXC') && s.at.has('940GZZLUMBA')).every(s => s.at.has('940GZZLUBND')), 'Bond Street both ways');
+  // (v1324) the Elizabeth line and the Overground: times only, no words. Along every path, midway between each two stops
+  const R = M.prepTube(JSON.parse(fs.readFileSync(path.join(W, 'data/rail/london-rail.json'), 'utf8'))); let rn = 0, rbad = 0;
+  for (const [line, paths] of Object.entries(R.byLine)) for (const s of paths) for (let i = 1; i < s.s.length; i++) {
+    const legs = s.s.map((x, k) => k ? run(x[1] - s.s[k - 1][1]) : 0), Q = []; let t = now + legs[i] * 500;
+    Q.push([i - 1, now - legs[i] * 500 - 30e3]); for (let k = i; k < s.s.length; k++) { Q.push([k, t]); t += (30 + (legs[k + 1] || 0)) * 1000; }
+    const q = M.trimTube(Q.map(([k, t]) => ({ lineId: line, vehicleId: '2026122387', naptanId: s.s[k][0], destinationNaptanId: s.s[s.s.length - 1][0], expectedArrival: iso(t), timestamp: iso(now), currentLocation: '', towards: '' })), R, now).trains[0];
+    rn++; if (!q || dist(q, at(s, (s.s[i - 1][1] + s.s[i][1]) / 2)) > 150) rbad++;
+  }
+  console.log(`${rn} railway trains on paper, ${rbad} misplaced`); ok(rbad <= rn * 0.02, 'railway trains misplaced');
+  const les = R.byLine.lioness.find(s => s.n.startsWith('Euston')).s.map(x => x[0]), wait = m => M.trimTube(les.slice(0, 5).map((id, i) => ({ lineId: 'lioness', vehicleId: '20261223', naptanId: id, destinationNaptanId: les[les.length - 1], expectedArrival: iso(i ? now + (m + i * 3) * 60e3 : now), timestamp: iso(now), currentLocation: '', towards: '' })), R, now).trains;
+  ok(wait(0)[0]?.at === 'London Euston', 'about to leave Euston'); ok(wait(30).length === 0, 'a train half an hour from leaving is not there yet');
+  ok(R.alias.elizabeth['910GPADTON'] === '910GPADTLL', "Paddington's two ids");
   console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

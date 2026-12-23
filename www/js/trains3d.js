@@ -10,7 +10,7 @@ import { makeCaltrain } from './caltrain3d.js';
 import { makeSmart } from './smart3d.js';
 import { makeAmtrak } from './amtrak3d.js';
 import { makeMbtaCR, makeTTrain, T_RAILS, NYC_RAIL, NYC_LINES, nycLine } from './mbta3d.js';
-import { isTube, tubeLook, makeTubeTrain } from './tube3d.js';
+import { isTube, tubeLook, tunnelOf, makeTubeTrain } from './tube3d.js';
 import { TFL_CREDIT, tubeFeed } from './tubefeed.js';
 import { minOfDay, bayDay } from './regiontime.js';
 
@@ -332,7 +332,7 @@ export function makeTrains({ scene, bbox, wx, wz, heightAt, every = 30000, feed 
     if (!trains.size) { farMesh.count = 0; return; }
     const now = Date.now(), cp = camera.position;
     const rid = riding(), mine = p => p === rid || p === hover || focus(p);
-    let dive = false; for (const p of trains.values()) if (p.under && mine(p)) { dive = true; break; }   // (riding or following one underground: the others in the tunnels near her are seen too, subway3d.js)
+    let dive = false; for (const p of trains.values()) if (p.under && mine(p)) { dive = p; break; }   // (riding or following one underground: the others in the tunnels near her are seen too, subway3d.js)
     for (const p of trains.values()) {
       // (v1121, asked: "you can achieve some optimizations by knowing that trains run on tracks") between reports she runs
       // on along her own track at her speed, round its curves, for up to 1.5 of her reports' gap (Amtrak's are ~5 min
@@ -422,7 +422,7 @@ export function makeTrains({ scene, bbox, wx, wz, heightAt, every = 30000, feed 
       p.markCol ??= '#' + (p.a.col ? p.a.col.slice(1) : lookOf(p.a).band.toString(16).padStart(6, '0'));   // (v1165: her mark's colour, zoomed out: her line's)
       // (v1322) her cars out of the scene while they can't be seen (far off, or in a tunnel no one's in). v1155 only told
       // three.js not to update them, but it does all the same under a parent that moves, as hers does each frame
-      const out = far || (p.under && !mine(p) && !(dive && d < 800));
+      const out = far || (p.under && !mine(p) && !(dive && d < 800 && (!p.a.est || tunnelOf(p.a.rail) === tunnelOf(dive.a.rail))));   // (London's: each deep line has tunnels of its own, over and under the others')
       if (out !== !p.model.parent) { if (out) p.g.remove(p.model); else p.g.add(p.model); }
       if (far) {
         p.model.visible = false;

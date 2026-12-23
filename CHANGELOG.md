@@ -1,5 +1,18 @@
 # Changelog
 
+## v1324 — London's Elizabeth line and Overground (Ted's Birdseye only)
+
+- **The Elizabeth line and the Overground's six lines, live**, asked: "yes, add the Elizabeth line and Overground". About 140
+  trains at midday with the Tube's 390, from the same TfL open data (no key, no relay, no cost). TfL gives times for these
+  and no words about where they are, so their places are rougher; each card says it's worked out. Trains TfL lists at their
+  first station long before they leave aren't shown till five minutes before.
+- **Their trains from photographs**: the Class 345 (Elizabeth line, nine cars, white with a blue and violet skirt and a black
+  mask), the orange-nosed Class 710 and the yellow-ended Class 378. Which class runs which Overground line is its usual one.
+- **Their tracks and platforms** from OpenStreetMap: the lines' own tracks, not every railway in London.
+- In a tunnel only the trains that share it are seen: at Liverpool Street the lines above were drawn beside her.
+- **A silent ship feed is said to be**, asked: "I'm not seeing any boats on the Thames right now": AISStream was sending
+  nothing, for any bay. The Live button's note says so, and the loading list no longer waits for a ship that isn't coming.
+
 ## v1323 — London's Tube, checked against a real midday (Ted's Birdseye only)
 
 - **Checked with the real thing**, asked: "check the Tube against the real daytime trains": v1322 was made overnight, its

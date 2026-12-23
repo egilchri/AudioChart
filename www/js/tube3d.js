@@ -4,9 +4,11 @@
 import * as THREE from 'three';
 import { builder, canvasTex, rrect } from './mbta3d.js';
 import { TUBE } from './tubefeed.js';
+import { makeLondonRail } from './londonrail3d.js';
 
 const BYNAME = new Map(Object.values(TUBE).map(l => [l.name, l]));
 export const isTube = rail => BYNAME.has(rail);
+export const tunnelOf = rail => { const l = BYNAME.get(rail); return l && !l.deep && !l.rail ? 'sub' : rail; };   // (v1324) whose tunnels she runs in: the four older lines share theirs
 export const tubeLook = rail => { const l = BYNAME.get(rail); return { cars: l.cars, len: l.len, body: 0xe8e9ea, band: parseInt(l.col.slice(1), 16) }; };
 
 // ── her cars ──
@@ -58,7 +60,8 @@ function faceTex(L, pr) {
   });
 }
 export function makeTubeTrain(rail) {
-  const L = BYNAME.get(rail), pr = L.deep ? PROF.deep : PROF.sub, B = builder(0.34), GAP = 0.7, n = L.cars, length = n * L.len + (n - 1) * GAP, spans = [];
+  const L = BYNAME.get(rail); if (L.rail) return makeLondonRail(L);   // (v1324)
+  const pr = L.deep ? PROF.deep : PROF.sub, B = builder(0.34), GAP = 0.7, n = L.cars, length = n * L.len + (n - 1) * GAP, spans = [];
   const face = new THREE.Shape([...pr.P, ...[...pr.P].reverse().slice(1).map(([x, y]) => [-x, y])].map(([x, y]) => new THREE.Vector2(x, y)));
   let z = -length / 2;
   for (let i = 0; i < n; i++) {

@@ -9,12 +9,16 @@ each on its own track), the stations' names and ids from TfL.
 <folder>: osm_rel.json  Overpass `relation["route"="subway"](51.35,-0.7,51.75,0.35); out geom;`
           seq_<line>_<inbound|outbound>.json  https://api.tfl.gov.uk/Line/<line>/Route/Sequence/<way>?serviceTypes=Regular
 
+  python3 build_london_tube.py <folder> london-rail   (v1324: the Elizabeth line and the Overground's six, the same way:
+          route=train relations by ref, seq files of their lines; also "alias": {line: {id: id}}, a station's second id,
+          as Paddington's two, to the one on the paths)
+
 Output: {"stops": {"940GZZLUVIC": [lon, lat, "Victoria"]},
          "shapes": [{"l": "victoria", "p": [[lon, lat], ...], "s": [["940GZZLUBXN", metres along], ...]}, ...]}
 OSM data © OpenStreetMap contributors (ODbL). Powered by TfL Open Data; contains OS data © Crown copyright and database rights.
 """
 import glob, json, math, os, re, sys
-src = sys.argv[1]; here = os.path.dirname(os.path.abspath(__file__)); KX = 111320 * math.cos(math.radians(51.5)); KY = 111120
+src = sys.argv[1]; name = sys.argv[2] if len(sys.argv) > 2 else 'london-tube'; here = os.path.dirname(os.path.abspath(__file__)); KX = 111320 * math.cos(math.radians(51.5)); KY = 111120
 D = lambda a, b: math.hypot((a[0] - b[0]) * KX, (a[1] - b[1]) * KY)
 def rdp(P, eps):
     keep = {0, len(P) - 1}; st = [(0, len(P) - 1)]
@@ -90,7 +94,17 @@ for s in shapes:
             if len(got) == len(mid): add = got; break
         if add: print('put in', s['l'], s['n'], [stops[i][2] for i, _ in add]); S[k + 1:k + 1] = add
         k += 1 + len(add)
-json.dump({'stops': stops, 'shapes': shapes}, open(os.path.join(here, '../../www/data/rail/london-tube.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
+extra = {}
+if name != 'london-tube':
+    runs = lambda s: '|' + '|'.join(i for i, _ in s['s']) + '|'   # a path that's only a part of another's is left out
+    shapes = [s for k, s in enumerate(shapes) if not any(o['l'] == s['l'] and k != m and runs(s) in runs(o) and (runs(s) != runs(o) or m < k) for m, o in enumerate(shapes))]
+    al = extra['alias'] = {}
+    for l in online:
+        used = {i for s in shapes if s['l'] == l for i, _ in s['s']}
+        for i in online[l] - used:
+            j = min(used, key=lambda u: D(stops[u], stops[i]))
+            if D(stops[i], stops[j]) < 500: al.setdefault(l, {})[i] = j; print('second id', l, stops[i][2], i, '->', stops[j][2], j)
+json.dump({'stops': stops, 'shapes': shapes, **extra}, open(os.path.join(here, f'../../www/data/rail/{name}.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
 print(len(stops), 'stations', len(shapes), 'paths', sum(len(s['p']) for s in shapes), 'points'); print(*bad, sep='\n')
 for l in sorted(online):
     miss = online[l] - {i for s in shapes if s['l'] == l for i, _ in s['s']}

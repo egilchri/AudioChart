@@ -22,8 +22,9 @@ const LINE_COL = { 'Red Line': '#da291c', 'Orange Line': '#ed8b00', 'Blue Line':
 const NYC_COL = { 1: '#ee352e', 2: '#ee352e', 3: '#ee352e', 4: '#00933c', 5: '#00933c', 6: '#00933c', 7: '#b933ad', A: '#0039a6', C: '#0039a6', E: '#0039a6',
   B: '#ff6319', D: '#ff6319', F: '#ff6319', M: '#ff6319', G: '#6cbe45', J: '#996633', Z: '#996633', L: '#a7a9ac', N: '#fccc0a', Q: '#fccc0a', R: '#fccc0a', W: '#fccc0a', S: '#808183' };
 // (v1322) London's Underground lines, by TfL's colours; the deep-level ones in round tube tunnels, the others just under the street
-const LU_COL = { 'Bakerloo line': '#b26300', 'Central line': '#dc241f', 'Circle line': '#ffc80a', 'District line': '#007d32', 'Hammersmith & City line': '#f589a6', 'Jubilee line': '#838d93', 'Metropolitan line': '#9b0058', 'Northern line': '#1a1a1a', 'Piccadilly line': '#0019a8', 'Victoria line': '#039be5', 'Waterloo & City line': '#76d0bd' };
-const LU_SUB = /^(Circle|District|Hammersmith|Metropolitan)/;
+const LU_COL = { 'Bakerloo line': '#b26300', 'Central line': '#dc241f', 'Circle line': '#ffc80a', 'District line': '#007d32', 'Hammersmith & City line': '#f589a6', 'Jubilee line': '#838d93', 'Metropolitan line': '#9b0058', 'Northern line': '#1a1a1a', 'Piccadilly line': '#0019a8', 'Victoria line': '#039be5', 'Waterloo & City line': '#76d0bd',
+  'Elizabeth line': '#6950a1', 'Windrush line': '#dc241f', 'Mildmay line': '#0077ad', 'Lioness line': '#f5a200', 'Weaver line': '#823a62', 'Suffragette line': '#5bb972', 'Liberty line': '#5d6061' };   // (v1324: the Elizabeth line and the Overground's)
+const LU_SUB = /^(Circle|District|Hammersmith|Metropolitan|Windrush|Mildmay|Lioness|Weaver|Suffragette|Liberty)/, LU_RAIL = /^(Elizabeth|Windrush|Mildmay|Lioness|Weaver|Suffragette|Liberty) line$/;
 export const lineColour = rail => LU_COL[rail] || LINE_COL[rail] || (rail === 'LIRR' ? '#1d4f91' : rail === 'PATH' ? '#0d3b70' : rail === 'Metro-North' ? '#ee0034' : null) || NYC_COL[(rail || '').replace(/ train$/, '')] || (rail === 'Staten Island Railway' ? '#0039a6' : null);
 // ── textures, made once ──
 const TEX = {};
@@ -78,8 +79,8 @@ function nameTex(name, band) {
   });
 }
 // (v1322) the Underground's roundel, a red ring and a blue bar with the station's name; and her line's name strip
-const roundelTex = name => canvasTex('roundel:' + name, 768, 512, (x, w, h) => {
-  x.fillStyle = '#f7f7f4'; x.fillRect(0, 0, w, h); x.strokeStyle = '#dc241f'; x.lineWidth = 62; x.beginPath(); x.arc(w / 2, h / 2, 178, 0, 7); x.stroke();
+const roundelTex = (name, rail = '') => canvasTex('roundel:' + name + (LU_RAIL.test(rail) ? rail[0] === 'E' ? '|e' : '|o' : ''), 768, 512, (x, w, h) => {
+  x.fillStyle = '#f7f7f4'; x.fillRect(0, 0, w, h); x.strokeStyle = !LU_RAIL.test(rail) ? '#dc241f' : rail[0] === 'E' ? '#6950a1' : '#ee7623'; x.lineWidth = 62; x.beginPath(); x.arc(w / 2, h / 2, 178, 0, 7); x.stroke();
   x.fillStyle = '#0019a8'; x.fillRect(24, h / 2 - 50, w - 48, 100); x.fillStyle = '#fff'; luFit(x, name, 72, w - 80, w / 2, h / 2 + 3);
 });
 const luSignTex = (name, col) => canvasTex('lusign:' + name + col, 1024, 160, (x, w, h) => {
@@ -264,7 +265,7 @@ export function stationStyle(name = '', rail = '') {
   // (v1322) London's: the deep lines' stations are round tubes, white tile to the vault, no columns; the older lines'
   // (Circle, District, Hammersmith & City, Metropolitan) just under the street, columns along the platforms. In
   // general, not each station's own tile.
-  if (LU_COL[rail]) { s.lu = LU_SUB.test(rail) ? 'sub' : 'deep'; s.cols = 0x2f4a6a; if (s.lu === 'deep') { s.vault = 'single'; s.rise = 1.5; } else s.rise = 0.6; }
+  if (LU_COL[rail]) { s.lu = LU_SUB.test(rail) ? 'sub' : 'deep'; s.cols = 0x2f4a6a; if (s.lu === 'deep') { s.vault = 'single'; s.rise = 1.5; } else s.rise = 0.6; if (/^Elizabeth/.test(rail)) { s.rise = 2.4; s.wall = 'concrete'; } }   // (the Elizabeth line's: wide and high, in pale concrete)
   // (v1159) New York's, by her line's era (above, at tabletTex); the special ones by name
   const ny = (rail || '').match(/^([1-7A-Z]) train$/);
   if (ny) {
@@ -466,7 +467,7 @@ export function buildStation({ P, sd, R, platY, rail, name, dest, under, ceil, l
       else if (nyOld) strip(s0, s1, () => [u - s * 0.01, platY + 2.6, u - s * 0.01, platY + 2.9], mat({ map: trimTex(style.trim), glow: 1.5 }), 2, 0.3);   // (the BMT's and IND's trim line)
       else if (!NY && style.wall !== 'concrete') strip(s0, s1, () => [u - s * 0.01, platY + 2.45, u - s * 0.01, platY + 2.75], mat({ color: band, glow: 1.6 }));
     }
-    const LU = style.lu, nameM = mat({ map: LU ? luSignTex(name, band) : nameTex(name, band), glow: 1.5 }), rondM = LU ? mat({ map: roundelTex(name), glow: 1.5 }) : null;
+    const LU = style.lu, nameM = mat({ map: LU ? luSignTex(name, band) : nameTex(name, band), glow: 1.5 }), rondM = LU ? mat({ map: roundelTex(name, rail), glow: 1.5 }) : null;
     const tabletM = nyOld ? mat({ map: tabletTex(name, NY, style.trim), glow: 1.5 }) : null, nySignM = NY ? mat({ map: nycSignTex(name, style.line, style.lineCol), glow: 1.6 }) : null;
     const under_ = style.art.find(a => a.startsWith('under:'));
     // (Park Street) the mosaic on the wall with a track beside it
@@ -675,7 +676,7 @@ export function platformFor(rail, name, trainLen) {
   if (/Green|Mattapan/.test(rail || '')) return { platY: 0.3, len: Math.max(60, trainLen + 15), canopy: 'shelter' };
   if (/ train$|^Staten Island Railway$|^PATH$/.test(rail || '')) return { platY: 1.1, len: Math.max(160, trainLen + 15), canopy: 'all' };   // (v1154: New York's subway; PATH's, v1160)
   if (rail === 'LIRR' || rail === 'Metro-North') return { platY: 1.15, len: Math.max(260, trainLen + 20), canopy: 'middle' };   // (Metro-North's high platforms too: v1163)   // (v1160: the LIRR's high platforms, all of them)
-  if (LU_COL[rail]) return { platY: LU_SUB.test(rail) ? 1.0 : 0.7, len: Math.max(128, trainLen + 10), canopy: 'all' };   // (v1322: London's; a deep train's floor is lower)
+  if (LU_COL[rail]) return { platY: LU_RAIL.test(rail) ? 1.1 : LU_SUB.test(rail) ? 1.0 : 0.7, len: Math.max(128, trainLen + 10), canopy: 'all' };   // (v1322: London's; a deep train's floor is lower)
   if (/Line/.test(rail || '')) return { platY: 1.05, len: Math.max(125, trainLen + 15), canopy: 'all' };
   return { platY: CR_HIGH.test(name || '') ? 1.1 : 0.25, len: Math.max(170, trainLen + 40), canopy: 'middle' };
 }

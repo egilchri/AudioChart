@@ -3654,7 +3654,7 @@ function buildArmchair() {
   const ck = document.getElementById('cockpit'); if (ck) cockpit = AC.makeCockpit(ck);
   air = AC.makeAircraft({ scene, bbox: OVERVIEW, wx, wz, onCount: () => syncLiveBtn(), focus: moverFocus, onDrop: moverGone, riding: p => nest.on && nest.v === p, shown: p => (!airDest && !airFrom) || p === follow || p === cardV || (airDest ? destOf(p.a)?.code === airDest : originOf(p.a)?.code === airFrom), groundAt: (lon, lat) => Math.max(0, heightAt(lon, lat) || 0) });
   // and the trains (v1099): Caltrain, SMART and ACE from 511.org; the MBTA's (v1138); Amtrak's (v1121)
-  rail = AC.makeTrains({ scene, bbox: OVERVIEW, wx, wz, heightAt, feed: REG.railFeed === 'tube' ? AC.tubeFeed() : null, onCount: () => syncLiveBtn(), focus: moverFocus, riding: () => nest.on ? nest.v : null, onDrop: moverGone });
+  rail = AC.makeTrains({ scene, bbox: OVERVIEW, wx, wz, heightAt, feed: REG.railFeed === 'tube' ? AC.tubeFeed({ bbox: OVERVIEW }) : null, onCount: () => syncLiveBtn(), focus: moverFocus, riding: () => nest.on ? nest.v : null, onDrop: moverGone });
   // (v1183) and in New York, C&J's coaches from New Hampshire, to their timetable (buses3d.js): with the trains, as one
   // (v1186) and the city's buses, live from MTA Bus Time, all in one instanced mesh
   if (RID === 'new-york-harbor') rail = AC.withBuses(rail, AC.makeMtaBuses({ scene, wx, wz, heightAt, laneAt, bbox: OVERVIEW, roadDecks: () => bridges?.roadDecks, onCount: () => syncLiveBtn(), focus: moverFocus, riding: () => nest.on ? nest.v : null, onDrop: moverGone }), AC.makeBuses({ scene, wx, wz, heightAt, laneAt, clockMin, roadDecks: () => bridges?.roadDecks, onCount: () => syncLiveBtn(), focus: moverFocus, onDrop: moverGone,
@@ -3689,17 +3689,21 @@ function moversStart() {
     .catch(err => { acLoading = null; console.warn('[bay3d] planes and trains', err); });
 }
 function syncLiveBtn(state = liveBtn?.dataset.state || 'off', note = '') {
+  // (v1324, asked: "I'm not seeing any boats on the Thames right now") the relay's been listening five minutes to a busy port
+  // and heard no ship: the ship feed itself is silent. Said so, and the planes and trains not kept waiting for it
+  const mute = liveFeed.on && REG.armchair && !live.length && liveListen >= 300 && liveListen < 1e9 && state !== 'offline', others = air.count + rail.count > 0;
   if (LOAD.has('live')) {   // (v1169) the loading list's live row
     const what = `${live.length} ship${live.length === 1 ? '' : 's'}${air.count ? ` · ${air.count} planes` : ''}${rail.count - (rail.busCount || 0) ? ` · ${rail.count - (rail.busCount || 0)} trains` : ''}${rail.busCount ? ` · ${rail.busCount} buses` : ''}`;
-    if (!liveFeed.on) LOAD.skip('live', null, 'Live is off'); else if (state === 'live') LOAD.done('live', null, what); else if (state === 'offline') LOAD.fail('live', null, 'offline'); else LOAD.start('live', null, live.length ? what : 'listening');
+    if (!liveFeed.on) LOAD.skip('live', null, 'Live is off'); else if (state === 'live' || mute || others) LOAD.done('live', null, what); else if (state === 'offline') LOAD.fail('live', null, 'offline'); else LOAD.start('live', null, live.length ? what : 'listening');
   }
   if (ptBtn) { ptBtn.hidden = !liveFeed.on; ptBtn.classList.toggle('on', ptOn); ptBtn.title = ptOn ? 'Planes and trains are shown with the ships. Tap to hide them.' : 'Show the aircraft and trains near the bay too, from their live feeds'; }
   if (!liveBtn) return;
   liveBtn.dataset.state = state;
   liveBtn.classList.toggle('on', liveFeed.on);
   const tuning = liveFeed.on && state !== 'offline' && !live.length && liveListen < 300;   // (the relay only just reconnected to the feed: vessels come in over a few minutes, v1010)
-  liveBtn.textContent = !liveFeed.on ? '📡 Live' : tuning ? '📡 Live · tuning in…' : state === 'live' ? `📡 Live · ${live.length}${air.count ? ` · ✈ ${air.count}` : ''}${rail.count - (rail.busCount || 0) ? ` · 🚆 ${rail.count - (rail.busCount || 0)}` : ''}${rail.busCount ? ` · 🚌 ${rail.busCount}` : ''}` : state === 'offline' ? '📡 Live · offline' : '📡 Live · …';
+  liveBtn.textContent = !liveFeed.on ? '📡 Live' : tuning && !others ? '📡 Live · tuning in…' : state === 'live' || mute || (others && state !== 'offline') ? `📡 Live · ${live.length}${air.count ? ` · ✈ ${air.count}` : ''}${rail.count - (rail.busCount || 0) ? ` · 🚆 ${rail.count - (rail.busCount || 0)}` : ''}${rail.busCount ? ` · 🚌 ${rail.busCount}` : ''}` : state === 'offline' ? '📡 Live · offline' : '📡 Live · …';
   liveBtn.title = !liveFeed.on ? 'Show the vessels in the bay right now, from their AIS (needs an internet connection)'
+    : mute ? `No ships: the ship feed (AISStream) is sending nothing just now. They come back by themselves when it does.${rail.count ? ` The ${air.count ? 'planes and ' : ''}trains are live.` : ''} Tap to turn Live off.`
     : tuning ? 'The live feed has only just started listening: vessels come in over the next few minutes, as each one reports. Tap to turn Live off.'
     : state === 'offline' ? `${note || 'Live AIS is unavailable'}. Tap to turn Live off.` : state === 'live' ? `${live.length} vessels broadcasting AIS${air.count ? `, ${air.count} aircraft ADS-B` : ''}${rail.count ? `, ${rail.count} trains` : ''} in the bay now. Tap to turn Live off.\n${REG.armchair ? 'AIS from AISStream (aisstream.io).' : AIS_CREDIT}${AC ? ` ${AC.ADSB_CREDIT}. ${REG.railFeed === 'tube' ? AC.TFL_CREDIT : AC.TRAIN_CREDIT}.` : ''}` : `${note || 'Listening for ships…'} Tap to turn Live off.`;
 }
@@ -3979,7 +3983,7 @@ function fillMoverCard() {
   } else {
     const R = v.run;
     if (a.est) {   // (v1322) the Tube: TfL's times and words, no position
-      row('Line', `London Underground, ${a.rail}`); row('Train', a.trip && `${a.trip} (TfL's number for her)`); row('Bound for', v.dest);
+      row('Line', /^Elizabeth/.test(a.rail) ? a.rail : /^(Windrush|Mildmay|Lioness|Weaver|Suffragette|Liberty)/.test(a.rail) ? `London Overground, ${a.rail}` : `London Underground, ${a.rail}`); row('Train', a.trip && `${a.trip} (TfL's number for her)`); row('Bound for', v.dest);
       if (a.atStop) row('At', a.at); if (a.next) row('Next stop', `${a.next}${a.nextExp ? `, ${hhmm(minOfDay(a.nextExp))}` : ''}`);
       if (R?.destT != null) row('ETA', `${R.hhmm(R.destT)}${R.dest ? ` at ${R.dest}` : ''}`);
       row('Where', 'Worked out from TfL\'s arrival times, which give no exact position');
