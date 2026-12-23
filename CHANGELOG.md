@@ -1,6 +1,6 @@
 # Changelog
 
-## v1336 — Central Park's trees, each where it stands (Ted's Birdseye only)
+## v1337 — Central Park's trees, each where it stands (Ted's Birdseye only)
 
 - Asked: "start on the trees, and how do I find the rocks?". The round-ball trees were guesses, some of them in the Lake. Now
   14,443 trees measured from New York City's lidar: where each stands, how high, how wide. None in water, on a road or a path.
@@ -11,6 +11,18 @@
 - The park's close-up ground photo (early spring's): its navy shadows and brown grass brought nearer to summer.
 - New: `www/js/parktrees3d.js`, `www/data/trees/`, `design/parks/fetch_canopy.py`, `design/parks/build_trees.py`. Only for a bay
   with `parkTrees` in regions3d.js.
+
+## v1336 — Inside the British Museum: the hall, the Great Court and Room 4 (Ted's Birdseye only)
+
+- Asked: "Museum galleries". In at the great door (🏛 Inside… or 🚪 Go in, at street level): the entrance hall under its painted
+  ceiling; the Great Court, its glass roof bar by bar, the Reading Room's drum and the stairs round it, the four porticoes; and
+  through the west one to Room 4, Egyptian sculpture: the Rosetta Stone, Ramesses II, Amenhotep III, Sekhmet, the false door of
+  Ptahshepses, coffins, columns, reliefs, to the Assyrian gates at its south end. Each main piece has its label.
+- Walls from OpenStreetMap's outlines and Baedeker's 1915 plan; looks from photographs on Wikimedia Commons (reference only, none
+  is shipped). By eye: where most pieces stand, plinths, heights over 5 m; the hall's walls are the great staircase's scheme. The
+  hieroglyphs, demotic and reliefs are drawn to look like carving, not copied sign for sign. No visitors; the stairs aren't climbed.
+- Statues are shaped as solids and meshed when you first go in, one at a time (`www/js/sculpt3d.js`); rooms `www/js/museumrooms3d.js`.
+- 🏛 Inside… and the searches list only the region you're in (London's listed Maine's libraries).
 
 ## v1335 — Central Park's rock formations, from lidar and photographs (Ted's Birdseye only)
 
