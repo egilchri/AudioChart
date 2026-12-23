@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#a9bccb}</style>
+<script type="importmap">{ "imports": { "three": "../../../www/js/lib/three/three.module.min.js" } }</script></head><body>
+<script type="module">
+// (v1333) the Tower of London, Tower Bridge and London Bridge; ?night=1
+import * as THREE from 'three';
+import { makeLandmarks } from '../../../www/js/londonlandmarks3d.js';
+const q = new URLSearchParams(location.search), night = q.get('night'), r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(1600, 1200); document.body.appendChild(r.domElement); r.setScissorTest(true);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(night ? 0x0b1220 : 0x8fb4d6);
+sc.add(new THREE.HemisphereLight(0xdfe8f0, 0x5a6066, night ? 0.3 : 1.7)); const sun = new THREE.DirectionalLight(0xfff4e0, night ? 0.1 : 2.3); sun.position.set(-60, 90, 75); sc.add(sun);
+const castleData = await (await fetch('../../../www/data/landmarks/tower-of-london.json')).json();
+const L = makeLandmarks({ wx: lon => (lon + 0.0761) * 69290, wz: lat => -(lat - 51.5081) * 111260, castleData }); sc.add(L.group); L.night(night ? 1 : 0); for (let i = 0; i < 4; i++) L.update(new THREE.Vector3(0, 50, 0));
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshLambertMaterial({ color: 0x6d7a68 })); sea.rotation.x = -Math.PI / 2; sc.add(sea); const lawn = new THREE.Mesh(new THREE.BoxGeometry(260, 7, 215), new THREE.MeshLambertMaterial({ color: 0x6f8a4a })); lawn.position.set(-10, 0.2, -8); sc.add(lawn);
+const [T, B, D] = L.group.children, W = (g, x, y, z) => g.localToWorld(new THREE.Vector3(x, y, z)); L.group.updateMatrixWorld(true);
+const V = [[W(T, -70, 60, 190), W(T, -10, 10, 5), 46], [W(T, -42, 26, 66), W(T, 1, 23, 6), 46], [W(B, -190, 26, 40), W(B, 0, 28, 0), 60], [W(B, -46, 40, 95), W(B, 0, 34, 38), 50], [W(D, 105, 9, 105), W(D, 0, 6, 10), 55], [W(B, -20, 13, 118), W(B, 0, 25, 40), 55]];
+V.forEach(([p, t, f], i) => { const w = 800, h = 400, x = (i % 2) * w, y = 800 - (i >> 1) * h, c = new THREE.PerspectiveCamera(f, 2, 0.3, 4000); c.position.copy(p); c.lookAt(t); r.setViewport(x, y, w, h); r.setScissor(x, y, w, h); r.render(sc, c); });
+let n = 0, tri = 0; L.group.traverse(o => { if (o.isMesh) { n++; tri += o.geometry.attributes.position.count / 3; } }); document.title = 'ready ' + n + ' meshes ' + Math.round(tri) + ' triangles';
+</script></body></html>

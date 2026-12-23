@@ -1,5 +1,17 @@
 # Changelog
 
+## v1333 — The Tower of London, Tower Bridge and London Bridge as themselves (Ted's Birdseye only)
+
+- Asked: "more iconic sites like London Bridge and the Tower of London".
+- The Tower: rubble stone, battlements, loops and mullioned windows on its own outlines, Traitors' Gate, and the White Tower
+  with its buttresses, round-headed windows and four lead cupolas under gilt vanes. Before, plain blocks with a street's windows.
+- Tower Bridge: gothic towers with turrets and gables, lattice walkways, blue and white chains in two crescents a side, arched
+  bascules, granite piers, gatehouses. London Bridge: three flat spans on two granite piers with their obelisks, for a deck on posts.
+- By night: warm floodlight, the chains white, London Bridge red beneath.
+- New: `www/js/londonlandmarks3d.js`, `www/data/landmarks/tower-of-london.json`, `design/london/build_landmarks.py` (run after
+  `build_osm_buildings.py` and `build_bridges.py`); look page `design/pending/thames-look/landmarks.html`. Only for a bay with
+  `landmarks` in regions3d.js.
+
 ## v1332 — Buckingham Palace and the Victoria Memorial, from photographs (Ted's Birdseye only)
 
 - Asked: "Can you start on sharpening up buckingham palace?". It was plain blocks. Now modelled over its OpenStreetMap footprints
