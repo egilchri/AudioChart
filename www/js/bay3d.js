@@ -3340,7 +3340,8 @@ const isBus = v => !!(v.bus || v.mta);
 const titleSign = t => t.toLowerCase().replace(/(^|[\s/-])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\bVia\b/g, 'via');   // (WEST HARLEM 129 ST via BROADWAY → West Harlem 129 St via Broadway)
 const apName = c => { const q = airportInfo(c); return q ? `${q.name}${q.city && !q.name.includes(q.city) ? `, ${q.city}` : ''}` : ''; };
 function fillUnderway() {
-  const nBus = rail.busCount || 0, hasAir = air.count > 0, hasRail = rail.count - nBus > 0, hasBus = nBus > 0;
+  // (v1326, asked: "I don't see a place for planes in the ui, like alongside buses and trains": Air's tab stays when none are heard, and says why)
+  const nBus = rail.busCount || 0, hasAir = air.count > 0 || !!air.on, hasRail = rail.count - nBus > 0, hasBus = nBus > 0;
   const tab = uwTab === 'air' && hasAir ? 'air' : uwTab === 'rail' && hasRail ? 'rail' : uwTab === 'bus' && hasBus ? 'bus' : 'water';
   const tabs = uwPanel.querySelector('.uwtabs');
   if (tabs) { tabs.hidden = !hasAir && !hasRail && !hasBus; for (const b of tabs.querySelectorAll('button')) { b.hidden = b.dataset.tab === 'air' ? !hasAir : b.dataset.tab === 'rail' ? !hasRail : b.dataset.tab === 'bus' ? !hasBus : false; b.classList.toggle('on', b.dataset.tab === tab); } }
@@ -3416,7 +3417,7 @@ function fillUnderway() {
     const by = sortBy === 'az' ? (a, b) => nameOf(a.v).localeCompare(nameOf(b.v), undefined, { numeric: true, sensitivity: 'base' }) || d2(a.v) - d2(b.v) : (a, b) => d2(a.v) - d2(b.v);
     rows.sort((a, b) => (b.v === own) - (a.v === own) || by(a, b));
   }
-  if (!rows.length) { list.innerHTML = `<li class="none">${tab === 'air' ? (airDest ? `No plane bound for ${airDest} heard just now` : airFrom ? `No plane leaving ${airFrom} heard just now` : 'No aircraft heard') : tab === 'rail' ? 'No trains running' : tab === 'bus' ? (bq ? `No bus matching “${escH(bq)}” running just now` : busRoute ? `No ${busRoute} bus running just now` : 'No buses running') : 'Nothing on the water in sight'}</li>`; return; }
+  if (!rows.length) { list.innerHTML = `<li class="none">${tab === 'air' ? (airDest ? `No plane bound for ${airDest} heard just now` : airFrom ? `No plane leaving ${airFrom} heard just now` : air.err ? `No planes just now: the free plane feed (adsb.lol) isn’t answering (${escH(air.err)}). They come back by themselves.` : 'No aircraft heard just now') : tab === 'rail' ? 'No trains running' : tab === 'bus' ? (bq ? `No bus matching “${escH(bq)}” running just now` : busRoute ? `No ${busRoute} bus running just now` : 'No buses running') : 'Nothing on the water in sight'}</li>`; return; }
   for (const r of rows) {
     const li = document.createElement('li'), v = r.v;
     if (nest.on && nest.v === v) li.className = 'aboard';
@@ -3702,11 +3703,12 @@ function syncLiveBtn(state = liveBtn?.dataset.state || 'off', note = '') {
   liveBtn.dataset.state = state;
   liveBtn.classList.toggle('on', liveFeed.on);
   const tuning = liveFeed.on && state !== 'offline' && !live.length && liveListen < 300;   // (the relay only just reconnected to the feed: vessels come in over a few minutes, v1010)
-  liveBtn.textContent = !liveFeed.on ? '📡 Live' : tuning && !others ? '📡 Live · tuning in…' : state === 'live' || mute || (others && state !== 'offline') ? `📡 Live · ${live.length}${air.count ? ` · ✈ ${air.count}` : ''}${rail.count - (rail.busCount || 0) ? ` · 🚆 ${rail.count - (rail.busCount || 0)}` : ''}${rail.busCount ? ` · 🚌 ${rail.busCount}` : ''}` : state === 'offline' ? '📡 Live · offline' : '📡 Live · …';
+  liveBtn.textContent = !liveFeed.on ? '📡 Live' : tuning && !others ? '📡 Live · tuning in…' : state === 'live' || mute || (others && state !== 'offline') ? `📡 Live · ${live.length}${air.count ? ` · ✈ ${air.count}` : air.err ? ' · ✈ none' : ''}${rail.count - (rail.busCount || 0) ? ` · 🚆 ${rail.count - (rail.busCount || 0)}` : ''}${rail.busCount ? ` · 🚌 ${rail.busCount}` : ''}` : state === 'offline' ? '📡 Live · offline' : '📡 Live · …';
   liveBtn.title = !liveFeed.on ? 'Show the vessels in the bay right now, from their AIS (needs an internet connection)'
     : mute ? `No ships: the ship feed (AISStream) is sending nothing just now. They come back by themselves when it does.${rail.count ? ` The ${air.count ? 'planes and ' : ''}trains are live.` : ''} Tap to turn Live off.`
     : tuning ? 'The live feed has only just started listening: vessels come in over the next few minutes, as each one reports. Tap to turn Live off.'
     : state === 'offline' ? `${note || 'Live AIS is unavailable'}. Tap to turn Live off.` : state === 'live' ? `${live.length} vessels broadcasting AIS${air.count ? `, ${air.count} aircraft ADS-B` : ''}${rail.count ? `, ${rail.count} trains` : ''} in the bay now. Tap to turn Live off.\n${REG.armchair ? 'AIS from AISStream (aisstream.io).' : AIS_CREDIT}${AC ? ` ${AC.ADSB_CREDIT}. ${REG.railFeed === 'tube' ? AC.TFL_CREDIT : AC.TRAIN_CREDIT}.` : ''}` : `${note || 'Listening for ships…'} Tap to turn Live off.`;
+  if (liveFeed.on && air.err && !air.count) liveBtn.title += `\nNo planes: the plane feed (adsb.lol) isn't answering just now (${air.err}). They come back by themselves.`;   // (v1326)
 }
 if (liveBtn && !EMPTY) {   // (the relay listens to both bays: relay/ais/core.mjs BOXES; each bay shows its own, by OVERVIEW)
   liveBtn.hidden = false;

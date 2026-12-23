@@ -1,5 +1,15 @@
 # Changelog
 
+## v1326 — Planes on a daily allowance (Ted's Birdseye only; the relay needs deploying)
+
+- **The planes had gone from every city**: adsb.lol, the free plane feed, now allows 500 asks a day, and the relay used them
+  up in under an hour. It now asks every 30 seconds at first, then spreads what's left over the rest of the day. In between,
+  each plane flies on along her course; one landing stops soon after she'd be down, one taxiing after 20 seconds.
+- **Only for cities someone is looking at**, asked: "Can it be made sensitive to whether someone is currently viewing a city":
+  a page in a hidden tab stops asking, and asks at once when it's looked at again. Time nobody's looking is saved for later.
+- **✈ Air keeps its place beside Trains and Buses** in the ⛴ Underway list, asked: "I don't see a place for planes in the ui,
+  like alongside buses and trains". It was hidden whenever no plane was heard. Empty, it says why, as does the Live button.
+
 ## v1325 — Loading messages by the place's name (Ted's Birdseye only)
 
 - **"Downloading the bay…" is gone**, asked: "change the message ... to something more appropriate. Do this for all cities".

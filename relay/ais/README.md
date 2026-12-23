@@ -61,8 +61,10 @@ The app finds the relay at `RELAY_DEFAULT` in `www/js/ais.js`. You can point it 
 ## Aircraft (v1098)
 
 `GET /aircraft?bbox=w,s,e,n` answers with the aircraft in the box, from [adsb.lol](https://adsb.lol)'s open ADS-B API
-(no key; ODbL, credited in the app as `ADSB_CREDIT`). It's stateless: the Worker asks adsb.lol for a circle round
-the box and caches the answer for 5 s. `dev.mjs` serves it too, with real aircraft even under `--fake`.
+(no key; ODbL, credited in the app as `ADSB_CREDIT`). adsb.lol allows 500 asks a day
+from one address, so one desk (core.mjs `makeAirDesk`, v1326) shares them out for every viewer: only bays being looked at
+are asked about, every 30 s at first, then what's left of the allowance spread over what's left of the day. Optional:
+adsb.lol's free key gives 1,000 a day of its own (`npx wrangler secret put ADSBLOL_KEY --env birdseye`). `dev.mjs` serves it too, with real aircraft even under `--fake`.
 
 ## Trains (v1099)
 

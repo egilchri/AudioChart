@@ -3,14 +3,14 @@
 //   node relay/ais/dev.mjs --fake                   made-up vessels in AIS's own message format, no key needed
 // Then open Bird's-eye with ?ais=http://localhost:8790 (or set it once: localStorage 'audiochart-ais-relay').
 import http from 'node:http';
-import { makeTable, subscription, corsHeaders, FEEDS, bboxOf, aircraftUpstream, trimAircraft, RAIL, nycData, lirrData, pathData, mnrData, bartData } from './core.mjs';
+import { makeTable, subscription, corsHeaders, FEEDS, bboxOf, makeAirDesk, RAIL, nycData, lirrData, pathData, mnrData, bartData } from './core.mjs';
 import { readFileSync } from 'fs';
 // (v1154) New York's subway paths from this checkout, not the published site
 nycData(async () => JSON.parse(readFileSync(new URL('../../www/data/rail/nyc-subway.json', import.meta.url), 'utf8'))).catch(e => console.log('nyc-subway.json:', e.message));
 for (const [f, load] of [['lirr.json', lirrData], ['path.json', pathData], ['mnr.json', mnrData], ['bart.json', bartData]]) load(async () => JSON.parse(readFileSync(new URL('../../www/data/rail/' + f, import.meta.url), 'utf8'))).catch(e => console.log(f + ':', e.message));   // (v1160)
 
 const PORT = Number(process.env.PORT) || 8790, FAKE = process.argv.includes('--fake');
-const table = makeTable();
+const table = makeTable(), desk = makeAirDesk({ key: process.env.ADSBLOL_KEY || null });
 let opened = Date.now(), lastErr = null;
 const open = new Set();
 
@@ -72,8 +72,7 @@ http.createServer(async (req, res) => {
   if (req.url.startsWith('/aircraft')) {   // adsb.lol's aircraft in ?bbox= (core.mjs), the real ones even with --fake
     const bbox = bboxOf(req.url);
     if (!bbox) { res.writeHead(400, h); return res.end(JSON.stringify({ error: 'bbox=w,s,e,n needed', aircraft: [] })); }
-    try { const r = await fetch(aircraftUpstream(bbox)), body = JSON.stringify(trimAircraft(await r.json(), bbox)); res.writeHead(200, h); res.end(body); }
-    catch (e) { res.writeHead(502, h); res.end(JSON.stringify({ error: String(e.message || e), aircraft: [] })); }
+    const got = await desk.ask(bbox); res.writeHead(got.status, h); res.end(JSON.stringify(got.body));
     return;
   }
   if (!req.url.startsWith('/vessels')) { res.writeHead(404); return res.end('GET /vessels'); }

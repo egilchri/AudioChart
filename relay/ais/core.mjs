@@ -111,6 +111,50 @@ export function aircraftUpstream(bbox) {
   const nm = Math.hypot((n - s) / 2 * 60, (e - w) / 2 * 60 * Math.cos(lat * Math.PI / 180));
   return `https://api.adsb.lol/v2/point/${lat.toFixed(4)}/${lon.toFixed(4)}/${Math.min(250, Math.ceil(nm))}`;
 }
+// (v1326) adsb.lol now allows 500 asks a day from one address (1,000 with its free key, ADSBLOL_KEY, sent as x-api-key), and
+// says with each answer how many are left. The relay had asked every 5 s while anyone watched: a day's worth in 40 minutes.
+// So: how long to wait between asks, in seconds, asked only while someone's looking. 30 s through the first two fifths of the
+// day's allowance; then what's left spread over what's left of the day, so the hours nobody looks make it quicker again when
+// somebody does. `boxes`, the bays being looked at now, share it. Between asks the app flies each plane on.
+export function airPause({ limit = 500, remaining = null, reset = 86400 } = {}, boxes = 1) {
+  const each = remaining == null || remaining > (limit || 500) * 0.6 ? 30 : Math.max(30, reset / Math.max(1, remaining));
+  return Math.min(900, each * Math.max(1, boxes));
+}
+// one desk for every viewer: ask(bbox) → { status, body }
+export function makeAirDesk({ get = (...a) => fetch(...a), key = null, clock = Date.now } = {}) {
+  const boxes = new Map(); let quota = {}, blocked = 0;   // boxes: url -> { at: last asked, j, jAt, wanted, p: the ask under way, err }
+  const pause = now => airPause(quota, [...boxes.values()].filter(e => now - e.wanted < 60e3).length) * 1000;
+  function refresh(up, e) {
+    e.at = clock();
+    return e.p ??= (async () => {
+      await null;   // (e.p set before it can be cleared)
+      try {
+        const r = await get(up, { headers: { 'User-Agent': 'birdseye-map/1.0', ...(key ? { 'x-api-key': key } : {}) }, signal: AbortSignal.timeout(8e3) });
+        const h = n => { const v = parseInt(r.headers.get(n), 10); return Number.isFinite(v) ? v : null; }, left = h('x-ratelimit-remaining');
+        if (left != null) quota = { limit: h('x-ratelimit-limit') || 500, remaining: left, reset: h('x-ratelimit-reset') || 86400 };
+        if (r.status === 429) { const s = Math.min(1800, Math.max(60, h('retry-after') || 600)); blocked = clock() + s * 1000; throw new Error("the day's free requests are used up"); }   // (tried again within half an hour, however long it says)
+        if (!r.ok) throw new Error(`adsb.lol answered ${r.status}`);
+        e.j = await r.json(); e.jAt = clock(); delete e.err;
+      } catch (err) { e.err = String(err.message || err); } finally { delete e.p; }
+    })();
+  }
+  return {
+    pause: () => pause(clock()) / 1000,
+    async ask(bbox) {
+      const up = aircraftUpstream(bbox), now = clock();
+      let e = boxes.get(up); if (!e) boxes.set(up, e = { at: 0, jAt: 0 }); e.wanted = now;
+      for (const [k, b] of boxes) if (now - b.wanted > 600e3) boxes.delete(k);   // (odd boxes don't pile up)
+      const wait = pause(now), keep = Math.min(1200e3, Math.max(300e3, wait * 1.5)), stale = !e.j || now - e.jAt > keep;
+      if (e.p) { if (stale) await e.p; }
+      else if (now >= blocked && now - e.at >= (stale && !e.err ? 0 : wait)) { const p = refresh(up, e); if (stale) await p; }   // (what's kept is shown meanwhile, if it's any good)
+      const t = clock();
+      if (!e.j || t - e.jAt > keep) return { status: 502, body: { error: e.err || (t < blocked ? "the day's free requests are used up" : 'adsb.lol: no answer'), aircraft: [] } };
+      const body = trimAircraft(e.j, bbox, t), late = Math.round((t - e.jAt) / 1000);
+      for (const a of body.aircraft) a.age += late;
+      return { status: 200, body: { ...body, every: Math.round(wait / 1000), left: quota.remaining ?? null } };
+    },
+  };
+}
 // Her height above the sea (v1113). ADS-B's geometric altitude is above the WGS84 ellipsoid, not the sea: round the
 // bays the geoid is 26–33 m under it, so every aircraft flew ~100 ft low and one landing at SFO went under the
 // runway (reported: "after this plane landed, it flew under the surface of the runway", at −100 ft). The geoid's

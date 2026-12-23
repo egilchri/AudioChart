@@ -49,9 +49,9 @@ export function labelSprite() {
 // shown(p): false to hide her (a filter, v1131)
 // riding(p): true while you ride with her (no line down from her then: clutter beside her)
 // groundAt(lon, lat): the ground's height there, to sit an aircraft on the ground on it (her ADS-B says 0 ft)
-export function makeAircraft({ scene, bbox, wx, wz, every = 5000, onCount, focus = () => false, onDrop = () => {}, riding = () => false, shown = () => true, groundAt = () => 0 }) {
+export function makeAircraft({ scene, bbox, wx, wz, every = 10000, onCount, focus = () => false, onDrop = () => {}, riding = () => false, shown = () => true, groundAt = () => 0 }) {
   const planes = new Map();   // hex -> { a, g, model, line, label, fix, x, y, z, h }
-  let on = false, timer = null, inflight = null, hover = null;
+  let on = false, timer = null, inflight = null, hover = null, err = '';
   const pinned = new Set(), _v = new THREE.Vector3();
   const lineMat = new THREE.LineBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.35 });
   const free = o => { o.geometry?.dispose(); if (o.material && o.material !== lineMat && !o.material.userData?.shared) { o.material.map?.dispose(); o.material.dispose(); } };
@@ -83,7 +83,10 @@ export function makeAircraft({ scene, bbox, wx, wz, every = 5000, onCount, focus
         p = { kind: 'air', g, group: g, model: null, line, tag: label, x: wx(a.lon), z: wz(a.lat), y: (a.alt || 0) * FT, h: a.trk || 0, placed: false };
         g.userData.lineObj = line; planes.set(a.hex, p);
       }
-      p.a = a; p.fix = { x: wx(a.lon), z: wz(a.lat), y: (a.alt || 0) * FT, t: now - (a.age || 0) * 1000, lon: a.lon, lat: a.lat };
+      // (v1326: the same report comes several times over, half a minute or more apart from the next: her clock's kept, its
+      // seconds rounded, or she'd twitch)
+      const t = now - (a.age || 0) * 1000, same = p.fix && p.fix.lon === a.lon && p.fix.lat === a.lat && Math.abs(t - p.fix.t) < 2500;
+      p.a = a; p.fix = { x: wx(a.lon), z: wz(a.lat), y: (a.alt || 0) * FT, t: same ? p.fix.t : t, lon: a.lon, lat: a.lat };
       const alt = a.ground ? 'on the ground' : a.alt >= 18000 ? `FL${Math.round(a.alt / 100)}` : `${Math.round(a.alt / 100) * 100} ft`;
       p.tag.userData.draw(`${a.flight || a.reg || a.hex} · ${alt}`);
       setModel(p, a); p.title = a.flight || a.reg || a.hex.toUpperCase();
@@ -95,26 +98,30 @@ export function makeAircraft({ scene, bbox, wx, wz, every = 5000, onCount, focus
   }
   async function poll() {
     if (!on) return;
+    if (document.hidden) { timer = null; return; }   // (v1326, asked: "sensitive to whether someone is currently viewing a city": a page out of sight doesn't ask)
     const ctl = new AbortController(); inflight = ctl; const kill = setTimeout(() => ctl.abort(), 8000); let got = null;
     try {
       const r = await fetch(`${relayUrl('birdseye')}/aircraft?bbox=${bbox.map(v => v.toFixed(3)).join(',')}`, { signal: ctl.signal, cache: 'no-store' });
-      const j = await r.json(); if (on && r.ok) got = j;
-    } catch (_) {} finally { clearTimeout(kill); if (inflight === ctl) inflight = null; }   // (the network's failures, quietly)
+      const j = await r.json(); if (on && r.ok) got = j; if (on) { const e = r.ok ? '' : j.error || 'no answer'; if (e !== err) { err = e; onCount?.(planes.size); } }
+    } catch (_) {} finally { clearTimeout(kill); if (inflight === ctl) inflight = null; timer = null; }   // (the network's failures, quietly)
     try { if (got) data(got); } catch (e) { console.error('[live] couldn\'t take in the answer', e); }   // (ours, loudly: v1104 lost all but one plane a poll to a quiet one)
     if (on) timer = setTimeout(poll, every);
   }
+  document.addEventListener('visibilitychange', () => { if (on && !document.hidden && !timer && !inflight) poll(); });   // (looked at again: asked at once)
   function clear() { for (const p of [...planes.values()]) { scene.remove(p.line); p.line.geometry.dispose(); drop(p); } onCount?.(0); }
   function update(dt, camera) {
     if (!planes.size) return;
     const now = Date.now(), cp = camera.position;
     for (const p of planes.values()) {
-      const a = p.a, sec = Math.min(Math.max((now - p.fix.t) / 1000, 0), 60), s = (a.gs || 0) * KT * sec, trk = a.trk ?? p.h;
+      // (v1326) reports are up to some minutes apart now: she flies on along her course; one coming down stops soon after she'd be
+      // down (not on across the town), one on the ground after 20 s of taxiing; a climb goes on two minutes at most
+      const a = p.a, gone = Math.min(Math.max((now - p.fix.t) / 1000, 0), 600), vz = (a.vr || 0) * FT / 60, sec = Math.min(gone, a.ground ? 20 : vz < -1 ? Math.max(0, p.fix.y / -vz) + 12 : 600), s = (a.gs || 0) * KT * sec, trk = a.trk ?? p.h;
       const tx = p.fix.x + Math.sin(trk * DEG) * s, tz = p.fix.z - Math.cos(trk * DEG) * s;
       // (on the ground: on it, her wheels on the runway's surface, not at sea level: SFO is 3 m up, v1111)
       // (and in the air never below it: low, her wheels at least on the ground under her. v1113, reported: a jet
       // landing at SFO "flew under the surface of the runway", her height then 100 ft under the sea, as ADS-B's
       // ellipsoid heights are; the relay now sends heights above the sea, and this keeps the last few feet right)
-      let ty = a.ground ? groundAt(a.lon, a.lat) + p.drop + 0.65 : Math.max(0, p.fix.y + (a.vr || 0) * FT / 60 * sec);
+      let ty = a.ground ? groundAt(a.lon, a.lat) + p.drop + 0.65 : Math.max(0, p.fix.y + vz * (vz > 0 ? Math.min(sec, 120) : sec));
       if (!a.ground && ty < 600) { const c = Math.cos(p.fix.lat * DEG); ty = Math.max(ty, groundAt(p.fix.lon + (tx - p.fix.x) / (111320 * c), p.fix.lat - (tz - p.fix.z) / 111120) + p.drop + 0.65); }
       const k = p.placed ? Math.min(1, dt * 1.5) : 1; p.placed = true;   // a new report eases her across, no jump
       p.x += (tx - p.x) * k; p.z += (tz - p.z) * k; p.y += (ty - p.y) * k;
@@ -157,6 +164,7 @@ export function makeAircraft({ scene, bbox, wx, wz, every = 5000, onCount, focus
     unpinAll() { const any = pinned.size > 0; pinned.clear(); return any; },
     get on() { return on; },
     get count() { return planes.size; },
+    get err() { return on ? err : ''; },   // (v1326) why there are none, if the feed's not answering
     list: (camera, rect) => [...planes.values()].map(p => {   // (for checking from a script: where she is on the screen, and whether her label shows)
       const o = { ...p.a, y: Math.round(p.y), shown: p.tag.visible, at: { lon: p.fix.lon + (p.x - p.fix.x) / (111320 * Math.cos(p.fix.lat * DEG)), lat: p.fix.lat - (p.z - p.fix.z) / 111120 } };
       if (camera && rect) { _v.copy(p.g.position).project(camera); if (_v.z < 1) { o.sx = Math.round(rect.left + (_v.x + 1) / 2 * rect.width); o.sy = Math.round(rect.top + (1 - _v.y) / 2 * rect.height); } }

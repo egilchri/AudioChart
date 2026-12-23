@@ -3,7 +3,7 @@
 // since v1011), opened by the first request and closed after a few minutes with nobody asking (AISStream allows 3
 // connections per key, Open Waters 2 per personal token). Names, types and sizes are kept in the object's
 // storage, since AIS sends them only every six minutes.
-import { makeTable, subscription, corsHeaders, FEEDS, MAINE_BOXES, ARMCHAIR_BOXES, bboxOf, aircraftUpstream, trimAircraft, RAIL, railUpstream, trimTrains, trimMtaBuses } from './core.mjs';
+import { makeTable, subscription, corsHeaders, FEEDS, MAINE_BOXES, ARMCHAIR_BOXES, bboxOf, makeAirDesk, RAIL, railUpstream, trimTrains, trimMtaBuses } from './core.mjs';
 
 const IDLE_MS = 5 * 60e3;
 // The Durable Object's name carries the relay's version. A deploy doesn't restart a running object while its feed
@@ -122,7 +122,7 @@ export class AisHub {
     return new Response(JSON.stringify(body), { headers: h });
   }
   async fetch(req) {
-    if (new URL(req.url).pathname === '/aircraft') return aircraft(req);   // (v1219: in the one object, so one cache for every viewer)
+    if (new URL(req.url).pathname === '/aircraft') return aircraft(req, this.env);   // (v1219: in the one object, so one cache for every viewer)
     if (new URL(req.url).pathname === '/mtabus') return this.mtabus(req);
     if (new URL(req.url).pathname === '/trains') return this.trains(req);
     this.kind ??= req.headers.get('X-Hub') || 'maine';
@@ -138,36 +138,16 @@ export class AisHub {
   }
 }
 
-// GET /aircraft?bbox=w,s,e,n: adsb.lol's aircraft in the box (core.mjs). No key. Answered in the trains' Durable
-// Object (v1219), one for the whole world: each box's answer is kept 5 s in its memory, never in storage, and asks
-// for the same box at once share one fetch. (Before, the Cache API, which does nothing on workers.dev: every viewer's
-// ask went on to adsb.lol, which refuses a burst.) The
-// pages send their bay's own box, so a few boxes serve every viewer.
-const AIR = new Map();   // upstream url -> { at: last asked, j: last answer, jAt: when, p: the fetch under way, err }
-function refreshAir(up) {
-  const e = AIR.get(up) || AIR.set(up, { at: 0, jAt: 0 }).get(up);
-  if (e.p) return e.p;
-  e.at = Date.now();
-  e.p = (async () => {
-    try {
-      const r = await fetch(up, { headers: { 'User-Agent': 'AudioChart Birdseye (egilchri.github.io)' }, signal: AbortSignal.timeout(8e3) });
-      if (!r.ok) throw new Error(`adsb.lol answered ${r.status}`);
-      e.j = await r.json(); e.jAt = Date.now(); delete e.err;
-    } catch (err) { e.err = String(err.message || err); }
-    finally { delete e.p; }
-  })();
-  if (AIR.size > 200) for (const k of [...AIR.keys()].slice(0, 100)) AIR.delete(k);   // (odd boxes don't pile up)
-  return e.p;
-}
-async function aircraft(req) {
+// GET /aircraft?bbox=w,s,e,n: adsb.lol's aircraft in the box. Answered in the trains' Durable Object (v1219), one for the
+// whole world, in memory only, so every viewer shares one day's allowance (core.mjs makeAirDesk, v1326). ADSBLOL_KEY, optional:
+// adsb.lol's free key, counted by itself; without it the count is by address, and a Worker's is shared with strangers'.
+let desk = null;
+async function aircraft(req, env) {
   const h = corsHeaders(req.headers.get('Origin')), bbox = bboxOf(req.url);
   if (!bbox) return new Response(JSON.stringify({ error: 'bbox=w,s,e,n needed' }), { status: 400, headers: h });
-  const up = aircraftUpstream(bbox), e = AIR.get(up), now = Date.now();
-  if (!e || now - e.jAt > 60e3) await refreshAir(up);   // (nothing fresh enough to show: wait for adsb.lol)
-  else if (now - e.at > 5e3) refreshAir(up);   // (show what's kept now, and ask again behind it)
-  const k = AIR.get(up);
-  if (!k?.j || Date.now() - k.jAt > 60e3) return new Response(JSON.stringify({ error: k?.err || 'adsb.lol: no answer', aircraft: [] }), { status: 502, headers: h });
-  return new Response(JSON.stringify(trimAircraft(k.j, bbox)), { headers: h });
+  desk ??= makeAirDesk({ key: env.ADSBLOL_KEY || null });
+  const { status, body } = await desk.ask(bbox);
+  return new Response(JSON.stringify(body), { status, headers: h });
 }
 
 export default {
