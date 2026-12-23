@@ -658,11 +658,12 @@ const airports = [];   // (the region's airports' ground, v1111: below, once the
 const OV_STRIDE = ov.w * ov.h > 1.2e6 ? 2 : 1;
 const ovMats = new Set();
 for (const P of ovPieces) { P.mesh = gridMesh(ov, P.rect, OV_STRIDE, PLAIN, yOf); scene.add(P.mesh); }
+let parkRocks = null;   // (Central Park's bedrock: parkrocks3d.js, below)
 function heightAt(lon, lat) {
   for (const T of tiles) {
     if (T.state !== 'ready' || lon < T.w || lon >= T.e || lat < T.s || lat >= T.n) continue;
     const d = T.dem, c = Math.floor((lon - d.west) / d.dx), r = Math.floor((d.north - lat) / d.dy);
-    return d.elev[r * d.w + c];
+    return parkRocks ? parkRocks.at(wx(lon), wz(lat), d.elev[r * d.w + c]) : d.elev[r * d.w + c];
   }
   const c = Math.floor((lon - ov.west) / ov.dx), r = Math.floor((ov.north - lat) / ov.dy);
   return (c >= 0 && r >= 0 && c < ov.w && r < ov.h) ? ov.elev[r * ov.w + c] : -3;
@@ -692,7 +693,7 @@ function sinkOverview(T, down, only = null) {
     if (lon <= T.w - inset || lon >= T.e + inset || lat <= T.s - inset || lat >= T.n + inset) continue;
     const t = tileAt(lon, lat), y = yOf ? yOf(ov.elev[gi]) : ov.elev[gi];
     if (up(t) && lon > t.w + inset && lon < t.e - inset && lat > t.s + inset && lat < t.n - inset) pos.setY(i, EMPTY ? -2000 : -40);
-    else pos.setY(i, at(lon - inset, lat - inset) && at(lon + inset, lat - inset) && at(lon - inset, lat + inset) && at(lon + inset, lat + inset) ? y - 3 : y);
+    else pos.setY(i, at(lon - inset, lat - inset) && at(lon + inset, lat - inset) && at(lon - inset, lat + inset) && at(lon + inset, lat + inset) ? y - (BROADLEAF ? 30 : 3) : y);   // (a city's: 30 m, as the overview's ground has its treetops in it: at 3 a green ridge crossed Central Park along the tiles' edge, burying its trees)
   }
   pos.needsUpdate = true;
   }
@@ -742,6 +743,7 @@ async function loadTile(T) {
       // waterline, shown with the fine ground (from the drone or lower); not in Empty Bay, whose ground is the seabed,
       // nor the city bays (SF, New York, Boston), where low ground is filled land and streets, not ledge and weed
       const SHORE = !EMPTY && !REG.armchair && !REG.belowSea;
+      const box = { west: ph.west, east: ph.east, south: ph.south, north: ph.north }; parkRocks?.drop(T); T.box = box;
       const mat = detailPhoto(ownPhoto(SHORE ? shoreShader(seabed(photoMat(ph, ANISO))) : seabed(photoMat(ph, ANISO)))), wasNear = T.full.visible;
       scene.remove(T.full, T.coarse); T.full.geometry.dispose(); T.coarse.geometry.dispose();
       T.full = gridMesh(dem, ph, 1, mat, yOf); T.coarse = gridMesh(dem, ph, 4, mat, yOf);
@@ -925,7 +927,7 @@ function dropTile(T) {
   if (T.state !== 'ready') return;
   scene.remove(T.full, T.coarse); T.full.geometry.dispose(); T.coarse.geometry.dispose();
   if (T.rocks) { for (const r of T.rocks) { scene.remove(r); r.dispose(); } T.rocks = null; }
-  dropPatches(T);
+  dropPatches(T); parkRocks?.drop(T);
   if (T.mat !== PLAIN && !ovMats.has(T.mat)) { T.mat.map.dispose(); T.mat.dispose(); }   // (the whole bay's is shared)
   T.img?.close?.(); sinkOverview(T, false);
   if (T.spots) { T.spots = null; treesDirty = true; }
@@ -959,7 +961,7 @@ function treeSpots(T, dem) {
     out.push(wx(lon), dem.elev[i] - 0.5, wz(lat), hgt, hgt * (0.19 + rnd() * 0.08), rnd() * 6.28,
       0.055 + rnd() * 0.035, 0.09 + rnd() * 0.05, 0.07 + rnd() * 0.03, rnd());
   }
-  return Float32Array.from(out);
+  const S = Float32Array.from(out); parkRocks?.seat(S, SP); return S;
 }
 const roadCells = [];   // (v1263: no trees in a village's roads; townStreets)
 const TREE_CAP = 60000, NEAR_TREE = 600;
@@ -1078,6 +1080,13 @@ function updatePatches() {
   while (patchLoading < 2 && pend.length) { const [T, P] = pend.shift(); patchLoading++; loadPatch(T, P).finally(() => { patchLoading--; }); }
 }
 
+// A park's bedrock as it is (asked of Central Park: "make it super realistic. Let's start with the rock formations"): the real
+// outcrops from lidar and photos, in place of the 10 m ground there (parkrocks3d.js; design/parks/build_rocks.py)
+if (REG.parkRocks && !EMPTY && !NYCLIVE) import('./parkrocks3d.js').then(m => m.makeParkRocks({ scene, url: `./data/rocks/${REG.parkRocks}`, tiles, wx, wz, aniso: ANISO,
+  wrap: map => { const m2 = new THREE.MeshLambertMaterial({ map }); return detailPhoto(ownPhoto(seabed(m2))); } })).then(p => {
+  parkRocks = p; for (const T of tiles) if (T.spots) p.seat(T.spots, SP); treesDirty = true; try { updateCredit(); } catch (_) {}
+}).catch(err => console.warn('[bay3d] park rocks', err));
+
 const DETAIL_BELOW = 7000;   // camera distance under which 10 m tiles load
 function updateTiles() {
   const R = clamp(view.dist * 1.1, 2500, 6500), low = view.dist < DETAIL_BELOW;
@@ -1127,7 +1136,7 @@ const VER = (self.BIRDSEYE_VERSION || self.APP_VERSION) ? `${self.BIRDSEYE_VERSI
 creditEl.textContent = VER + creditEl.textContent;
 function updateCredit() {
   const shown = townList.filter(t => t.group);
-  creditEl.textContent = VER + (REG.armchair && !EMPTY && !NYCLIVE ? OPENWATERS_CREDIT + ' · ' : '') + (EMPTY ? 'Land and seabed NOAA NCEI CUDEM · Photos USDA NAIP' : REG.credit ? REG.credit : `Elevation USGS 3DEP · Photos ${PHOTO_SOURCES.has('usgs') && !PHOTO_SOURCES.has('naip') ? 'USGS The National Map' : PHOTO_SOURCES.has('usgs') ? 'USDA NAIP, USGS The National Map' : 'USDA NAIP'}${PHOTO_SOURCES.has('maine') ? ', Maine GeoLibrary' : ''}`) + (bridges ? ' · ' + bridges.credit : '') + (freeway ? ' · ' + freeway.credit : '') + (airports.length ? ' · ' + airports[0].credit : '') + (shown.length ? ' · Buildings © OpenStreetMap contributors' + (shown.some(t => /Microsoft/.test(t.credit)) ? ', Microsoft' : '') + (shown.some(t => /NYC Open Data/.test(t.credit)) ? ', NYC Open Data' : '') : '');
+  creditEl.textContent = VER + (REG.armchair && !EMPTY && !NYCLIVE ? OPENWATERS_CREDIT + ' · ' : '') + (EMPTY ? 'Land and seabed NOAA NCEI CUDEM · Photos USDA NAIP' : REG.credit ? REG.credit : `Elevation USGS 3DEP · Photos ${PHOTO_SOURCES.has('usgs') && !PHOTO_SOURCES.has('naip') ? 'USGS The National Map' : PHOTO_SOURCES.has('usgs') ? 'USDA NAIP, USGS The National Map' : 'USDA NAIP'}${PHOTO_SOURCES.has('maine') ? ', Maine GeoLibrary' : ''}${PHOTO_SOURCES.has('nys') ? ', NYS ITS' : ''}`) + (parkRocks ? ' · ' + parkRocks.credit : '') + (bridges ? ' · ' + bridges.credit : '') + (freeway ? ' · ' + freeway.credit : '') + (airports.length ? ' · ' + airports[0].credit : '') + (shown.length ? ' · Buildings © OpenStreetMap contributors' + (shown.some(t => /Microsoft/.test(t.credit)) ? ', Microsoft' : '') + (shown.some(t => /NYC Open Data/.test(t.credit)) ? ', NYC Open Data' : '') : '');
 }
 // An airport's ground (v1111, requested: "let's add lots of detail to San Francisco Airport"; airport3d.js): her
 // runways and their markings, taxiways, aprons, lights, jet bridges, tower, AirTrain, set on the 10 m elevation the
@@ -5953,7 +5962,7 @@ function frame(now) {
   // off (eyeCamera's view.dist, for the tiles), so the buses, trains and planes thought you far and swelled to be seen
   if (!nest.on) { if (eye) eyeCamera(); else { clampView(); placeCamera(); } }
   fly?.place(dt);   // the tour's helicopter, in front of the camera (v1048)
-  if (t - lastCheck > 0.4) { lastCheck = t; syncTip(); updateTiles(); updatePatches(); updateDetail(); updateTowns(); updateMarks(); updateHazards(); tracks?.update(view.x, view.z, view.dist); freeway?.near(view.x, view.z, view.dist); }
+  if (t - lastCheck > 0.4) { lastCheck = t; syncTip(); updateTiles(); updatePatches(); parkRocks?.update(ground && eye ? { x: wx(eye.lon), z: wz(eye.lat), dist: view.dist, foot: true } : view); updateDetail(); updateTowns(); updateMarks(); updateHazards(); tracks?.update(view.x, view.z, view.dist); freeway?.near(view.x, view.z, view.dist); }
   // the wrecks blink (v932, requested): a bright orange glow, on for 0.6 s in every 1.2 s
   if (hazards.meshes.wreck) hazards.meshes.wreck.m.material.emissive.setHex(t % 1.2 < 0.6 ? 0xff6a1a : 0x000000);
   if (!drag && !anim) updateTrees(); else if (t - (TREES.lastMove || 0) > 0.25) { TREES.lastMove = t; updateTrees(); }

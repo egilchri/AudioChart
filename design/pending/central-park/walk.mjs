@@ -1,0 +1,7 @@
+// node walk.mjs OUT name:lat:lon:az:pitch:h ... on foot
+import { connect, sleep } from './cdp.mjs'; const c = await connect(9591); const [out, ...sp] = process.argv.slice(2);
+for (const s of sp) { const [n, la, lo, az, pi, h] = s.split(':');
+  c.ev(`__meDot.groundAt(${lo},${la},'walk',true)`); for (let i = 0; i < 24; i++) { await sleep(500); if (await c.ev('__meDot.atGround') === true) break; } await sleep(3500);
+  console.log(n, await c.ev(`(()=>{const e=(window.__bay3dEye||(()=>null))();return JSON.stringify({g:__meDot.atGround,cam:__bay3d.camera.position,fps:window.__fps})})()`));
+  if (az) await c.ev(`window.__bay3dLook&&window.__bay3dLook(${az},${pi || 0},${h || 1.7})`); await sleep(6000); await c.shot(`shots/${out}_${n}.png`); }
+process.exit(0);

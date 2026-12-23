@@ -222,8 +222,26 @@ const MAINE_SETS = [
   ['orthoCoastalCascoBay2022', [-70.385, 43.507, -69.723, 43.987]],
   ['orthoCoastalSouthCoast2021', [-70.884, 43.036, -70.178, 43.634]]];
 let maineFails = 0;
+// New York State's (NYS ITS), 15 cm, leaf-off in spring: Central Park's ground close up, its paths, lawns and rock under the
+// bare trees, where the summer photo has only their crowns and black shade. A regional box, as Maine's flights are.
+const NYS_ORTHO = 'https://orthos.its.ny.gov/arcgis/rest/services/wms/Latest/MapServer/export', NYS_BOX = [-73.9835, 40.763, -73.948, 40.802];
+let nysFails = 0;
+async function nysPhoto(w, s, e, n, maxPx) {
+  const r = Math.max(e - w, n - s) / maxPx, W = Math.round((e - w) / r), H = Math.round((n - s) / r), cx = (w + e) / 2, cy = (s + n) / 2;
+  const b = { west: cx - W * r / 2, east: cx + W * r / 2, south: cy - H * r / 2, north: cy + H * r / 2 };   // (square pixels asked for, so none added)
+  const q = new URLSearchParams({ bbox: `${b.west},${b.south},${b.east},${b.north}`, bboxSR: 4326, imageSR: 4326, size: `${W},${H}`, format: 'jpg', f: 'image' }), u = `${NYS_ORTHO}?${q}`;
+  const ctl = new AbortController(), kill = setTimeout(() => ctl.abort(), 30000);
+  try { let img = await createImageBitmap(await (await cachedFetch(u, u, { signal: ctl.signal })).blob()); nysFails = 0;
+    // (a hazy, dim print beside NAIP's: screened on itself part of the way, as London's is)
+    const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const g = cv.getContext('2d');
+    g.drawImage(img, 0, 0); g.globalCompositeOperation = 'screen'; g.globalAlpha = 0.5; g.drawImage(img, 0, 0);
+    img.close?.(); img = await createImageBitmap(cv); cv.width = cv.height = 0;
+    PHOTO_SOURCES.add('nys'); return { img, ...b }; } finally { clearTimeout(kill); }
+}
 export async function finePhoto(w, s, e, n, maxPx = 3200) {
   if (PHOTO_WMS) return wmsPhoto(w, s, e, n, Math.min(maxPx, 2048));
+  const mw = (w + e) / 2, ms = (s + n) / 2;
+  if (nysFails < 3 && mw > NYS_BOX[0] && mw < NYS_BOX[2] && ms > NYS_BOX[1] && ms < NYS_BOX[3]) try { return await nysPhoto(w, s, e, n, maxPx); } catch (err) { nysFails++; console.warn('[terrain3d] NYS orthophoto failed', err?.name || err); }
   const sets = MAINE_SETS.filter(([, b]) => w >= b[0] && e <= b[2] && s >= b[1] && n <= b[3]);
   if (sets.length && maineFails < 3) {
     const res = Math.max(e - w, n - s) / maxPx, W = Math.round((e - w) / res), H = Math.round((n - s) / res);

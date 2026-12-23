@@ -1,0 +1,4 @@
+import http from 'http'; import fs from 'fs'; import path from 'path';
+const R = process.argv[2], T = { '.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.css':'text/css','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.wasm':'application/wasm' };
+http.createServer((q, r) => { let p = path.join(R, path.normalize(decodeURIComponent(q.url.split('?')[0]))); if (!p.startsWith(R)) { r.writeHead(403); return r.end(); } if (p.endsWith('/')) p += 'index.html';
+  fs.stat(p, (e, s) => { if (e || !s.isFile()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': T[path.extname(p)] || 'application/octet-stream', 'content-length': s.size, 'cache-control': 'no-store' }); fs.createReadStream(p).pipe(r); }); }).listen(8791, '127.0.0.1', 1024);
