@@ -64,6 +64,32 @@ for r in json.load(open(os.path.join(src, 'osm_rel.json')))['elements']:
         S.append([st, round(best[1], 1)]); at = best[1] + 1
     if gap > 60 or off: bad.append((t['name'], 'gap', round(gap), 'stops off', off))
     shapes.append({'l': line, 'n': t['name'].split(': ', 1)[-1], 'p': [[round(x, 6), round(y, 6)] for x, y in P], 's': S})
+# (v1323) OSM's relations leave out a stop here and there (Bond Street, westbound; Blackfriars, eastbound): a stop between two
+# others on another of the line's paths, and beside this path between them, is put in. Not the Northern line's: its Bank
+# trains pass Mornington Crescent without stopping
+for s in shapes:
+    if s['l'] == 'northern': continue
+    P = s['p']; cum = [0.0]
+    for a, b in zip(P, P[1:]): cum.append(cum[-1] + D(a, b))
+    S = s['s']; k = 0
+    while k + 1 < len(S):
+        a, b = S[k], S[k + 1]; add = []
+        for o in shapes:
+            ids = [i for i, _ in o['s']]
+            if o['l'] != s['l'] or a[0] not in ids or b[0] not in ids: continue
+            x, y = ids.index(a[0]), ids.index(b[0]); mid = ids[x + 1:y] if x < y else ids[y + 1:x][::-1]
+            if not 0 < len(mid) < 3: continue
+            got = []
+            for m in mid:
+                near = (9e9, 0)
+                for i in range(len(P) - 1):   # (the point on the path beside her)
+                    dx, dy = (P[i + 1][0] - P[i][0]) * KX, (P[i + 1][1] - P[i][1]) * KY; ex, ey = (stops[m][0] - P[i][0]) * KX, (stops[m][1] - P[i][1]) * KY
+                    u = max(0, min(1, (ex * dx + ey * dy) / (dx * dx + dy * dy or 1e-9))); c = cum[i] + u * (cum[i + 1] - cum[i])
+                    if a[1] < c < b[1]: near = min(near, (math.hypot(ex - u * dx, ey - u * dy), c))
+                if near[0] < 200: got.append([m, round(near[1], 1)])
+            if len(got) == len(mid): add = got; break
+        if add: print('put in', s['l'], s['n'], [stops[i][2] for i, _ in add]); S[k + 1:k + 1] = add
+        k += 1 + len(add)
 json.dump({'stops': stops, 'shapes': shapes}, open(os.path.join(here, '../../www/data/rail/london-tube.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
 print(len(stops), 'stations', len(shapes), 'paths', sum(len(s['p']) for s in shapes), 'points'); print(*bad, sep='\n')
 for l in sorted(online):

@@ -295,7 +295,20 @@ export function makeTrains({ scene, bbox, wx, wz, heightAt, every = 30000, feed 
       p.label = (p.under ? 'In the tunnel · ' : '') + p.labelBase;
     }
     for (const p of [...trains.values()]) if (!seen.has(p.id)) drop(p);
+    if (feed) platforms();
     onCount?.(trains.size);
+  }
+  // (v1323) the Tube's trains standing at one station, most often its line's end, on her one path's one track: TfL tells
+  // their platforms, not where those are, so each after the first goes on the nearest free track beside
+  function platforms() {
+    if (!segs) return;
+    const taken = [], free = (x, z) => !taken.some(q => (q.x - x) ** 2 + (q.z - z) ** 2 < 60 * 60 && Math.abs((x - q.x) * Math.cos(q.h) + (z - q.z) * Math.sin(q.h)) < 2.5);
+    for (const p of [...trains.values()].filter(p => p.a.est && p.a.atStop).sort((a, b) => a.id < b.id ? -1 : 1)) {
+      const c = Math.cos(p.h * DEG), s = Math.sin(p.h * DEG), at = o => { const q = onTrack(p.fix.x + c * o, p.fix.z + s * o, o ? 4 : 40, -1, kindOf(p.a)); return q && Math.min(near(q.h, p.h), near(q.h, p.h + 180)) < 25 ? q : null; };
+      let q = at(0); if (!q) continue;
+      if (!free(q.x, q.z)) for (const o of [4, -4, 8, -8, 12, -12, 16, -16, 20, -20]) { const r = at(o); if (r && free(r.x, r.z)) { q = r; p.fix.x = r.x; p.fix.z = r.z; break; } }
+      taken.push({ x: q.x, z: q.z, h: p.h * DEG });
+    }
   }
   async function poll() {
     if (!on) return;

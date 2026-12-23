@@ -1,5 +1,20 @@
 # Changelog
 
+## v1323 — London's Tube, checked against a real midday (Ted's Birdseye only)
+
+- **Checked with the real thing**, asked: "check the Tube against the real daytime trains": v1322 was made overnight, its
+  busy day made up. At midday on a Wednesday the app places about 390 real trains, all on their tracks.
+- **One train drawn as two**: the Circle, District, Hammersmith & City and Metropolitan share numbers, and TfL lists one train
+  under two of them. She's drawn once now, under the line that says where she's bound.
+- **Trains jumping about**: TfL's answer mixes station lists made up to a minute apart, and an answer can be older than the
+  one before it. The newest word on each train counts, each station's newest list is kept, and she runs on from its age.
+  Over six recorded minutes, big jumps and slides backward are about halved. Against what TfL said afterwards, a train is
+  typically 60 m off, as before; one in five was over 660 m off, now over 360 m.
+- **The Metropolitan's outer trains** (toward Uxbridge, Watford, Chesham and Amersham), which TfL gives no number, are in.
+- **Two missing stops**: Bond Street on the westbound Central line, where trains bound for it vanished, and Blackfriars.
+- Trains standing at one station, most often a line's end, each have a track of their own where there's one free. "Last
+  report" on a Tube train's card is the age of TfL's word on her, not of our asking.
+
 ## v1322 — London's live Tube trains (Ted's Birdseye only)
 
 - **The Underground, live**, asked: "start on the live Tube trains". All 11 lines, from TfL's open data, asked every 30

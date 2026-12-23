@@ -23,6 +23,21 @@ const fs = require('fs'), path = require('path'), W = path.join(__dirname, '..',
   // a clock five minutes wrong goes by TfL's
   const sh = T.byLine.victoria.find(s => s.n.startsWith('Brixton')), one = [{ lineId: 'victoria', vehicleId: '201', naptanId: sh.s[3][0], destinationNaptanId: sh.s[15][0], expectedArrival: iso(now + 40e3), timestamp: iso(now), currentLocation: '' }];
   ok(dist(M.trimTube(one, T, now).trains[0], M.trimTube(one, T, now + 300e3).trains[0]) < 1, 'clock');
-  ok(M.trimTube([{ ...one[0], vehicleId: '000' }], T, now).trains.length === 0, 'an unnumbered train is left out');
+  ok(M.trimTube([{ ...one[0], vehicleId: '000' }], T, now).trains.length === 0, 'an unnumbered train with no words is left out');
+  // (v1323) as TfL's feed is at midday. One train under two lines' names is one train, under the line that says where she's bound
+  const P = (line, veh, ids, o = {}) => ids.map((id, i) => ({ lineId: line, vehicleId: veh, naptanId: id, stationName: T.stops[id][2] + ' Underground Station', platformName: 'Platform 1', destinationNaptanId: '', currentLocation: '', towards: '', timestamp: iso(now), expectedArrival: iso(now + 60e3 + i * 120e3), ...o }));
+  const cir = T.byLine.circle[0].s.map(x => x[0]), k0 = 3, two = [...P('circle', '207', cir.slice(k0, k0 + 5), { destinationNaptanId: cir[cir.length - 1] }), ...P('hammersmith-city', '207', cir.slice(k0, k0 + 5), { towards: 'Check Front of Train' })];
+  const t2 = M.trimTube(two, T, now).trains; ok(t2.length === 1 && t2[0].rail === 'Circle line', 'one train under two lines');
+  // an older answer after a newer one doesn't take her back; the same answer later takes her on
+  const vic = T.byLine.victoria.find(s => s.n.startsWith('Brixton')), ids = vic.s.map(x => x[0]), memo = {}, d0 = a => dist(a, { lon: vic.p[0][0], lat: vic.p[0][1] });
+  const newer = P('victoria', '230', ids.slice(6, 11)), older = P('victoria', '230', ids.slice(5, 11), { timestamp: iso(now - 60e3) }).map((p, i) => ({ ...p, expectedArrival: iso(now - 40e3 + i * 120e3) }));
+  const a1 = M.trimTube(newer, T, now, memo).trains[0], a2 = M.trimTube(older, T, now + 5e3, memo).trains[0], a3 = M.trimTube(newer, T, now + 50e3, memo).trains[0];
+  ok(a2.next === a1.next && d0(a2) >= d0(a1) - 1, 'an older answer'); ok(d0(a3) > d0(a1) + 100, 'on her way between answers');
+  // two unnumbered trains on the Metropolitan, apart by TfL's words, each the same train in the next answer
+  const met = T.byLine.metropolitan.find(s => s.n === 'Aldgate → Uxbridge').s.map(x => x[0]), nm = i => T.stops[met[i]][2], L = met.length, mm = {};
+  const un = dt => [L - 4, L - 9].flatMap(i => P('metropolitan', '000', met.slice(i, i + 4), { currentLocation: `Between ${nm(i - 1)} and ${nm(i)}`, timestamp: iso(now + dt) }));
+  const u1 = M.trimTube(un(0), T, now, mm).trains, u2 = M.trimTube(un(20e3).reverse(), T, now + 20e3, mm).trains;
+  ok(u1.length === 2 && u2.length === 2 && u1.every(a => { const b = u2.find(q => q.id === a.id); return b && dist(a, b) < 900; }), 'unnumbered trains');
+  ok(T.byLine.central.filter(s => s.at.has('940GZZLUOXC') && s.at.has('940GZZLUMBA')).every(s => s.at.has('940GZZLUBND')), 'Bond Street both ways');
   console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

@@ -3998,7 +3998,7 @@ function fillMoverCard() {
     row('Heading', `${deg3(v.h)}° true`);
   }
   row('Position', aisPos(latOf(v.z), lonOf(v.x)));
-  if (!v.bus || v.mta) row(air_ ? 'Last heard' : 'Last report', aisAgo((Date.now() - v.fix.t) / 1000));
+  if (!v.bus || v.mta) row(air_ ? 'Last heard' : 'Last report', aisAgo((Date.now() - (v.a?.told || v.fix.t)) / 1000));
   const d = Math.hypot(v.x - view.x, v.z - view.z);
   if (d > 30) row('From the view', `${(d / NMm).toFixed(d < 10 * NMm ? 1 : 0)} nm, ${deg3(Math.atan2(v.x - view.x, -(v.z - view.z)) / DEG)}° true`);
   if (air_ && navigator.onLine !== false) row('More', `<a href="https://globe.adsb.lol/?icao=${encodeURIComponent(a.hex)}" target="_blank" rel="noopener">See her on adsb.lol ↗</a>`, true);
