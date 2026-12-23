@@ -12,13 +12,13 @@
 import * as THREE from 'three';
 import { loftHull, deckhouse, lamp, wakeOf } from './vessels.js';
 
-const M = (c, o) => new THREE.MeshLambertMaterial({ color: c, ...o });
-const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+export const M = (c, o) => new THREE.MeshLambertMaterial({ color: c, ...o });
+export const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const FONT = 'Helvetica, Arial, sans-serif';
 
 // ── a painted shell: a cabin or topsides as stations along z, [z, y bottom, y top, half-width bottom, half-width top],
 // its sides, top and ends each painted in metres. A painter p has rect, poly, text and glass (glass shines at night).
-function painter(w, h, ppm, X, Y, paint, sd) {
+export function painter(w, h, ppm, X, Y, paint, sd) {
   const make = lit => {
     const cv = document.createElement('canvas'); cv.width = Math.max(4, Math.round(w * ppm)); cv.height = Math.max(4, Math.round(h * ppm));
     const c = cv.getContext('2d'), kx = cv.width / w, ky = cv.height / h, PX = a => X(a) * kx, PY = b => Y(b) * ky;
@@ -44,7 +44,7 @@ function mesh(pos, uv, idx, mat) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
   return new THREE.Mesh(g, mat);
 }
-function shell(parent, wm, { st, side, top, front, back, crown = 0.08, ppm = 40, x0 = 0, inside }) {
+export function shell(parent, wm, { st, side, top, front, back, crown = 0.08, ppm = 40, x0 = 0, inside }) {
   // the stations filled in to a metre or less, and split where the outline turns sharply (so its shading does too)
   const runs = [[st[0]]];
   for (let i = 1; i < st.length; i++) {
@@ -76,21 +76,21 @@ function shell(parent, wm, { st, side, top, front, back, crown = 0.08, ppm = 40,
   return g;
 }
 // small parts
-const kit = g => ({
+export const kit = g => ({
   box: (w, h, d, x, y, z, m, ry = 0) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.position.set(x, y, z); k.rotation.y = ry; g.add(k); return k; },
   rod: (a, b, r, m) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), k = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 6), m); k.position.copy(A).add(B).multiplyScalar(0.5); k.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); g.add(k); return k; },
   can: (r, l, x, y, z, m, along = 'x') => { const k = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 12), m); if (along === 'x') k.rotation.z = Math.PI / 2; else if (along === 'z') k.rotation.x = Math.PI / 2; k.position.set(x, y, z); g.add(k); return k; },
   ring: (x, y, z, ry = Math.PI / 2) => { const k = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.08, 6, 16), M(0xf0581e)); k.position.set(x, y, z); k.rotation.y = ry; g.add(k); return k; },
 });
 // a guard rail along points [x, z] at deck height y(k): stanchions and two bars
-function rail(g, pts, y, h, m, bars = 2, r = 0.025) {
+export function rail(g, pts, y, h, m, bars = 2, r = 0.025) {
   const K = kit(g), at = typeof y === 'function' ? y : () => y;
   for (let i = 0; i < pts.length; i++) {
     const [x, z] = pts[i], b = at(z); K.rod([x, b, z], [x, b + h, z], r, m);
     if (i) { const [u, v] = pts[i - 1], c = at(v); for (let k = 1; k <= bars; k++) K.rod([u, c + h * k / bars, v], [x, b + h * k / bars, z], r, m); }
   }
 }
-const run = (x, z0, z1, n) => Array.from({ length: n + 1 }, (_, i) => [x, z0 + (z1 - z0) * i / n]);
+export const run = (x, z0, z1, n) => Array.from({ length: n + 1 }, (_, i) => [x, z0 + (z1 - z0) * i / n]);
 function finish(g, wm, { B, L, helm, mast, side, stern, wakes }) {
   lamp(g, 0xfff2d6, ...mast, wm, 0.1); lamp(g, 0xff3b2e, -side[0], side[1], side[2], wm, 0.09); lamp(g, 0x3dff7a, side[0], side[1], side[2], wm, 0.09);
   g.userData.helm = helm;
@@ -99,7 +99,7 @@ function finish(g, wm, { B, L, helm, mast, side, stern, wakes }) {
   return g;
 }
 // a hull's paint changed by place, after it's lofted: f(x, y, z) → a colour, or null to leave it
-function repaint(h, f) {
+export function repaint(h, f) {
   const p = h.geometry.attributes.position, c = h.geometry.attributes.color, C = new THREE.Color();
   for (let i = 0; i < p.count; i++) { const k = f(p.getX(i), p.getY(i), p.getZ(i)); if (k != null) { C.set(k); c.setXYZ(i, C.r, C.g, C.b); } }
 }

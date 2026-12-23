@@ -135,6 +135,7 @@ export const REGIONS3D = {
     photoWms: { url: 'https://tiles.maps.eox.at/wms', layer: 's2cloudless-2024', src: 's2', lift: 1 },
     credit: 'Elevation © Crown copyright, Ordnance Survey (Terrain 50, OGL) · Photos Sentinel-2 cloudless 2024 by EOX (contains modified Copernicus Sentinel data) · Water © OpenStreetMap contributors',
     streets: true,   // (v1318: OpenStreetMap's, STYLE=uk)
+    moored: 'london',   // (v1321: www/data/moored/, mooredships3d.js)
     trees: 'broadleaf',
     tz: 'Europe/London',
     armchair: true,

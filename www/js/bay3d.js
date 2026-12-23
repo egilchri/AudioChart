@@ -67,7 +67,7 @@ const EXAG_KEY = 'audiochart-emptybay-exag';
 let EXAG = 4; try { EXAG = clampNum(Number(localStorage.getItem(EXAG_KEY)) || 4, 1, 10); } catch (_) {}
 function clampNum(v, a, b) { return Math.max(a, Math.min(b, v)); }
 const yOf = EMPTY ? (h => h < 0 ? h * EXAG : h) : null;
-const demFor = (w, s, e, n, fine) => EMPTY ? readTopobathy(w, s, e, n, fine ? 0.0001 : 0.0012) : readDem(w, s, e, n, fine ? 0 : 3, !!REGIONS3D[REGION3D].belowSea).then(chartWater);
+const demFor = (w, s, e, n, fine) => EMPTY ? readTopobathy(w, s, e, n, fine ? 0.0001 : 0.0012) : readDem(w, s, e, n, fine ? 0 : 3, !!REGIONS3D[REGION3D].belowSea).then(chartWater).then(mooredWater);
 const lonOf = x => x / MX + LON0, latOf = z => -z / MY + LAT0;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DEG = Math.PI / 180;
@@ -123,6 +123,22 @@ const MIN_DIST = 120, MAX_DIST = 140000;
 // (v1191) a region's cliffs (regions3d.js cliffs; design/cliffs): the close-up ground steepened along them, faced with rock
 const cliffsP = REG.cliffs && !EMPTY ? getJSON(`./data/cliffs/${RID}.json`).catch(() => null) : null;
 const chartLandP = REG.chartWater && !EMPTY ? getJSON(`./data/regions/${RID}/land.geojson`).catch(() => null) : null;
+// (v1321) the moored ships (regions3d.js moored): London's ground is 14 by 23 m a cell, so its small docks (St Mary Overie's,
+// the Golden Hinde's) and the river's edge had ground over ships afloat. The cells under each are water.
+const mooredP = REG.moored && !EMPTY ? getJSON(`./data/moored/${REG.moored}.json`).catch(err => { console.warn('[bay3d] moored ships', err); return null; }) : null;
+async function mooredWater(g) {
+  const J = await mooredP; if (!J || g.dy * 111320 > 60) return g;   // (from far off, cells too big to open)
+  for (const s of J.ships) {
+    if (s.k === 'cuttysark') continue;   // (she's ashore, over her dry dock)
+    const [lo, la] = s.p; if (lo < g.west || la > g.north || lo > g.west + g.w * g.dx || la < g.north - g.h * g.dy) continue;
+    const a = s.h * Math.PI / 180, S = Math.sin(a), C = Math.cos(a), kx = 111320 * Math.cos(la * Math.PI / 180), n = Math.ceil(s.L / 6), m = Math.ceil(s.B / 6);
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) {
+      const f = (i / n - 0.5) * s.L, t = (j / m - 0.5) * s.B, c = Math.floor((lo + (S * f + C * t) / kx - g.west) / g.dx), q = Math.floor((g.north - la - (C * f - S * t) / 111320) / g.dy);
+      if (c >= 0 && q >= 0 && c < g.w && q < g.h && g.elev[q * g.w + c] > -3) g.elev[q * g.w + c] = -3;
+    }
+  }
+  return g;
+}
 async function chartWater(g) {
   const fc = await chartLandP; if (!fc?.features?.length || typeof OffscreenCanvas === 'undefined') return g;
   const [bw, bs, be, bn] = REG.chartWater, cv = new OffscreenCanvas(g.w, g.h), cx = cv.getContext('2d');
@@ -1457,6 +1473,10 @@ const inBay = ([x, y]) => x >= OW && x <= OE && y >= OS && y <= ON;
 LOAD.start('bridges');
 makeBridges(RID, heightAt, camera.position).then(B => { LOAD.done('bridges', null, B ? `${B.labels?.length ?? ''}` : 'none'); if (!B) return; bridges = B; if (freeway && B.roadDecks) freeway.setDecks(B.roadDecks); if (tracks && B.railDecks) tracks.setDecks(B.railDecks, B.roadDecks); scene.add(B.group); try { B.night(env.lightsK); } catch (_) {} updateCredit(); onBridges?.(B); })   // (env: once it's made)
   .catch(err => console.warn('[bay3d] bridges', err));
+// ── Moored ships and houseboats (v1321; mooredships3d.js, fetched only for a bay that has them) ──
+let moored = null;
+if (REG.moored && !EMPTY) Promise.all([import('./mooredships3d.js'), mooredP]).then(([m, data]) => { if (!data) return; moored = m.makeMoored({ data, wx, wz, heightAt }); scene.add(moored.group); moored.night(env.lightsK); })
+  .catch(err => console.warn('[bay3d] moored ships', err));
 const navs = navGJ.features.filter(f => f.geometry?.type === 'Point' && inBay(f.geometry.coordinates));
 const BUOY_T = ['BOYLAT', 'BCNLAT', 'BOYSAW', 'BOYSPP', 'BOYCAR', 'BOYISD'];
 const buoys = navs.filter(f => BUOY_T.includes(f.properties.objtype)).map(f => ({ x: wx(f.geometry.coordinates[0]), z: wz(f.geometry.coordinates[1]), c: (f.properties.colour || '').split('/')[0], num: ((f.properties.name || '').replace(/"/g, '').match(/(\S{1,3})$/)?.[1] || '').replace(/^(?!.*\d).*$/, '') }));
@@ -1603,7 +1623,7 @@ const glows = litNavs.filter(l => l.fl).map(l => {
 let wxPanel = null, aboveFog = null;
 function applyConditions(next = {}) {
   env.apply(next);
-  TOWN_NIGHT.value = env.lightsK; bridges?.night(env.lightsK); freeway?.night(env.lightsK);
+  TOWN_NIGHT.value = env.lightsK; bridges?.night(env.lightsK); moored?.night(env.lightsK); freeway?.night(env.lightsK);
   blanket.flat.material.color.copy(env.fogC); blanket.skin.material.color.copy(env.fogC).lerp(new THREE.Color(0xffffff), env.night ? 0.05 : 0.35);
   aboveFog = null;   // re-decide the sky in the next frame
   wxPanel?.sync(env.C, env.W);
@@ -4798,6 +4818,10 @@ function updateLabels() {
       const d = Math.hypot(l.x - view.x, l.z - view.z);
       if (d < Math.max(view.dist * 2.5, 6000)) cand.push({ text: l.name, x: l.x, y: l.y, z: l.z, cls: 'lake tap', pri: 0.3 + d / 1e6, click: l.click });
     }
+    for (const l of moored?.labels || []) {   // the moored ships' names, close in (v1321)
+      const d = Math.hypot(l.x - view.x, l.z - view.z);
+      if (d < 3000 && view.dist < l.far) cand.push({ text: l.text, x: l.x, y: l.y, z: l.z, cls: '', pri: 0.46 + d / 1e6 });
+    }
     for (const l of bridges?.labels || []) {   // bridge names (v1020)
       const d = Math.hypot(l.x - view.x, l.z - view.z);
       if (d < Math.max(view.dist * 2, 5000)) cand.push({ text: l.text, x: l.x, y: l.y, z: l.z, cls: '', pri: 0.45 + d / 1e6 });
@@ -5827,6 +5851,7 @@ function frame(now) {
   updateFleet(dt);
   updateTraffic();
   bridges?.update(dt);   // the cars on them (v1043)
+  moored?.update(camera.position);   // (v1321)
   freeway?.update(dt);   // and on the freeways (v1145)
   updateLive(dt); air.update(dt, camera); rail.update(dt, camera); for (const ap of airports) ap.update(t);
   updateWaypoints();

@@ -1,5 +1,12 @@
 # Changelog
 
+## v1321 — London's moored ships and houseboats (Ted's Birdseye only)
+
+- The ships that lie along the Thames have their own shapes, from photographs, in place of plain dark hulls: HMS Belfast in her blue and grey camouflage, HMS Wellington, the Cutty Sark over her glass canopy, the Golden Hinde, the paddle steamer Tattershall Castle, the Sunborn and Good Hotel, Lightship 95, the SS Robin on her pontoon, Tamesis Dock and St Peter's Barge. Their names show close in.
+- The other 145 or so (houseboats, barges, narrowboats, tugs) are drawn by type at their mapped place, length and beam. OpenStreetMap doesn't say what they look like, so their type, colours and fittings are stand-ins, not portraits.
+- Small docks the coarse ground had filled in (St Mary Overie Dock, Tobacco Dock's basin) are water again under the ships in them.
+- New: `www/js/mooredships3d.js`, `www/data/moored/london.json`, `design/london/build_moored.py` (run after `build_osm_buildings.py`); look page `design/pending/thames-look/moored.html`. Loaded only for a bay with `moored` in regions3d.js.
+
 ## v1320 — London's own boats (Ted's Birdseye only)
 
 - The boats on the Thames drawn as themselves, from photographs (new thamesboats3d.js, `londonKind`): Uber Boat's Thames Clippers and the double-ended Orbit Clipper, the RNLI's E class lifeboats (their crew aboard only under way), the Woolwich Ferries, the police launches, the Port of London Authority's, the Fire Brigade's Tanner and Errington, City Cruises' and other sightseeing boats. Told apart by name, AIS type and size; many send no type. An RNLI lifeboat had been drawn as a Maine lobster boat.
