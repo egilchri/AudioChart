@@ -1,6 +1,6 @@
 # Changelog
 
-## v1334 — Central Park's rock formations, from lidar and photographs (Ted's Birdseye only)
+## v1335 — Central Park's rock formations, from lidar and photographs (Ted's Birdseye only)
 
 - Asked: "Let's drill down on Central park and make it super realistic. Let's start with the rock formations". The 10 m ground
   had smoothed them all into lawn. Now 44,000 m² of the park's bedrock, Umpire Rock to the North Woods: outlines from
@@ -11,6 +11,14 @@
 - The park's ground close up uses the State's photo too: early spring's, so brown under the trees.
 - New: `www/js/parkrocks3d.js`, `www/data/rocks/`, `design/parks/build_rocks.py`; test drivers in `design/pending/central-park/`.
   Only for a bay with `parkRocks` in regions3d.js.
+
+## v1334 — The British Museum, from photographs (Ted's Birdseye only)
+
+- Asked: "And after that, the British Museum?". Smirke's south front with its 44 Ionic columns, each where OpenStreetMap has it;
+  the pediment's figures; the porch, great door and steps; the residences; the forecourt's lawns, lamps, railings and gates; the
+  Great Court's glass roof round the Reading Room's green dome; the King Edward VII front on Montague Place.
+- New: www/js/britishmuseum3d.js; www/js/masonry3d.js, the classical stonework taken out of buckingham3d.js for both to use.
+  tag_landmarks.py marks the Museum's footprints. Its galleries and exhibits come next.
 
 ## v1333 — The Tower of London, Tower Bridge and London Bridge as themselves (Ted's Birdseye only)
 

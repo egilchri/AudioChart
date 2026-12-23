@@ -27,3 +27,20 @@ parts = [{'p': b['p'], 'e': b['e'], **({'k': kind(b)} if kind(b) else {})} for b
 for b in P + V: b.pop('parts', None); b['lm'] = 'by'
 main.update(lm='buckingham', n='Buckingham Palace', lbl=1, parts=parts)
 save(f, d); print('Buckingham Palace:', len(P), 'parts', [p.get('k') for p in parts])
+
+# The British Museum: everything touching the Reading Room's building, and the columns standing in its porches (v1334)
+f = 'ldn-westminster.json'; d = json.load(open(os.path.join(D, f))); L = d['buildings']
+N = near(L, -0.1270, 51.5194, 190); A = math.radians(55); U0 = (-0.12636624, 51.51892749); KM = 111320 * math.cos(math.radians(51.519))
+def fr(p): x, y = (p[0] - U0[0]) * KM, (p[1] - U0[1]) * KY; return x * math.sin(A) + y * math.cos(A), x * math.cos(A) - y * math.sin(A)   # along its front, out from it
+S = [b for b in N if b['s'] == 'dome']; assert len(S) == 1; key = lambda p: (round(p[0], 6), round(p[1], 6))
+seen = {id(S[0])}; pts = set(map(key, S[0]['p'])); ring = [b for b in N if id(b) not in seen]
+def inside(b, u0, u1, w0, w1): u, w = fr(mid(b)); return u0 < u < u1 and w0 < w < w1
+M = [b for b in ring if inside(b, -97, 97, -182, 0) or inside(b, -90, 90, 0, 38)] + S
+M = [b for b in M if b['e'] not in (14.3, 11.9, 11.0, 0.5)]   # (Montague Street's houses, behind it)
+gap = lambda b: len(b['p']) == 3 and 21 <= b['e'] < 29 and inside(b, -37.5, 37.5, -118.5, -20)   # the court's glass, pane by pane: drawn as one roof
+col = lambda b: b['e'] == 17 and b.get('mh') == 2 or (b['e'] == 17 and max(fr(p)[0] for p in b['p']) - min(fr(p)[0] for p in b['p']) < 2)
+main = max((b for b in M if b['e'] == 20 and len(b['p']) == 50), key=lambda b: len(b['p']))
+parts = [{'p': b['p'], 'e': b['e'], **({'mh': b['mh']} if b.get('mh') else {})} for b in M if not col(b) and not gap(b) and b['s'] != 'dome']
+for b in M: b.pop('parts', None); b.pop('lbl', None); b['lm'] = 'by'
+main.update(lm='britishmuseum', n='British Museum', lbl=1, parts=parts)
+save(f, d); print('British Museum:', len(M), 'buildings,', sum(map(col, M)), 'columns,', len(parts), 'parts')
