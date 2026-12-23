@@ -1,5 +1,9 @@
 # Changelog
 
+## v1319 — No cars on London's railway bridges (Ted's Birdseye only)
+
+- Hungerford and Grosvenor bridges carry trains, but had road traffic and an asphalt roadway (v1318).
+
 ## v1318 — London looks like London (Ted's Birdseye only)
 
 - Landmarks in their real shapes, from OpenStreetMap's 12,562 building parts: the Shard's leaning glass faces, Big Ben and the Palace of Westminster, St Paul's dome, Westminster Abbey, the Tower and Tower Bridge, the London Eye. Before, any outline tagged building:part=no was skipped, the Shard and Big Ben among them. Courtyards are open.

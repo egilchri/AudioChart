@@ -65,7 +65,8 @@ for name, W in sorted(G.items()):
     p0, p1 = main.interpolate(s0).coords[0], main.interpolate(s1).coords[0]
     az = round((math.degrees(math.atan2(p1[0] - p0[0], p1[1] - p0[1]))) % 360, 1)   # (the way it runs)
     foot = name == 'Millennium Bridge'; depth = 1.0 if foot else 2.2
-    B = {'name': name, 'short': name, 'kind': 'girder', 'color': COLOR.get(name, 0x7d7a74 if rail else 0xb8b2a4), 'w': w, 'depth': depth, 'pts': pts, 'piers': [], 'towers': [], 'cables': [], 'truss': [], 'blocks': []}
+    B = {'name': name if not rail or 'Railway' in name else name.replace('Bridge', 'Railway Bridge'), 'short': name,   # (bridges3d.js: 'rail' in a name keeps the cars off)
+         'kind': 'girder', 'color': COLOR.get(name, 0x7d7a74 if rail else 0xb8b2a4), 'w': w, 'depth': depth, 'pts': pts, 'piers': [], 'towers': [], 'cables': [], 'truss': [], 'blocks': []}
     side = lambda s_, k: ll(*(lambda c: (c.x + math.cos(math.radians(az)) * k, c.y - math.sin(math.radians(az)) * k))(main.interpolate(s_)))
     def cable(A, za, C, zc, sag):   # from A up at za to C at zc, sagging to `sag` between (None: a straight-ish side span)
         for k in (-w / 2, w / 2):
