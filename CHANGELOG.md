@@ -1,5 +1,13 @@
 # Changelog
 
+## v1320 — London's own boats (Ted's Birdseye only)
+
+- The boats on the Thames drawn as themselves, from photographs (new thamesboats3d.js, `londonKind`): Uber Boat's Thames Clippers and the double-ended Orbit Clipper, the RNLI's E class lifeboats (their crew aboard only under way), the Woolwich Ferries, the police launches, the Port of London Authority's, the Fire Brigade's Tanner and Errington, City Cruises' and other sightseeing boats. Told apart by name, AIS type and size; many send no type. An RNLI lifeboat had been drawn as a Maine lobster boat.
+- Other small craft there are plain Thames launches, and the VB and Svitzer boats are tugs, whether or not their type has come in.
+- A boat is redrawn when her type or length arrives and makes her something else.
+- London's floating piers, whose height OpenStreetMap doesn't give, are one storey instead of a guessed three (34 of them).
+- The look page for them: design/pending/thames-look/look.html.
+
 ## v1319 — No cars on London's railway bridges (Ted's Birdseye only)
 
 - Hungerford and Grosvenor bridges carry trains, but had road traffic and an asphalt roadway (v1318).

@@ -97,6 +97,8 @@ def add(p, t, seed, g, par=None, cap=None):
     if mh is None: mh = (metres(t.get('building:min_level')) or 0) * 3.2
     boat = k in ('ship', 'boat', 'houseboat') and not isp and not t.get('building:levels') and k != t.get('amenity') and 'Church' not in t.get('name', '')
     if boat: h = min(h or 9, 5 if k == 'ship' else 3)   # (a moored ship drawn from its outline: a plain dark hull, no windows)
+    # (v1320: afloat, every corner of it on the water, and no height given: a pier's pontoon, one storey, not a guessed three)
+    if h is None and not cap and not isp and k == 'yes' and all(dem(x, y) < 0 for x, y in p.exterior.coords): h = 3.4
     if h is None: h = cap if cap and cap > mh + 1 else (KIND_H.get(k, 11) if p.area > 40 else 3) + mh
     h = min(330, max(h, mh + 0.4, 0 if isp else 2.5)); shape_ = t.get('roof:shape'); rh = metres(t.get('roof:height'))
     if rh is None: rh = {'pyramidal': 3, 'hipped': 2.4, 'gabled': 2.4, 'skillion': 2, 'dome': math.sqrt(p.area / math.pi), 'round': 2, 'mansard': 2.4}.get(shape_, 0)

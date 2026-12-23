@@ -3461,16 +3461,18 @@ function liveData(snap) {
     seen.add(A.mmsi);
     let v = live.find(o => o.mmsi === A.mmsi);
     const { K, W, S, cls } = identify(A);
+    const hk = cls.harbor ? cls.harbor.what + (cls.harbor.L || '') : '';   // (v1320: which of a harbour's own boats, and how long: a launch becomes the police's when her type comes in)
     let was = null;   // (her card and following go over to her new self: v1000)
     // (v1177: a tug's rebuilt as her status brings or drops her barge)
-    if (v && (v.model !== cls.model || v.K !== K || v.W !== W || (v.model === 'tug' && (v.tow || '') !== towOf(A)))) { was = { card: cardV === v, follow: follow === v }; dropLive(v); v = null; }   // her static data came in: what she is changed
+    if (v && (v.model !== cls.model || v.hk !== hk || v.K !== K || v.W !== W || (v.model === 'tug' && (v.tow || '') !== towOf(A)))) { was = { card: cardV === v, follow: follow === v }; dropLive(v); v = null; }   // her static data came in: what she is changed
     if (!v) {
       const m = liveModel(A, cls, Number(A.mmsi) % 9973, K, W, trafficLit);
-      v = { kind: 'ais', mmsi: A.mmsi, model: cls.model, K, W, ...m, x: wx(A.lon), z: wz(A.lat), h: aisHead(A) ?? 0, on: false, label: '' };
+      v = { kind: 'ais', mmsi: A.mmsi, model: cls.model, hk, K, W, ...m, x: wx(A.lon), z: wz(A.lat), h: aisHead(A) ?? 0, on: false, label: '' };
       m.group.visible = false; scene.add(m.group); live.push(v);
       if (was?.card) { cardV = v; if (aisCard) aisCard.hidden = false; } if (was?.follow) follow = v;
     }
     v.A = A; v.what = cls.what;
+    if (v.group.userData.crew) v.group.userData.crew.visible = (A.sog || 0) >= 1;   // (v1320: a lifeboat's crew aboard her under way, not at her berth)
     v.fix = { x: wx(A.lon), z: wz(A.lat), t: now - (A.age || 0) * 1000 };
     v.reach = reachOf(v.fix, A);   // (v1157: how far on her course she may be carried before land or a pier)
     const st = aisStatus(A.status), kn = A.sog || 0;

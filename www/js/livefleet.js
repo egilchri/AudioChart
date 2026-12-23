@@ -5,6 +5,7 @@ import { makeSailboat } from './sailboat3d.js';
 import { makeTrimmer } from './weather3d.js';
 import { cruiseShipModel, ferryModelSimple, launchModel, cblModel, merchantModel } from './vessels.js';
 import { harborKind, harborNamed } from './harborferries3d.js';
+import { londonKind } from './thamesboats3d.js';
 import { containerStack, tankerModel, tugModel, pilotModel, containerModel, bulkModel, carCarrierModel, lpgModel, trawlerModel, researchModel, dredgerModel, cutterModel, scallopModel, cableModel, osvModel, shipFor } from './ships3d.js';
 import { aisClass, knownFor } from './ais.js';
 
@@ -158,5 +159,7 @@ export function identify(A) {
   // Erin Elizabeth and the Alexandra, no type given, had been drawn as ships 89 and 138 m long)
   if ((A.status === 11 || A.status === 12) && !K && !W && ['ship', 'launch', 'power', 'cargo'].includes(cls.model)) cls = { model: 'tug', what: 'Tug' };
   if (!K && !W && (A.type >= 60 && A.type <= 69 || A.type >= 40 && A.type <= 49 || harborNamed(A))) { const h = harborKind(A); if (h) cls = { ...cls, model: 'ferry', what: h.what, harbor: h }; }
+  // London's own boats, by name, type and place (v1320: an RNLI lifeboat had been drawn as a Maine lobster boat)
+  if (!K && !W) { const h = londonKind(A); if (h) cls = { model: h.model, what: h.what, ...(h.build ? { harbor: h } : {}) }; }
   return { K, W, S, cls };
 }

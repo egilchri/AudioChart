@@ -1,0 +1,21 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#a9bccb}</style>
+<script type="importmap">{ "imports": { "three": "../../../www/js/lib/three/three.module.min.js" } }</script></head><body>
+<script type="module">
+// (v1320) London's boats, one at a time: ?b=clipper|orbit|rnli|woolwich|police|pla|plain|fire|city|sight&night=1; four views each
+import * as THREE from 'three';
+import * as T from '../../../www/js/thamesboats3d.js';
+const q = new URLSearchParams(location.search), b = q.get('b') || 'clipper', night = q.get('night');
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(1400, 900); r.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(r.domElement); r.setScissorTest(true);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(night ? 0x0b1220 : 0xb4c5d2);
+sc.add(new THREE.HemisphereLight(0xdfe8f0, 0x5a6066, night ? 0.25 : 1.6)); const sun = new THREE.DirectionalLight(0xfff4e0, night ? 0.1 : 2.2); sun.position.set(-60, 80, -35); sc.add(sun);
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshLambertMaterial({ color: 0x6d6a55 })); sea.rotation.x = -Math.PI / 2; sc.add(sea);
+const wm = [], V = (vessel, length_m, beam_m) => ({ vessel, length_m, beam_m });
+const g = { clipper: () => T.clipperModel(V('Mars Clipper', 38, 8.4), wm), orbit: () => T.orbitModel(V('Orbit Clipper', 25, 10), wm), rnli: () => T.rnliModel(V('RNLI LIFEBOAT E10'), wm), woolwich: () => T.woolwichModel(V('Ben Woollacott', 62, 18.7), wm),
+  police: () => T.cabinLaunch(V('MP9', 10.6), T.LAUNCH.police, wm), pla: () => T.cabinLaunch(V('LAMBETH', 12), T.LAUNCH.pla, wm), plain: () => T.cabinLaunch(V('SEADOG', 10), T.LAUNCH.plain, wm), fire: () => T.fireboatModel(V('ERRINGTON', 16.2, 5), wm),
+  city: () => T.sightModel(V('MILLENNIUM DAWN', 32), T.SIGHT.city, wm), sight: () => T.sightModel(V('CORNELIA', 26), T.SIGHT.plain, wm) }[b]();
+for (const w of g.userData.wake || []) w.removeFromParent(); for (const m of wm) m.emissiveIntensity = night ? 1 : 0; sc.add(g);
+const L = 0.92 * new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3()).z, y = L * 0.06;
+const views = [[[-L * 1.05, L * 0.1, 0], [0, y, 0]], [[-L * 0.62, L * 0.2, -L * 0.72], [0, y, -L * 0.03]], [[L * 0.62, L * 0.32, L * 0.7], [0, y, 0]], [[L * 0.42, L * 0.62, -L * 0.62], [0, 0, 0]]];
+views.forEach(([p, t], i) => { const c = new THREE.PerspectiveCamera(i ? 40 : 34, 700 / 450, 0.1, 3000); c.position.set(...p); c.lookAt(...t); const x = (i % 2) * 700, Y = i < 2 ? 450 : 0; r.setViewport(x, Y, 700, 450); r.setScissor(x, Y, 700, 450); r.render(sc, c); });
+let n = 0; g.traverse(o => o.isMesh && n++); document.title = 'ready ' + n;
+</script></body></html>
