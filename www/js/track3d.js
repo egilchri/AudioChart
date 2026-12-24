@@ -13,6 +13,7 @@
 // and a crossbeam every 20 m. One beside a drawn road bridge's deck (the Manhattan and Williamsburg Bridges' subway
 // tracks) lies along that deck. Lines without `elev` (Boston's, SF's) are as they were.
 import * as THREE from 'three';
+import { sliced, Floats, normals, sphere } from './slice.js';
 
 const STEP = 20, BED = 1.7, SHOULDER = 2.6, DROP = 0.55, RAIL = 0.7175, RAIL_H = 0.18, FAR = 2500;
 const CW = 0.07, CH = 0.045;   // chunks: the detail tiles' grid
@@ -34,7 +35,7 @@ export function makeTracks({ scene, lines, bridge = [], tunnel = [], elev = [], 
     const S = [];
     for (let k = 1; k < l.length; k++) {
       const [a0, b0] = l[k - 1], [a1, b1] = l[k], x0 = wx(a0), z0 = wz(b0), x1 = wx(a1), z1 = wz(b1), n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / STEP));
-      for (let j = k === 1 ? 0 : 1; j <= n; j++) { const f = j / n; S.push({ lon: a0 + (a1 - a0) * f, lat: b0 + (b1 - b0) * f, x: x0 + (x1 - x0) * f, z: z0 + (z1 - z0) * f, y: 0 }); }
+      for (let j = k === 1 ? 0 : 1; j <= n; j++) { const f = j / n; S.push({ lon: a0 + (a1 - a0) * f, lat: b0 + (b1 - b0) * f, x: x0 + (x1 - x0) * f, z: z0 + (z1 - z0) * f, y: 0, at: 0 }); }   // (at: y as last finished, what the trains ride on while y is being worked out again)
     }
     const lons = l.map(p => p[0]), lats = l.map(p => p[1]);
     return { i, S, bridge: isB.has(i), tunnel: isT.has(i), elev: lay.get(i) || 0, w: Math.min(...lons), e: Math.max(...lons), s: Math.min(...lats), n: Math.max(...lats), chunk: null };
@@ -111,11 +112,12 @@ export function makeTracks({ scene, lines, bridge = [], tunnel = [], elev = [], 
   // (v1166, reported with a snapshot of a train on the Manhattan Bridge, her rear cars stepping down toward the water)
   // an el's piece joined to a higher one (a bridge's deck, 45 m up; an el higher than hers) comes down from it at a
   // railway's grade (3.5%), not in one step at the join; through a chain of them, so an approach descends as it does
-  function rampDown(lns) {
+  function* rampDown(lns) {
     for (let it = 0; it < 8; it++) {
-      let changed = false;
+      let changed = false, q0 = 0;
       for (const ln of lns) {
         if (!ln.elev) continue;
+        if (++q0 % 16 === 0) yield;
         const S = ln.S, n = S.length, cum = [0]; for (let k = 1; k < n; k++) cum.push(cum[k - 1] + Math.hypot(S[k].x - S[k - 1].x, S[k].z - S[k - 1].z));
         for (const e of [0, 1]) {
           let top = -Infinity;
@@ -127,9 +129,11 @@ export function makeTracks({ scene, lines, bridge = [], tunnel = [], elev = [], 
       if (!changed) break;
     }
   }
-  function joinEnds(lns) {   // at each join, the lines' mean height there, eased into the last 4 samples of each
+  function* joinEnds(lns) {   // at each join, the lines' mean height there, eased into the last 4 samples of each
     const keys = new Set(); for (const ln of lns) for (const e of [0, 1]) keys.add(endKey(ln.S[e ? ln.S.length - 1 : 0]));
+    let q0 = 0;
     for (const k of keys) {
+      if (++q0 % 64 === 0) yield;
       const at = ends.get(k); if (!at || at.length < 2) continue;
       const m = at.reduce((a, [ln, e]) => a + ln.S[e ? ln.S.length - 1 : 0].y, 0) / at.length;
       for (const [ln, e] of at) { const S = ln.S, n = S.length, d = m - S[e ? n - 1 : 0].y, w = Math.min(n, Math.abs(d) > 4 && at.some(([o]) => o.elev) ? Math.ceil(Math.abs(d)) : 4); for (let j = 0; j < w; j++) S[e ? n - 1 - j : j].y += d * (1 - j / w); }   // (a bigger step eased over more: v1155)
@@ -150,10 +154,11 @@ export function makeTracks({ scene, lines, bridge = [], tunnel = [], elev = [], 
     ch.lines.push(ln); ln.chunk = ch;
   }
   const group = new THREE.Group(); scene.add(group);
-  function build(ch) {
+  function* build(ch) {
     const bp = [], bu = [], bi = [], rp = [], ri = [], sp = [], si = [];
     for (const ln of ch.lines) {
       if (ln.tunnel) continue;
+      yield;
       const S = ln.S, n = S.length; let along = 0;
       // (v1155) an el's open deck: ties only, her girders (steel) under them; a bridge's solid deck; else the bed and shoulders
       const el = ln.elev > 0, prof = el ? [[-1.5, 0], [-1.45, 0.02], [1.45, 0.02], [1.5, 0]] : ln.bridge ? [[-1.9, -1.3], [-1.9, 0], [1.9, 0], [1.9, -1.3]] : [[-SHOULDER, -DROP], [-BED, 0], [BED, 0], [SHOULDER, -DROP]];
@@ -172,22 +177,24 @@ export function makeTracks({ scene, lines, bridge = [], tunnel = [], elev = [], 
         }
       }
     }
+    const made = function* (pos, idx, mat, uv) {
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(idx); yield; yield* normals(g); yield* sphere(g); return new THREE.Mesh(g, mat);
+    };
+    const steel = si.length ? yield* made(sp, si, steelMat) : null, bed = bi.length ? yield* made(bp, bi, bedMat, bu) : null, rails = bi.length ? yield* made(rp, ri, railMat) : null;
     for (const m of [ch.bed, ch.rails, ch.steel]) if (m) { group.remove(m); m.geometry.dispose(); }
-    ch.bed = ch.rails = ch.steel = null;
-    if (si.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); g.setIndex(si); g.computeVertexNormals(); ch.steel = new THREE.Mesh(g, steelMat); group.add(ch.steel); }
-    if (!bi.length) return;
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(bu, 2)); g.setIndex(bi); g.computeVertexNormals();
-    const r = new THREE.BufferGeometry(); r.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); r.setIndex(ri); r.computeVertexNormals();
-    ch.bed = new THREE.Mesh(g, bedMat); ch.rails = new THREE.Mesh(r, railMat); group.add(ch.bed, ch.rails);
+    Object.assign(ch, { bed, rails, steel }); for (const m of [bed, rails, steel]) if (m) group.add(m);
   }
   // seen from afar: every line as a thin dark line (one mesh), and the bridges' piers (one instanced mesh)
   let far = null, piers = null, elCols = null, elBeams = null;
-  function buildFar() {
-    const p = [];
-    for (const ln of L) { if (ln.tunnel) continue; const S = ln.S; for (let k = 1; k < S.length; k++) p.push(S[k - 1].x, S[k - 1].y + 0.6, S[k - 1].z, S[k].x, S[k].y + 0.6, S[k].z); }
-    if (far) { group.remove(far); far.geometry.dispose(); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); far = new THREE.LineSegments(g, farMat); group.add(far);
+  function* buildFar() {
+    const p = new Floats();
+    let q0 = 0; const rest = () => ++q0 % 16 === 0;
+    for (const ln of L) { if (ln.tunnel) continue; if (rest()) yield; const S = ln.S; for (let k = 1; k < S.length; k++) p.push(S[k - 1].x, S[k - 1].y + 0.6, S[k - 1].z, S[k].x, S[k].y + 0.6, S[k].z); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(yield* p.done(), 3)); yield* sphere(g);
+    if (far) { group.remove(far); far.geometry.dispose(); } far = new THREE.LineSegments(g, farMat); group.add(far);
     const at = [];
+    yield;
     for (const ln of L) if (ln.bridge && !ln.elev) for (let k = 2; k < ln.S.length - 2; k += 2) { if (ln.S[k].deck != null) continue; const q = ln.S[k], gnd = ground(q.lon, q.lat), h = q.y - 1.3 - gnd; if (h > 1.5) at.push(q.x, gnd, q.z, h); }
     if (piers) { group.remove(piers); piers.geometry.dispose(); }
     piers = new THREE.InstancedMesh(new THREE.BoxGeometry(3.2, 1, 1.4), pierMat, Math.max(1, at.length / 4)); piers.count = at.length / 4;
@@ -195,28 +202,31 @@ export function makeTracks({ scene, lines, bridge = [], tunnel = [], elev = [], 
     for (let i = 0; i < at.length / 4; i++) piers.setMatrixAt(i, m4.makeScale(1, at[i * 4 + 3], 1).setPosition(at[i * 4], at[i * 4 + 1] + at[i * 4 + 3] / 2, at[i * 4 + 2]));
     group.add(piers);
     // (v1155) an el's steel: under each track every 20 m, a pair of columns from the street to her girders, a crossbeam on them
-    const cols = [], beams = [];
-    for (const ln of L) if (ln.elev) { const S = ln.S, n = S.length; for (let k = 0; k < n; k++) {
+    yield; const cols = [], beams = [];
+    for (const ln of L) if (ln.elev) { if (rest()) yield; const S = ln.S, n = S.length; for (let k = 0; k < n; k++) {
       if (S[k].deck != null) continue;
       const q = S[k], gnd = ground(q.lon, q.lat), h = q.y - 1.35 - gnd; if (h < 2.5) continue;
       const a = S[Math.max(0, k - 1)], b = S[Math.min(n - 1, k + 1)], tl = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = -(b.z - a.z) / tl, nz = (b.x - a.x) / tl;
       for (const o of [-1.6, 1.6]) cols.push(q.x + nx * o, gnd, q.z + nz * o, h);
       beams.push(q.x, q.y - 1.6, q.z, Math.atan2(nx, nz));
     } }
-    for (const m of [elCols, elBeams]) if (m) { group.remove(m); m.geometry.dispose(); }
-    elCols = new THREE.InstancedMesh(new THREE.BoxGeometry(0.42, 1, 0.42), steelMat, Math.max(1, cols.length / 4)); elCols.count = cols.length / 4;
-    for (let i = 0; i < cols.length / 4; i++) elCols.setMatrixAt(i, m4.makeScale(1, cols[i * 4 + 3], 1).setPosition(cols[i * 4], cols[i * 4 + 1] + cols[i * 4 + 3] / 2, cols[i * 4 + 2]));
-    elBeams = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.55, 4.0), steelMat, Math.max(1, beams.length / 4)); elBeams.count = beams.length / 4;
+    yield;
+    const cs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.42, 1, 0.42), steelMat, Math.max(1, cols.length / 4)); cs.count = cols.length / 4;
+    for (let i = 0; i < cols.length / 4; i++) { if (i % 2000 === 0) yield; cs.setMatrixAt(i, m4.makeScale(1, cols[i * 4 + 3], 1).setPosition(cols[i * 4], cols[i * 4 + 1] + cols[i * 4 + 3] / 2, cols[i * 4 + 2])); }
+    const bs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.55, 4.0), steelMat, Math.max(1, beams.length / 4)); bs.count = beams.length / 4;
     const e3 = new THREE.Euler(), qq = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), at3 = new THREE.Vector3();
-    for (let i = 0; i < beams.length / 4; i++) elBeams.setMatrixAt(i, m4.compose(at3.set(beams[i * 4], beams[i * 4 + 1], beams[i * 4 + 2]), qq.setFromEuler(e3.set(0, beams[i * 4 + 3], 0)), one));
+    for (let i = 0; i < beams.length / 4; i++) { if (i % 2000 === 0) yield; bs.setMatrixAt(i, m4.compose(at3.set(beams[i * 4], beams[i * 4 + 1], beams[i * 4 + 2]), qq.setFromEuler(e3.set(0, beams[i * 4 + 3], 0)), one)); }
+    for (const m of [elCols, elBeams]) if (m) { group.remove(m); m.geometry.dispose(); }
+    elCols = cs; elBeams = bs;
     group.add(elCols, elBeams);
   }
 
   // the samples by 40 m cell, for the trains' heights
-  const CELL = 40; let grid = new Map();
-  function index() {
-    grid = new Map();
-    for (const ln of L) ln.S.forEach((p, k) => { const key = `${Math.floor(p.x / CELL)},${Math.floor(p.z / CELL)}`; (grid.get(key) || grid.set(key, []).get(key)).push(ln, k); });
+  const CELL = 40; let grid = new Map(), indexed = false;
+  function* index() {   // (once: the samples' heights change, not where they are)
+    const G = new Map(); let q0 = 0;
+    for (const ln of L) { if (++q0 % 32 === 0) yield; ln.S.forEach((p, k) => { const key = `${Math.floor(p.x / CELL)},${Math.floor(p.z / CELL)}`; (G.get(key) || G.set(key, []).get(key)).push(ln, k); }); }
+    return G;
   }
   // the rails' top under (x, z): the nearest sample within reach (12 m), eased toward its neighbour along her
   function yAt(x, z, reach = 12) {
@@ -231,14 +241,33 @@ export function makeTracks({ scene, lines, bridge = [], tunnel = [], elev = [], 
       const S = c[q].S, k = c[q + 1];
       for (const k2 of [k - 1, k + 1]) { const a = S[k], b = S[k2]; if (!b) continue;
         const dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz, f = L2 ? Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / L2)) : 0, d = (a.x + dx * f - x) ** 2 + (a.z + dz * f - z) ** 2;
-        if (d < bq) { bq = d; by = a.y + (b.y - a.y) * f; } }
+        if (d < bq) { bq = d; by = a.at + (b.at - a.at) * f; } }
     } }
     return by + RAIL_H;
   }
 
-  function all() { for (const ln of L) profile(ln); rampDown(L); joinEnds(L); for (const ch of chunks.values()) build(ch); buildFar(); index(); }
-  all();
-  let farDirty = false;
+  // the heights and what's drawn on them, worked out in slices (slice.js), one job at a time: `lns` null for every line
+  // (the first time, or on new bridge decks), else the lines whose ground changed. The trains ride on the last finished
+  // heights (p.at) till a job's done; a whole one asked for meanwhile replaces whatever's under way.
+  function* job(lns) {
+    let q0 = 0; for (const ln of lns || L) { if (++q0 % 8 === 0) yield; profile(ln); }
+    yield* rampDown(L); yield* joinEnds(lns || L);
+    if (!indexed) { grid = yield* index(); indexed = true; }
+    q0 = 0; for (const ln of L) { if (++q0 % 256 === 0) yield; for (const p of ln.S) p.at = p.y; }
+    for (const ch of lns ? new Set(lns.map(ln => ln.chunk)) : chunks.values()) yield* build(ch);
+    yield* buildFar();
+  }
+  let whole = false, some = new Set(), going = false;
+  async function work() {
+    if (going) return; going = true;
+    try {
+      while (whole || some.size) {
+        const lns = whole ? null : [...some]; whole = false; some = new Set();
+        await sliced(job(lns), -5e5, () => !whole);   // (after the ground, before the buildings: bay3d.js)
+      }
+    } catch (err) { console.warn('[track3d]', err); } finally { going = false; }
+  }
+  whole = true; work();
   return {
     group, yAt,
     // the ground under w..e, s..n has changed: her heights there taken again
@@ -250,17 +279,14 @@ export function makeTracks({ scene, lines, bridge = [], tunnel = [], elev = [], 
         for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) { const k = `${cx},${cz}`; (M.get(k) || M.set(k, []).get(k)).push(seg); }
       } return M; };
       decks = cells(D); roads = L.some(ln => ln.elev) ? cells(R || []) : new Map();
-      all();
+      whole = true; work();
     },
     reheight(w, s, e, n) {
       const hit = L.filter(ln => ln.e >= w && ln.w <= e && ln.n >= s && ln.s <= n); if (!hit.length) return;
-      for (const ln of hit) profile(ln); rampDown(L); joinEnds(hit);
-      for (const ch of new Set(hit.map(ln => ln.chunk))) build(ch);
-      farDirty = true;
+      for (const ln of hit) some.add(ln); work();
     },
     // each few tenths of a second: the beds and rails near the view; the far lines when the view is high
     update(vx, vz, dist) {
-      if (farDirty) { farDirty = false; buildFar(); index(); }
       const R = Math.max(3000, Math.min(9000, dist * 2.2));
       for (const ch of chunks.values()) { const v = Math.hypot(ch.x - vx, ch.z - vz) < R + 4000; if (ch.bed) ch.bed.visible = v; if (ch.steel) ch.steel.visible = v; if (ch.rails) ch.rails.visible = v && dist < 1500; }
       if (far) far.visible = dist > FAR * 0.6;

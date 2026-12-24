@@ -2,12 +2,13 @@
 // its sun, its timetables and the times on its cards are the bay's own, not this device's (San Francisco at 5 pm
 // read 20:11 on a computer in Maine). bay3d.js sets the zone from regions3d.js; until then, and on pages that
 // don't (the chart, the helm view), it's the device's own, as before.
-let TZ;
-export const setRegionTZ = tz => { TZ = tz || undefined; };
+let TZ, fmt = null;   // (fmt: kept, as making one is slow and the scene's clock is read every frame)
+export const setRegionTZ = tz => { TZ = tz || undefined; fmt = null; };
 // the bay's calendar and clock at instant t: { y, mo, d, h, mi, s }
 export function zoned(t = Date.now()) {
   const P = {};
-  for (const p of new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(new Date(t))) P[p.type] = Number(p.value);
+  fmt ||= new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+  for (const p of fmt.formatToParts(new Date(t))) P[p.type] = Number(p.value);
   return { y: P.year, mo: P.month, d: P.day, h: P.hour % 24, mi: P.minute, s: P.second };
 }
 // minutes since the bay's midnight

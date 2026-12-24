@@ -1,5 +1,17 @@
 # Changelog
 
+## v1346 — New York comes in without freezing the page (Ted's Birdseye only)
+
+- New York froze for seconds at a time as she loaded: her districts, streets, tracks, trees and ground were each built in one
+  go. They're now built a few milliseconds at a time between frames, the nearest first, and a district is shown a piece at a
+  time. The same buildings, streets and ground, to the last corner. (Trees guessed
+  from the photos may stand a few metres from where they did.)
+- Finding the water from the chart, reading the photos and the trees' masks are done off the page's own thread. Shaders are
+  made ready before a thing is first drawn, and the park's rocks and trees are no longer all redone at every change round them.
+- New York and Boston no longer ask for a train timetable that never existed. Only San Francisco Bay's railroads have one.
+- New: `www/js/slice.js` (long jobs in short turns), `www/js/groundwork.js` (the worker), and `design/tools/longtasks/`, which
+  measures the freezes and checks what's built against another copy of the site.
+
 ## v1345 — The Birdseye helicopter flies the Thames, with a seat for you, and a menu of tours (Ted's Birdseye only)
 
 - Asked: "Add a helicopter I can see flying along the river. And of course, the ability to sit in the passenger seat of that

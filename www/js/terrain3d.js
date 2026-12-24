@@ -4,6 +4,9 @@
 import * as THREE from 'three';
 import { REGIONS3D, region3dId } from './regions3d.js';
 import { buildLandmark } from './landmarks3d.js';
+import { now, sliced, Floats, normals, sphere } from './slice.js';
+import { ask, photoAtCells, canopyMask } from './groundwork.js';
+export { photoAtCells };
 
 // World frame: metres east (x) and south (z) of a fixed origin in the middle of the bay shown (mid Penobscot Bay,
 // or Casco Bay since v992: regions3d.js); y up.
@@ -34,6 +37,8 @@ export const tlog = window.__helm3dLog = []; const T0 = performance.now(); expor
 // and kept in www/data/dem/<region>/
 const LOCAL_DEM = new Set(REGIONS3D[REGION3D].dem || []);
 const COG = cell => LOCAL_DEM.has(cell) ? new URL(`./data/dem/${REGION3D}/USGS_13_${cell}.tif`, location.href).href : `https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/${cell}/USGS_13_${cell}.tif`;
+// (the files' compression undone in workers: done here, each window held the page for up to half a second)
+let pool = null; const decodePool = () => { if (pool === null) try { pool = new GeoTIFF.Pool(2); } catch (_) { pool = undefined; } return pool; };
 const cogs = new Map();
 // (v1230: "Why is SF inundated with water in the Marina District?" A failed open was kept for the whole visit and read as
 // "no file, open ocean": every ground tile after one network hiccup came up sea, and was cached so. Now a failed open is
@@ -84,7 +89,7 @@ export async function readDem(w, s, e, n, level, below = false) {
       const x0 = Math.round((grid.west - ox) / dx), y0 = Math.round((oy - grid.north) / dy);
       const win = [Math.max(0, x0), Math.max(0, y0), Math.min(img.getWidth(), x0 + grid.w), Math.min(img.getHeight(), y0 + grid.h)];
       if (win[2] <= win[0] || win[3] <= win[1]) return;
-      const data = (await img.readRasters({ window: win, samples: [0] }))[0], ww = win[2] - win[0];
+      const data = (await img.readRasters({ window: win, samples: [0], pool: decodePool() }))[0], ww = win[2] - win[0];
       for (let y = win[1]; y < win[3]; y++) for (let x = win[0]; x < win[2]; x++) {
         const v = data[(y - win[1]) * ww + (x - win[0])];
         grid.elev[(y - y0) * grid.w + (x - x0)] = (v > 0.4 && v < 9000) ? v : below && v < -0.3 && v > -60 ? 0.8 : -3;
@@ -164,7 +169,7 @@ export const PHOTO_SOURCES = new Set();   // (which have been used, for the cred
 // (v1314, London) a region outside NAIP's reach names a WMS for its photos (regions3d.js photoWms): London's is EOX's
 // Sentinel-2 cloudless mosaic, 10 m a pixel
 const PHOTO_WMS = REGIONS3D[REGION3D].photoWms || null;
-async function wmsPhoto(w, s, e, n, maxPx) {
+async function wmsPhoto(w, s, e, n, maxPx, raw = false) {
   // (v1328, reported: "It seems to be stuck on loading aerial photos in the British London view") kept with the site, the
   // overview's and the tiles' (design/london/fetch_photos.py); anything else asked of the service, for no more pixels than it
   // has: it was asked for 4,000 where its mosaic holds 800, and took many seconds over each
@@ -176,6 +181,7 @@ async function wmsPhoto(w, s, e, n, maxPx) {
   if (kept) try { const r = await cachedFetch(kept); if (r.ok) blob = await r.blob(); } catch (_) {}
   if (!blob) { const ctl = new AbortController(), kill = setTimeout(() => ctl.abort(), 30000); try { blob = await (await cachedFetch(u, u, { signal: ctl.signal })).blob(); } finally { clearTimeout(kill); } }
   PHOTO_SOURCES.add(PHOTO_WMS.src || 'wms');
+  if (raw) return { blob, lift: PHOTO_WMS.lift || 0, west: w, east: e, south: s, north: n };
   let img = await createImageBitmap(blob);
   // (v1318: Sentinel-2's mosaic is dark, a mean of 64 where NAIP's is over 100: a city at dusk. `lift` screens it on itself,
   // 1 - (1 - x)^2, that much of the way)
@@ -186,8 +192,9 @@ async function wmsPhoto(w, s, e, n, maxPx) {
   } catch (err) { console.warn('[terrain3d] photo lift', err); }
   return { img, west: w, east: e, south: s, north: n };
 }
-export async function photo(w, s, e, n, maxPx = 4000) {
-  if (PHOTO_WMS) return wmsPhoto(w, s, e, n, maxPx);
+// raw: as it came, { blob } in place of { img }, for photoTexture and addCanopyAway to unpack in the worker
+export async function photo(w, s, e, n, maxPx = 4000, raw = false) {
+  if (PHOTO_WMS) return wmsPhoto(w, s, e, n, maxPx, raw);
   const res = Math.max(e - w, n - s) / maxPx, W = Math.round((e - w) / res), H = Math.round((n - s) / res);
   const q = new URLSearchParams({ bbox: `${w},${s},${e},${n}`, bboxSR: 4326, imageSR: 4326, size: `${W},${H}`, format: 'jpg', compressionQuality: 82 });
   const naipUrl = `${NAIP}?${q}&f=image`, usgsUrl = `${USGS_IMG}?${q}&f=image`;
@@ -206,7 +213,7 @@ export async function photo(w, s, e, n, maxPx = 4000) {
   // reproduces the extent it reports (checked against its f=json answers to ~1e-12°), saving a
   // round trip to a service that is sometimes very slow.
   const r = Math.max((e - w) / W, (n - s) / H), cx = (w + e) / 2, cy = (s + n) / 2;
-  return { img: await createImageBitmap(blob), west: cx - W * r / 2, east: cx + W * r / 2, south: cy - H * r / 2, north: cy + H * r / 2 };
+  return { ...(raw ? { blob } : { img: await createImageBitmap(blob) }), west: cx - W * r / 2, east: cx + W * r / 2, south: cy - H * r / 2, north: cy + H * r / 2 };
 }
 
 // ── Maine's own orthophotos (v1261, asked of Camden's ground close up: "look how blurry this is"): the state's coastal
@@ -226,22 +233,23 @@ let maineFails = 0;
 // bare trees, where the summer photo has only their crowns and black shade. A regional box, as Maine's flights are.
 const NYS_ORTHO = 'https://orthos.its.ny.gov/arcgis/rest/services/wms/Latest/MapServer/export', NYS_BOX = [-73.9835, 40.763, -73.948, 40.802];
 let nysFails = 0;
-async function nysPhoto(w, s, e, n, maxPx) {
+async function nysPhoto(w, s, e, n, maxPx, raw = false) {
   const r = Math.max(e - w, n - s) / maxPx, W = Math.round((e - w) / r), H = Math.round((n - s) / r), cx = (w + e) / 2, cy = (s + n) / 2;
   const b = { west: cx - W * r / 2, east: cx + W * r / 2, south: cy - H * r / 2, north: cy + H * r / 2 };   // (square pixels asked for, so none added)
   const q = new URLSearchParams({ bbox: `${b.west},${b.south},${b.east},${b.north}`, bboxSR: 4326, imageSR: 4326, size: `${W},${H}`, format: 'jpg', f: 'image' }), u = `${NYS_ORTHO}?${q}`;
   const ctl = new AbortController(), kill = setTimeout(() => ctl.abort(), 30000);
-  try { let img = await createImageBitmap(await (await cachedFetch(u, u, { signal: ctl.signal })).blob()); nysFails = 0;
+  try { const blob = await (await cachedFetch(u, u, { signal: ctl.signal })).blob(); if (raw) { nysFails = 0; PHOTO_SOURCES.add('nys'); return { blob, lift: 0.5, ...b, spring: true }; }
+    let img = await createImageBitmap(blob); nysFails = 0;
     // (a hazy, dim print beside NAIP's: screened on itself part of the way, as London's is)
     const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const g = cv.getContext('2d');
     g.drawImage(img, 0, 0); g.globalCompositeOperation = 'screen'; g.globalAlpha = 0.5; g.drawImage(img, 0, 0);
     img.close?.(); img = await createImageBitmap(cv); cv.width = cv.height = 0;
     PHOTO_SOURCES.add('nys'); return { img, ...b, spring: true }; } finally { clearTimeout(kill); }
 }
-export async function finePhoto(w, s, e, n, maxPx = 3200) {
-  if (PHOTO_WMS) return wmsPhoto(w, s, e, n, Math.min(maxPx, 2048));
+export async function finePhoto(w, s, e, n, maxPx = 3200, raw = false) {
+  if (PHOTO_WMS) return wmsPhoto(w, s, e, n, Math.min(maxPx, 2048), raw);
   const mw = (w + e) / 2, ms = (s + n) / 2;
-  if (nysFails < 3 && mw > NYS_BOX[0] && mw < NYS_BOX[2] && ms > NYS_BOX[1] && ms < NYS_BOX[3]) try { return await nysPhoto(w, s, e, n, maxPx); } catch (err) { nysFails++; console.warn('[terrain3d] NYS orthophoto failed', err?.name || err); }
+  if (nysFails < 3 && mw > NYS_BOX[0] && mw < NYS_BOX[2] && ms > NYS_BOX[1] && ms < NYS_BOX[3]) try { return await nysPhoto(w, s, e, n, maxPx, raw); } catch (err) { nysFails++; console.warn('[terrain3d] NYS orthophoto failed', err?.name || err); }
   const sets = MAINE_SETS.filter(([, b]) => w >= b[0] && e <= b[2] && s >= b[1] && n <= b[3]);
   if (sets.length && maineFails < 3) {
     const res = Math.max(e - w, n - s) / maxPx, W = Math.round((e - w) / res), H = Math.round((n - s) / res);
@@ -263,7 +271,7 @@ export async function finePhoto(w, s, e, n, maxPx = 3200) {
       finally { clearTimeout(kill); }
     }
   }
-  return photo(w, s, e, n, Math.min(2600, Math.round(Math.max((e - w) * MX, (n - s) * MY) / 0.55)));
+  return photo(w, s, e, n, Math.min(2600, Math.round(Math.max((e - w) * MX, (n - s) * MY) / 0.55)), raw);
 }
 
 // The close-up photo layer (v1255 in Bird's-eye; v1262 shared with the helm): one sharper photo where you're looking,
@@ -292,49 +300,42 @@ export function detailPhoto(mat) {
   mat.customProgramCacheKey = () => (key ? key.call(mat) : '') + '+det';
   return mat;
 }
-export function showDetail(ph, aniso = 8) {
-  const t = new THREE.Texture(ph.img); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
+// A raw photo as a texture (photo(..., raw)): unpacked in the worker and sent to the graphics card a strip at a turn (a whole
+// one, 4,000 pixels square, held the page for up to a third of a second). In it goes only when it's all there.
+const STRIP = 256;
+// dem: that grid's trees found from it on the way (addCanopy's, with the same liftAt and strict)
+export async function photoTexture(ph, renderer, aniso = 8, pri = 0, dem = null, liftAt = null, strict = false) {
+  const { W, H, strips, mask } = await ask({ blob: ph.blob, lift: ph.lift, strips: STRIP, ...(dem ? forTrees(dem, ph, strict) : {}) });
+  if (dem) lift(dem, mask, liftAt);
+  const t = new THREE.FramebufferTexture(W, H); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;   // (three.js's name for a texture with room made and nothing in it yet)
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
+  await sliced((function* () {
+    renderer.initTexture(t); yield; const at = new THREE.Vector2();
+    for (let k = 0; k < strips.length; k++) { t.generateMipmaps = k === strips.length - 1; at.set(0, k * STRIP); renderer.copyTextureToTexture(at, { image: strips[k] }, t); strips[k].close(); yield; }
+  })(), pri);
+  return t;
+}
+export function showDetail(ph, aniso = 8) {   // (ph.tex: photoTexture's, already made)
+  const t = ph.tex || new THREE.Texture(ph.img); if (!ph.tex) { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; }
   const old = DETAIL.tex.value; DETAIL.tex.value = t; old.image?.close?.(); old.dispose();
   DETAIL.rect.value.set(wx(ph.west), wz(ph.north), wx(ph.east), wz(ph.south)); DETAIL.on.value = 1; DETAIL.spring.value = ph.spring ? 1 : 0;
 }
 
-// Sample a photo onto a DEM grid: one RGBA value per cell.
-export function photoAtCells(dem, t) {
-  const out = new Uint8ClampedArray(dem.w * dem.h * 4);
-  const c0 = Math.max(0, Math.floor((t.west - dem.west) / dem.dx)), c1 = Math.min(dem.w, Math.ceil((t.east - dem.west) / dem.dx));
-  const r0 = Math.max(0, Math.floor((dem.north - t.north) / dem.dy)), r1 = Math.min(dem.h, Math.ceil((dem.north - t.south) / dem.dy));
-  if (c1 <= c0 || r1 <= r0) return out;
-  const cv = document.createElement('canvas'); cv.width = c1 - c0; cv.height = r1 - r0;
-  const c = cv.getContext('2d', { willReadFrequently: true });
-  c.drawImage(t.img, (t.west - dem.west) / dem.dx - c0, (dem.north - t.north) / dem.dy - r0, (t.east - t.west) / dem.dx, (t.north - t.south) / dem.dy);
-  const px = c.getImageData(0, 0, cv.width, cv.height).data;
-  for (let r = r0; r < r1; r++) for (let x = c0; x < c1; x++) {
-    const sI = ((r - r0) * cv.width + (x - c0)) * 4, d = (r * dem.w + x) * 4;
-    if (px[sI + 3]) { out[d] = px[sI]; out[d + 1] = px[sI + 1]; out[d + 2] = px[sI + 2]; out[d + 3] = 255; }
-  }
-  return out;
-}
 // Tree height: the elevation is bare earth, so lift cells the photo shows as forest
 // (dark, green-leaning) by a typical Maine spruce height, smoothed at the edges.
 // liftAt(x, y) → 0..1 lets the 3D-tree corridor near the route use real trees instead.
 // strict (v1032, a city's: SF Bay, New York): only plainly green cells are trees. The loose test (dark, not red
 // or blue) took Brooklyn's building shadows and dark roofs for forest and planted spruce on them.
 export function addCanopy(dem, t, liftAt = null, strict = false) {
-  const { w, h } = dem, px = photoAtCells(dem, t);
-  let m = new Float32Array(w * h);
-  for (let i = 0; i < w * h; i++) {
-    const r = px[i * 4], g = px[i * 4 + 1], b = px[i * 4 + 2], lum = 0.3 * r + 0.59 * g + 0.11 * b;
-    const green = strict ? g >= r + 8 && g >= b + 6 && lum > 30 && lum < 130 : lum < 105 && g >= r - 4 && g >= b - 12;
-    m[i] = (dem.elev[i] > 0.8 && px[i * 4 + 3] > 0 && green) ? 1 : 0;
-  }
-  for (let pass = 0; pass < 3; pass++) {
-    const o = new Float32Array(w * h);
-    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
-      const i = y * w + x;
-      o[i] = (m[i] * 4 + m[i - 1] + m[i + 1] + m[i - w] + m[i + w]) / 8;
-    }
-    m = o;
-  }
+  lift(dem, canopyMask(dem, photoAtCells(dem, t), strict), liftAt);
+}
+// the same with the photo unpacked and its trees found in the worker (t.blob: photo()'s, raw)
+export async function addCanopyAway(dem, t, liftAt = null, strict = false) {
+  lift(dem, (await ask({ blob: t.blob, img: t.blob ? null : t.img, lift: t.lift, ...forTrees(dem, t, strict) })).mask, liftAt);
+}
+const forTrees = ({ w, h, west, north, dx, dy, elev }, t, strict) => ({ grid: { w, h, west, north, dx, dy, elev }, box: { west: t.west, east: t.east, south: t.south, north: t.north }, strict });
+function lift(dem, m, liftAt) {
+  const { w, h } = dem;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x; if (dem.elev[i] <= 0.8) continue;
     const xm = x * dem.dx * MX, ym = y * dem.dy * MY;   // metres, for a smooth stand-height variation
@@ -348,7 +349,9 @@ export function addCanopy(dem, t, liftAt = null, strict = false) {
 // 1 = every cell, 4 = every 4th, for terrain far from the boat. yOf, if given, maps an elevation
 // to the mesh's height (Empty Bay deepens the seabed by its exaggeration). uvT, if given, is a different photo to
 // take the texture coordinates from (bay3d.js: the whole bay's, under a tile still waiting for its own; v1049).
-export function gridMesh(dem, t, stride, mat, yOf = null, uvT = t) {
+// gridMesh: at once; gridMeshJob: the same as a job for slice.js's sliced().
+export const gridMesh = (...a) => now(gridMeshJob(...a));
+export function* gridMeshJob(dem, t, stride, mat, yOf = null, uvT = t) {
   const c0 = Math.max(0, Math.floor((t.west - dem.west) / dem.dx - 1)), c1 = Math.min(dem.w - 1, Math.ceil((t.east - dem.west) / dem.dx));
   const r0 = Math.max(0, Math.floor((dem.north - t.north) / dem.dy - 1)), r1 = Math.min(dem.h - 1, Math.ceil((dem.north - t.south) / dem.dy));
   const cols = [], rows = [];
@@ -356,22 +359,22 @@ export function gridMesh(dem, t, stride, mat, yOf = null, uvT = t) {
   for (let y = r0; y < r1; y += stride) rows.push(y); rows.push(r1);
   const w = cols.length, h = rows.length;
   const pos = new Float32Array(w * h * 3), uv = new Float32Array(w * h * 2), gidx = new Int32Array(w * h);
-  rows.forEach((gy, y) => cols.forEach((gx, x) => {
-    const gi = gy * dem.w + gx, i = y * w + x;
+  for (let y = 0; y < h; y++) { const gy = rows[y]; if (y % 8 === 0) yield; for (let x = 0; x < w; x++) {
+    const gx = cols[x], gi = gy * dem.w + gx, i = y * w + x;
     const lon = dem.west + (gx + 0.5) * dem.dx, lat = dem.north - (gy + 0.5) * dem.dy;
     pos[i * 3] = wx(lon); pos[i * 3 + 1] = yOf ? yOf(dem.elev[gi]) : dem.elev[gi]; pos[i * 3 + 2] = wz(lat); gidx[i] = gi;
     uv[i * 2] = (lon - uvT.west) / (uvT.east - uvT.west); uv[i * 2 + 1] = (uvT.north - lat) / (uvT.north - uvT.south);   // ImageBitmap textures aren't flipped
-  }));
+  } }
   const idx = new Uint32Array((w - 1) * (h - 1) * 6); let k = 0;
-  for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) {
+  for (let y = 0; y < h - 1; y++) { if (y % 16 === 0) yield; for (let x = 0; x < w - 1; x++) {
     const a = y * w + x, b = a + 1, c = a + w, d = c + 1;
     idx[k++] = a; idx[k++] = c; idx[k++] = b; idx[k++] = b; idx[k++] = c; idx[k++] = d;
-  }
+  } }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
-  g.computeVertexNormals();
+  yield* normals(g); yield* sphere(g);
   if (dem.rock) { const rk = new Float32Array(w * h); for (let i = 0; i < w * h; i++) rk[i] = dem.rock[gidx[i]]; g.setAttribute('rock', new THREE.BufferAttribute(rk, 1)); }   // (a cliff's face: cliffDem)
   const mesh = new THREE.Mesh(g, mat); mesh.userData.gidx = gidx; mesh.userData.gw = w; mesh.userData.gh = h;   // (gw x gh vertices: helm3d's shore patches skirt it)
   return mesh;
@@ -381,13 +384,16 @@ export function gridMesh(dem, t, stride, mat, yOf = null, uvT = t) {
 // BAND m of it, the ground between the foot and the top (the lowest and highest dry ground within 90 m) is steepened:
 // its middle drawn together, about three times as steep (a wall), the top and the foot as they were; and the steep part is marked as
 // rock (dem.rock, 0-1: gridMesh's 'rock' for the ground's shader, and no trees on it). Once per grid.
-export function cliffDem(dem, lines, BAND = 60) {
+export const cliffDem = (...a) => now(cliffDemJob(...a));   // (cliffDemJob: the same as a job for slice.js's sliced())
+export function* cliffDemJob(dem, lines, BAND = 60) {
   if (!lines?.length || dem.cliffed) return dem;
   dem.cliffed = true;
   const { w, h, elev } = dem, lat0 = dem.north - dem.dy * h / 2, mx = dem.dx * 111320 * Math.cos(lat0 * Math.PI / 180), my = dem.dy * 111120;
   const dist = new Float32Array(w * h).fill(1e9), band = [];
   const bx = Math.ceil(BAND / mx) + 1, by = Math.ceil(BAND / my) + 1;
+  let q0 = 0;
   for (const L of lines) for (let k = 0; k + 1 < L.length; k++) {
+    if (++q0 % 64 === 0) yield;
     const ax = (L[k][0] - dem.west) / dem.dx, ay = (dem.north - L[k][1]) / dem.dy, cx = (L[k + 1][0] - dem.west) / dem.dx, cy = (dem.north - L[k + 1][1]) / dem.dy;
     const x0 = Math.max(0, Math.floor(Math.min(ax, cx)) - bx), x1 = Math.min(w - 1, Math.ceil(Math.max(ax, cx)) + bx), y0 = Math.max(0, Math.floor(Math.min(ay, cy)) - by), y1 = Math.min(h - 1, Math.ceil(Math.max(ay, cy)) + by);
     if (x0 > x1 || y0 > y1) continue;
@@ -403,6 +409,7 @@ export function cliffDem(dem, lines, BAND = 60) {
   const orig = elev.slice(), rx = Math.ceil(90 / mx), ry = Math.ceil(90 / my);
   const ss = t => t * t * t * (t * (t * 6 - 15) + 10), sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
   for (const i of band) {
+    if (++q0 % 256 === 0) yield;
     const e = orig[i]; if (e < -2.5) continue;   // (the water off its foot stays water)
     const x = i % w, y = (i - x) / w; let lo = Infinity, hi = -Infinity;
     for (let yy = Math.max(0, y - ry); yy <= Math.min(h - 1, y + ry); yy++) for (let xx = Math.max(0, x - rx); xx <= Math.min(w - 1, x + rx); xx++) {
@@ -422,9 +429,8 @@ export function cliffDem(dem, lines, BAND = 60) {
   return dem;
 }
 export function photoMat(t, aniso = 8, opts = {}) {
-  const tex = new THREE.Texture(t.img); tex.flipY = false; tex.needsUpdate = true;
-  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = aniso;
-  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  const tex = t.tex || new THREE.Texture(t.img);   // (t.tex: photoTexture's, already made)
+  if (!t.tex) { tex.flipY = false; tex.needsUpdate = true; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = aniso; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; }
   const m = new THREE.MeshLambertMaterial({ map: tex });
   if (opts.shore) shoreShader(m);
   return m;
@@ -825,36 +831,53 @@ function wallMat() {
   };
   return m;
 }
+const PART = 98304;   // vertices a piece (a multiple of 3 and of 6)
 export const BAY_M = 2.8, STOREY_M = 2.9, SHINGLE_M = 2.2;
-export function buildTown(T) {   // → a Group of the town's buildings and wharves, in world coordinates
+export const buildTown = T => now(buildTownJob(T));   // (buildTownJob: the same as a job for slice.js's sliced())
+export function* buildTownJob(T) {   // → a Group of the town's buildings and wharves, in world coordinates
   const group = new THREE.Group(); group.name = T.name;
-  let wall = { pos: [], uv: [], col: [], hs: [] }, roof = { pos: [], uv: [], col: [] }, chim = { pos: [], uv: [], col: [] };
+  const soup = hs => ({ pos: new Floats(), uv: new Floats(), col: new Floats(), ...(hs ? { hs: new Floats() } : {}) });   // (typed: a district is a few million numbers)
+  let wall = soup(true), roof = soup(), chim = soup();
   // (v1274) a landmark with userData.ownBody: its body drawn as the others are, but into meshes of its own, handed to it
   // (ownBody(meshes)), so it can hide them (a library you've walked into: its walls out of the way of its windows)
   const LDN = /, London$/.test(T.name);
   const town = { wall, roof, chim }, LIST = T.buildings.slice(), lmByName = new Map(); let owning = null;   // (lmByName, v1293: for b.wb)
-  const meshesOf = (Gs, into) => {
+  function* meshesOf(Gs, into, parts = false) {
     const out = [];
     for (const [G, map] of Gs) {
       if (!G.pos.length) continue;
       const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(G.pos, 3));
-      geo.setAttribute('uv', new THREE.Float32BufferAttribute(G.uv, 2));
-      geo.setAttribute('color', new THREE.Float32BufferAttribute(G.col, 3));
-      if (G.hs) geo.setAttribute('house', new THREE.Float32BufferAttribute(G.hs, 1));
-      geo.computeVertexNormals();
-      const m = new THREE.Mesh(geo, map === WALL_TEX ? wallMat() : new THREE.MeshLambertMaterial({ vertexColors: true, ...(map ? { map } : {}) })); into.add(m); out.push(m);
+      geo.setAttribute('position', new THREE.BufferAttribute(yield* G.pos.done(), 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(yield* G.uv.done(), 2));
+      geo.setAttribute('color', new THREE.BufferAttribute(yield* G.col.done(), 3));
+      if (G.hs) geo.setAttribute('house', new THREE.BufferAttribute(yield* G.hs.done(), 1));
+      yield* normals(geo);
+      const mat = map === WALL_TEX ? wallMat() : new THREE.MeshLambertMaterial({ vertexColors: true, ...(map ? { map } : {}) }), n = geo.attributes.position.count;
+      // (parts) a whole district's walls are 25 MB, a freeze to send to the graphics card at one drawing: in pieces, each a
+      // view of the same arrays, marked for bay3d.js to bring in one a frame
+      for (let o = 0; o < n; o += parts ? PART : n) {
+        let g = geo;
+        if (parts && n > PART) { g = new THREE.BufferGeometry(); for (const k in geo.attributes) { const a = geo.attributes[k], z = a.itemSize; g.setAttribute(k, new THREE.BufferAttribute(a.array.subarray(o * z, Math.min(n, o + PART) * z), z)); } }
+        yield* sphere(g); const m = new THREE.Mesh(g, mat); if (parts) m.userData.part = true; into.add(m); out.push(m);
+      }
     }
     return out;
-  };
-  const ownDone = () => { if (!owning) return; const lg = owning; owning = null; lg.userData.ownBody(meshesOf([[wall, WALL_TEX], [roof, ROOF_TEX], [chim, null]], lg)); ({ wall, roof, chim } = town); };
+  }
+  const ownDone = function* () { if (!owning) return; const lg = owning; owning = null; lg.userData.ownBody(yield* meshesOf([[wall, WALL_TEX], [roof, ROOF_TEX], [chim, null]], lg)); ({ wall, roof, chim } = town); };
   let curHouse = 0;   // (v1250) the building being drawn is a house: its walls get shutters
   const lin = (rgb, f = 1) => { const c = new THREE.Color().setRGB(rgb[0] / 255 * f, rgb[1] / 255 * f, rgb[2] / 255 * f, THREE.SRGBColorSpace); return [c.r, c.g, c.b]; };
   // a quad a-b-c-d (counter-clockwise seen from outside), uv per corner
   function quad(G, a, b, c, d, ua, ub, uc, ud, col) {
-    for (const [p, u] of [[a, ua], [b, ub], [c, uc], [a, ua], [c, uc], [d, ud]]) { G.pos.push(...p); G.uv.push(...u); G.col.push(...col); G.hs?.push(curHouse); }
+    vert(G, a, ua, col); vert(G, b, ub, col); vert(G, c, uc, col); vert(G, a, ua, col); vert(G, c, uc, col); vert(G, d, ud, col);
   }
-  function tri(G, a, b, c, ua, ub, uc, col) { for (const [p, u] of [[a, ua], [b, ub], [c, uc]]) { G.pos.push(...p); G.uv.push(...u); G.col.push(...col); G.hs?.push(curHouse); } }
+  function tri(G, a, b, c, ua, ub, uc, col) { vert(G, a, ua, col); vert(G, b, ub, col); vert(G, c, uc, col); }
+  function vert(G, p, u, col) {
+    const { pos, uv, col: cl, hs } = G; pos.room(3); uv.room(2); cl.room(3);
+    let i = pos.n; pos.a[i] = p[0]; pos.a[i + 1] = p[1]; pos.a[i + 2] = p[2]; pos.n = i + 3;
+    i = uv.n; uv.a[i] = u[0]; uv.a[i + 1] = u[1]; uv.n = i + 2;
+    i = cl.n; cl.a[i] = col[0]; cl.a[i + 1] = col[1]; cl.a[i + 2] = col[2]; cl.n = i + 3;
+    if (hs) { hs.room(1); hs.a[hs.n++] = curHouse; }
+  }
   function boxAt(G, x, z, ux, uz, w, d, y0, y1, col) {   // an upright box, w along (ux, uz), d across it
     const c = (s, t) => [x + ux * s * w / 2 - uz * t * d / 2, z + uz * s * w / 2 + ux * t * d / 2], q = [c(-1, -1), c(1, -1), c(1, 1), c(-1, 1)], o = [0, 0];
     for (let i = 0; i < 4; i++) { const [ax, az] = q[i], [bx, bz] = q[(i + 1) % 4]; quad(G, [ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], o, o, o, o, col); quad(G, [ax, y1, az], [bx, y1, bz], [bx, y0, bz], [ax, y0, az], o, o, o, o, col); }
@@ -867,13 +890,14 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
     const L = Math.hypot(bx - ax, bz - az), u1 = L / bay, v0 = (y0 - g) / storey, v1 = (y1 - g) / storey;
     quad(wall, [ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], [0, v0], [u1, v0], [u1, v1], [0, v1], col);
   }
+  let built = 0;
   for (let b of LIST) {
-    ownDone();
+    yield* ownDone(); if (++built % 8 === 0) yield;
     // (v1293) b.wb: a block that's part of a landmark you can go inside (Southwest Harbor library's wing): built on its own,
     // last, and handed to that landmark (userData.wingBody), which hides it while you're in the room it stands round
     if (b.wbOf) { const lg = lmByName.get(b.wbOf.wb), G2 = new THREE.Group(); group.add(G2); G2.userData.ownBody = ms => lg?.userData.wingBody?.(ms); b.ownOf = b.wbOf; b.lg = G2; }
     else if (b.wb) { LIST.push({ wbOf: b }); continue; }
-    if (b.ownOf) { owning = b.lg; wall = { pos: [], uv: [], col: [], hs: [] }; roof = { pos: [], uv: [], col: [] }; chim = { pos: [], uv: [], col: [] }; b = b.ownOf; }
+    if (b.ownOf) { owning = b.lg; wall = soup(true); roof = soup(); chim = soup(); b = b.ownOf; }
     else if (b.lm) { const lg = buildLandmark(b, wx, wz); if (lg) { group.add(lg); if (b.n) lmByName.set(b.n, lg); if (lg.userData.ownBody) { LIST.push({ ownOf: b, lg }); continue; } if (!lg.userData.keepBody) continue; } }   // (a steeple keeps its church's body: v1248)   // (v1205) modelled by hand: landmarks3d.js
     const g = b.g ?? 2.5, foot = b.mh ? g + b.mh : g - 3, eave = g + b.e, ridge = g + b.r;
     const wc = lin(b.wc, 1.12), rc = lin(b.rc, 1.08);
@@ -1037,8 +1061,8 @@ export function buildTown(T) {   // → a Group of the town's buildings and whar
       }
     }
   }
-  ownDone();
-  meshesOf([[wall, WALL_TEX], [roof, ROOF_TEX], [chim, null]], group);
+  yield* ownDone();
+  yield* meshesOf([[wall, WALL_TEX], [roof, ROOF_TEX], [chim, null]], group, true);
   // wharves and piers: a plank deck at the lidar's deck height on pilings; breakwaters in granite
   const deckMat = new THREE.MeshLambertMaterial({ color: 0x8a7a64 }), pileMat = new THREE.MeshLambertMaterial({ color: 0x4b4136 }), stoneMat = new THREE.MeshLambertMaterial({ color: 0x8d877f });
   const pileGeo = new THREE.CylinderGeometry(0.18, 0.18, 1, 6), piles = [];

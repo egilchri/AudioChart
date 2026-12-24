@@ -7,6 +7,7 @@
 // photos), rusty and pale-veined here and there, split by joints, lichened, dark where water runs down a face. The photo gives
 // what's really there (each crack and pocket of soil, 15 cm at best); the layers' grain finer than that is the shader's.
 import * as THREE from './lib/three/three.module.min.js';
+import { sliced, normals, sphere } from './slice.js';
 
 const ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const NOISE = `
@@ -63,7 +64,9 @@ export async function makeParkRocks({ scene, url, tiles, wx, wz, wrap, aniso = 8
   const ledges = (x, z) => { const u = x * cs + z * sn, v = -x * sn + z * cs + 2.6 * N2(u * 0.13 + 3, x * 0.05 + z * 0.09) + 0.7 * N2(u * 0.6, z * 0.4 + 7), rough = ss(0.3, 0.62, N2(x * 0.16 + 40, z * 0.16));
     const a = Math.floor(v / 1.5), b = Math.floor(u / 2.3 + 0.9 * H1(a, 5));
     return rough * (0.42 * step(v / 1.5, u * 0.21) + 0.2 * (H1(a, b) - 0.5) * ss(0.45, 0.6, N2(u * 0.3, a * 3.3))) + 0.6 * step(v / 4.3 + 0.5 * N2(x * 0.11, z * 0.11), u * 0.09) - 0.2; };
-  const find = (x, z) => { for (const P of patches) if (x > P.X0 && x < P.X1 && z > P.Z0 && z < P.Z1) { const fx = (x - P.X0) / mx - 0.5, fy = (z - P.Z0) / mz - 0.5, sd = bAt(P.sd, P, fx, fy) * sdq; if (sd > 1.5 - margin) return { P, fx, fy, sd }; } return null; };
+  // (the patches by 64 m square, in their order: every tree and every height asked for in the park comes through find)
+  const QC = 64, near = new Map(), none = []; for (const P of patches) for (let i = Math.floor(P.X0 / QC); i <= Math.floor(P.X1 / QC); i++) for (let j = Math.floor(P.Z0 / QC); j <= Math.floor(P.Z1 / QC); j++) { const k = i * 65536 + j; (near.get(k) || near.set(k, []).get(k)).push(P); }
+  const find = (x, z) => { for (const P of near.get(Math.floor(x / QC) * 65536 + Math.floor(z / QC)) || none) if (x > P.X0 && x < P.X1 && z > P.Z0 && z < P.Z1) { const fx = (x - P.X0) / mx - 0.5, fy = (z - P.Z0) / mz - 0.5, sd = bAt(P.sd, P, fx, fy) * sdq; if (sd > 1.5 - margin) return { P, fx, fy, sd }; } return null; };
   const inBox = (x, z) => x > base.x0 && x < base.x1 && z > base.z0 && z < base.z1;
 
   function rockMat(T, P) {
@@ -139,24 +142,25 @@ float rkBump(vec3 p, float fine) { vec2 f = rkUV(p); f.y += rkWarp(f);
     mat.customProgramCacheKey = () => (key ? key.call(mat) : '') + '+parkrock';
     return mat;
   }
-  function meshFor(T, P, k) {   // k: vertices a cell each way
+  function* meshFor(T, P, k) {   // k: vertices a cell each way
     const w = (P.w - 1) * k + 1, h = (P.h - 1) * k + 1, id = new Int32Array(w * h).fill(-1), pos = [], uv = [], rk = [], idx = [];
     const t = T.box, lonOf = x => west + (x - base.x0) / mx * r, latOf = z => north - (z - base.z0) / mz * r;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    for (let y = 0; y < h; y++) { yield; for (let x = 0; x < w; x++) {
       const fx = x / k, fy = y / k, sd = bAt(P.sd, P, fx, fy) * sdq; if (sd < -margin) continue;
       const X = P.X0 + (fx + 0.5) * mx, Z = P.Z0 + (fy + 0.5) * mz, lon = lonOf(X), lat = latOf(Z), o = own(sd), g = o < 1 ? ground(T.dem, lon, lat) : 0;
       const rw = ss(0.15, 1.3, sd) * (P.soil && sd > 0 ? 1 - bAt(P.soil, P, fx, fy) / 255 : 1);
       id[y * w + x] = pos.length / 3; pos.push(X, (o ? hAt(P, fx, fy) * o : 0) + (rw ? rw * ledges(X - P.X0, Z - P.Z0) : 0) + g * (1 - o) - (sd < 1.2 - margin ? 0.05 : 0), Z);
       uv.push((lon - t.west) / (t.east - t.west), (t.north - lat) / (t.north - t.south)); rk.push(sd, bAt(P.sky, P, fx, fy) / 255);
-    }
-    for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) { const a = id[y * w + x], b = id[y * w + x + 1], c = id[y * w + w + x], d = id[y * w + w + x + 1]; if (a < 0 || b < 0 || c < 0 || d < 0) continue;
+    } }
+    for (let y = 0; y < h - 1; y++) { if (y % 8 === 0) yield; for (let x = 0; x < w - 1; x++) { const a = id[y * w + x], b = id[y * w + x + 1], c = id[y * w + w + x], d = id[y * w + w + x + 1]; if (a < 0 || b < 0 || c < 0 || d < 0) continue;
       // (split along whichever diagonal is the flatter, so a ledge's edge isn't sawn across)
-      if (Math.abs(pos[a * 3 + 1] - pos[d * 3 + 1]) < Math.abs(pos[b * 3 + 1] - pos[c * 3 + 1])) idx.push(a, c, d, a, d, b); else idx.push(a, c, b, b, c, d); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('rk', new THREE.Float32BufferAttribute(rk, 2)); g.setIndex(idx); g.computeVertexNormals();
+      if (Math.abs(pos[a * 3 + 1] - pos[d * 3 + 1]) < Math.abs(pos[b * 3 + 1] - pos[c * 3 + 1])) idx.push(a, c, d, a, d, b); else idx.push(a, c, b, b, c, d); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('rk', new THREE.Float32BufferAttribute(rk, 2)); g.setIndex(idx); yield; if (pos.length) { yield* normals(g); yield* sphere(g); }
     const m = new THREE.Mesh(g, rockMat(T, P)); m.userData.T = T; return m;
   }
-  const clear = P => { if (P.lod) paint(P, false); for (const m of P.meshes) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); } P.meshes = []; P.lod = 0; };
-  const over = P => tiles.filter(T => T.x1 > P.X0 && T.x0 < P.X1 && T.z1 > P.Z0 && T.z0 < P.Z1);
+  function* meshesFor(Ts, P, k) { const out = []; for (const T of Ts) out.push(yield* meshFor(T, P, k)); return out; }
+  const clear = P => { P.job = (P.job || 0) + 1; P.busy = false; if (P.lod) paint(P, false); for (const m of P.meshes) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); } P.meshes = []; P.lod = 0; };
+  const over = P => P.tiles ||= tiles.filter(T => T.x1 > P.X0 && T.x0 < P.X1 && T.z1 > P.Z0 && T.z0 < P.Z1);
   const loader = new THREE.ImageBitmapLoader(); loader.setOptions({ imageOrientation: 'none' });
   const tex = P => P.loading ||= new Promise((ok, no) => loader.load(`${url}/${P.k}.jpg`, ok, undefined, no)).then(img => {
     const t = new THREE.Texture(img); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; t.needsUpdate = true;
@@ -173,18 +177,21 @@ float rkBump(vec3 p, float fine) { vec2 f = rkUV(p); f.y += rkWarp(f);
     // the tile's trees: none on bare rock, the rest stood on the real ground (n floats a tree: x, y, z ... and last its chance, 9 = never drawn)
     seat(S, n) { for (let i = 0; i < S.length; i += n) { if (!inBox(S[i], S[i + 2])) continue; const f = find(S[i], S[i + 2]); if (!f) continue; if (f.sd > -1) S[i + n - 1] = 9; else { const o = own(f.sd); S[i + 1] = (hAt(f.P, f.fx, f.fy) - 0.5) * o + S[i + 1] * (1 - o); } } },
     // a tile's going, or its photo's changed: its patches with it
-    drop(T) { for (const P of patches) if (P.meshes.some(m => m.userData.T === T)) clear(P); if (T.cutMat) { T.cutMat.dispose(); T.cutMat = null; } },
+    drop(T) { for (const P of patches) if ((P.busy && over(P).includes(T)) || P.meshes.some(m => m.userData.T === T)) clear(P); if (T.cutMat) { T.cutMat.dispose(); T.cutMat = null; } },
     update(view) {
       if (view.x < base.x0 - 3000 || view.x > base.x1 + 3000 || view.z < base.z0 - 3000 || view.z > base.z1 + 3000) { for (const P of patches) if (P.lod) clear(P); return; }
-      const R = Math.max(800, Math.min(2200, view.dist * 1.3)); let built = 0;
+      const R = Math.max(800, Math.min(2200, view.dist * 1.3)); let built = patches.filter(P => P.busy).length;
       for (const P of patches.slice().sort((a, b) => dist(a, view.x, view.z) - dist(b, view.x, view.z))) {
         const d = dist(P, view.x, view.z), Ts = over(P), ready = Ts.length && Ts.every(T => T.state === 'ready' && T.photo === 'done' && T.full.visible);
-        if (P.lod && (!ready || d > R * 1.3)) { clear(P); continue; }
-        if (!ready || d > R) continue;
+        if ((P.lod || P.busy) && (!ready || d > R * 1.3)) { clear(P); continue; }
+        if (!ready || d > R || P.busy) continue;
         const want = d < 60 && view.dist <= 900 && P.w * P.h < 24000 && (view.dist < 220 || view.foot) ? 3 : d < 450 && view.dist <= 900 ? 2 : 1; if (P.lod >= want || built > 1) continue;
         if (!P.tex) { tex(P); continue; }
         for (const T of Ts) if (!T.cutMat) { T.cutMat = cut(wrap(T.mat.map, false)); T.full.material = T.cutMat; }
-        clear(P); P.meshes = Ts.map(T => meshFor(T, P, want)); scene.add(...P.meshes); P.lod = want; paint(P, true); built++;
+        // (made in slices, slice.js, the one there now standing till it's done)
+        P.busy = true; built++; const job = P.job = (P.job || 0) + 1;
+        sliced(meshesFor(Ts, P, want), -2.5e5, () => P.job === job).then(ms => { if (!ms || P.job !== job) { for (const m of ms || []) { m.geometry.dispose(); m.material.dispose(); } return; }
+          clear(P); P.meshes = ms; scene.add(...ms); P.lod = want; paint(P, true); }).catch(err => { P.busy = false; console.warn('[parkrocks]', err); });
       }
     },
   };
