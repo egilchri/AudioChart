@@ -1,5 +1,12 @@
 # Changelog
 
+## v1339 — The London Eye visibly turns (Ted's Birdseye only)
+
+- Asked: "can we have the ferris wheel actually turning?". It was, at the real wheel's pace, half an hour round, which looks like
+  standing still. It now goes round in two minutes, 15 times the real speed, seen from outside and from a capsule.
+- Riding, − and + still choose: real speed, 5, 15 or 60 times. The wheel keeps the speed you chose after you step off.
+- Dragged onto a capsule, the little man stays on it as the wheel turns.
+
 ## v1338 — Ride the London Eye (Ted's Birdseye only)
 
 - Asked: "drag the little man into a London Eye ferris wheel car and switch to a POV of looking out from that car". Drag him
