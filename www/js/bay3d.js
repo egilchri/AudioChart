@@ -288,7 +288,7 @@ function updateDetail() {
     showDetail(ph, ANISO); updateCredit();
   }).catch(err => { console.warn('[bay3d] detail photo', err?.name || err); DET.key = ''; }).finally(() => { DET.busy = false; });
 }
-// (v1338) and a park's trees keep the sun off it: how much gets down through them, from parktrees3d.js (off till it is in)
+// (v1339) and a park's trees keep the sun off it: how much gets down through them, from parktrees3d.js (off till it is in)
 const SHADE = { uShade: { value: new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1) }, uShadeRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uShadeOn: { value: 0 } }; SHADE.uShade.value.needsUpdate = true;
 function treeShade(mat) {
   if (!REG.parkTrees) return mat;
@@ -487,7 +487,8 @@ function stepFly(dt) {
   eye.lon = lonOf(nx); eye.lat = latOf(nz); G.flyY = y; G.flyH = y - surf(nx, nz);
   if (performance.now() - (G.synced || 0) > 250) { G.synced = performance.now(); G.sync?.(); }
 }
-function setGroundSpeed(d) { if (!ground) return; const m = ground.mode; ground.speed[m] = clamp(ground.speed[m] + d, 0, (m === 'fly' ? FLY_SPEEDS : GROUND_SPEEDS).length - 1); ground.sync?.(); }
+const EYE_RATES = [1, 5, 15, 60];   // (v1338) riding the London Eye: as it turns, half an hour round, or hurried
+function setGroundSpeed(d) { if (!ground) return; if (eye?.pod) { eyeWheel.rate = EYE_RATES[clamp(EYE_RATES.indexOf(eyeWheel.rate) + d, 0, EYE_RATES.length - 1)]; ground.sync?.(); return; } const m = ground.mode; ground.speed[m] = clamp(ground.speed[m] + d, 0, (m === 'fly' ? FLY_SPEEDS : GROUND_SPEEDS).length - 1); ground.sync?.(); }
 addEventListener('keyup', e => { walkKeys.delete(e.key); if (flyKey(e.key)) walkKeys.delete(flyKey(e.key)); });
 addEventListener('blur', () => walkKeys.clear());
 sceneEl.addEventListener('contextmenu', e => e.preventDefault());
@@ -509,7 +510,7 @@ function pinchState() {
 sceneEl.addEventListener('pointermove', e => {
   if (ground) { const g = ground.drag; if (!g || !eye) return; eye.az = (eye.az - (e.clientX - g.x) * 0.25 + 360) % 360; ground.turnTo = null;
     if (ground.mode === 'drone') ground.droneH = clamp(ground.droneH + (e.clientY - g.y) * 0.4, 10, 220);   // (by drone: drag down to climb, up to come down)
-    else eye.pitch = clamp((eye.pitch || 0) + (e.clientY - g.y) * 0.2, ground.mode === 'fly' ? -89 : -40, 60);
+    else eye.pitch = clamp((eye.pitch || 0) + (e.clientY - g.y) * 0.2, ground.mode === 'fly' ? -89 : eye.pod ? -65 : -40, 60);
     g.x = e.clientX; g.y = e.clientY; return; }
   if (nest.on) {
     if (!pointers.has(e.pointerId) || !nest.drag) return;
@@ -1329,6 +1330,12 @@ function crossingsAhead(x, z, hx, hz, R) {
 // you're on in the bar, and a sign at each corner within 220 m you can see from where you stand (no wall between)
 const groundTxt = () => ground?.mode === 'fly' ? null : document.getElementById('groundtxt');   // (flying, its bar says so itself: v1330)
 function walkSigns() {
+  if (eye.pod) {   // (v1338) riding the London Eye: how high, and which way you're going
+    const gt = groundTxt(), db = document.querySelector('#groundbar .door'), up = eyeWheel.podAt(eye.pod.i).y, rise = Math.sin(eyeWheel.turn + eye.pod.i * Math.PI / 16) < 0;
+    if (db) { db.hidden = false; db.textContent = '🚪 Step off'; db.title = 'Off the wheel, onto the riverbank beside it'; db.door = null; }
+    if (gt) { const t = `London Eye, ${Math.round(up * 3.281)} ft up, ${up > 134 ? 'at the top' : up < 6 ? 'at the bottom' : rise ? 'going up' : 'going down'}`; if (gt.textContent !== t) gt.textContent = t; }
+    return [];
+  }
   const x = wx(eye.lon), z = wz(eye.lat), h = eye.az, hx = Math.sin(h * DEG), hz = -Math.cos(h * DEG), on = streetOf(x, z, h), out = [];
   const I = eye.inside, nd = I ? null : ground?.mode === 'walk' ? doorNear(x, z) : null, db = document.querySelector('#groundbar .door');   // (v1270)
   if (db) { db.hidden = !I && !nd; db.textContent = I ? '🚪 Go out' : nd ? `🚪 Go in: ${nd.name}` : ''; db.door = nd; }
@@ -2534,6 +2541,7 @@ function walkInside(I, step) {
 // (v1211) walking at street level: ↑ ahead, ↓ back, ← → turn, Shift to hurry; a wall stops you, or you slide along it
 function stepWalk(dt) {
   if (!ground || !eye) return;
+  if (eye.pod) { stepPod(dt); return; }
   if (ground.mode === 'fly' && !eye.inside) { stepFly(dt); return; }
   if (ground.turnTo != null) {   // (by drone: turning round the corner, 160° a second)
     const off = ((ground.turnTo - eye.az + 540) % 360) - 180, st = 160 * dt;
@@ -2594,7 +2602,21 @@ function stepWalk(dt) {
   }
 }
 addEventListener('keydown', e => { walkKeys.shiftHeld = e.shiftKey; }, true); addEventListener('keyup', e => { walkKeys.shiftHeld = e.shiftKey; }, true);
+// (v1338, asked: "drag the little man into a London Eye ferris wheel car and switch to a POV of looking out from that car")
+// eye.pod { i, x, z }: aboard capsule i, standing at (x, z) of its floor; the arrows walk you about it, a drag looks round
+function stepPod(dt) {
+  const P = eye.pod, turn = (walkKeys.has('ArrowRight') ? 1 : 0) - (walkKeys.has('ArrowLeft') ? 1 : 0), go = (walkKeys.has('ArrowUp') ? 1 : 0) - (walkKeys.has('ArrowDown') ? 1 : 0);
+  if (turn) eye.az = (eye.az + turn * 60 * dt + 360) % 360;
+  if (!go) return;
+  const a = (eye.az - eyeWheel.bearing) * DEG, d = go * 1.2 * dt, x = P.x + Math.sin(a) * d, z = P.z - Math.cos(a) * d;
+  if (eyeWheel.free(x, z)) { P.x = x; P.z = z; } else if (eyeWheel.free(x, P.z)) P.x = x; else if (eyeWheel.free(P.x, z)) P.z = z;
+}
 function eyeCamera() {
+  if (eye.pod) {
+    const p = eyeWheel.podAt(eye.pod.i, eye.pod.x, eyeWheel.EYE, eye.pod.z), a = eye.az * DEG; camera.position.copy(p); camera.rotation.set((eye.pitch || 0) * DEG, -a, 0, 'YXZ');
+    camera.fov = eye.fov ?? 62; camera.near = 0.2; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    eye.lon = lonOf(p.x); eye.lat = latOf(p.z); view.x = p.x; view.z = p.z; view.az = a; view.dist = clamp(p.y * 12, 900, 1800); return;
+  }
   if (ground?.mode === 'drone' && eye.inside) goOutside();   // (v1270: the drone's outdoors)
   if (ground?.mode === 'drone') {   // (v1213) by drone: behind her and over her, looking down the street ahead
     const x = wx(eye.lon), z = wz(eye.lat), g = Math.max(0, heightAt(eye.lon, eye.lat)), a = eye.az * DEG, H = ground.droneH, sx = Math.sin(a), sz = -Math.cos(a);
@@ -5102,7 +5124,7 @@ const meDot = (() => {
   }
   function upAgain() {
     if (!ground) return;
-    endRoute(); endPoem(); for (const I of INTERIORS) { I.inside.visible = false; for (const m of I.panes || []) m.visible = true; } const prev = ground.prev; ground = null; eye = null; gbar.hidden = true; walkKeys.clear(); droneMesh.visible = false;
+    eyeWheel?.board(null); endRoute(); endPoem(); for (const I of INTERIORS) { I.inside.visible = false; for (const m of I.panes || []) m.visible = true; } const prev = ground.prev; ground = null; eye = null; gbar.hidden = true; walkKeys.clear(); droneMesh.visible = false;
     document.getElementById('labels').style.visibility = ''; document.body.classList.remove('atground');
     camera.fov = 50; camera.near = 1; camera.updateProjectionMatrix();
     Object.assign(view, prev); clampView(); placeCamera();
@@ -5119,7 +5141,7 @@ const meDot = (() => {
   for (const b of gbar.querySelectorAll('.gspd button')) b.addEventListener('click', () => { setGroundSpeed(+b.dataset.d); b.blur(); });
   gbar.querySelector('.walkto').addEventListener('click', e => { e.currentTarget.blur(); openWalkTo(); });
   gbar.querySelector('.inside').addEventListener('click', e => openInsideMenu(e.currentTarget));
-  gbar.querySelector('.door').addEventListener('click', e => { const b = e.currentTarget; b.blur(); if (eye?.inside) goOutside(); else if (b.door) goInside(b.door); });
+  gbar.querySelector('.door').addEventListener('click', e => { const b = e.currentTarget; b.blur(); if (eye?.pod) stepOff(); else if (eye?.inside) goOutside(); else if (b.door) goInside(b.door); });
   gbar.querySelector('.stop').addEventListener('click', e => { e.currentTarget.blur(); endRoute(); });
   // ── 📍 Walk to… (v1214, asked: "I should be able to put in address and 'walk there on the sidewalk'"): 🔍 Search's box
   // (search3d.js: the stations, the chart's places, OpenStreetMap's addresses), then the way there along the streets
@@ -5178,6 +5200,11 @@ const meDot = (() => {
     if (!ground) return;
     const m = ground.mode, ms = (m === 'fly' ? FLY_SPEEDS : GROUND_SPEEDS)[ground.speed[m]];
     gbar.querySelector('.gfly').hidden = m !== 'fly'; gbar.querySelector('#gheight').textContent = `${Math.round(ground.flyH * 3.281)} ft up`; gbar.querySelector('.walkto').hidden = gbar.querySelector('.inside').hidden = m === 'fly'; if (m === 'fly') gbar.querySelector('#groundtxt').textContent = 'Flying'; else if (gbar.querySelector('#groundtxt').textContent === 'Flying') gbar.querySelector('#groundtxt').textContent = 'At street level';
+    const pod = eye?.pod; gbar.querySelector('.gmode').hidden = !!pod;
+    if (pod) {   // (v1338)
+      const k = eyeWheel.rate; for (const c of ['.gfly', '.walkto', '.inside', '.stop']) gbar.querySelector(c).hidden = true; droneMesh.visible = false;
+      gbar.querySelector('#gspeed').textContent = k === 1 ? 'Real speed' : `${k}× speed`; gbar.querySelector('#ghelp').textContent = `Once round in ${k < 31 ? `${30 / k} min` : `${1800 / k} s`} · drag to look round · ↑↓ walk about · ←→ turn · scroll to zoom`; return;
+    }
     const R = ground.route;
     gbar.querySelector('.stop').hidden = !R; gbar.querySelector('.stop').textContent = R?.arrived ? '✓ Done' : '■ Stop';
     for (const b of gbar.querySelectorAll('.gmode button')) b.classList.toggle('on', b.dataset.m === m);
@@ -5232,12 +5259,36 @@ const meDot = (() => {
     if (ground) { ground.mode = mode; if (mode === 'walk') eye.pitch = 4; if (mode === 'fly') { ground.flyH = Math.max(30, roofAt(x, z) - Math.max(0, heightAt(lon, lat) || 0) + 10); eye.pitch = -8; eye.az = ((az / DEG) % 360 + 360) % 360; } syncGbar(); }
     return !!ground;
   }
+  // ── aboard the London Eye (v1338) ── the capsule under a point of the screen, if the wheel's near enough to pick one
+  function podNear(cx, cy) {
+    if (!eyeWheel?.built || !eyeWheel.group.visible) return null;
+    const r = renderer.domElement.getBoundingClientRect(), k = r.height / 2 / Math.tan(camera.fov * DEG / 2); let best = null;
+    for (let i = 0; i < 32; i++) {
+      A.copy(eyeWheel.podAt(i)); const far = A.distanceTo(camera.position), px = 4 / far * k; A.project(camera); if (A.z > 1 || px < 2.5) continue;
+      const x = r.left + (A.x + 1) / 2 * r.width, y = r.top + (1 - A.y) / 2 * r.height, d = Math.hypot(x - cx, y - cy);
+      if (d < clamp(px * 1.3, 14, 200) && d / px < (best?.d ?? Infinity)) best = { i, x, y, d: d / px, far };
+    }
+    return best;
+  }
+  function ridePod(i) {
+    if (ground) upAgain(); const p = eyeWheel.podAt(i).clone(), at = { x: p.x, z: p.z, lon: lonOf(p.x), lat: latOf(p.z), exact: true };
+    goGround(at); if (!ground) return false;
+    ground.mode = 'walk'; eyeWheel.board(i);
+    eye.pod = { i, x: -2.6, z: 0 }; eye.az = Math.sin(eyeWheel.turn + i * Math.PI / 16) < -0.35 ? 256 : 232; eye.pitch = -5; eye.fov = 66;   // (at the river end, facing Westminster; on the wheel's north side turned a little off its rim)
+    signT = 0; syncGbar(); return true;
+  }
+  function stepOff() {   // onto the bank behind the wheel, looking back up at it
+    if (!eye?.pod) return; const b = eyeWheel.bearing * DEG, g = eyeWheel.group.position; let to = null;
+    for (let d = 20; d < 160 && !to; d += 3) { const x = g.x + Math.cos(b) * d, z = g.z + Math.sin(b) * d; if (heightAt(lonOf(x), latOf(z)) > 0.4 && !inBuilding(x, z)) to = { x, z }; }
+    if (!to) { upAgain(); return; }
+    eyeWheel.board(null); walkKeys.clear(); eye = { lon: lonOf(to.x), lat: latOf(to.z), az: (270 + eyeWheel.bearing) % 360, pitch: 30, h: 1.7, fov: 62 }; ground.mode = 'walk'; signT = 0; syncGbar();
+  }
   // ── 🧍 Drop a walker (v1261, asked: "like on google maps there should be a way to drop the figure of a person on land
   // somewhere, to get that perspective"): a brass figure waits over the little locator map; drag it onto the view and let
   // go over land, and you're stood just there at eye height, looking the way the view was (a street only if you dropped
   // it on one), with street level's controls as ever: drag to look round, the arrow keys to walk, ◀ Back up. Over the
   // water it turns red and won't stand. A click on it, not a drag, says what it's for.
-  const peg = document.createElement('div'); peg.id = 'pegman'; peg.title = 'Drag me onto the land to stand there and look around';
+  const peg = document.createElement('div'); peg.id = 'pegman'; peg.title = REG.eye ? 'Drag me onto the land to stand there and look around, or into a capsule of the London Eye to ride it' : 'Drag me onto the land to stand there and look around';
   peg.innerHTML = '<svg viewBox="0 0 24 40" width="22" height="36"><circle cx="12" cy="6" r="5"/><path d="M5 14 Q12 10 19 14 L18 26 L15 26 L14.5 38 L9.5 38 L9 26 L6 26 Z"/></svg>';
   const pst = document.createElement('style');
   pst.textContent = `#pegman { position: fixed; z-index: 31; width: 40px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 8px;
@@ -5248,6 +5299,7 @@ const meDot = (() => {
     #pegfly { position: fixed; z-index: 40; pointer-events: none; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; }
     #pegfly i { width: 18px; height: 6px; border-radius: 50%; background: rgba(0,0,0,0.45); margin-top: -2px; }
     #pegfly.wet svg { fill: #d9534f; } #pegfly.wet i { background: rgba(217,83,79,0.5); }
+    #pegfly.pod svg { fill: #63d08a; } #pegfly.pod i { visibility: hidden; }
     #pegfly b { position: absolute; top: 100%; margin-top: 6px; white-space: nowrap; font: 600 12px system-ui, sans-serif; color: #fff; background: rgba(11,22,38,0.85); padding: 3px 8px; border-radius: 5px; }
     #pegfly b:empty { display: none; }
     #pegnote { position: fixed; z-index: 41; font: 600 12px system-ui, sans-serif; color: #fff; background: rgba(11,22,38,0.9); padding: 6px 10px; border-radius: 6px; max-width: 230px; pointer-events: none; }`;
@@ -5292,18 +5344,23 @@ const meDot = (() => {
     e.preventDefault(); e.stopPropagation();
     const x0 = e.clientX, y0 = e.clientY; let fly = null, hit = null, queued = false, lx = x0, ly = y0;
     peg.setPointerCapture?.(e.pointerId);
-    const look = () => { queued = false; if (!fly) return; hit = landAt(lx, ly);
+    const look = () => { queued = false; if (!fly) return;
+      const pod = air ? null : podNear(lx, ly); fly.classList.toggle('pod', !!pod);   // (v1338: over a capsule of the London Eye, he's in it)
+      fly.style.left = (pod ? pod.x : lx) + 'px'; fly.style.top = (pod ? pod.y + 12 : ly) + 'px';
+      if (pod) { fly.classList.remove('wet'); fly.querySelector('b').textContent = 'Let go to ride in this capsule'; return; }
+      hit = landAt(lx, ly);
       fly.classList.toggle('wet', air ? !!hit && !inRegion(hit.lon, hit.lat) : !!hit && !hit.land); fly.querySelector('b').textContent = air ? (hit ? 'Fly from here' : '') : !hit ? '' : hit.land ? '' : hit.roof ? 'On a roof: drop it in the street' : 'In the water: drop it on land'; };
     const mv = ev => {
       lx = ev.clientX; ly = ev.clientY;
       if (!fly && Math.hypot(lx - x0, ly - y0) > 6) { fly = document.createElement('div'); fly.id = 'pegfly'; fly.innerHTML = peg.innerHTML.replace('width="22" height="36"', 'width="26" height="42"') + '<i></i><b></b>'; document.body.appendChild(fly); peg.style.opacity = '0.35'; }
-      if (fly) { fly.style.left = lx + 'px'; fly.style.top = ly + 'px'; if (!queued) { queued = true; requestAnimationFrame(look); } }
+      if (fly) { if (!fly.classList.contains('pod')) { fly.style.left = lx + 'px'; fly.style.top = ly + 'px'; } if (!queued) { queued = true; requestAnimationFrame(look); } }
     };
     const up = ev => {
       peg.removeEventListener('pointermove', mv); peg.removeEventListener('pointerup', up); peg.removeEventListener('pointercancel', up); peg.style.opacity = '';
       if (!fly) { const r = peg.getBoundingClientRect(); say(air ? 'Drag me anywhere, the river too, and let go: then fly' : 'Drag me onto the land, where you\'d like to stand and look around', r.left, r.top - 52); return; }
       fly.remove(); fly = null;
       if (ev.type === 'pointercancel') return;
+      const pod = air ? null : podNear(ev.clientX, ev.clientY); if (pod) { ridePod(pod.i); return; }
       const h = landAt(ev.clientX, ev.clientY);
       if (!h) return;
       if (air) { groundAt(h.lon, h.lat, 'fly', true).then(ok => { if (!ok) say('That\'s off this map: drop me nearer', ev.clientX, ev.clientY + 12); }); return; }
@@ -5312,7 +5369,7 @@ const meDot = (() => {
     };
     peg.addEventListener('pointermove', mv); peg.addEventListener('pointerup', up); peg.addEventListener('pointercancel', up);
   });
-  window.__meDot = { groundAt, landAt, get fix() { return fix; }, set: (lon, lat) => set(lon, lat, 10), ground: () => { goGround(); return !!ground; }, up: upAgain, get atGround() { return !!ground; }, get state() { return ground; }, walkTo: r => walkTo(r), inB: (x, z) => inBuilding(x, z), get where() { return eye && ground ? { x: wx(eye.lon), z: wz(eye.lat), az: eye.az, inWall: inBuilding(wx(eye.lon), wz(eye.lat)) } : null; } };   // (testing)
+  window.__meDot = { podNear, ridePod, stepOff, get eye() { return eye; }, groundAt, landAt, get fix() { return fix; }, set: (lon, lat) => set(lon, lat, 10), ground: () => { goGround(); return !!ground; }, up: upAgain, get atGround() { return !!ground; }, get state() { return ground; }, walkTo: r => walkTo(r), inB: (x, z) => inBuilding(x, z), get where() { return eye && ground ? { x: wx(eye.lon), z: wz(eye.lat), az: eye.az, inWall: inBuilding(wx(eye.lon), wz(eye.lat)) } : null; } };   // (testing)
   return function update() {
     if (!fix || ground || (nest.on && nest.mode === 'helm') || subway.active) { pillar.visible = false; return; }
     base = Math.max(0, heightAt(fix.lon, fix.lat) || 0);
@@ -5994,7 +6051,7 @@ let lastInput = performance.now();
 const woke = () => { lastInput = performance.now(); };
 for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart']) addEventListener(ev, woke, { passive: true, capture: true });
 const IDLE_MS = 4000, IDLE_STEP = 1000 / 12;
-const busy = () => !!(eye?.goal || drag || anim || follow || nest.on || fly?.on() || picking || walkKeys.size || ground?.turnTo != null || !!(ground?.v && (ground.v.go || ground.v.up || ground.v.turn)) || (ground?.route && !ground.route.arrived)) || performance.now() - lastInput < IDLE_MS;
+const busy = () => !!(eye?.goal || (eye?.pod && eyeWheel.rate > 1) || drag || anim || follow || nest.on || fly?.on() || picking || walkKeys.size || ground?.turnTo != null || !!(ground?.v && (ground.v.go || ground.v.up || ground.v.turn)) || (ground?.route && !ground.route.arrived)) || performance.now() - lastInput < IDLE_MS;
 const nextFrame = () => busy() ? requestAnimationFrame(frame) : setTimeout(() => requestAnimationFrame(frame), IDLE_STEP - 16);
 function frame(now) {
   if (++fpsN === 60) { window.__fps = Math.round(60000 / (performance.now() - fpsT)); fpsN = 0; fpsT = performance.now(); }

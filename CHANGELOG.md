@@ -1,6 +1,6 @@
 # Changelog
 
-## v1338 — Central Park's trees made again, to look real (Ted's Birdseye only)
+## v1339 — Central Park's trees made again, to look real (Ted's Birdseye only)
 
 - Reported: "The trees in Central Park are super fake looking". They were: one bright green, clumps of painted cards on bare
   poles, and no shade. Where they stand, how high and how wide is as it was (lidar).
@@ -11,6 +11,15 @@
 - The sun is traced through the canopy: trees shade each other and the ground, and leaves glow against the light.
 - The ground under them is summer's: the sharp close-up photo is from before the leaves came out, so its bare earth is
   turned to grass where the summer photo is green.
+
+## v1338 — Ride the London Eye (Ted's Birdseye only)
+
+- Asked: "drag the little man into a London Eye ferris wheel car and switch to a POV of looking out from that car". Drag him
+  over the wheel: he turns green on the nearest capsule; let go and you're aboard it, looking out over the river to Westminster.
+- Drag to look round, ↑↓ to walk about the capsule, scroll to zoom. The bar says how high you are and whether you're going up
+  or down. It turns as it does, half an hour round; + hurries it to 5, 15 or 60 times that. 🚪 Step off, or ◀ Back up.
+- The capsule's inside is from photographs: its two white arches and solid ceiling, the ribbed glass ends, rails, slatted
+  oval bench, the doors at the east end. Its small fittings' sizes are by eye; no other passengers aboard yours.
 
 ## v1337 — Central Park's trees, each where it stands (Ted's Birdseye only)
 
