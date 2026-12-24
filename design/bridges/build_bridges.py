@@ -53,7 +53,7 @@ OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private
 # lon); each knot [coord, h] is where the line crosses that coordinate. deck: [coord, h] the top of the deck (h None:
 # the ground); towers/cables/blocks/truss/free likewise by coordinate. `ways`: OSM way ids in order, one list per
 # carriageway; two lists are averaged into one centre line (a bridge carrying both directions side by side).
-GG_ORANGE, BAY_STEEL, STEEL, WHITE, CONCRETE, OLD_STEEL = 0xd2452f, 0xb4bcc0, 0x9aa3a8, 0xd9dde0, 0xbdbab2, 0x7f8a84
+GG_ORANGE, BAY_STEEL, STEEL, WHITE, CONCRETE, OLD_STEEL = 0xe8704c, 0xb4bcc0, 0x9aa3a8, 0xd9dde0, 0xbdbab2, 0x7f8a84
 SPECS = [
     # Boston Harbor (v1139, requested: "add the Boston buildings and the Zakim bridge").
     # Leonard P. Zakim Bunker Hill Memorial Bridge (2003): cable-stayed, I-93 over the Charles. Two inverted-Y towers
