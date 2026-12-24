@@ -11,7 +11,9 @@
 import * as THREE from 'three';
 import { Water } from './lib/three/Water.js';
 import { makeWakes } from './wake3d.js';
-import { PHOTO_SOURCES, REGION3D, LON0, LAT0, MX, MY, wx, wz, readDem, readTopobathy, photo, finePhoto, DETAIL, detailPhoto, showDetail, addCanopy, gridMesh, cliffDem, photoMat, shoreShader, shoreRocks, buildTown, disposeGroup, spruce, broadleaf, TOWN_NIGHT } from './terrain3d.js';
+import { PHOTO_SOURCES, REGION3D, LON0, LAT0, MX, MY, wx, wz, readDem, readTopobathy, photo, finePhoto, DETAIL, detailPhoto, showDetail, addCanopyAway, photoTexture, gridMesh, gridMeshJob, cliffDemJob, photoMat, shoreShader, shoreRocks, buildTown, buildTownJob, disposeGroup, spruce, broadleaf, TOWN_NIGHT } from './terrain3d.js';
+import { sliced, Floats } from './slice.js';
+import { ask } from './groundwork.js';   // (long work in short slices, so the page never holds still for it)
 import { sunPos, SUN, makeSky, makeEnv, glowSprite, flashFor, flashOn, sectorColour, weatherPanel, startConditions, makeTrimmer, cycleLook } from './weather3d.js';
 import { makeSailboat, fleetType } from './sailboat3d.js';
 import { makeAngelique, makeBowdoin } from './angelique3d.js';
@@ -125,7 +127,6 @@ const MIN_DIST = 120, MAX_DIST = 140000;
 // build's land.geojson) is water.
 // (v1191) a region's cliffs (regions3d.js cliffs; design/cliffs): the close-up ground steepened along them, faced with rock
 const cliffsP = REG.cliffs && !EMPTY ? getJSON(`./data/cliffs/${RID}.json`).catch(() => null) : null;
-const chartLandP = REG.chartWater && !EMPTY ? getJSON(`./data/regions/${RID}/land.geojson`).catch(() => null) : null;
 // (v1321) the moored ships (regions3d.js moored): London's ground is 14 by 23 m a cell, so its small docks (St Mary Overie's,
 // the Golden Hinde's) and the river's edge had ground over ships afloat. The cells under each are water.
 const mooredP = REG.moored && !EMPTY ? getJSON(`./data/moored/${REG.moored}.json`).catch(err => { console.warn('[bay3d] moored ships', err); return null; }) : null;
@@ -142,45 +143,11 @@ async function mooredWater(g) {
   }
   return g;
 }
+// (in a worker, groundwork.js: done here it held the page for seconds a tile)
 async function chartWater(g) {
-  const fc = await chartLandP; if (!fc?.features?.length || typeof OffscreenCanvas === 'undefined') return g;
-  const [bw, bs, be, bn] = REG.chartWater, cv = new OffscreenCanvas(g.w, g.h), cx = cv.getContext('2d');
-  cx.fillStyle = '#fff';
-  for (const f of fc.features) for (const poly of f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates) {
-    cx.beginPath();
-    for (const ring of poly) ring.forEach(([lo, la], i) => { const x = (lo - g.west) / g.dx, y = (g.north - la) / g.dy; if (i) cx.lineTo(x, y); else cx.moveTo(x, y); });
-    cx.fill('evenodd');
-  }
-  const px = cx.getImageData(0, 0, g.w, g.h).data;
-  for (let r = 0; r < g.h; r++) {
-    const lat = g.north - (r + 0.5) * g.dy; if (lat < bs || lat > bn) continue;
-    for (let c = 0; c < g.w; c++) {
-      const i = r * g.w + c, lon = g.west + (c + 0.5) * g.dx;
-      if (lon >= bw && lon <= be && g.elev[i] > -3 && g.elev[i] < 1.5 && px[i * 4 + 3] < 128) g.elev[i] = -3;
-    }
-  }
-  if (REG.dryPits) dryPits(g, REG.dryPits);
-  return g;
+  if (!REG.chartWater || EMPTY) return g;
+  g.elev = (await ask({ water: { url: new URL(`./data/regions/${RID}/land.geojson`, location.href).href, box: REG.chartWater, pits: REG.dryPits || 0 }, g })).elev; return g;
 }
-// (v1138, Boston) "water" that's a hollow in the land: the Pike's trench and the city's filled ground read at sea level
-// in 3DEP, as water does, and came out as blue blotches across the South End. Each patch of water closed in by land
-// (not touching the grid's edge) smaller than maxM2 square metres is land again; a real pond that small shows in the
-// photo as itself.
-function dryPits(g, maxM2) {
-  const { w, h, elev } = g, cellM2 = g.dx * 111320 * Math.cos((g.north - g.dy * h / 2) * Math.PI / 180) * g.dy * 111120, maxN = maxM2 / cellM2;
-  const seen = new Uint8Array(w * h), stack = [], comp = [];
-  for (let s = 0; s < w * h; s++) {
-    if (seen[s] || elev[s] !== -3) continue;
-    let edge = false; comp.length = 0; stack.push(s); seen[s] = 1;
-    while (stack.length) {
-      const i = stack.pop(); comp.push(i); const x = i % w, y = (i - x) / w;
-      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) edge = true;
-      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1]) if (j >= 0 && !seen[j] && elev[j] === -3) { seen[j] = 1; stack.push(j); }
-    }
-    if (!edge && comp.length < maxN) for (const i of comp) elev[i] = 0.8;
-  }
-}
-
 // The bay's name on the page, and the switch between the bays (v992): another bay is a fresh page (its own world
 // frame, terrain and traffic), so the switch reloads with ?region=, keeping the embed, Empty Bay and route, and
 // remembers the choice for next time.
@@ -286,8 +253,9 @@ function updateDetail() {
   if (k === DET.key || DET.busy || performance.now() - DET.still < 700) return;
   DET.busy = true; DET.key = k;
   const lon = cx / MX + LON0, lat = LAT0 - cz / MY, hw = S / 2 / MX, hh = S / 2 / MY;
-  finePhoto(lon - hw, lat - hh, lon + hw, lat + hh, Math.min(3200, Math.round(S / 0.15))).then(ph => {   // (v1261: Maine's own 15 cm photos where they fly, else NAIP's 60 cm)
-    if (DET.key !== k) { ph.img.close?.(); return; }
+  finePhoto(lon - hw, lat - hh, lon + hw, lat + hh, Math.min(3200, Math.round(S / 0.15)), true).then(async ph => {   // (v1261: Maine's own 15 cm photos where they fly, else NAIP's 60 cm)
+    if (ph.blob && DET.key === k) ph.tex = await photoTexture(ph, renderer, ANISO, -2e5);
+    if (DET.key !== k) { ph.img?.close?.(); ph.tex?.dispose(); return; }
     showDetail(ph, ANISO); updateCredit();
   }).catch(err => { console.warn('[bay3d] detail photo', err?.name || err); DET.key = ''; }).finally(() => { DET.busy = false; });
 }
@@ -788,7 +756,7 @@ const OV_COLS = Math.ceil((OE - OW) / 0.7 - 1e-9), OV_ROWS = Math.ceil((ON - OS)
 const ovPieces = [];
 for (let i = 0; i < OV_COLS; i++) for (let j = 0; j < OV_ROWS; j++) {
   const w = OW + (OE - OW) * i / OV_COLS, e = OW + (OE - OW) * (i + 1) / OV_COLS, s = OS + (ON - OS) * j / OV_ROWS, n = OS + (ON - OS) * (j + 1) / OV_ROWS;
-  const P = { rect: { west: w, east: e, south: s, north: n }, mesh: null, ph: null, mat: null, photoP: photo(w, s, e, n, OV_COLS * OV_ROWS > 1 ? 2600 : 4000) };   // (pieces a little smaller: six at 4000 px would want ~470 MB of GPU memory) P.photoP.catch(() => {});
+  const P = { rect: { west: w, east: e, south: s, north: n }, mesh: null, ph: null, mat: null, photoP: photo(w, s, e, n, OV_COLS * OV_ROWS > 1 ? 2600 : 4000, true) };   // (pieces a little smaller: six at 4000 px would want ~470 MB of GPU memory) P.photoP.catch(() => {});
   ovPieces.push(P);
 }
 const ovPieceAt = (lon, lat) => ovPieces.find(P => lon >= P.rect.west && lon <= P.rect.east && lat >= P.rect.south && lat <= P.rect.north) || ovPieces[0];
@@ -814,9 +782,9 @@ function heightAt(lon, lat) {
 LOAD.start('photo', null, `0 of ${ovPieces.length}`);
 { let k = 0, bad = 0; const step = ok => { ok ? k++ : bad++; (k + bad === ovPieces.length ? (bad ? LOAD.fail : LOAD.done) : LOAD.start)('photo', null, ovPieces.length > 1 ? `${k} of ${ovPieces.length}` : bad ? 'failed' : ''); };
   for (const P of ovPieces) P.photoP.then(() => step(true), () => step(false)); }
-for (const P of ovPieces) P.photoP.then(ph => {
-  addCanopy(ov, ph, null, BROADLEAF);
-  const mat = seabed(photoMat(ph, ANISO)), m2 = gridMesh(ov, ph, OV_STRIDE, ovPieces.length > 1 ? ownPhoto(mat) : mat, yOf);
+for (const P of ovPieces) P.photoP.then(async ph => {
+  ph.tex = await photoTexture(ph, renderer, ANISO, -3e6, ov, null, BROADLEAF);
+  const mat = seabed(photoMat(ph, ANISO)), m2 = await sliced(gridMeshJob(ov, ph, OV_STRIDE, ovPieces.length > 1 ? ownPhoto(mat) : mat, yOf), 0);
   P.ph = ph; P.mat = m2.material; ovMats.add(P.mat);
   scene.remove(P.mesh); P.mesh.geometry.dispose(); P.mesh = m2; scene.add(m2);
   for (const T of tiles) if (T.state === 'ready') sinkOverview(T, true, P);
@@ -831,7 +799,10 @@ function sinkOverview(T, down, only = null) {
   for (const P of only ? [only] : ovPieces) {
   if (T.e < P.rect.west - 0.01 || T.w > P.rect.east + 0.01 || T.n < P.rect.south - 0.01 || T.s > P.rect.north + 0.01) continue;
   const pos = P.mesh.geometry.attributes.position, gidx = P.mesh.userData.gidx, inset = 0.0006;
-  for (let i = 0; i < gidx.length; i++) {
+  const gw = P.mesh.userData.gw, gh = P.mesh.userData.gh;
+  for (let r = 0; r < gh; r++) {
+  const la = ov.north - (Math.floor(gidx[r * gw] / ov.w) + 0.5) * ov.dy; if (la <= T.s - inset || la >= T.n + inset) continue;   // (a row nowhere near)
+  for (let i = r * gw; i < (r + 1) * gw; i++) {
   const up = t => !!t && (t === T ? down : t.state === 'ready'), at = (lon, lat) => up(tileAt(lon, lat));
     const gi = gidx[i], gx = gi % ov.w, gy = (gi - gx) / ov.w;
     const lon = ov.west + (gx + 0.5) * ov.dx, lat = ov.north - (gy + 0.5) * ov.dy;
@@ -839,7 +810,7 @@ function sinkOverview(T, down, only = null) {
     const t = tileAt(lon, lat), y = yOf ? yOf(ov.elev[gi]) : ov.elev[gi];
     if (up(t) && lon > t.w + inset && lon < t.e - inset && lat > t.s + inset && lat < t.n - inset) pos.setY(i, EMPTY ? -2000 : -40);
     else pos.setY(i, at(lon - inset, lat - inset) && at(lon + inset, lat - inset) && at(lon - inset, lat + inset) && at(lon + inset, lat + inset) ? under(lon, lat, y) - 3 : y);
-  }
+  } }
   pos.needsUpdate = true;
   }
 }
@@ -863,35 +834,44 @@ async function loadTile(T) {
   T.state = 'loading'; T.t0 = performance.now(); const gen = (T.gen = (T.gen || 0) + 1);
   try {
     const M = 0.0002;
-    const photoP = photo(T.w, T.s, T.e, T.n); photoP.catch(() => {});
+    const photoP = photo(T.w, T.s, T.e, T.n, 4000, true); photoP.catch(() => {});
     const dem = await demFor(T.w - M, T.s - M, T.e + M, T.n + M, true);
     if (dem.partial) throw new Error('elevation download failed');   // (v1230: tried again shortly, not drawn as sea)
-    if (cliffsP) cliffDem(dem, (await cliffsP)?.lines);   // (the Palisades as cliffs, rock-faced: v1191)
-    if (T.state !== 'loading' || T.gen !== gen) { photoP.then(ph => ph.img.close?.(), () => {}); return; }
+    if (cliffsP) await sliced(cliffDemJob(dem, (await cliffsP)?.lines), -1e6);   // (the Palisades as cliffs, rock-faced: v1191)
+    if (T.state !== 'loading' || T.gen !== gen) return;
     const rect = { west: T.w, east: T.e, south: T.s, north: T.n };
     // until its own photo comes (the USDA service can take half a minute for a new one), the whole bay's photo and the
     // trees from it, coarser but the right colours, not bare green ground (v1049, requested: "bar harbor is looking a
     // little sparse")
     const OP = ovPieceAt((T.w + T.e) / 2, (T.s + T.n) / 2), ovPh = OP.ph;
     const interim = ovPh && !EMPTY, mat0 = interim ? OP.mat : PLAIN, uvT = interim ? ovPh : rect;
-    if (interim) { addCanopy(dem, ovPh, () => 0, BROADLEAF); T.spots = treeSpots(T, dem); treesDirty = true; }
-    Object.assign(T, { dem, mat: mat0, img: null, photo: 'pending', full: gridMesh(dem, rect, 1, mat0, yOf, uvT), coarse: gridMesh(dem, rect, 4, mat0, yOf, uvT) });
+    const mine = () => T.state === 'loading' && T.gen === gen, near = () => -1e6 + rectDist(T, view.x, view.z), ex = EXAG;   // (the ground before the buildings, the nearest first)
+    if (interim) await addCanopyAway(dem, ovPh, () => 0, BROADLEAF);
+    const full = await sliced(gridMeshJob(dem, rect, 1, mat0, yOf, uvT), near, mine), coarse = full && await sliced(gridMeshJob(dem, rect, 4, mat0, yOf, uvT), near, mine);
+    if (!coarse || !mine()) { full?.geometry.dispose(); coarse?.geometry.dispose(); return; }
+    Object.assign(T, { dem, mat: mat0, photo: 'pending', full, coarse }); if (interim) seatTrees(T); if (EXAG !== ex) queueMicrotask(remeshForExag);   // (the Depth slider moved meanwhile)
     T.full.visible = false; scene.add(T.full, T.coarse); sinkOverview(T, true); T.state = 'ready';
     tracks?.reheight(T.w, T.s, T.e, T.n);   // (the tracks' heights, on the detail ground: v1125)
     freeway?.reheight(T.w, T.s, T.e, T.n);
-    photoP.then(ph => {
-      if (T.state !== 'ready' || T.gen !== gen) { ph.img.close?.(); return; }
-      addCanopy(dem, ph, () => 0, BROADLEAF);   // forest mask only: the 3D trees give the forest its height here
-      T.spots = treeSpots(T, dem); treesDirty = true;
+    photoP.then(async ph => {
+      const still = () => T.state === 'ready' && T.gen === gen;
+      if (!still()) return;
+      ph.tex = await photoTexture(ph, renderer, ANISO, near, dem, () => 0, BROADLEAF);   // (and from it a forest mask only: the 3D trees give the forest its height here)
+      if (!still()) { ph.tex.dispose(); return; }
+      seatTrees(T);
       // (v1246, asked: "do the Bird's-eye shoreline next") the helm view's shore (v1243): rockweed, barnacled granite,
       // pocket beaches and ledge between the tides in the ground's own shader, and granite boulders along the
       // waterline, shown with the fine ground (from the drone or lower); not in Empty Bay, whose ground is the seabed,
       // nor the city bays (SF, New York, Boston), where low ground is filled land and streets, not ledge and weed
       const SHORE = !EMPTY && !REG.armchair && !REG.belowSea;
-      const box = { west: ph.west, east: ph.east, south: ph.south, north: ph.north }; parkRocks?.drop(T); T.box = box;
-      const mat = treeShade(detailPhoto(ownPhoto(SHORE ? shoreShader(seabed(photoMat(ph, ANISO))) : seabed(photoMat(ph, ANISO))))), wasNear = T.full.visible;
+      const box = { west: ph.west, east: ph.east, south: ph.south, north: ph.north }; 
+      const mat = treeShade(detailPhoto(ownPhoto(SHORE ? shoreShader(seabed(photoMat(ph, ANISO))) : seabed(photoMat(ph, ANISO)))));
+      const full = await sliced(gridMeshJob(dem, ph, 1, mat, yOf), near, still), coarse = full && await sliced(gridMeshJob(dem, ph, 4, mat, yOf), near, still);
+      if (coarse) await warm(full);
+      if (!coarse || !still()) { full?.geometry.dispose(); coarse?.geometry.dispose(); mat.map.dispose(); mat.dispose(); return; }
+      parkRocks?.drop(T); T.box = box; const wasNear = T.full.visible;
       scene.remove(T.full, T.coarse); T.full.geometry.dispose(); T.coarse.geometry.dispose();
-      T.full = gridMesh(dem, ph, 1, mat, yOf); T.coarse = gridMesh(dem, ph, 4, mat, yOf);
+      T.full = full; T.coarse = coarse; if (EXAG !== ex) queueMicrotask(remeshForExag);
       T.full.visible = wasNear; T.coarse.visible = !wasNear; scene.add(T.full, T.coarse);
       if (SHORE) {
         T.rocks = shoreRocks(dem, (x, y) => { const lon = dem.west + (x + 0.5) * dem.dx, lat = dem.north - (y + 0.5) * dem.dy;
@@ -900,7 +880,7 @@ async function loadTile(T) {
         if (T.rocks.length) scene.add(...T.rocks);
         T.ph = { west: ph.west, east: ph.east, south: ph.south, north: ph.north }; planPatches(T);
       }
-      T.mat = mat; T.img = ph.img; T.photo = 'done'; try { updateCredit(); } catch (_) {}   // (the photos' source, v1117)
+      T.mat = mat; T.photo = 'done'; try { updateCredit(); } catch (_) {}   // (the photos' source, v1117)
     }).catch(err => { console.warn('[bay3d] photo failed', T, err); T.photo = 'failed'; });
   } catch (err) { if (T.gen !== gen) return; console.warn('[bay3d] tile failed', T, err); T.state = 'failed'; T.t0 = performance.now(); }
 }
@@ -1074,9 +1054,9 @@ function dropTile(T) {
   if (T.rocks) { for (const r of T.rocks) { scene.remove(r); r.dispose(); } T.rocks = null; }
   dropPatches(T); parkRocks?.drop(T);
   if (T.mat !== PLAIN && !ovMats.has(T.mat)) { T.mat.map.dispose(); T.mat.dispose(); }   // (the whole bay's is shared)
-  T.img?.close?.(); sinkOverview(T, false);
+  sinkOverview(T, false);
   if (T.spots) { T.spots = null; treesDirty = true; }
-  Object.assign(T, { state: 'idle', full: null, coarse: null, dem: null, mat: null, img: null, photo: null });
+  Object.assign(T, { state: 'idle', full: null, coarse: null, dem: null, mat: null, photo: null });
   tracks?.reheight(T.w, T.s, T.e, T.n);   // (back on the whole bay's ground)
   freeway?.reheight(T.w, T.s, T.e, T.n);
 }
@@ -1087,10 +1067,17 @@ function dropTile(T) {
 const SP = 10;   // floats per tree: x, y, z, height, radius, turn, r, g, b, chance
 // (v1118, a SMART train hidden in trees standing on her line: none within 9 m of a railway track, once the tracks are in)
 let trackNear = null, roadNear = null, tracks = null, freeway = null;   // (tracks: the railway drawn, v1125, track3d.js; freeway: the freeways' traffic, v1145, traffic3d.js; not `traffic`, the boats')
-function treeSpots(T, dem) {
+// a tile's trees placed (again), in slices, the last asked for standing
+async function seatTrees(T) {
+  const dem = T.dem, k = T.seat = (T.seat || 0) + 1, on = () => T.seat === k && T.dem === dem;
+  const S = await sliced(treeSpots(T, dem), () => -3e5 + rectDist(T, view.x, view.z), on);
+  if (S && on()) { T.spots = S; treesDirty = true; }
+}
+const seatAll = () => { for (const T of tiles) if (T.state === 'ready' && T.dem?.canopy) seatTrees(T); treesDirty = true; };
+function* treeSpots(T, dem) {
   let seed = Math.round((T.w + 200) * 1e4 + T.s * 1e3); const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const out = [];
-  for (let y = 1; y < dem.h - 1; y++) for (let x = 1; x < dem.w - 1; x++) {
+  const out = new Floats();
+  for (let y = 1; y < dem.h - 1; y++) { if (y % 4 === 0) yield; for (let x = 1; x < dem.w - 1; x++) {
     const i = y * dem.w + x;
     if (dem.elev[i] <= 0.6 || dem.canopy[i] < 0.45 || dem.rock?.[i] > 0.25) continue;   // (none on a cliff's face: v1191)
     const lon = dem.west + (x + rnd()) * dem.dx, lat = dem.north - (y + rnd()) * dem.dy;
@@ -1106,27 +1093,42 @@ function treeSpots(T, dem) {
     const hgt = 9 + rnd() * 10;
     out.push(wx(lon), dem.elev[i] - 0.5, wz(lat), hgt, hgt * (0.19 + rnd() * 0.08), rnd() * 6.28,
       0.055 + rnd() * 0.035, 0.09 + rnd() * 0.05, 0.07 + rnd() * 0.03, rnd());
-  }
-  const S = Float32Array.from(out); parkRocks?.seat(S, SP); return S;
+  } }
+  const S = yield* out.done(); parkRocks?.seat(S, SP); return S;
+}
+// what's about to be drawn for the first time, its shaders made ready beforehand, side by side in the graphics driver: asked
+// for at its first drawing, the page waits on each in turn. Both ways it's drawn: in the view, and in the water's mirror
+// (which has no tone mapping of its own, so shaders of its own). Never waited on for more than 3 s.
+const mirrorish = new THREE.WebGLRenderTarget(1, 1);
+async function warm(o) {
+  try {
+    const was = renderer.getRenderTarget(), ready = [renderer.compileAsync(o, camera, scene)];
+    await Promise.race([ready[0], new Promise(ok => setTimeout(ok, 3000))]);
+    renderer.setRenderTarget(mirrorish); try { ready.push(renderer.compileAsync(o, camera, scene)); } finally { renderer.setRenderTarget(was); }
+    await Promise.race([ready[1], new Promise(ok => setTimeout(ok, 3000))]);
+  } catch (err) { console.warn('[bay3d] shaders', err); }
 }
 const roadCells = [];   // (v1263: no trees in a village's roads; townStreets)
 const TREE_CAP = 60000, NEAR_TREE = 600;
 const TREES = (() => {
   const { detailed, simple, mat } = BROADLEAF ? broadleaf() : spruce();
   const mk = geo => { const m = new THREE.InstancedMesh(geo, mat, TREE_CAP); m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); return m; };
-  return { near: mk(detailed), far: mk(simple), K: 900, at: null };
+  return { near: mk(detailed), far: mk(simple), K: 900, at: null, did: -1e9, tune: false };
 })();
 let treesDirty = false, treeFogCut = -Infinity;   // above a fog bank, trees standing in it are hidden (v871)
 function updateTrees() {
   const cp = camera.position, on = view.dist < DETAIL_BELOW;
-  if (parkTrees) { if (treesDirty) { parkTrees.dirty(); parkWater?.dirty(); } parkTrees.update(camera, on, treeFogCut); }
   const moved = !TREES.at || Math.hypot(cp.x - TREES.at.x, cp.y - TREES.at.y, cp.z - TREES.at.z) > Math.max(40, view.dist * 0.06);
-  if (!treesDirty && !moved) return;
-  treesDirty = false; TREES.at = cp.clone();
+  // (while the ground's coming in something changes several times a second, each time every tree again: at most every
+  // 1.2 s then, unless you've moved)
+  const due = treesDirty && (TREES.tune || performance.now() - TREES.did > 1200);
+  if (parkTrees) { if (due && !TREES.tune) { parkTrees.dirty(); parkWater?.dirty(); } parkTrees.update(camera, on, treeFogCut); }
+  if (!due && !moved) return;
+  if (due) { treesDirty = TREES.tune = false; TREES.did = performance.now(); } TREES.at = cp.clone();
   let nN = 0, nF = 0;
   if (on) {
     const R = clamp(view.dist * 2.4, 1500, 6000), K2 = TREES.K * TREES.K;
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pv = new THREE.Vector3(), col = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
+    for (const mesh of [TREES.near, TREES.far]) mesh.instanceColor ||= new THREE.InstancedBufferAttribute(new Float32Array(TREE_CAP * 3).fill(1), 3);
     let wanted = 0;
     for (const T of tiles) {
       if (!T.spots || rectDist(T, view.x, view.z) > R) continue;
@@ -1137,18 +1139,20 @@ function updateTrees() {
         if (A[i + 9] > keep || A[i + 1] < treeFogCut) continue;
         if (CLEARINGS.length && inClearing(A[i], A[i + 2])) continue;   // (v1260: a landmark's lawn)
         if (roadCells.length) { const k = `${Math.floor(A[i] / 4)},${Math.floor(A[i + 2] / 4)}`; if (roadCells.some(C => C.has(k))) continue; }
-        if (Math.hypot(A[i] - view.x, A[i + 2] - view.z) > R) continue;
+        { const ex = A[i] - view.x, ez = A[i + 2] - view.z; if (ex * ex + ez * ez > R * R) continue; }
         wanted++;
         const near = d2 < NEAR_TREE * NEAR_TREE, mesh = near ? TREES.near : TREES.far, k = near ? nN : nF;
         if (k >= TREE_CAP) continue;
         const wide = Math.min(2.5, 1 / Math.sqrt(keep));
-        pv.set(A[i], A[i + 1], A[i + 2]); sc.set(A[i + 4] * wide, A[i + 3], A[i + 4] * wide); q.setFromAxisAngle(up, A[i + 5]);
-        mesh.setMatrixAt(k, m.compose(pv, q, sc)); mesh.setColorAt(k, col.setRGB(A[i + 6], A[i + 7], A[i + 8]));
+        // (written straight in: turned about the upright, scaled, stood in its place)
+        const M = mesh.instanceMatrix.array, o = k * 16, w = A[i + 4] * wide, c = Math.cos(A[i + 5]) * w, s = Math.sin(A[i + 5]) * w;
+        M[o] = c; M[o + 2] = -s; M[o + 5] = A[i + 3]; M[o + 8] = s; M[o + 10] = c; M[o + 12] = A[i]; M[o + 13] = A[i + 1]; M[o + 14] = A[i + 2]; M[o + 15] = 1;
+        const C = mesh.instanceColor.array, j = k * 3; C[j] = A[i + 6]; C[j + 1] = A[i + 7]; C[j + 2] = A[i + 8];
         if (near) nN++; else nF++;
       }
     }
     // keep the total near the cap: thin harder next time if over, less if well under
-    if (wanted > TREE_CAP * 1.6) TREES.K *= 0.85; else if (wanted < TREE_CAP * 0.6 && TREES.K < 1800) { TREES.K *= 1.15; treesDirty = true; }
+    if (wanted > TREE_CAP * 1.6) TREES.K *= 0.85; else if (wanted < TREE_CAP * 0.6 && TREES.K < 1800) { TREES.K *= 1.15; treesDirty = TREES.tune = true; }
   }
   for (const [mesh, n] of [[TREES.near, nN], [TREES.far, nF]]) {
     mesh.count = n; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -1236,7 +1240,7 @@ if (REG.parkRocks && !EMPTY && !NYCLIVE) import('./parkrocks3d.js').then(m => m.
 // and its trees (asked: "start on the trees"): each one where the city's lidar has it (parktrees3d.js; design/parks/build_trees.py)
 if (REG.parkTrees && !EMPTY && !NYCLIVE) Promise.all([import('./parktrees3d.js'), pondsP]).then(([m, P]) => m.makeParkTrees({ scene, renderer, shrubs: P && { list: P[1].shrubs, west: P[1].west, south: P[1].south }, sun: () => dl.position, shade: SHADE, url: `./data/trees/${REG.parkTrees}`, wx, wz, aniso: ANISO,
   ground: (x, z) => tiles.some(T => T.state === 'ready' && x >= T.x0 && x < T.x1 && z >= T.z0 && z < T.z1) ? heightAt(lonOf(x), latOf(z)) : null })).then(p => {
-  parkTrees = p; for (const T of tiles) if (T.state === 'ready' && T.dem?.canopy) T.spots = treeSpots(T, T.dem); treesDirty = true; try { updateCredit(); } catch (_) {}
+  parkTrees = p; seatAll(); try { updateCredit(); } catch (_) {}
 }).catch(err => console.warn('[bay3d] park trees', err));
 // and its lakes and ponds (asked: "start on the Lake"): their real shores and levels, mirroring what's round them (parkwater3d.js)
 const drawnGround = (x, z) => {   // the ground as the fine tile draws it (gridMesh's two triangles a cell)
@@ -1314,22 +1318,29 @@ if (!EMPTY) for (const id of REG.airports || []) (async () => {
     const ap = AC.makeAirport({ data: d, wx, wz, heightAt: hAt }); ap.credit = d.credit; scene.add(ap.group); airports.push(ap); updateCredit(); LOAD.done('airport', null, id.toUpperCase());
   } catch (err) { LOAD.fail('airport', null, 'failed'); console.warn('[bay3d] airport', id, err); }
 })();
+const arriving = [];   // (a district's pieces, one brought in a frame: frame())
 async function loadTown(t) {
-  t.state = 'loading'; townsLoading++;
+  t.state = 'loading'; townsLoading++; const gen = (t.gen = (t.gen || 0) + 1);
   try {
     const T = t.data || (t.data = await getJSON(`./data/buildings/${t.file}`));
-    if (t.state !== 'loading') return;
-    await slipsReady; if (t.state !== 'loading') return;
+    if (t.state !== 'loading' || t.gen !== gen) return;
+    await slipsReady; if (t.state !== 'loading' || t.gen !== gen) return;
     const near = pr => slips.some(sl => pr.p.some(([lo, la]) => inSlip(sl, wx(lo), wz(la))));   // (within a slip's piers, v949)
-    t.group = buildTown(slips.length ? { ...T, piers: T.piers.filter(pr => !near(pr)) } : T);
+    const mine = () => t.state === 'loading' && t.gen === gen, pri = () => Math.hypot(t.x - view.x, t.z - view.z);   // (the nearest district first)
+    const group = await sliced(buildTownJob(slips.length ? { ...T, piers: T.piers.filter(pr => !near(pr)) } : T), pri, mine);
+    const roofs = group && await sliced(roofGrid(T), pri, mine), foot = roofs && await sliced(footIndex(T), pri, mine);
+    if (foot && mine()) await warm(group);
+    if (!foot || !mine()) { if (group) disposeGroup(group); return; }
+    t.group = group;
     for (const h of moorings?.harbors || []) if (h.spots && Math.hypot(h.x - t.x, h.z - t.z) < 4000) moorings.relayout(h);   // lay them out again clear of its piers
     if (T.buildings.some(b => b.lm)) treesDirty = true;   // (its landmarks' clearings, v1260)
     t.lmLbl = T.buildings.filter(b => b.lbl).map(b => { const [lo, la] = b.at || b.in?.at || b.ch?.[0]?.[0] || b.p[0]; return { text: b.n, x: wx(lo), y: (b.g || 0) + Math.max(b.r || 0, 4) + 6, z: wz(la) }; });   // (v1260: its landmarks' names, close in)
-    t.roofs = roofGrid(T);   // (for the ride cameras, v1140)
-    t.foot = footIndex(T);   // (v1194: a bus's street cameras, wall by wall)
+    t.roofs = roofs;   // (for the ride cameras, v1140)
+    t.foot = foot;   // (v1194: a bus's street cameras, wall by wall)
+    for (const m of t.group.children) if (m.userData.part) { m.visible = false; arriving.push(m); }
     t.credit = T.credit || ''; scene.add(t.group); t.state = 'ready'; updateCredit();
     if ((REG.streets && AC?.makeStreets) || t.roads) townStreets(t, T).catch(err => console.warn('[bay3d] streets', t.file, err));   // (v1263: a town with its streets built, index.json "roads": 1, loads only streets3d.js)
-  } catch (err) { console.warn('[bay3d] town', t.file, err); t.state = 'failed'; }
+  } catch (err) { console.warn('[bay3d] town', t.file, err); if (t.gen === gen) t.state = 'failed'; }
   finally { townsLoading--; }
 }
 // (v1193) a town's streets (streets3d.js, www/data/streets/; regions3d.js streets): laid on the 10 m ground, as the detail
@@ -1342,7 +1353,7 @@ async function townStreets(t, T) {
   t.streetRaw = data;   // (v1214: for walking directions, kept)
   t.junctions = junctionsOf(data);   // (v1209: the cross streets, for a followed bus's street signs)
   const [w, s, e, n] = T.bbox, M = 0.003, dem = await demFor(w - M, s - M, e + M, n + M, true);
-  if (cliffsP) cliffDem(dem, (await cliffsP)?.lines);
+  if (cliffsP) await sliced(cliffDemJob(dem, (await cliffsP)?.lines), -1e5);
   if (!t.group || t.state !== 'ready') return;
   const hAt = (lon, lat) => { const c = (lon - dem.west) / dem.dx - 0.5, r = (dem.north - lat) / dem.dy - 0.5; if (c < 0 || r < 0 || c >= dem.w - 1 || r >= dem.h - 1) return heightAt(lon, lat);
     const ci = Math.floor(c), ri = Math.floor(r), fc = c - ci, fr = r - ri, i = ri * dem.w + ci, E = dem.elev;
@@ -1352,7 +1363,7 @@ async function townStreets(t, T) {
   const F = await furnP, inT = ([lo, la]) => lo >= w - M && lo <= e + M && la >= s - M && la <= n + M;
   const furn = F ? { shelters: F.shelters.filter(inT), newsstands: F.newsstands.filter(inT) } : null;
   if (!t.group || t.state !== 'ready') return;
-  const makeStreets = AC?.makeStreets || (await (streetsMod ??= import('./streets3d.js'))).makeStreets; if (!t.group || t.state !== 'ready') return;
+  const makeStreetsJob = AC?.makeStreetsJob || (await (streetsMod ??= import('./streets3d.js'))).makeStreetsJob; if (!t.group || t.state !== 'ready') return;
   if (t.roads) {   // (v1263) a village's roads: 4 m cells the roadway and its sidewalks cover, kept clear of the photo's trees
     const C = new Set();
     for (const r of data.ways) { const R = r.w / 2 + (r.sw ? 4.2 : 0.5), P = r.p.map(([lo, la]) => [wx(lo), wz(la)]);
@@ -1361,7 +1372,10 @@ async function townStreets(t, T) {
           for (let dx = -R; dx <= R; dx += 2) for (let dz = -R; dz <= R; dz += 2) if (dx * dx + dz * dz <= R * R) C.add(`${Math.floor((x + dx) / 4)},${Math.floor((z + dz) / 4)}`); } } }
     roadCells.push(C); treesDirty = true;
   }
-  t.streets = makeStreets({ data, wx, wz, hAt, lonOf, latOf, furn }).group; t.streets.visible = streetsShown(t); t.group.add(t.streets);
+  const group = t.group, made = await sliced(makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn }), () => 1e4 + Math.hypot(t.x - view.x, t.z - view.z), () => t.group === group);   // (after the buildings)
+  if (made && t.group === group) await warm(made.group);
+  if (!made) return; if (t.group !== group) { disposeGroup(made.group); return; }
+  t.streets = made.group; t.streets.visible = streetsShown(t); t.group.add(t.streets);
 }
 // (v1194, reported riding a bus: "in cab view sometimes the bus is on the sidewalk or on the wrong side of the street"):
 // a bus's GPS is good to 10-20 m, and she was drawn where it put her, so across the double yellow or on the pavement.
@@ -1536,15 +1550,19 @@ function streetsShown(t) {
   return Math.hypot(x - view.x, z - view.z) < 2500;
 }
 function updateTowns() {
+  const want = [];
   for (const t of townList) {
     if (t.streets) t.streets.visible = streetsShown(t);
     const d = Math.hypot(t.x - view.x, t.z - view.z);
-    if (t.state === 'idle' && d < 5000 && view.dist < 9000) loadTown(t);
+    if (t.state === 'idle' && d < 5000 && view.dist < 9000) want.push([d, t]);
     else if ((t.state === 'ready' || t.state === 'loading') && (d > 9000 || view.dist > 16000)) {
       if (t.group) { scene.remove(t.group); disposeGroup(t.group); t.group = null; t.streets = null; t.lanes = null; }
       t.state = 'idle'; updateCredit();
     }
   }
+  // (the nearest first, three at a time: a dozen of New York's unpacked and built at once was gigabytes, and a small Mac's
+  // memory swapping to disk is a freeze of its own)
+  if (want.length && townsLoading < 3) { want.sort((a, b) => a[0] - b[0]); for (const [, t] of want) { if (townsLoading >= 3) break; loadTown(t); } }
 }
 // Where to look at a town from: tries twelve headings and keeps the one with the most land just
 // beyond the waterfront (the town) and the least under the camera and the line in (so it sits
@@ -2271,9 +2289,11 @@ function insidePlane(v, inside) {
 // loaded towns' roofs, the highest in each 25 m cell, and a ride camera kept where it can see her: round her to the
 // nearest bearing with no roof between, else up over the roofs looking down
 const ROOF_CELL = 25, roofKey = (x, z) => `${Math.floor(x / ROOF_CELL)},${Math.floor(z / ROOF_CELL)}`;
-function roofGrid(T) {
+function* roofGrid(T) {   // (a job for sliced())
   const G = new Map();
+  let k0 = 0;
   for (const b of T.buildings || []) {
+    if (++k0 % 64 === 0) yield;
     if (!b.e && !b.r) continue;   // (v1261: a landmark that's no building, the falls' pond, the amphitheatre's lawn: walk on it)
     const top = (b.g ?? 0) + (b.r ?? 0); let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (const [lo, la] of b.p) { const x = wx(lo), z = wz(la); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
@@ -2289,9 +2309,11 @@ roofCheck = roofAt;   // (placeCamera's, above: v1156)
 // view so I can see the bus"): the roof grid's 25 m squares count most of a city street as roof, so a camera in the street
 // needs the walls themselves. A 50 m hash of each area's footprints, and whether a point's inside one.
 const FOOT_CELL = 50, footKey = (x, z) => `${Math.floor(x / FOOT_CELL)},${Math.floor(z / FOOT_CELL)}`;
-function footIndex(T) {
+function* footIndex(T) {   // (a job for sliced())
   const F = new Map();
+  let k0 = 0;
   for (const b of T.buildings || []) {
+    if (++k0 % 64 === 0) yield;
     if (!b.e && !b.r) continue;   // (v1261: a landmark that's no building, the falls' pond, the amphitheatre's lawn: walk on it)
     const xs = b.p.map(([lo]) => wx(lo)), zs = b.p.map(([, la]) => wz(la));
     const r = { xs, zs, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
@@ -3955,21 +3977,22 @@ function buildArmchair() {
   // (v1186) and the city's buses, live from MTA Bus Time, all in one instanced mesh
   if (RID === 'new-york-harbor') rail = AC.withBuses(rail, AC.makeMtaBuses({ scene, wx, wz, heightAt, laneAt, bbox: OVERVIEW, roadDecks: () => bridges?.roadDecks, onCount: () => syncLiveBtn(), focus: moverFocus, riding: () => nest.on ? nest.v : null, onDrop: moverGone }), AC.makeBuses({ scene, wx, wz, heightAt, laneAt, clockMin, roadDecks: () => bridges?.roadDecks, onCount: () => syncLiveBtn(), focus: moverFocus, onDrop: moverGone,
     // (her road kept clear of trees, as the tracks are: the tiles already in, their trees placed again)
-    onRoad: f => { roadNear = f; for (const T of tiles) if (T.state === 'ready' && T.dem?.canopy) { T.spots = treeSpots(T, T.dem); treesDirty = true; } } }));
+    onRoad: f => { roadNear = f; seatAll(); } }));
   if (REG.rail) LOAD.start('tracks');
   if (REG.rail) getJSON(`./data/rail/${REG.rail}.json`).then(d => {
     LOAD.done('tracks', null, `${d.lines.length.toLocaleString()} pieces`);
     rail.setTracks(d.lines, d.tunnel, d.metro); trackNear = rail.nearTrack;   // (v1138: and which are tunnels: the T underground)
     // (v1125, requested: "I'd like to show the tracks"): drawn, bridges and all; the trains ride on their heights
     if (!EMPTY) { tracks = AC.makeTracks({ scene, lines: d.lines, bridge: d.bridge, tunnel: d.tunnel, elev: d.elev, wx, wz, heightAt }); rail.setTrackY(tracks.yAt); if (bridges?.railDecks) tracks.setDecks(bridges.railDecks, bridges.roadDecks); }   // (v1155: New York's els, d.elev)
-    for (const T of tiles) if (T.state === 'ready' && T.dem?.canopy) { T.spots = treeSpots(T, T.dem); treesDirty = true; }   // (tiles in before the tracks)
+    seatAll();   // (tiles in before the tracks)
   }).catch(err => { LOAD.fail('tracks', null, 'failed'); console.warn('[bay3d] rail tracks', err); });
   // the freeways' traffic (v1128, requested: "put car traffic in each direction on the freeway"), at Caltrans's signs' speeds
   if (REG.roads && !EMPTY) LOAD.start('roads');
   if (REG.roads && !EMPTY) AC.makeTraffic({ scene, rid: REG.roads, wx, wz, heightAt, clockMin: () => clockMin(), eye: camera.position }).then(T => {
     LOAD.done('roads'); if (!T) return; freeway = T; updateCredit(); if (bridges?.roadDecks) T.setDecks(bridges.roadDecks); try { T.night(env.lightsK); } catch (_) {}
   }).catch(err => { LOAD.fail('roads', null, 'failed'); console.warn('[bay3d] traffic', err); });
-  if (REG.rail && !REG.railFeed) getJSON(`./data/rail/${REG.rail}-trips.json`).then(d => rail.setTrips(d)).catch(err => console.warn('[bay3d] rail timetables', err));   // (v1117: each train's origin, destination and ETA)   // (v1116: each train on her track)
+  // (only the Bay's railroads need one: New York's and Boston's say themselves where each train's bound, and it was asked for and missed there)
+  if (REG.railTrips) getJSON(`./data/rail/${REG.rail}-trips.json`).then(d => rail.setTrips(d)).catch(err => console.warn('[bay3d] rail timetables', err));   // (v1117: each train's origin, destination and ETA)   // (v1116: each train on her track)
   // the tunnel she's in, when riding a train underground (v1149): Cab, Ahead, Side and Behind look round her in it
   subway = AC.makeSubway({ scene, rail, platforms: REG.rail ? () => getJSON(`./data/rail/${REG.rail}-platforms.json`) : null });   // (v1152: the real platforms, fetched at the first station)
 }
@@ -6275,6 +6298,7 @@ function frame(now) {
   if (subway.active) subway.render(renderer, camera); else renderer.render(scene, camera);
   { const gv = nest.on ? (nest.mode === 'drone' ? nest.v : null) : follow;   // (v1150) her ghost, from the Drone or following her, while she's underground
     if (gv?.kind === 'rail' && gv.under && !subway.active) subway.ghost(renderer, camera, gv); }
+  if (arriving.length) arriving.shift().visible = true;
   updateLabels(); updateLiveMarks(); meDot(); updateStreetSigns(performance.now()); updateReadout();
   nextFrame();
 }
@@ -6284,7 +6308,7 @@ function frame(now) {
 wxPanel = weatherPanel({ host: document.getElementById('scale'), panelParent: document.body, where: () => [lonOf(view.x), latOf(view.z)], pick: c => { if ('time' in c) simClock.light = false; applyConditions(c); } });
 applyConditions(startConditions(params));
 statusEl.hidden = true;
-requestAnimationFrame(frame);
+warm(scene).then(() => requestAnimationFrame(frame));
 window.__bay3d = {   // for AudioChart (returning to the chart where you were) and for testing
   get parkWater() { return parkWater; }, get parkBridges() { return parkBridges; }, drawnGround,
   // Clear Screen on the chart (v953): drop the route's waypoints and line, as the chart drops its routes

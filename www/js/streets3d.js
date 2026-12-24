@@ -6,6 +6,7 @@
 // (a ladder of white bars across the roadway). Draped on the 10 m ground (hAt: its height, interpolated), a little above
 // it, so the ground's own photo of the street shows nowhere. Part of the armchair layer (bay3d.js loadArmchair).
 import * as THREE from 'three';
+import { now, Floats, normals, sphere } from './slice.js';
 
 const CITY_WALK = 4.2, STEP = 7;   // a sidewalk's width (m); the most between heights along a road
 let MATS = null;
@@ -203,7 +204,8 @@ function sides(Q) {
 }
 
 // → { group } (y up, the ground's own frame); data: the area's streets; hAt(lon, lat): the ground's height
-export function makeStreets({ data, wx, wz, hAt, lonOf, latOf, furn = null }) {
+export const makeStreets = o => now(makeStreetsJob(o));   // (makeStreetsJob: the same as a job for slice.js's sliced())
+export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null }) {
   // (v1263) a Maine village's streets (data.style 'village', build_streets.py STYLE=village): sidewalks only where the data
   // gives them (r.sw: b both, l left, r right), and none of the city's meters or litter baskets; a through road (Route 1,
   // tagged trunk) is a street with its double yellow, not an expressway; a side street has no centre line
@@ -213,7 +215,7 @@ export function makeStreets({ data, wx, wz, hAt, lonOf, latOf, furn = null }) {
   const UK = data.style === 'uk', SIDEWALK = UK ? 3 : CITY_WALK, NOX = UK ? 1.2 : 4.2;
   const M = mats(), lift = { walk: 0.45, road: 0.3, paint: 0.36, mall: 0.47 };   // (v1199: the sidewalks 15 cm over the roadway, on their kerbs)
   const trees = [], benches = [], lights = [], hydrants = [], meters = [], bins = [];
-  const B = { walk: [[], [], []], road: [[], [], []], paint: [[], [], [], []], mall: [[], [], []], curb: [[], [], []] };   // positions, uvs or colours, indices
+  const buf = () => [new Floats(), new Floats(), new Floats(Uint32Array)], B = { walk: buf(), road: buf(), paint: buf(), mall: buf(), curb: buf() };   // positions, uvs or colours, indices
   // (v1269) a village's short bridges (r.b, build_streets.py): level from bank to bank, the deck straight from one end's
   // ground to the other's, not draped down into the river's gorge; anything within one's width rides on it
   const decks = data.ways.filter(r => r.b && r.p.length >= 2).map(r => {
@@ -254,7 +256,7 @@ export function makeStreets({ data, wx, wz, hAt, lonOf, latOf, furn = null }) {
     for (let k = 0; k + 1 < pts.length; k++) { const a = base + k * 2; if (o1 < o0) idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); else idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   }
   const WHITE = [0.86, 0.86, 0.82], YELLOW = [0.86, 0.66, 0.16], PAD = [0.55, 0.2, 0.15];   // (PAD: a kerb ramp's warning pad, brick red)
-  const W = data.ways.filter(r => r.p.length >= 2).map(r => { const Q = resample(r.p.map(([lo, la]) => ({ x: wx(lo), z: wz(la) })), new Map(r.j || [])); return { r, Q, N: sides(Q) }; });
+  const W = []; for (const r of data.ways) if (r.p.length >= 2) { const Q = resample(r.p.map(([lo, la]) => ({ x: wx(lo), z: wz(la) })), new Map(r.j || [])); W.push({ r, Q, N: sides(Q) }); if (W.length % 32 === 0) yield; }
   // where each road's own points are, with the ways off them (her points' neighbours): a crossing street's side
   const ends = new Map();
   for (const { r, Q } of W) for (let i = 0; i < Q.length; i++) if (Q[i].j !== false) {   // (her own points, not resampled ones)
@@ -262,7 +264,9 @@ export function makeStreets({ data, wx, wz, hAt, lonOf, latOf, furn = null }) {
     for (const b of [Q[i - 1], Q[i + 1]]) if (b) { const L = Math.hypot(b.x - Q[i].x, b.z - Q[i].z) || 1; list.push({ r, dx: (b.x - Q[i].x) / L, dz: (b.z - Q[i].z) / L }); }
   }
   const byName = new Map(); for (const w of W) if (w.r.o && w.r.n) (byName.get(w.r.n) || byName.set(w.r.n, []).get(w.r.n)).push(w);
+  let laid = 0;
   for (const { r, Q, N } of W) {
+    if (++laid % 4 === 0) yield;
     const L = Q.at(-1).s;
     const hw = r.w / 2, big = r.c === 'mot' || (r.c === 'tru' && !V), svc = r.c === 'ser', bare = (V || UK) && !r.sw;
     const gap = r.o && r.n && !big ? twinGap(r, Q, N, byName) : 0, mall = gap / 2 > hw + 1 ? gap / 2 : 0;   // (her half of the mall, on her left)
@@ -357,15 +361,15 @@ export function makeStreets({ data, wx, wz, hAt, lonOf, latOf, furn = null }) {
     }
   }
   const group = new THREE.Group(); group.name = 'streets';
-  const mesh = (buf, mat, colours) => {
+  function* mesh(buf, mat, colours) {
     const [pos, aux, idx] = buf; if (!idx.length) return;
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute(colours ? 'color' : 'uv', new THREE.Float32BufferAttribute(aux, colours ? 3 : 2));
-    g.setIndex(idx); g.computeVertexNormals();
+    g.setAttribute('position', new THREE.BufferAttribute(yield* pos.done(), 3));
+    g.setAttribute(colours ? 'color' : 'uv', new THREE.BufferAttribute(yield* aux.done(), colours ? 3 : 2));
+    g.setIndex(new THREE.BufferAttribute(yield* idx.done(), 1)); yield* normals(g); yield* sphere(g);
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; group.add(m);
-  };
-  mesh(B.walk, M.walk); mesh(B.road, M.road); mesh(B.paint, M.paint, true); mesh(B.mall, M.mall); mesh(B.curb, M.curb);
+  }
+  yield* mesh(B.walk, M.walk); yield* mesh(B.road, M.road); yield* mesh(B.paint, M.paint, true); yield* mesh(B.mall, M.mall); yield* mesh(B.curb, M.curb);
   // the mall's trees and benches: instanced, on the ground there
   if (trees.length || benches.length) {
     const F = furniture(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
@@ -388,6 +392,7 @@ export function makeStreets({ data, wx, wz, hAt, lonOf, latOf, furn = null }) {
   // (v1200, asked: "add newsstands and bus stop shelters to the sidewalks") the city's own: each on the sidewalk of the
   // street the city lists it on (its name matched, else the nearest), the shelter open to the kerb, the newsstand's window
   // to the sidewalk; the lights, meters, hydrants and baskets moved out of their way
+  yield;
   const shelters = [], stands = [];
   const stairs = [], lifts = [];
   if (furn && (furn.shelters.length || furn.newsstands.length || furn.subway?.length)) {
@@ -421,6 +426,7 @@ export function makeStreets({ data, wx, wz, hAt, lonOf, latOf, furn = null }) {
     for (const list of [lights, hydrants, meters, bins]) { const keep = list.filter(away); list.length = 0; list.push(...keep); }
   }
   // the street lights and hydrants (v1199): instanced, on the sidewalk; a light's arm out over her roadway
+  yield;
   if (shelters.length || stands.length || stairs.length || lifts.length) {
     const F = furniture(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), Y = new THREE.Vector3(0, 1, 0), GREEN = new THREE.Color(0.25, 1, 0.35), RED = new THREE.Color(1, 0.18, 0.12);
     for (const [list, geo, mat] of [[shelters, F.shelter, F.mat], [shelters, F.glass, F.glassMat], [stands, F.newsstand, F.mat], [stairs, F.stair, F.mat], [stairs, F.globe, F.globeMat], [lifts, F.elevator, F.mat], [lifts, F.elGlass, F.glassMat]]) {

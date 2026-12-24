@@ -5,6 +5,7 @@
 // with its depth and its slopes, so the light and its neighbours fall on it as on the real one. The sun is traced through
 // the whole canopy: a crown shades the next, and the ground. Part of the armchair layer (bay3d.js loads it).
 import * as THREE from 'three';
+import { sliced } from './slice.js';
 
 const NEAR = 105, CELL = 120, FAR = 6500, CARDS = 780;
 // h, w: the size a kind is grown at, m (height, crown's radius); base: where its crown starts (of the height); r: its outline
@@ -266,12 +267,17 @@ export async function makeParkTrees({ scene, renderer, url, wx, wz, ground, sun,
   const lightRT = new THREE.WebGLRenderTarget(tw, th, { depthBuffer: false, format: THREE.RGFormat }), lightMat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: U, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `varying vec2 u; ${SUNLIT} void main() { vec2 t = textureLod(uTop, u, 0.0).rg; vec3 w = vec3(u.x * uTopRect.z + uTopRect.x, t.g + uTopY + 0.3, u.y * uTopRect.w + uTopRect.y); gl_FragColor = vec4(sunlit(w, 0.6), smoothstep(1.5, 5.0, t.r - t.g), 0.0, 1.0); }` });
   const lightScene = new THREE.Scene(), lq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), lightMat); lq.frustumCulled = false; lightScene.add(lq); const lightCam = new THREE.Camera();
-  const canopy = () => {
-    const G0 = 24, gw = Math.ceil(tw * PX / G0) + 2, gh = Math.ceil(th * PX / G0) + 2, g = new Float32Array(gw * gh); let lo = 1e9; for (let r = 0; r < gh; r++) for (let q = 0; q < gw; q++) { const y = ground(x0 + q * G0, z0 + r * G0); g[r * gw + q] = y ?? NaN; if (y != null) lo = Math.min(lo, y); } if (lo > 1e8) return; U.uTopY.value = lo;
-    const T = new Float32Array(tw * th), Gr = new Float32Array(tw * th); for (let r = 0; r < th; r++) for (let q = 0; q < tw; q++) { const a = (q + 0.5) * PX / G0, b = (r + 0.5) * PX / G0, i = Math.floor(b) * gw + Math.floor(a), f = a % 1, k = b % 1, y = (g[i] * (1 - f) + g[i + 1] * f) * (1 - k) + (g[i + gw] * (1 - f) + g[i + gw + 1] * f) * k; T[r * tw + q] = Gr[r * tw + q] = Number.isNaN(y) ? 0 : y - lo; }
-    for (let i = 0; i < n; i++) { if (Number.isNaN(Y[i])) continue; const R = Ra[i] * 0.95, a = (X[i] - x0) / PX, b = (Z[i] - z0) / PX, m = R / PX; for (let r = Math.max(0, Math.floor(b - m)); r <= Math.min(th - 1, b + m); r++) for (let q = Math.max(0, Math.floor(a - m)); q <= Math.min(tw - 1, a + m); q++) { const d2 = ((q + 0.5 - a) ** 2 + (r + 0.5 - b) ** 2) / (m * m); if (d2 < 1) { const y = Y[i] - lo + H[i] * (0.42 + 0.56 * Math.sqrt(1 - d2)), k = r * tw + q; if (y > T[k]) T[k] = y; } } }
-    for (let i = 0; i < tw * th; i++) { top[i * 2] = half(T[i]); top[i * 2 + 1] = half(Gr[i]); } topTex.needsUpdate = true;
-  };
+  // the trees stood on the ground as it is now, and the canopy's top from them: a job for slice.js's sliced()
+  function* stand() {
+    const Yn = new Float32Array(n); for (let i = 0; i < n; i++) { if (i % 256 === 0) yield; const g = ground(X[i], Z[i]); Yn[i] = g == null || g < -3 ? NaN : g - 0.1; }
+    yield* canopy(Yn); Y.set(Yn);
+  }
+  function* canopy(Y) {
+    const G0 = 24, gw = Math.ceil(tw * PX / G0) + 2, gh = Math.ceil(th * PX / G0) + 2, g = new Float32Array(gw * gh); let lo = 1e9; for (let r = 0; r < gh; r++) { yield; for (let q = 0; q < gw; q++) { const y = ground(x0 + q * G0, z0 + r * G0); g[r * gw + q] = y ?? NaN; if (y != null) lo = Math.min(lo, y); } } if (lo > 1e8) return;
+    const T = new Float32Array(tw * th), Gr = new Float32Array(tw * th); for (let r = 0; r < th; r++) { if (r % 16 === 0) yield; for (let q = 0; q < tw; q++) { const a = (q + 0.5) * PX / G0, b = (r + 0.5) * PX / G0, i = Math.floor(b) * gw + Math.floor(a), f = a % 1, k = b % 1, y = (g[i] * (1 - f) + g[i + 1] * f) * (1 - k) + (g[i + gw] * (1 - f) + g[i + gw + 1] * f) * k; T[r * tw + q] = Gr[r * tw + q] = Number.isNaN(y) ? 0 : y - lo; } }
+    for (let i = 0; i < n; i++) { if (i % 256 === 0) yield; if (Number.isNaN(Y[i])) continue; const R = Ra[i] * 0.95, a = (X[i] - x0) / PX, b = (Z[i] - z0) / PX, m = R / PX; for (let r = Math.max(0, Math.floor(b - m)); r <= Math.min(th - 1, b + m); r++) for (let q = Math.max(0, Math.floor(a - m)); q <= Math.min(tw - 1, a + m); q++) { const d2 = ((q + 0.5 - a) ** 2 + (r + 0.5 - b) ** 2) / (m * m); if (d2 < 1) { const y = Y[i] - lo + H[i] * (0.42 + 0.56 * Math.sqrt(1 - d2)), k = r * tw + q; if (y > T[k]) T[k] = y; } } }
+    const tp = new Uint16Array(tw * th * 2); for (let i = 0; i < tw * th; i++) { if (i % 16384 === 0) yield; tp[i * 2] = half(T[i]); tp[i * 2 + 1] = half(Gr[i]); } top.set(tp); U.uTopY.value = lo; topTex.needsUpdate = true;
+  }
   const light = () => { const was = renderer.getRenderTarget(); renderer.setRenderTarget(lightRT); renderer.render(lightScene, lightCam); renderer.setRenderTarget(was); if (shade) { shade.uShade.value = lightRT.texture; shade.uShadeRect.value.copy(U.uTopRect.value); shade.uShadeOn.value = 1; } };
 
   const map = sheet(aniso), group = new THREE.Group(); group.name = 'parktrees'; scene.add(group);
@@ -281,7 +287,7 @@ export async function makeParkTrees({ scene, renderer, url, wx, wz, ground, sun,
   const nearMat = nearMaterial(map, U), near = geos.map(({ geo }) => mk(geo, nearMat, 260));
   const card = new THREE.PlaneGeometry(2, 2), aRow = new THREE.InstancedBufferAttribute(new Float32Array(n), 1), aNom = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); card.setAttribute('aRow', aRow); card.setAttribute('aNom', aNom); aRow.setUsage(THREE.DynamicDrawUsage); aNom.setUsage(THREE.DynamicDrawUsage);
   const far = mk(card, farMaterial(col, nrm, geos.length, U), n), all = [...near, far];
-  let at = null, stale = true, cutWas = null; const sunWas = new THREE.Vector3();
+  let at = null, stale = true, busy = false, fresh = false, cutWas = null; const sunWas = new THREE.Vector3();
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), pv = new THREE.Vector3(), sc = new THREE.Vector3(), cc = new THREE.Color();
   return {
     credit: J.credit, covers, count: n, get drawn() { return { near: near.map(m => m.count), far: far.count, tris: geos.map(g => g.geo.index.count / 3), wood: geos.map(g => g.geo.userData.wood) }; }, pictures: [col, nrm], U, far, near,
@@ -289,10 +295,11 @@ export async function makeParkTrees({ scene, renderer, url, wx, wz, ground, sun,
     update(cam, on, cut = -Infinity) {
       const p = cam.position, moved = !at || Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) > Math.min(40, 5 + Math.max(0, p.y) * 0.05); let relight = false;
       const s = sun ? sun() : null; if (s) { U.uSun.value.copy(s).normalize(); if (U.uSun.value.distanceToSquared(sunWas) > 1e-5) { sunWas.copy(U.uSun.value); relight = true; } }
-      if (stale) { for (let i = 0; i < n; i++) { const g = ground(X[i], Z[i]); Y[i] = g == null || g < -3 ? NaN : g - 0.1; } canopy(); relight = true; }
+      if (stale && !busy) { stale = false; busy = true; sliced(stand(), -2.8e5).then(() => { fresh = true; }, err => console.warn('[parktrees]', err)).finally(() => { busy = false; }); }
+      if (fresh) relight = true;
       if (relight) light();
-      if (!stale && !moved && cut === cutWas && on === group.visible) return;
-      stale = false; at = p.clone(); cutWas = cut; group.visible = on; for (const im of all) im.count = 0;
+      if (!fresh && !moved && cut === cutWas && on === group.visible) return;
+      fresh = false; at = p.clone(); cutWas = cut; group.visible = on; for (const im of all) im.count = 0;
       if (on) for (const c of cells.values()) {
         const dc = Math.hypot(c.x - p.x, c.z - p.z); if (dc > FAR) continue;
         for (const i of c.ids) {
