@@ -1,5 +1,17 @@
 # Changelog
 
+## v1338 — Central Park's trees made again, to look real (Ted's Birdseye only)
+
+- Reported: "The trees in Central Park are super fake looking". They were: one bright green, clumps of painted cards on bare
+  poles, and no shade. Where they stand, how high and how wide is as it was (lidar).
+- Each tree has its own green now, from its crown in the USDA's summer photo. Pale olive crowns are drawn as London planes (a guess
+  from the colour, not a survey).
+- Near ones are grown: a trunk whose limbs fork toward the light, with sprays of maple, pin oak, elm or fir leaves on the twigs.
+  Farther off, a picture of that same tree from the side you see it, with its depth and slopes, so crowns run into one another.
+- The sun is traced through the canopy: trees shade each other and the ground, and leaves glow against the light.
+- The ground under them is summer's: the sharp close-up photo is from before the leaves came out, so its bare earth is
+  turned to grass where the summer photo is green.
+
 ## v1337 — Central Park's trees, each where it stands (Ted's Birdseye only)
 
 - Asked: "start on the trees, and how do I find the rocks?". The round-ball trees were guesses, some of them in the Lake. Now

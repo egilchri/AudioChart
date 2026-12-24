@@ -4,7 +4,8 @@ their green in the State's leaf-off photo. Kinds: the city's Forestry Tree Point
 are its American elms; the rest are the renderer's guess (by size), not surveyed.
   venv: numpy scipy pillow scikit-image. Needs work/canopy.npz, work/osm_*.json (build_rocks.py), work/nyctrees.json:
   https://data.cityofnewyork.us/resource/hn5i-inap.json within_box(location,40.8010,-73.9825,40.7638,-73.9488)"""
-import json, glob, math, os, urllib.request, urllib.parse
+import json, glob, math, os, time, urllib.request, urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
@@ -123,13 +124,35 @@ mall = (rel @ u > 0) & (rel @ u < np.hypot(*(B - A))) & (np.abs(rel @ np.array([
 rnd = np.random.default_rng(1857); q = rnd.random(len(ids)); kind = np.zeros(len(ids), int)
 kind[q < .16] = 1; kind[(q >= .16) & (q < .27)] = 2; kind[(q >= .27) & (q < .40)] = 5; kind[(ht < 8.5) & (q < .5)] = 4
 kind[mall] = 1; kind[np.nan_to_num(evf) > .45] = 3; kind[told] = kn[ik[told], 2]
+# each crown's own colour, from the sunlit half of it in the USDA's summer photo (NAIP, public domain; leaves on)
+def summer():   # (the photo is 0.6 m a pixel: two cells)
+    out = Image.new('RGB', (w // 2, h // 2)); st = 700
+    def piece(a):
+        r, q = a; ww, hh = min(st, w // 2 - q), min(st, h // 2 - r); fn = f'work/naip_{r}_{q}.jpg'
+        for go in range(8):
+            if os.path.exists(fn) and os.path.getsize(fn) > 2000: return r, q, fn
+            x0, y1 = X0 + q * 2 * PX, Y1 - r * 2 * PX
+            u = 'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?' + urllib.parse.urlencode(dict(bbox=f'{x0},{y1 - hh * 2 * PX},{x0 + ww * 2 * PX},{y1}', bboxSR=3857, imageSR=3857, size=f'{ww},{hh}', format='jpg', f='image'))
+            try: b = urllib.request.urlopen(u, timeout=60).read()
+            except OSError as e: print('again', fn, e, flush=True); time.sleep(3); continue
+            if b[:2] == b'\xff\xd8': open(fn, 'wb').write(b)
+        raise SystemExit('no summer photo ' + fn)
+    with ThreadPoolExecutor(4) as ex:
+        for r, q, fn in ex.map(piece, [(r, q) for r in range(0, h // 2, st) for q in range(0, w // 2, st)]): out.paste(Image.open(fn), (q, r))
+    return out.resize((w, h), Image.BILINEAR)
+S_ = summer(); rgb = np.zeros((len(ids), 3)); V = np.asarray(S_.convert('L')).astype(float); mv = nd.mean(V, W, ids); lit = np.where(V >= np.append(0, mv)[W], W, 0)
+for b in range(3): rgb[:, b] = np.nan_to_num(nd.mean(np.asarray(S_)[..., b].astype(float), lit, ids))
+np.save('work/rgb.npy', rgb)
+# pale olive crowns are the London planes, as a rule; (a guess still, but the photo's, not a throw of the dice)
+sage = (rgb[:, 0] > 0.93 * rgb[:, 1]) & (rgb.mean(1) > 78) & (ht > 11); print('pale olive', int((sage & keep).sum()))
+kind[(kind == 2) & ~told & ~mall] = 0; kind[sage & ~told & ~mall & (kind != 3)] = 2
 k = np.flatnonzero(keep); k = k[np.lexsort((c1[k], r1[k] // 200))]
 W0, N0 = lonlat(0, 0); E0, S0 = lonlat(w, h)
-rec = np.zeros(len(k), dtype=[('x', '<u2'), ('y', '<u2'), ('h', 'u1'), ('r', 'u1'), ('k', 'u1'), ('s', 'u1')])   # 8 bytes a tree
+rec = np.zeros(len(k), dtype=[('x', '<u2'), ('y', '<u2'), ('h', 'u1'), ('r', 'u1'), ('k', 'u1'), ('s', 'u1'), ('c', 'u1', 3)])   # 11 bytes a tree
 rec['x'] = c1[k] * 8 + rnd.integers(0, 8, len(k)); rec['y'] = r1[k] * 8 + rnd.integers(0, 8, len(k))
-rec['h'] = np.clip(ht[k] * 5, 0, 255); rec['r'] = np.clip(rad[k] * 10, 12, 130); rec['k'] = kind[k]; rec['s'] = rnd.integers(0, 256, len(k))
+rec['h'] = np.clip(ht[k] * 5, 0, 255); rec['r'] = np.clip(rad[k] * 10, 12, 130); rec['k'] = kind[k]; rec['s'] = rnd.integers(0, 256, len(k)); rec['c'] = rgb[k]
 out = '../../www/data/trees'; os.makedirs(out, exist_ok=True); rec.tofile(f'{out}/central-park.bin')
 # the ground these stand for (no guessed trees there): the park, its outline thinned
 P = [(N[i]['lon'], N[i]['lat']) for i in WY[PARK]['nodes']]; P = [[round(a, 6), round(b, 6)] for a, b in P[::max(1, len(P) // 120)]]
-json.dump(dict(credit='Central Park trees: lidar USGS 3DEP / New York City, kinds NYC Parks, © OpenStreetMap contributors', west=W0, north=N0, east=E0, south=S0, nx=w * 8, ny=h * 8, count=len(k), kinds=KINDS, park=P), open(f'{out}/central-park.json', 'w'), separators=(',', ':'), ensure_ascii=False)
+json.dump(dict(credit='Central Park trees: lidar USGS 3DEP / New York City, colours USDA NAIP, kinds NYC Parks, © OpenStreetMap contributors', west=W0, north=N0, east=E0, south=S0, nx=w * 8, ny=h * 8, stride=11, count=len(k), kinds=KINDS, park=P), open(f'{out}/central-park.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 print(len(k), 'trees', dict(zip(KINDS, np.bincount(kind[k], minlength=6).tolist())), 'named by a survey', int(told[k].sum()), 'Mall elms', int(mall[k].sum()))

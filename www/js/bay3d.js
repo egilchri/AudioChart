@@ -288,6 +288,32 @@ function updateDetail() {
     showDetail(ph, ANISO); updateCredit();
   }).catch(err => { console.warn('[bay3d] detail photo', err?.name || err); DET.key = ''; }).finally(() => { DET.busy = false; });
 }
+// (v1338) and a park's trees keep the sun off it: how much gets down through them, from parktrees3d.js (off till it is in)
+const SHADE = { uShade: { value: new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1) }, uShadeRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uShadeOn: { value: 0 } }; SHADE.uShade.value.needsUpdate = true;
+function treeShade(mat) {
+  if (!REG.parkTrees) return mat;
+  const was = mat.onBeforeCompile, key = mat.customProgramCacheKey;
+  mat.onBeforeCompile = (sh, r) => {
+    was.call(mat, sh, r); Object.assign(sh.uniforms, SHADE);
+    sh.vertexShader = 'varying vec2 vShW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vShW = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    sh.fragmentShader = 'uniform sampler2D uShade;\nuniform vec4 uShadeRect;\nuniform float uShadeOn;\nvarying vec2 vShW;\nfloat shH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\nfloat shN(vec2 p) { p = mod(p, 4096.0); vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(shH(i), shH(i + vec2(1, 0)), f.x), mix(shH(i + vec2(0, 1)), shH(i + 1.0), f.x), f.y); }\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  vec3 leafOn = diffuseColor.rgb;').replace('#include <color_fragment>', `#include <color_fragment>
+  if (uShadeOn > 0.0) { vec2 su = (vShW - uShadeRect.xy) / uShadeRect.zw; if (su.x > 0.0 && su.x < 1.0 && su.y > 0.0 && su.y < 1.0) {
+    vec2 sh_ = texture2D(uShade, su).rg; float lit = sh_.r;
+    // (the photo's own tree shadows, all but black: up to shaded grass, the shade being ours now)
+    float dk = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(diffuseColor.rgb + vec3(0.030, 0.042, 0.018), diffuseColor.rgb, smoothstep(0.0, 0.05, dk));
+    // (the close-up photo is early spring's, bare earth; the one under it is summer's: where that is green, grass, as light and
+    // dark as the close-up has it; the close-up's paths, pale, stay)
+    if (uDetOn > 0.0) { float lm = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), gn = smoothstep(1.17, 1.42, leafOn.g / max(0.004, max(leafOn.r, leafOn.b))); gn = max(max(gn, 1.0 - smoothstep(0.015, 0.04, dot(leafOn, vec3(0.2126, 0.7152, 0.0722)))), 0.75 * smoothstep(0.5, 0.9, sh_.g)) * (1.0 - smoothstep(0.24, 0.38, lm));
+      diffuseColor.rgb = mix(diffuseColor.rgb, (0.42 * lm + 0.078) * mix(vec3(0.80, 1.12, 0.34), vec3(0.95, 1.05, 0.45), shN(vShW * 0.13)), gn); }
+    // flecks of sun under the crowns, and close by, grass instead of the photo's blur (not on what the photo has grey or tan)
+    float far_ = length(vViewPosition), gr = smoothstep(1.02, 1.25, diffuseColor.g / max(0.004, max(diffuseColor.r, diffuseColor.b)));
+    float fl = shN(vShW * 1.1) * 0.6 + shN(vShW * 3.1 + 7.0) * 0.4; lit = clamp(lit + smoothstep(0.60, 0.72, fl) * 0.7 * (1.0 - lit) * step(0.3, sh_.g) * (1.0 - smoothstep(40.0, 120.0, far_)), 0.0, 1.0);
+    float bl = shN(vShW * 23.0) * 0.45 + shN(vShW * vec2(61.0, 57.0)) * 0.55, nr = 1.0 - smoothstep(6.0, 45.0, far_); diffuseColor.rgb *= 1.0 + nr * mix(0.35, 1.1, gr) * (bl - 0.5) + (1.0 - smoothstep(30.0, 160.0, far_)) * 0.5 * (shN(vShW * 0.7) * 0.5 + shN(vShW * 4.3) * 0.5 - 0.5);
+    diffuseColor.rgb *= mix(vec3(0.58, 0.62, 0.66), vec3(1.0), lit); } }`);
+  };
+  mat.customProgramCacheKey = () => key.call(mat) + '+shade';
+  return mat;
+}
 function ownPhoto(mat) {
   const was = mat.onBeforeCompile, key = mat.customProgramCacheKey;
   mat.onBeforeCompile = (sh, r) => {
@@ -748,7 +774,7 @@ async function loadTile(T) {
       // nor the city bays (SF, New York, Boston), where low ground is filled land and streets, not ledge and weed
       const SHORE = !EMPTY && !REG.armchair && !REG.belowSea;
       const box = { west: ph.west, east: ph.east, south: ph.south, north: ph.north }; parkRocks?.drop(T); T.box = box;
-      const mat = detailPhoto(ownPhoto(SHORE ? shoreShader(seabed(photoMat(ph, ANISO))) : seabed(photoMat(ph, ANISO)))), wasNear = T.full.visible;
+      const mat = treeShade(detailPhoto(ownPhoto(SHORE ? shoreShader(seabed(photoMat(ph, ANISO))) : seabed(photoMat(ph, ANISO))))), wasNear = T.full.visible;
       scene.remove(T.full, T.coarse); T.full.geometry.dispose(); T.coarse.geometry.dispose();
       T.full = gridMesh(dem, ph, 1, mat, yOf); T.coarse = gridMesh(dem, ph, 4, mat, yOf);
       T.full.visible = wasNear; T.coarse.visible = !wasNear; scene.add(T.full, T.coarse);
@@ -1089,11 +1115,11 @@ function updatePatches() {
 // A park's bedrock as it is (asked of Central Park: "make it super realistic. Let's start with the rock formations"): the real
 // outcrops from lidar and photos, in place of the 10 m ground there (parkrocks3d.js; design/parks/build_rocks.py)
 if (REG.parkRocks && !EMPTY && !NYCLIVE) import('./parkrocks3d.js').then(m => m.makeParkRocks({ scene, url: `./data/rocks/${REG.parkRocks}`, tiles, wx, wz, aniso: ANISO,
-  wrap: map => { const m2 = new THREE.MeshLambertMaterial({ map }); return detailPhoto(ownPhoto(seabed(m2))); } })).then(p => {
+  wrap: map => { const m2 = new THREE.MeshLambertMaterial({ map }); return treeShade(detailPhoto(ownPhoto(seabed(m2)))); } })).then(p => {
   parkRocks = p; for (const T of tiles) if (T.spots) p.seat(T.spots, SP); treesDirty = true; try { updateCredit(); } catch (_) {}
 }).catch(err => console.warn('[bay3d] park rocks', err));
 // and its trees (asked: "start on the trees"): each one where the city's lidar has it (parktrees3d.js; design/parks/build_trees.py)
-if (REG.parkTrees && !EMPTY && !NYCLIVE) import('./parktrees3d.js').then(m => m.makeParkTrees({ scene, url: `./data/trees/${REG.parkTrees}`, wx, wz, aniso: ANISO,
+if (REG.parkTrees && !EMPTY && !NYCLIVE) import('./parktrees3d.js').then(m => m.makeParkTrees({ scene, renderer, sun: () => dl.position, shade: SHADE, url: `./data/trees/${REG.parkTrees}`, wx, wz, aniso: ANISO,
   ground: (x, z) => tiles.some(T => T.state === 'ready' && x >= T.x0 && x < T.x1 && z >= T.z0 && z < T.z1) ? heightAt(lonOf(x), latOf(z)) : null })).then(p => {
   parkTrees = p; for (const T of tiles) if (T.state === 'ready' && T.dem?.canopy) T.spots = treeSpots(T, T.dem); treesDirty = true; try { updateCredit(); } catch (_) {}
 }).catch(err => console.warn('[bay3d] park trees', err));
