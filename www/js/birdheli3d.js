@@ -126,7 +126,7 @@ export function makeBirdHeli({ scene, course, at, turn, isWater, start = 0, lo =
   const disc = new THREE.Mesh(new THREE.CircleGeometry(5.5, 48).rotateX(-Math.PI / 2), blur); disc.position.set(0, 1.76, -0.2); group.add(disc);
   const lamp = (c, x, y, z, r = 0.07) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshBasicMaterial({ color: c })); m.position.set(x, y, z); out.group.add(m); return m; };
   lamp(0xff3a30, -1.27, -0.1, -0.6); lamp(0x37e06a, 1.27, -0.1, -0.6); lamp(0xffffff, 0, 1.0, 7.38); const beacon = lamp(0xff2a20, 0, -1.22, 0.3, 0.11);
-  const F = { s: clamp(start, lo, hi), dir: 1, v: 0, w: 0, az: 0, side: 0, want: 130, y: 130, up: 0, roll: 0, pitch: 0, speed: 2, x: 0, z: 0, lo, hi, shown: true, hold: false, face: null };   // (hold, face: v1349, hovering, her nose toward a bearing)
+  const F = { s: clamp(start, lo, hi), dir: 1, v: 0, w: 0, az: 0, side: 0, want: 130, y: 130, up: 0, roll: 0, pitch: 0, speed: 2, x: 0, z: 0, lo, hi, shown: true, hold: false, face: null };   // (hold, face: v1350, hovering, her nose toward a bearing)
   let room = null, inside = false, pan = null, mRoom = null, night = 0, drawn = 0, t = 0;
   const aim = () => { const a = at(clamp(F.s - 90 * F.dir, 0, course.len)), b = at(clamp(F.s + 170 * F.dir, 0, course.len)); return (Math.atan2(b[0] - a[0], -(b[1] - a[1])) / DEG + 360) % 360; };
   const place = () => {   // (over the river's line, its corners rounded off)
@@ -145,7 +145,7 @@ export function makeBirdHeli({ scene, course, at, turn, isWater, start = 0, lo =
       H.lit(night); room = new THREE.Group(); room.add(new THREE.Mesh(cabin(), mRoom)); pan = panel(); room.add(pan.mesh); group.add(room);
     },
     eye: v => group.updateMatrixWorld() || group.localToWorld(v.set(...EYE)),
-    // (v1349, asked: "hover in place ... when I get to the London Eye, I want to be able to pause and look at it")
+    // (v1350, asked: "hover in place ... when I get to the London Eye, I want to be able to pause and look at it")
     hover(on) { F.hold = on; F.face = null; },
     // k: { fast, right, up, edge } held keys (edge: hovering, forward or back a little at a time); info: what the panel says of where she is
     update(dt, k = {}, info = null) {

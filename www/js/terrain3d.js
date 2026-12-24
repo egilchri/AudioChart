@@ -745,7 +745,7 @@ function wallMat() {
     // stands on a band of grey granite a couple of feet high
     sh.vertexShader = 'attribute float house;\nvarying float vHouse;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vHouse = house;');
     sh.fragmentShader = `uniform float townNight;\nuniform sampler2D shutTex;\nvarying float vHouse;
-    // (v1349) how much of a dot w wide, at x, is taken up by the stripe a..b of every unit: a window smaller than a dot greys it, where step() made it all black or none ("like I'm looking through a screen door")
+    // (v1350) how much of a dot w wide, at x, is taken up by the stripe a..b of every unit: a window smaller than a dot greys it, where step() made it all black or none ("like I'm looking through a screen door")
     float stripeTo(float x, float a, float b) { return floor(x) * (b - a) + clamp(fract(x) - a, 0.0, b - a); }
     float stripe(float x, float a, float b, float w) { w = max(w, 0.004); return clamp((stripeTo(x + w * 0.5, a, b) - stripeTo(x - w * 0.5, a, b)) / w, 0.0, 1.0); }\n` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       if (vHouse > 7.5) {   // (v1318) London: 8 masonry (stock brick, stone or stucco by its colour) with sash windows, 9 a glass curtain wall

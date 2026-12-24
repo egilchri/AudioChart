@@ -202,7 +202,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuff
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.62;   // (v1168: a little brighter, 0.55 before)
 const sceneEl = document.getElementById('scene');
-// How finely the scene is drawn (v1349, reported: "It's not very crisp, and it's like I'm looking through a screen door"): it
+// How finely the scene is drawn (v1350, reported: "It's not very crisp, and it's like I'm looking through a screen door"): it
 // was never more than 1.25 dots a CSS pixel (v844), half what a Retina screen has with the page zoomed in. Now the screen's own,
 // up to 2.5 and 8 million dots in all. Where that makes the picture jerk, half as many dots, then a quarter; if fewer don't
 // help (it's the processor that's busy, not the graphics), back it goes. Phones and tablets stay at 1.25, for their batteries.
@@ -493,7 +493,7 @@ function stepFly(dt) {
 let course = null;
 // (v1347) San Francisco's isn't a river's (`course: true`): the helicopter's alone, over open water, and no more than `side` to
 // either side of it, clear of the bridges' towers
-if ((REG.river || REG.course) && !EMPTY) fetch(`./data/rivers/${RID}.json`).then(r => r.ok ? r.json() : null).then(J => { if (J) { course = { name: J.name, where: J.where, open: !REG.river, side: J.side, step: J.step, bridges: J.bridges, P: J.pts.map(([lon, lat]) => [wx(lon), wz(lat)]), len: (J.pts.length - 1) * J.step }; birdInit(); } }).catch(err => console.warn('[bay3d] river', err));
+if ((REG.river || REG.course) && !EMPTY) fetch(`./data/rivers/${RID}.json`).then(r => r.ok ? r.json() : null).then(J => { if (J) { course = { name: J.name, reaches: J.reaches, open: !REG.river, side: J.side, step: J.step, bridges: J.bridges, P: J.pts.map(([lon, lat]) => [wx(lon), wz(lat)]), len: (J.pts.length - 1) * J.step }; birdInit(); } }).catch(err => console.warn('[bay3d] river', err));
 const courseAt = s => { const i = clamp(s / course.step, 0, course.P.length - 1.001), k = Math.floor(i), f = i - k, a = course.P[k], b = course.P[k + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
 const courseAz = (s, dir) => { const a = courseAt(s - 45 * dir), b = courseAt(s + 45 * dir); return (Math.atan2(b[0] - a[0], -(b[1] - a[1])) / DEG + 360) % 360; };
 const turnTo = (a, b) => ((b - a + 540) % 360) - 180;   // (from bearing a to b, the short way)
@@ -522,6 +522,7 @@ function stepRiver(dt) {
   eye.lon = lonOf(x); eye.lat = latOf(z); G.flyY = Math.max(R.y, floor); G.flyH = G.flyY - Math.max(0, heightAt(eye.lon, eye.lat) || 0);
   if (performance.now() - (G.synced || 0) > 250) { G.synced = performance.now(); G.sync?.(); }
 }
+const reachAt = s => course.reaches?.filter(q => s >= q[0]).pop()?.[1];   // (v1349) which river, where her course takes in more than one: New York's
 const nextBridge = R => { let b = null; for (const q of course.bridges) if ((q[0] - R.s) * R.dir > 0 && (!b || Math.abs(q[0] - R.s) < Math.abs(b[0] - R.s))) b = q; return b; };
 // ── The Birdseye helicopter (v1345, asked: "Add a helicopter I can see flying along the river. And of course, the ability to sit
 // in the passenger seat") ── birdheli3d.js: up and down the course all the time. A tap on her, or 🚁 Tours, and you fly
@@ -532,7 +533,7 @@ async function birdInit() {
     const [m, T] = await Promise.all([import('./birdheli3d.js'), import('./tours3d.js')]), L = T.TOURS[RID]; if (!L) return;
     while (!window.__bay3d) await new Promise(r => setTimeout(r, 200));   // (the river's line can come in before the rest of this page has run)
     const s = ([lon, lat]) => courseNear(wx(lon), wz(lat)).s;
-    TOUR_LIST = L.tours.map(q => ({ ...q, s0: s(q.from), s1: s(q.to) })); course.sights = L.sights.map(([name, lon, lat, say]) => ({ name, say, x: wx(lon), z: wz(lat), s: s([lon, lat]) }));
+    TOUR_LIST = L.tours.map(q => ({ ...q, s0: s(q.from), s1: s(q.to) })); course.sights = L.sights.map(([name, lon, lat, say, at]) => ({ name, say, x: wx(lon), z: wz(lat), s: s(at || [lon, lat]) }));
     bird = m.makeBirdHeli({ scene, course, at: courseAt, turn: turnTo, isWater, start: s(L.start), lo: s(L.range[0]), hi: s(L.range[1]) }); bird.lit(env.lightsK); window.__bird = bird; lblTick = 0;
   } catch (err) { console.warn('[bay3d] helicopter', err); }
 }
@@ -544,7 +545,7 @@ function stepBird(dt) {
   bird.update(dt, birdOn() ? { fast: has('ArrowUp') || walkKeys.shiftHeld, right: has('ArrowRight') - has('ArrowLeft'), up: has('Up') - has('Down'), edge: has('ArrowUp') - has('ArrowDown') } : {}, birdInfo);
   const d = camera.position.distanceTo(bird.group.position); bird.group.scale.setScalar(birdOn() ? 1 : clamp(d / 180, 1, 8));   // (big enough to find from up in the map's sky)
   if (birdOn()) eye.az = (eye.az + turnTo(a0, F.az) + 360) % 360;   // (you go round with her)
-  if (bird.look) {   // (v1349) and your head to the front, toward what she's turned to see, till you drag
+  if (bird.look) {   // (v1350) and your head to the front, toward what she's turned to see, till you drag
     if (!birdOn() || !F.hold || ground?.drag) bird.look = null;
     else {   // (from the seat her nose stops 16° to the right of it, so it's in your own window, clear of the panel; outside, from further back, to take it all in)
       const q = bird.look, k = Math.min(1, dt * 1.8), S = eye.heli.seat, to = bearingTo(q), d = Math.hypot(q.x - F.x, q.z - F.z), swung = Math.abs(turnTo(F.az, F.face ?? F.az)) < 40; F.face = (to + (S ? 16 : 0)) % 360;
@@ -558,7 +559,7 @@ function stepBird(dt) {
 }
 function birdBack(dt) { if (!birdOn() || bird.farTo == null) return; const H = eye.heli; H.far += (bird.farTo - H.far) * Math.min(1, dt * 1.5); if (Math.abs(bird.farTo - H.far) < 0.3) bird.farTo = null; }
 const bearingTo = q => (Math.atan2(q.x - bird.F.x, -(q.z - bird.F.z)) / DEG + 360) % 360;
-// Hovering (v1349, asked: "when I get to the London Eye, I want to be able to pause and look at it"): she stops where she is,
+// Hovering (v1350, asked: "when I get to the London Eye, I want to be able to pause and look at it"): she stops where she is,
 // over the water, and turns her nose to one sight after another, the nearest first
 function hoverBird(on = !bird.F.hold) { if (!birdOn()) return; bird.front = !on && !!bird.look; bird.hover(on); bird.look = null; bird.looked = []; bird.first = on ? bird.sight?.q : null; if (!on && bird.far0) { bird.farTo = bird.far0; bird.far0 = null; } if (on) bird.done = 0; ground.sync?.(); }
 function nextLook() {
@@ -574,7 +575,7 @@ function nextUp(F) {
   let b = null; for (const q of course.sights || []) { const d = (q.s - F.s) * F.dir; if (d > 0 && (!b || d < b.d)) b = { d, q }; }
   return b && [b.q.s, 0, b.q.name.replace(/^the /, 'The '), Math.hypot(b.q.x - F.x, b.q.z - F.z)];   // (how far off it is itself, not along her way)
 }
-function birdInfo() { const nb = nextUp(bird.F); return { where: course.where || (course.open ? course.name : `River ${course.name}`), next: nb?.[2] || '', far: nb ? birdFar(nb[3] ?? Math.abs(nb[0] - bird.F.s)) : '' }; }
+function birdInfo() { const nb = nextUp(bird.F); return { where: reachAt(bird.F.s) || (course.open ? course.name : `River ${course.name}`), next: nb?.[2] || '', far: nb ? birdFar(nb[3] ?? Math.abs(nb[0] - bird.F.s)) : '' }; }
 // the sights, as she comes to them: named in the bar, and said on a tour
 function birdSights() {
   if (!birdOn()) { bird.sight = null; return; } const F = bird.F, now = performance.now();
@@ -698,7 +699,7 @@ addEventListener('keydown', e => {
       if (!e.repeat) droneTurn(e.key === 'ArrowLeft' ? -90 : e.key === 'ArrowRight' ? 90 : 180);
       e.preventDefault(); return;
     }
-    if (e.key === ' ' && birdOn()) { if (!e.repeat) hoverBird(); e.preventDefault(); return; }   // (v1349)
+    if (e.key === ' ' && birdOn()) { if (!e.repeat) hoverBird(); e.preventDefault(); return; }   // (v1350)
     if (ground.mode === 'fly' && flyKey(e.key)) { walkKeys.add(flyKey(e.key)); e.preventDefault(); return; }
     if (/^Arrow/.test(e.key)) { walkKeys.add(e.key); e.preventDefault(); return; }
     if (e.key === '+' || e.key === '=' || e.key === '-') { setGroundSpeed(e.key === '-' ? -1 : 1); e.preventDefault(); return; }
@@ -5425,7 +5426,7 @@ const meDot = (() => {
     }
     const m = ground.mode, ms = (m === 'fly' ? FLY_SPEEDS : GROUND_SPEEDS)[ground.speed[m]];
     gbar.querySelector('.gfly').hidden = m !== 'fly'; gbar.querySelector('#gheight').textContent = `${Math.round(ground.flyH * 3.281)} ft up`; gbar.querySelector('.walkto').hidden = gbar.querySelector('.inside').hidden = m === 'fly'; if (m === 'fly') gbar.querySelector('#groundtxt').textContent = 'Flying'; else if (/^(Flying|Along the )/.test(gbar.querySelector('#groundtxt').textContent)) gbar.querySelector('#groundtxt').textContent = 'At street level';
-    const pod = eye?.pod; gbar.querySelector('.gmode').hidden = !!pod; gbar.querySelector('.flyout').hidden = !pod; const rb = gbar.querySelector('.river'), Rv = ground.river; rb.hidden = !!pod || m !== 'fly' || !course || course.open || (!Rv && !ground.out && courseNear(wx(eye.lon), wz(eye.lat)).d > 1500); if (!rb.hidden) { rb.textContent = Rv ? '■ Fly free' : `🌊 Follow the ${course.name}`; rb.title = Rv ? 'Leave the river and steer her yourself' : `She flies along the ${course.name} by herself, over its bridges; you look round`; }
+    const pod = eye?.pod; gbar.querySelector('.gmode').hidden = !!pod; gbar.querySelector('.flyout').hidden = !pod; const rb = gbar.querySelector('.river'), Rv = ground.river; rb.hidden = !!pod || m !== 'fly' || !course || course.open || (!Rv && !ground.out && courseNear(wx(eye.lon), wz(eye.lat)).d > 1500); if (!rb.hidden) { const rn = (!Rv && course.reaches && reachAt(courseNear(wx(eye.lon), wz(eye.lat)).s)) || course.name; rb.textContent = Rv ? '■ Fly free' : `🌊 Follow the ${rn}`; rb.title = Rv ? 'Leave the river and steer her yourself' : `She flies along the ${rn} by herself, over its bridges; you look round`; }
     if (pod) {   // (v1338)
       const k = eyeWheel.rate; for (const c of ['.gfly', '.walkto', '.inside', '.stop']) gbar.querySelector(c).hidden = true; droneMesh.visible = false;
       gbar.querySelector('#gspeed').textContent = k === 1 ? 'Real speed' : `${k}× real speed`; gbar.querySelector('#ghelp').textContent = `Once round in ${k < 31 ? `${30 / k} min` : `${1800 / k} s`} · drag to look round · ↑↓ walk about · ←→ turn · scroll to zoom`; return;

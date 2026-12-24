@@ -1,6 +1,6 @@
 # Changelog
 
-## v1349 — A crisper picture, and the helicopter hovers (Ted's Birdseye only)
+## v1350 — A crisper picture, and the helicopter hovers (Ted's Birdseye only)
 
 - Reported, of London from the helicopter: "It's not very crisp, and it's like I'm looking through a screen door." Two causes:
 - The scene was never drawn at more than 1.25 dots a CSS pixel (since v844): half what a Retina screen has with the page zoomed to
@@ -22,6 +22,17 @@ And London's bridges, as you fly the river tours:
 - They were flat slabs on plain posts. From Kew to London Bridge each now has its own form: stone arches or iron ones, piers,
   parapets, towers, chains and cables, and its own paint (Westminster green, Lambeth red, Albert's towers and stays), with the
   Hungerford footbridges and the Millennium Bridge (`londonbridges3d.js`, loaded for London only; Tower Bridge was done in v1333).
+
+## v1349 — A helicopter tour up the Hudson (Ted's Birdseye only)
+
+- Asked: "Build the Hudson". 🚁 Tours in New York has "Up the Hudson": from the Battery past Lower Manhattan, Hoboken, Hudson Yards
+  and the Intrepid, along Riverside Park and under the Palisades, over the George Washington Bridge. Seven or eight minutes,
+  fourteen sights named on screen and aloud.
+- One course takes in both rivers now, joined off the Battery, so left to herself she flies from above the George Washington
+  Bridge round the foot of Manhattan to Hell Gate, and back. Her panel, and the drone's "Follow the ...", say which river.
+- One World Trade Center is now called the new tower, opened in 2014, so nobody takes it for the one lost in 2001.
+- `design/nyc/build_course.py` (was `build_east_river.py`); `reaches` in the course file (instead of `where`), and a sight can say
+  where on the course it's named (`tours3d.js`).
 
 ## v1348 — A helicopter tour of New York's East River bridges (Ted's Birdseye only)
 

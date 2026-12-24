@@ -18,7 +18,7 @@ const BOTTOM = -8;   // (piers and towers go on down out of sight under the wate
 export async function makeBridges(rid, heightAt, eye) {
   let J;
   try { const r = await fetch(`./data/bridges/${rid}.json`); if (!r.ok) return null; J = await r.json(); } catch (_) { return null; }
-  let own = null; const laid = []; if (rid === 'london') try { own = await import('./londonbridges3d.js'); } catch (_) {}   // (v1349: the Thames's, each as itself: here only its deck, its road and its cars)
+  let own = null; const laid = []; if (rid === 'london') try { own = await import('./londonbridges3d.js'); } catch (_) {}   // (v1350: the Thames's, each as itself: here only its deck, its road and its cars)
   const group = new THREE.Group(), mats = new Map(), labels = new Map();
   const mat = c => { if (!mats.has(c)) mats.set(c, new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.25 })); return mats.get(c); };
   const lineMat = c => new THREE.LineBasicMaterial({ color: new THREE.Color(c).multiplyScalar(0.8) });
