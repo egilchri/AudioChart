@@ -474,7 +474,7 @@ function stepFly(dt) {
 // her round. ground.river: { s: metres along it, v: her speed along it, dir, side: metres to her right of its middle, y: the height
 // you've asked for, az: her heading, ex, ez: what's left of the way in to it }
 let course = null;
-if (REG.river && !EMPTY) fetch(`./data/rivers/${RID}.json`).then(r => r.ok ? r.json() : null).then(J => { if (J) { course = { name: J.name, step: J.step, bridges: J.bridges, P: J.pts.map(([lon, lat]) => [wx(lon), wz(lat)]), len: (J.pts.length - 1) * J.step }; birdInit(); } }).catch(err => console.warn('[bay3d] river', err));
+if (REG.river && !EMPTY) fetch(`./data/rivers/${RID}.json`).then(r => r.ok ? r.json() : null).then(J => { if (J) { course = { name: J.name, where: J.where, step: J.step, bridges: J.bridges, P: J.pts.map(([lon, lat]) => [wx(lon), wz(lat)]), len: (J.pts.length - 1) * J.step }; birdInit(); } }).catch(err => console.warn('[bay3d] river', err));
 const courseAt = s => { const i = clamp(s / course.step, 0, course.P.length - 1.001), k = Math.floor(i), f = i - k, a = course.P[k], b = course.P[k + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
 const courseAz = (s, dir) => { const a = courseAt(s - 45 * dir), b = courseAt(s + 45 * dir); return (Math.atan2(b[0] - a[0], -(b[1] - a[1])) / DEG + 360) % 360; };
 const turnTo = (a, b) => ((b - a + 540) % 360) - 180;   // (from bearing a to b, the short way)
@@ -530,7 +530,7 @@ function stepBird(dt) {
   if (birdOn() && performance.now() - (bird.synced || 0) > 250) { bird.synced = performance.now(); ground?.sync?.(); }
 }
 const birdFar = m => m < 950 ? `${Math.round(m / 50) * 50} m` : `${(m / 1609.34).toFixed(1)} miles`;
-function birdInfo() { const nb = nextBridge(bird.F); return { where: `River ${course.name}`, next: nb?.[2] || '', far: nb ? birdFar(Math.abs(nb[0] - bird.F.s)) : '' }; }
+function birdInfo() { const nb = nextBridge(bird.F); return { where: course.where || `River ${course.name}`, next: nb?.[2] || '', far: nb ? birdFar(Math.abs(nb[0] - bird.F.s)) : '' }; }
 // the sights, as she comes to them: named in the bar, and said on a tour
 function birdSights() {
   if (!birdOn()) { bird.sight = null; return; } const F = bird.F, now = performance.now();
@@ -3794,7 +3794,7 @@ function liveData(snap) {
     v.A = A; v.what = cls.what;
     if (v.group.userData.crew) v.group.userData.crew.visible = (A.sog || 0) >= 1;   // (v1320: a lifeboat's crew aboard her under way, not at her berth)
     v.fix = { x: wx(A.lon), z: wz(A.lat), t: now - (A.age || 0) * 1000 };
-    v.way = REG.river ? riverWay(v.fix, A) : null;   // (v1329)
+    v.way = REG.river === true ? riverWay(v.fix, A) : null;   // (v1329)
     v.reach = v.way ? Infinity : reachOf(v.fix, A);   // (v1157: how far on her course she may be carried before land or a pier)
     const st = aisStatus(A.status), kn = A.sog || 0;
     v.ashore = ashoreAt(A.lon, A.lat);

@@ -1,5 +1,15 @@
 # Changelog
 
+## v1348 — A helicopter tour of New York's East River bridges (Ted's Birdseye only)
+
+- Asked: "Build East River", from five tours proposed for New York. The Birdseye helicopter now flies there by herself, and
+  🚁 Tours has "East River Bridges": from off the Battery under the towers of Lower Manhattan, over the Brooklyn, Manhattan,
+  Williamsburg and Queensboro Bridges, up the west side of Roosevelt Island, over the Triborough and Hell Gate. Six minutes,
+  from the passenger seat or from outside, sixteen sights named on screen and aloud.
+- Her course is the middle of the water between the chart's two shores, and high enough to clear every bridge's towers.
+- The drone can follow the East River too.
+- New: `design/nyc/build_east_river.py`, `www/data/rivers/new-york-harbor.json`. A course can say what she calls it (`where`).
+
 ## v1346 — Bow Bridge over Central Park's Lake, and New York loads without freezing (Ted's Birdseye only)
 
 - Asked: "Bow Bridge first". There had been open water where it crosses. Its line and width are OpenStreetMap's; the rise of its
