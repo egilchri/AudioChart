@@ -10,10 +10,33 @@
   and the General Assembly with its sagging roof. (The towers' steps are by eye.)
 - New York's and New Jersey's towers of 27 m and up: walls by their year and use from the city's records, glass curtain wall or
   masonry, and the setbacks of 1916-61. The wall is a likely one for the year, not a record of the real one; Jersey's, and towers
-  the city's file hasn't got, are a mix. Far windows are a tone, not a shimmer.
+  the city's file hasn't got, are a mix. (London's walls, v1318 and v1350.)
 - Up the Hudson names the Empire State Building a mile sooner, where she's ahead across Chelsea and not off to the side.
 - `www/js/nyclandmarks3d.js`, `www/data/landmarks/new-york.json`; `design/nyc/tag_landmarks.py`, then `design/nyc/tower_walls.py`, after
   a rebuild of the building tiles.
+
+## v1350 — A crisper picture, and the helicopter hovers (Ted's Birdseye only)
+
+- Reported, of London from the helicopter: "It's not very crisp, and it's like I'm looking through a screen door." Two causes:
+- The scene was never drawn at more than 1.25 dots a CSS pixel (since v844): half what a Retina screen has with the page zoomed to
+  125%, each dot stretched over four. Now it's the screen's own, up to 2.5 and 8 million dots in all, in every city. Where that
+  makes the picture jerk it halves the dots, and halves them again; if that doesn't help, back it goes. Phones and tablets as before.
+- London's windows were painted all black or not at all in each dot, however far off, so a distant wall was a black mesh. Each now
+  takes its true share of the dot, so far walls smooth into their own brick, stone or glass (`stripe()` in `terrain3d.js`).
+
+And the Birdseye helicopter hovers:
+
+- Asked: "When I get to the London Eye, I want to be able to pause and look at it." ✋ Hover, or the space bar, stops her where she is
+  in a few seconds; ▶ Fly on, or the space bar again, and she carries on, her tour too. − from her slowest speed stops her as well.
+- Hovering, 👁 Look at the London Eye turns her nose to it, from the passenger seat or outside; again, and it's the next nearest
+  sight. ↑ ↓ edge her along, ← → nearer a bank, W and S change her height, and dragging looks round, as ever.
+- In every scene she flies in: London, San Francisco and New York.
+
+And London's bridges, as you fly the river tours:
+
+- They were flat slabs on plain posts. From Kew to London Bridge each now has its own form: stone arches or iron ones, piers,
+  parapets, towers, chains and cables, and its own paint (Westminster green, Lambeth red, Albert's towers and stays), with the
+  Hungerford footbridges and the Millennium Bridge (`londonbridges3d.js`, loaded for London only; Tower Bridge was done in v1333).
 
 ## v1349 — A helicopter tour up the Hudson (Ted's Birdseye only)
 

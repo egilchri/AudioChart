@@ -744,15 +744,18 @@ function wallMat() {
     // them (picked by the wall colour, so all of a house or none), black-green, black or deep blue; and every building
     // stands on a band of grey granite a couple of feet high
     sh.vertexShader = 'attribute float house;\nvarying float vHouse;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vHouse = house;');
-    sh.fragmentShader = 'uniform float townNight;\nuniform sampler2D shutTex;\nvarying float vHouse;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    sh.fragmentShader = `uniform float townNight;\nuniform sampler2D shutTex;\nvarying float vHouse;
+    // (v1350) how much of a dot w wide, at x, is taken up by the stripe a..b of every unit: a window smaller than a dot greys it, where step() made it all black or none ("like I'm looking through a screen door")
+    float stripeTo(float x, float a, float b) { return floor(x) * (b - a) + clamp(fract(x) - a, 0.0, b - a); }
+    float stripe(float x, float a, float b, float w) { w = max(w, 0.004); return clamp((stripeTo(x + w * 0.5, a, b) - stripeTo(x - w * 0.5, a, b)) / w, 0.0, 1.0); }\n` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       if (vHouse > 7.5) {   // (v1318) London: 8 masonry (stock brick, stone or stucco by its colour) with sash windows, 9 a glass curtain wall
         vec2 uv = vMapUv, w = fract(uv), cell = floor(uv), fw = fwidth(uv); float near = 1.0 - smoothstep(0.25, 0.6, max(fw.x, fw.y));
         float hb = fract(sin(dot(vColor.rgb, vec3(12.9, 78.2, 37.7))) * 43758.5453), hw = fract(sin(dot(cell, vec2(12.99, 78.23)) + hb * 40.0) * 43758.55);
         vec3 c = vColor.rgb;
         if (vHouse > 8.5) {   // panes floor to ceiling, each its own shade, a darker band at the slab, thin mullions, paler up the tower (the sky in it)
           vec3 g = c * (0.72 + 0.34 * hw) + vec3(0.02, 0.035, 0.05) * smoothstep(0.0, 40.0, uv.y);
-          g = mix(g, c * 0.5, step(w.y, 0.2));
-          float mull = max(step(w.x, 0.05), step(abs(w.x - 0.5), 0.02)); g = mix(g, c * 1.25 + 0.03, max(mull, step(abs(w.y - 0.2), 0.025)) * 0.7);
+          g = mix(g, c * 0.5, stripe(uv.y, 0.0, 0.2, fw.y));
+          float mull = max(stripe(uv.x, 0.0, 0.05, fw.x), stripe(uv.x, 0.48, 0.52, fw.x)); g = mix(g, c * 1.25 + 0.03, max(mull, stripe(uv.y, 0.175, 0.225, fw.y)) * 0.7);
           c = mix(c * 0.86, g, near);
         } else {
           float hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b)), stone = step(hi - lo, hi * 0.36);   // (greyish: stone)
@@ -763,9 +766,8 @@ function wallMat() {
           vec3 trim = mix(vec3(0.62, 0.59, 0.52), vColor.rgb * 1.12, stone);
           if (uv.y < 1.0 && stone < 0.5 && hb > 0.5) c = vec3(0.66, 0.63, 0.56) * (1.0 - 0.18 * fine * step(fract(mm.y / 0.45), 0.08));   // (a stuccoed ground floor under brick)
           c = mix(c, trim, step(1.0, uv.y) * step(uv.y, 1.05) * 0.8);   // the string course over it
-          float inX = step(0.31, w.x) * step(w.x, 0.69), glass = step(0.34, w.x) * step(w.x, 0.66) * step(0.22, w.y) * step(w.y, 0.78);
-          if (vHouse > 8.1) { float k = 1.0 - smoothstep(0.12, 0.42, max(fw.x, fw.y)); glass = mix(0.21, glass, k); inX = mix(0.32, inX, k); }   // (v1352, New York's: from afar the windows are a tone, not a shimmer)
-          c = mix(c, trim, inX * step(0.16, w.y) * step(w.y, 0.86) * (1.0 - glass));
+          float glass = stripe(uv.x, 0.34, 0.66, fw.x) * stripe(uv.y, 0.22, 0.78, fw.y);
+          c = mix(c, trim, stripe(uv.x, 0.31, 0.69, fw.x) * stripe(uv.y, 0.16, 0.86, fw.y) * (1.0 - glass));
           float bar = max(step(abs(w.y - 0.5), 0.014), max(step(abs(w.x - 0.5), 0.01), step(abs(abs(w.y - 0.5) - 0.14), 0.007))), up = step(0.0, uv.y);
           c = mix(c, mix(vec3(0.03, 0.038, 0.046) * (0.7 + 0.9 * hw), vec3(0.62, 0.61, 0.57), bar * (1.0 - smoothstep(0.025, 0.07, max(fw.x, fw.y)))), glass * up * mix(0.7, 1.0, near));
         }
@@ -909,7 +911,7 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
     storey = b.cw ? STOREY_M * 1.7 : STOREY_M;
     if (LDN || b.tw) { const H = Math.max(b.e, 2.5); bay = b.cw ? 3 : 2.8; storey = H / Math.max(1, Math.round(H / (b.cw ? 3.9 : 3.2))); }   // (whole floors to its eave)
     curHouse = b.bp || b.nw ? 7 : b.sh === 2 ? 6 : b.sh === 3 ? 5.25 : b.sh ? 5 : b.cb ? 4 : b.gr ? 3 : b.bk ? 2 : !b.cw && !b.lm && Math.abs(A) / 2 < 260 && b.e < 9 ? 1 : 0;
-    if ((LDN || b.tw) && !b.nw) curHouse = b.cw ? 9 : LDN ? 8 : 8.25;   // (v1318: wallMat's London walls; b.tw, v1352: New York's towers, design/nyc/tower_walls.py)
+    if ((LDN || b.tw) && !b.nw) curHouse = b.cw ? 9 : 8;   // (v1318: wallMat's London walls; b.tw, v1352: New York's towers, design/nyc/tower_walls.py)
     if (b.bp) { bay = BAY_M * 1.25; storey = STOREY_M * 1.2; }   // (v1297, b.bp: plain brick, its own colour, no windows of the texture's: a landmark draws the real ones, Bernard's 1922 library)
     if (b.bk) {   // (v1256) brick, red-brown, a little different block to block; taller floors, wider bays
       const h = Math.abs(Math.sin(P[0][0] * 7.13 + P[0][1] * 3.71) * 43758.5453) % 1;

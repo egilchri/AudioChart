@@ -13,7 +13,7 @@ const RAG = 0xd6c8a8, RAG2 = 0xcbbd9e, PALE = 0xe9e2d0, LEAD = 0x98a1aa, DARK = 
 const PORT = 0xded9cc, PORTL = 0xf2eee3, GRAN = 0xa8a294, BLUE = 0x5b9fc6, WHITE = 0xeef2f4, CONC = 0xb4b0a6;
 
 // faces into two buffers: stone (a rubble texture over the vertex colour) and plain
-function mason() {
+export function mason() {
   const buf = () => ({ p: [], n: [], c: [], u: [] }), B = { stone: buf(), plain: buf() }, C = new THREE.Color();
   const tri = (T, a, b, c, col, out) => {
     let ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const L = Math.hypot(nx, ny, nz); if (L < 1e-7) return; nx /= L; ny /= L; nz /= L;
@@ -76,7 +76,7 @@ const area = p => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; retur
 
 // rubble in rough courses, near white, to lie over a stone's colour (5 m to the tile)
 let RUBBLE = null;
-function rubble() {
+export function rubble() {
   if (RUBBLE) return RUBBLE;
   const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   g.fillStyle = '#cbc6bb'; g.fillRect(0, 0, N, N);
