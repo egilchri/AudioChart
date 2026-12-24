@@ -45,7 +45,7 @@ export const TOURS = {
       // the Hudson's, from the Battery up
       ['Ellis Island', -74.0396, 40.6993, 'where twelve million immigrants landed', [-74.0236, 40.7035]], ['One World Trade Center', -74.0131, 40.7130, 'the new tower, opened in 2014, the tallest building in the country'],
       ['Hoboken Terminal', -74.0279, 40.7349, 'where the railroad met the ferries'], ['Little Island', -74.0101, 40.7420, 'a park on concrete stilts'],
-      ['the Empire State Building', -73.9857, 40.7484, 'opened in 1931', [-74.0142, 40.7490]], ['Hudson Yards', -74.0010, 40.7539, 'built over a railroad yard'], ['the Intrepid', -73.9996, 40.7645, 'an aircraft carrier of the Second World War, now a museum'],
+      ['the Empire State Building', -73.9857, 40.7484, 'opened in 1931', [-74.0190, 40.7290]], ['Hudson Yards', -74.0010, 40.7539, 'built over a railroad yard'], ['the Intrepid', -73.9996, 40.7645, 'an aircraft carrier of the Second World War, now a museum'],
       ['Riverside Park', -73.9830, 40.7900, 'four miles long'], ['Riverside Church', -73.9632, 40.8119, '', [-73.9715, 40.8137]], ['Grant\'s Tomb', -73.9631, 40.8134, 'where President Grant and his wife lie', [-73.9694, 40.8169]],
       ['Riverbank State Park', -73.9560, 40.8262, 'built on the roof of a sewage plant'], ['the Palisades', -73.9650, 40.8450, 'cliffs two hundred million years old'],
       ['the George Washington Bridge', -73.9516, 40.8513, 'opened in 1931'], ['the Cloisters', -73.9319, 40.8649, 'part of the Metropolitan Museum', [-73.9439, 40.8616]],

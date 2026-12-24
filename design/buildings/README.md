@@ -57,4 +57,4 @@ How each building is built:
 - **Wall colours:** chosen from a weighted Maine palette, by OSM id.
 - **Piers:** the deck height is the 60th percentile of points within 2 m of the pier's line.
 
-San Francisco's hills and western shore (v1351, `sf 7`, survey `CA_SanFrancisco_1_B23`, so dense that depth 7 is enough: depth 9 would fetch hundreds of millions of points): Nob Hill and Russian Hill, Pacific Heights and Cow Hollow, the Presidio and Crissy Field, Sea Cliff to the Outer Richmond (`MAXH` 70 for all, which cuts a few Nob Hill hotels short). Run `design/sf/tag_landmarks.py` and then `design/sf/tag_shore.py` after any San Francisco rebuild.
+San Francisco's hills and western shore (v1353, `sf 7`, survey `CA_SanFrancisco_1_B23`, so dense that depth 7 is enough: depth 9 would fetch hundreds of millions of points): Nob Hill and Russian Hill, Pacific Heights and Cow Hollow, the Presidio and Crissy Field, Sea Cliff to the Outer Richmond (`MAXH` 70 for all, which cuts a few Nob Hill hotels short). Run `design/sf/tag_landmarks.py` and then `design/sf/tag_shore.py` after any San Francisco rebuild.

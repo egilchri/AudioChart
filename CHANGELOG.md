@@ -1,6 +1,6 @@
 # Changelog
 
-## v1351 — San Francisco's tours: the ballpark, the Palace, Sutro Tower, truer bridges, and houses on the hills (Ted's Birdseye only)
+## v1353 — San Francisco's tours: the ballpark, the Palace, Sutro Tower, truer bridges, and houses on the hills (Ted's Birdseye only)
 
 - Asked: "work on improving the detail and quality of what we see as we fly along these tours."
 - Four more districts of buildings, 10,800 of them, where the tours had passed bare hillsides: Nob Hill and Russian Hill, Pacific
@@ -13,6 +13,21 @@
   had taken the height of the tower next door are low again, the Transit Center among them.
 - The tours name Oracle Park, the Palace of Fine Arts and the Cliff House as she comes to them.
 - New: `www/js/sfshore3d.js`, `design/sf/tag_shore.py`, `www/data/buildings/sf-{nob-hill,pacific-heights,presidio,lands-end}.json`.
+
+## v1352 — New York's skyline, and the landmarks its helicopter tours pass (Ted's Birdseye only)
+
+- Asked: "work on improving the detail and quality of what we see as we fly along these tours."
+- The Intrepid is a ship now, not a block: her hull, island and flight deck with two dozen aircraft where the State's aerial
+  photograph has them, the shuttle's pavilion, Concorde on the pier and the submarine Growler alongside.
+- The Empire State Building, the Chrysler Building with its steel crown and One World Trade Center have their own shapes and heights,
+  lit at night. The United Nations was one slab 150 m tall over the whole campus: it's the Secretariat, the low conference building
+  and the General Assembly with its sagging roof. (The towers' steps are by eye.)
+- New York's and New Jersey's towers of 27 m and up: walls by their year and use from the city's records, glass curtain wall or
+  masonry, and the setbacks of 1916-61. The wall is a likely one for the year, not a record of the real one; Jersey's, and towers
+  the city's file hasn't got, are a mix. (London's walls, v1318 and v1350.)
+- Up the Hudson names the Empire State Building a mile sooner, where she's ahead across Chelsea and not off to the side.
+- `www/js/nyclandmarks3d.js`, `www/data/landmarks/new-york.json`; `design/nyc/tag_landmarks.py`, then `design/nyc/tower_walls.py`, after
+  a rebuild of the building tiles.
 
 ## v1350 — A crisper picture, and the helicopter hovers (Ted's Birdseye only)
 
