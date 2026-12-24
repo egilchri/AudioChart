@@ -24,7 +24,8 @@ RULES = [(1945, [(LIME, 34), (CREAM, 18), (GREY, 18), (BUFF, 18), (TAN, 12)], [(
 NJ = [(BLUE, 30, G), (PALE, 16, G), (SLATE, 14, G), (TAN, 14), (RED, 12), (GREY, 14)]
 NAMED = {'Empire State Building': (LIME,), 'Chrysler Building': (WHITE,), 'Woolworth Building': (CREAM,), 'Seagram Building': (BRONZE, G), 'Lever House': (GREEN, G), 'MetLife Building': (CONC,), 'Citigroup Center': (STEEL, G),
          'United Nations Secretariat Building': ((120, 152, 146), G), 'One World Trade Center': ((132, 154, 172), G), '432 Park Avenue': ((226, 226, 220),), '30 Hudson Yards': (BLUE, G), '35 Hudson Yards': (LIME, G),
-         '30 Hudson Street': (PALE, G), '30 Rockefeller Plaza': (LIME,), 'The Refinery at Domino': (RED,), 'Waldorf Astoria': (LIME,), 'River House': (GREY,)}
+         '30 Hudson Street': (PALE, G), '30 Rockefeller Plaza': (LIME,), 'The Refinery at Domino': (RED,), 'Waldorf Astoria': (LIME,), 'River House': (GREY,), 'Trump World Tower': (BRONZE, G), 'One United Nations Plaza': (GREEN, G), 'Deutsche Bank Center': (SLATE, G), 'Random House Tower': (SLATE, G),
+         'Four Seasons Hotel': (LIME,), "Saint Peter's Lutheran Church": (STEEL, G), '55 Hudson Yards': (DARK, G), 'Exxon Building': (GREY,), 'One New York Plaza': (DARK, G), '450 Lexington Avenue': (LIME,), 'The Torch': (SLATE, G), '262 Fifth Avenue': (STEEL, G)}   # (the rest are by their year, a likely wall for it and not a record of the real one)
 NOSTEP = {'Empire State Building', 'Chrysler Building'}   # (modelled by hand: www/js/nyclandmarks3d.js)
 def pick(rule, seed):
     t = int(hashlib.md5(str(seed).encode()).hexdigest()[:8], 16) % sum(r[1] for r in rule)
@@ -82,8 +83,10 @@ for a in json.load(open(os.path.join(D, 'index.json'))):
                 lot = lots.get(hit.get('mappluto_bbl') or '') or lots.get(hit.get('base_bbl') or '') or {}; y = int(hit.get('construction_year') or lot.get('yearbuilt') or 0) or int(lot.get('yearbuilt') or 0) or 1960
                 home = (lot.get('bldgclass') or 'O')[0] in 'CDRS'; rule = next(r for r in RULES if y <= r[0]); c, glass = pick(rule[2 if home else 1], hit['bin']); m += 1
             elif nj: c, glass = pick(NJ, b['p'][0])
+            elif b['r'] >= 60: c, glass = pick(RULES[-1][1], b['p'][0])   # (a tower the city's file doesn't have yet: taken as new)
             else: continue   # (nothing known of it: as it was)
-        b['wc'] = list(c); b.pop('cw', None)
+        b['wc'] = list(c); b['tw'] = 1; b.pop('cw', None)   # (tw: terrain3d.js's glass or masonry wall)
+        if b.get('rc'): k = max(b['rc']) - min(b['rc']); q = sum(b['rc']) / 3; b['rc'] = [round(q + (v - q) * min(1, 14 / k)) for v in b['rc']] if k > 16 else b['rc']   # (a flat roof is gravel or membrane: the photograph's green or blue is its shade)
         if glass: b['cw'] = 1
         if hit and 1916 <= y <= 1961 and not glass and b.get('n') not in NOSTEP: more += steps(b)
         tot['glass' if glass else 'masonry'] += 1

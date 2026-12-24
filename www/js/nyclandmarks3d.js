@@ -46,14 +46,14 @@ function wallTex(bay, floor, paint, night) {
 }
 const LAMP = r => r < 0.42 ? `rgb(${255 - r * 60},${205 - r * 90},${140 - r * 120})` : '#000';
 // limestone piers running up, dark windows between, metal under each
-const esbWall = (x, S, r, night) => { x.fillStyle = night ? '#000' : '#fff'; x.fillRect(0, 0, S, S); if (night) { x.fillStyle = LAMP(r); x.fillRect(S * 0.27, S * 0.12, S * 0.46, S * 0.5); return; } x.fillStyle = '#8d8d8a'; x.fillRect(S * 0.24, 0, S * 0.52, S); x.fillStyle = '#4c565e'; x.fillRect(S * 0.27, S * 0.12, S * 0.46, S * 0.5); };
+const esbWall = (x, S, r, night) => { x.fillStyle = night ? '#000' : '#fff'; x.fillRect(0, 0, S, S); if (night) { x.fillStyle = LAMP(r); x.fillRect(S * 0.27, S * 0.12, S * 0.46, S * 0.5); return; } x.fillStyle = '#b9b7b0'; x.fillRect(S * 0.24, 0, S * 0.52, S); x.fillStyle = '#6d767c'; x.fillRect(S * 0.27, S * 0.12, S * 0.46, S * 0.5); };
 // white brick, windows in upright ranks, dark brick between them
-const chrWall = (x, S, r, night) => { x.fillStyle = night ? '#000' : '#fff'; x.fillRect(0, 0, S, S); if (night) { x.fillStyle = LAMP(r); x.fillRect(S * 0.26, S * 0.18, S * 0.48, S * 0.46); return; } x.fillStyle = '#a3a19b'; x.fillRect(S * 0.2, 0, S * 0.6, S); x.fillStyle = '#4a525a'; x.fillRect(S * 0.26, S * 0.18, S * 0.48, S * 0.46); };
+const chrWall = (x, S, r, night) => { x.fillStyle = night ? '#000' : '#fff'; x.fillRect(0, 0, S, S); if (night) { x.fillStyle = LAMP(r); x.fillRect(S * 0.26, S * 0.18, S * 0.48, S * 0.46); return; } x.fillStyle = '#c2c0ba'; x.fillRect(S * 0.2, 0, S * 0.6, S); x.fillStyle = '#6a7279'; x.fillRect(S * 0.26, S * 0.18, S * 0.48, S * 0.46); };
 // glass, floor by floor
 const glassWall = (x, S, r, night) => { if (night) { x.fillStyle = LAMP(r * 1.3); x.fillRect(0, 0, S, S); x.fillStyle = '#000'; x.fillRect(0, S * 0.8, S, S * 0.2); return; } const v = 226 + r * 29; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(0, 0, S, S); x.fillStyle = 'rgba(40,55,70,0.35)'; x.fillRect(0, S * 0.86, S, S * 0.14); x.fillStyle = 'rgba(255,255,255,0.35)'; x.fillRect(0, 0, S * 0.05, S); };
 
 function empireState() {   // 381 m to her roof, 443 to the tip
-  const K = kit(), L = 0xd3cab4, R = 0xa8a294, M = 0xb9bdbd;
+  const K = kit(), L = 0xe6dcc6, R = 0xa8a294, M = 0xb9bdbd;
   for (const [hx, hz, y0, y1] of [[64.7, 29.7, 0, 25], [45, 24, 25, 82], [38, 22.5, 82, 104], [28.5, 20.5, 104, 270], [25, 18.6, 270, 303], [21, 16, 303, 320]]) K.prism('esb', sq(hx, hz), y0, y1, L, R);
   for (const s of [-1, 1]) for (const [hx, y1] of [[9, 282], [6, 312]]) K.prism('esb', [[-hx, s * 20.5], [hx, s * 20.5], [hx, s * 21.3], [-hx, s * 21.3]], 104, y1 - 12, L, R);
   K.box('plain', 0, 0, 320, 327, 13, 11, M, R); K.box('plain', 0, 0, 327, 334, 9, 8.5, M);   // (the observatory, and the mast's foot)

@@ -1,5 +1,19 @@
 # Changelog
 
+## v1350 — New York's skyline, and the landmarks its helicopter tours pass (Ted's Birdseye only)
+
+- Asked: "work on improving the detail and quality of what we see as we fly along these tours."
+- The Intrepid is a ship now, not a block: her hull, island and flight deck with two dozen aircraft where the State's aerial
+  photograph has them, the shuttle's pavilion, Concorde on the pier and the submarine Growler alongside.
+- The Empire State Building, the Chrysler Building with its steel crown and One World Trade Center have their own shapes and heights,
+  lit at night. The United Nations was one slab 150 m tall over the whole campus: it's the Secretariat, the low conference building
+  and the General Assembly with its sagging roof. (The towers' steps are by eye.)
+- New York's and New Jersey's towers of 27 m and up: walls by their year and use from the city's records, glass curtain wall or
+  masonry, and the setbacks of 1916-61. The wall is a likely one for the year, not a record of the real one; Jersey's, and towers
+  the city's file hasn't got, are a mix. Far windows are a tone, not a shimmer.
+- `www/js/nyclandmarks3d.js`, `www/data/landmarks/new-york.json`; `design/nyc/tag_landmarks.py`, then `design/nyc/tower_walls.py`, after
+  a rebuild of the building tiles.
+
 ## v1349 — A helicopter tour up the Hudson (Ted's Birdseye only)
 
 - Asked: "Build the Hudson". 🚁 Tours in New York has "Up the Hudson": from the Battery past Lower Manhattan, Hoboken, Hudson Yards
