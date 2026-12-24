@@ -1,5 +1,16 @@
 # Changelog
 
+## v1344 — Central Park's Lake is water, and so are its other ponds (Ted's Birdseye only)
+
+- Asked: "start on the Lake". It had been the ground photo's flat brown. The Lake, the Reservoir, Harlem Meer, the Pond, Turtle Pond,
+  Conservatory Water, the Pool and Azalea Pond now have their real shores and islands (OpenStreetMap) at their real levels (lidar).
+- The water is murky olive, as photographs have it, and mirrors the trees, sky and buildings, smeared by ripples and puffs of wind.
+  The pond nearest you gets a true mirror image; the others mirror the sky and the treetops.
+- On the banks, 1,582 shrubs and clumps of sedge, each where the city's lidar has it, as high, and its own green.
+- The mirror leaves out what's over 1.5 km off, and the sea's own mirror rests meanwhile: no slower than before.
+- 🔍 Search now finds the Reservoir and Harlem Meer too.
+- New: `www/js/parkwater3d.js`, `www/data/parkwater/`, `design/parks/build_waters.py`.
+
 ## v1343 — San Francisco's skyline: the Ferry Building, the Pyramid, Coit Tower, Salesforce Tower (Ted's Birdseye only)
 
 - Asked: "let's look at ways to spruce up San Francisco". All four had been plain blocks with a street's windows, and the Ferry

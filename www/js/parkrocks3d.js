@@ -67,7 +67,7 @@ export async function makeParkRocks({ scene, url, tiles, wx, wz, wrap, aniso = 8
   const inBox = (x, z) => x > base.x0 && x < base.x1 && z > base.z0 && z < base.z1;
 
   function rockMat(T, P) {
-    const mat = wrap(T.mat.map), was = mat.onBeforeCompile, key = mat.customProgramCacheKey;
+    const mat = wrap(T.mat.map, true), was = mat.onBeforeCompile, key = mat.customProgramCacheKey;
     const U = { uRk: { value: P.tex }, uRkR: { value: new THREE.Vector4(P.X0, P.Z0, P.X1, P.Z1) }, uRkS: { value: new THREE.Vector2(cs, sn) } };
     mat.onBeforeCompile = (sh, g) => {
       was?.call(mat, sh, g); Object.assign(sh.uniforms, U);
@@ -183,7 +183,7 @@ float rkBump(vec3 p, float fine) { vec2 f = rkUV(p); f.y += rkWarp(f);
         if (!ready || d > R) continue;
         const want = d < 60 && view.dist <= 900 && P.w * P.h < 24000 && (view.dist < 220 || view.foot) ? 3 : d < 450 && view.dist <= 900 ? 2 : 1; if (P.lod >= want || built > 1) continue;
         if (!P.tex) { tex(P); continue; }
-        for (const T of Ts) if (!T.cutMat) { T.cutMat = cut(wrap(T.mat.map)); T.full.material = T.cutMat; }
+        for (const T of Ts) if (!T.cutMat) { T.cutMat = cut(wrap(T.mat.map, false)); T.full.material = T.cutMat; }
         clear(P); P.meshes = Ts.map(T => meshFor(T, P, want)); scene.add(...P.meshes); P.lod = want; paint(P, true); built++;
       }
     },
