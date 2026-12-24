@@ -199,10 +199,27 @@ async function getJSON(url) { const r = await fetch(url); if (!r.ok) throw new E
 async function main() {
 // ── Renderer, scene, light ──
 const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
-renderer.setPixelRatio(Math.min(1.25, devicePixelRatio));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.62;   // (v1168: a little brighter, 0.55 before)
 const sceneEl = document.getElementById('scene');
+// How finely the scene is drawn (v1349, reported: "It's not very crisp, and it's like I'm looking through a screen door"): it
+// was never more than 1.25 dots a CSS pixel (v844), half what a Retina screen has with the page zoomed in. Now the screen's own,
+// up to 2.5 and 8 million dots in all. Where that makes the picture jerk, half as many dots, then a quarter; if fewer don't
+// help (it's the processor that's busy, not the graphics), back it goes. Phones and tablets stay at 1.25, for their batteries.
+const crisp = { k: 0, dpr: 0, w: 0, h: 0, gaps: [], last: 0, slow: 0, tried: null, wait: 0, since: 0, touch: matchMedia('(pointer: coarse)').matches };
+const crispAt = k => { const top = Math.min(crisp.touch ? 1.25 : 2.5, devicePixelRatio, Math.max(1, Math.sqrt(8e6 / Math.max(1, sceneEl.clientWidth * sceneEl.clientHeight)))); return Math.max(Math.min(1.25, top), top / Math.SQRT2 ** k); };
+function setCrisp(k = crisp.k) { crisp.k = k; crisp.dpr = devicePixelRatio; crisp.gaps.length = 0; const r = crispAt(k); if (Math.abs(renderer.getPixelRatio() - r) > 0.01) renderer.setPixelRatio(r); }
+function stepCrisp(moving) {   // (each frame, just before it's drawn; judged only on frames drawn at full rate)
+  const C = crisp, now = performance.now(), gap = now - C.last; C.last = now;
+  if (devicePixelRatio !== C.dpr) setCrisp();   // (zoomed, or moved to another screen)
+  if (!moving || gap > 250) return;
+  C.gaps.push(gap); if (C.gaps.length < 90) return;
+  const m = C.gaps.sort((a, b) => a - b)[45]; C.gaps.length = 0;
+  if (C.tried) { const T = C.tried; C.tried = null; C.slow = 0; if (m > T.m * 0.85) { C.wait = now + 300000; setCrisp(T.k); } return; }
+  if (m > 30) { if (now > C.wait && crispAt(C.k + 1) < crispAt(C.k) - 0.01 && ++C.slow >= 2) { C.tried = { k: C.k, m }; C.since = now; setCrisp(C.k + 1); } }
+  else { C.slow = 0; if (C.k && m < 18 && now - C.since > 180000) { C.since = now; setCrisp(C.k - 1); } }   // (quick again: finer, three minutes on)
+}
+window.__crisp = crisp;   // (testing)
 sceneEl.appendChild(renderer.domElement);
 const ANISO = renderer.capabilities.getMaxAnisotropy();
 const scene = new THREE.Scene();
@@ -523,14 +540,33 @@ const birdLabel = { text: '🚁 Birdseye helicopter', click: () => boardBird(fal
 const birdOn = () => !!eye?.heli;
 function stepBird(dt) {
   if (!bird) return; const has = k => birdOn() && walkKeys.has(k) ? 1 : 0, F = bird.F, a0 = F.az; F.shown = !fly?.on();   // (a flyover has her)
-  if (has('ArrowDown') && !bird.down && !birdTour) bird.about(); bird.down = !!has('ArrowDown');
-  bird.update(dt, birdOn() ? { fast: has('ArrowUp') || walkKeys.shiftHeld, right: has('ArrowRight') - has('ArrowLeft'), up: has('Up') - has('Down') } : {}, birdInfo);
+  if (has('ArrowDown') && !bird.down && !birdTour && !F.hold) bird.about(); bird.down = !!has('ArrowDown');
+  bird.update(dt, birdOn() ? { fast: has('ArrowUp') || walkKeys.shiftHeld, right: has('ArrowRight') - has('ArrowLeft'), up: has('Up') - has('Down'), edge: has('ArrowUp') - has('ArrowDown') } : {}, birdInfo);
   const d = camera.position.distanceTo(bird.group.position); bird.group.scale.setScalar(birdOn() ? 1 : clamp(d / 180, 1, 8));   // (big enough to find from up in the map's sky)
   if (birdOn()) eye.az = (eye.az + turnTo(a0, F.az) + 360) % 360;   // (you go round with her)
-  birdSights();
+  if (bird.look) {   // (v1349) and your head to the front, toward what she's turned to see, till you drag
+    if (!birdOn() || !F.hold || ground?.drag) bird.look = null;
+    else {   // (from the seat her nose stops 16° to the right of it, so it's in your own window, clear of the panel; outside, from further back, to take it all in)
+      const q = bird.look, k = Math.min(1, dt * 1.8), S = eye.heli.seat, to = bearingTo(q), d = Math.hypot(q.x - F.x, q.z - F.z), swung = Math.abs(turnTo(F.az, F.face ?? F.az)) < 40; F.face = (to + (S ? 16 : 0)) % 360;
+      eye.az = (eye.az + (swung ? turnTo(eye.az, to) : -turnTo(F.az, eye.az)) * k + 360) % 360; eye.pitch += (clamp(Math.atan2(50 - F.y, d) / DEG, S ? -9 : -15, 6) - eye.pitch) * k;
+    }
+  }
+  if (bird.front) { const o = birdOn() && !F.hold && !ground?.drag ? turnTo(F.az, eye.az) : 0; if (Math.abs(o) < 0.5) bird.front = false; else eye.az = (eye.az - o * Math.min(1, dt * 1.8) + 360) % 360; }   // (flying on: eyes front again)
+  birdBack(dt); birdSights();
   if (birdTour && (F.s - birdTour.s1) * birdTour.dir >= 0) { birdTour = null; bird.done = performance.now(); birdSay?.('That\'s the end of the tour.'); ground?.sync?.(); }
   if (birdOn() && performance.now() - (bird.synced || 0) > 250) { bird.synced = performance.now(); ground?.sync?.(); }
 }
+function birdBack(dt) { if (!birdOn() || bird.farTo == null) return; const H = eye.heli; H.far += (bird.farTo - H.far) * Math.min(1, dt * 1.5); if (Math.abs(bird.farTo - H.far) < 0.3) bird.farTo = null; }
+const bearingTo = q => (Math.atan2(q.x - bird.F.x, -(q.z - bird.F.z)) / DEG + 360) % 360;
+// Hovering (v1349, asked: "when I get to the London Eye, I want to be able to pause and look at it"): she stops where she is,
+// over the water, and turns her nose to one sight after another, the nearest first
+function hoverBird(on = !bird.F.hold) { if (!birdOn()) return; bird.front = !on && !!bird.look; bird.hover(on); bird.look = null; bird.looked = []; bird.first = on ? bird.sight?.q : null; if (!on && bird.far0) { bird.farTo = bird.far0; bird.far0 = null; } if (on) bird.done = 0; ground.sync?.(); }
+function nextLook() {
+  const F = bird.F, S = (course.sights || []).map(q => ({ q, d: Math.hypot(q.x - F.x, q.z - F.z) })).filter(o => o.d < 1200 && o.d > 40).sort((a, b) => a.d - b.d).slice(0, 5).map(o => o.q);
+  if (bird.first && S.includes(bird.first) && !bird.looked?.includes(bird.first)) return bird.first;   // (the one she's just named)
+  return S.find(q => !bird.looked?.includes(q)) || S.find(q => q !== bird.looked?.at(-1)) || null;
+}
+function lookBird() { const q = birdOn() && bird.F.hold && nextLook(); if (!q) return; if (bird.looked.includes(q)) bird.looked = []; bird.looked.push(q); bird.look = q; if (eye.heli.far < 60) { bird.far0 ??= eye.heli.far; bird.farTo = 60; } ground.sync?.(); }
 const birdFar = m => m < 950 ? `${Math.round(m / 50) * 50} m` : `${(m / 1609.34).toFixed(1)} miles`;
 // what's next: a river's bridges; over open water, the sights
 function nextUp(F) {
@@ -544,6 +580,7 @@ function birdSights() {
   if (!birdOn()) { bird.sight = null; return; } const F = bird.F, now = performance.now();
   if (bird.sight && (now - bird.sight.t > 9000 || (now - bird.sight.t > 5000 && course.sights.some(q => q !== bird.sight.q && near(q))))) bird.sight = null;
   function near(q) { const d = (q.s - F.s) * F.dir; return d > 60 && d < Math.max(420, Math.abs(F.v) * 9) && !(q.seen > now - 60000); }
+  if (F.hold) for (const q of course.sights) if (q.seen > now - 60000) q.seen = now;   // (hovering, a sight she's named isn't named again)
   if (bird.sight) return; const q = course.sights.filter(near).sort((a, b) => (a.s - b.s) * F.dir)[0]; if (!q) return;
   q.seen = now; const on = Math.hypot(q.x - courseAt(q.s)[0], q.z - courseAt(q.s)[1]) < 60, [ax, az] = courseAt(q.s), h = courseAz(q.s, F.dir) * DEG, right = (q.x - ax) * Math.cos(h) + (q.z - az) * Math.sin(h) > 0;
   bird.sight = { q, t: now, text: `${on ? 'Ahead' : right ? 'On the right' : 'On the left'}: ${q.name.replace('H M S', 'HMS')}` };
@@ -577,7 +614,7 @@ function openTours(btn) {
 }
 { const b = document.getElementById('toursbtn'); if (b) { b.addEventListener('click', () => { b.blur(); openTours(b); }); setInterval(() => { b.hidden = EMPTY || !ARMCHAIR || !(bird || document.getElementById('bridgetour')?.hidden === false); }, 1000); } }
 const EYE_RATES = [1, 5, 15, 60];   // (v1338) riding the London Eye: its real speed, half an hour round, or hurried (15 to start with: v1339)
-function setGroundSpeed(d) { if (!ground) return; if (birdOn()) { bird.F.speed = clamp(bird.F.speed + d, 0, HSPD.length - 1); ground.sync?.(); return; } if (eye?.pod) { eyeWheel.rate = EYE_RATES[clamp(EYE_RATES.indexOf(eyeWheel.rate) + d, 0, EYE_RATES.length - 1)]; ground.sync?.(); return; } const m = ground.mode; ground.speed[m] = clamp(ground.speed[m] + d, 0, (m === 'fly' ? FLY_SPEEDS : GROUND_SPEEDS).length - 1); ground.sync?.(); }
+function setGroundSpeed(d) { if (!ground) return; if (birdOn()) { if (bird.F.hold) { if (d > 0) hoverBird(false); return; } if (d < 0 && !bird.F.speed) { hoverBird(true); return; } bird.F.speed = clamp(bird.F.speed + d, 0, HSPD.length - 1); ground.sync?.(); return; } if (eye?.pod) { eyeWheel.rate = EYE_RATES[clamp(EYE_RATES.indexOf(eyeWheel.rate) + d, 0, EYE_RATES.length - 1)]; ground.sync?.(); return; } const m = ground.mode; ground.speed[m] = clamp(ground.speed[m] + d, 0, (m === 'fly' ? FLY_SPEEDS : GROUND_SPEEDS).length - 1); ground.sync?.(); }
 addEventListener('keyup', e => { walkKeys.delete(e.key); if (flyKey(e.key)) walkKeys.delete(flyKey(e.key)); });
 addEventListener('blur', () => walkKeys.clear());
 sceneEl.addEventListener('contextmenu', e => e.preventDefault());
@@ -645,7 +682,7 @@ const endPointer = e => {
 sceneEl.addEventListener('pointerup', endPointer); sceneEl.addEventListener('pointercancel', endPointer);
 sceneEl.addEventListener('wheel', e => {
   e.preventDefault(); fly?.pause();
-  if (birdOn() && !eye.heli.seat) { eye.heli.far = clamp(eye.heli.far * Math.exp(e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.002)), 14, 260); return; }
+  if (birdOn() && !eye.heli.seat) { bird.farTo = bird.far0 = null; eye.heli.far = clamp(eye.heli.far * Math.exp(e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.002)), 14, 260); return; }
   if (ground) { if (eye) eye.fov = clamp((eye.fov ?? 62) * Math.exp(e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.002)), 25, 80); return; }   // (at street level: zoom by the lens)
   if (nest.on) { nest.zoom = clamp(nest.zoom * Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.002)), ...zoomRange()); return; }   // the glasses, or the drone in or out
   anim = null;
@@ -661,6 +698,7 @@ addEventListener('keydown', e => {
       if (!e.repeat) droneTurn(e.key === 'ArrowLeft' ? -90 : e.key === 'ArrowRight' ? 90 : 180);
       e.preventDefault(); return;
     }
+    if (e.key === ' ' && birdOn()) { if (!e.repeat) hoverBird(); e.preventDefault(); return; }   // (v1349)
     if (ground.mode === 'fly' && flyKey(e.key)) { walkKeys.add(flyKey(e.key)); e.preventDefault(); return; }
     if (/^Arrow/.test(e.key)) { walkKeys.add(e.key); e.preventDefault(); return; }
     if (e.key === '+' || e.key === '=' || e.key === '-') { setGroundSpeed(e.key === '-' ? -1 : 1); e.preventDefault(); return; }
@@ -5297,14 +5335,14 @@ const meDot = (() => {
   }
   function upAgain() {
     if (!ground) return;
-    eyeWheel?.board(null); if (birdOn()) { bird.seat(false); document.body.classList.remove('heliseat'); birdTour = null; birdSay?.stop?.(); } endRoute(); endPoem(); for (const I of INTERIORS) { I.inside.visible = false; for (const m of I.panes || []) m.visible = true; } const prev = ground.prev; ground = null; eye = null; gbar.hidden = true; walkKeys.clear(); droneMesh.visible = false;
+    eyeWheel?.board(null); if (birdOn()) { bird.hover(false); bird.look = bird.farTo = bird.far0 = null; bird.seat(false); document.body.classList.remove('heliseat'); birdTour = null; birdSay?.stop?.(); } endRoute(); endPoem(); for (const I of INTERIORS) { I.inside.visible = false; for (const m of I.panes || []) m.visible = true; } const prev = ground.prev; ground = null; eye = null; gbar.hidden = true; walkKeys.clear(); droneMesh.visible = false;
     document.getElementById('labels').style.visibility = ''; document.body.classList.remove('atground');
     camera.fov = 50; camera.near = 1; camera.updateProjectionMatrix();
     Object.assign(view, prev); clampView(); placeCamera();
   }
   const gbar = document.createElement('div'); gbar.id = 'groundbar'; gbar.hidden = true;
   gbar.innerHTML = '<b id="groundtxt">At street level</b><span class="gmode"><button type="button" data-m="walk" title="On foot, at eye height">🚶 Walk</button><button type="button" data-m="drone" title="A drone over the street, the camera behind it">🚁 Drone</button><button type="button" data-m="fly" title="Fly a drone yourself, anywhere, over land or water, at any height">🕹 Fly</button></span><span class="gfly" hidden><button type="button" data-k="ArrowLeft" title="Turn left (←)">↶</button><button type="button" data-k="ArrowUp" title="Fly ahead (↑)">⬆</button><button type="button" data-k="ArrowDown" title="Back (↓)">⬇</button><button type="button" data-k="ArrowRight" title="Turn right (→)">↷</button><button type="button" data-k="Up" title="Higher (W)">▲ Up</button><button type="button" data-k="Down" title="Lower (S)">▼ Down</button><em id="gheight"></em></span>'
-    + '<span class="gspd"><button type="button" data-d="-1" title="Slower (-)">−</button><em id="gspeed"></em><button type="button" data-d="1" title="Faster (+)">+</button></span><span id="ghelp"></span><button type="button" class="hview" hidden></button><button type="button" class="htalk" hidden></button><button type="button" class="htours" hidden title="Helicopter tours">🚁 Tours</button><button type="button" class="river" hidden></button><button type="button" class="flyout" hidden title="Out over the river by drone, from this capsule">🚁 Fly out</button><button type="button" class="door" hidden title="Walk in at its front door (or walk up its steps to it)"></button><button type="button" class="inside" title="Go straight inside a building you can walk into, by town (nearest first)">🏛 Inside…</button><button type="button" class="walkto" title="Type an address or a place, and walk there along the sidewalks">📍 Walk to…</button><button type="button" class="stop" hidden>■ Stop</button><button type="button" class="back">◀ Back up</button>';
+    + '<span class="gspd"><button type="button" data-d="-1" title="Slower (-)">−</button><em id="gspeed"></em><button type="button" data-d="1" title="Faster (+)">+</button></span><span id="ghelp"></span><button type="button" class="hhold" hidden></button><button type="button" class="hlook" hidden title="Turn her nose to it"></button><button type="button" class="hview" hidden></button><button type="button" class="htalk" hidden></button><button type="button" class="htours" hidden title="Helicopter tours">🚁 Tours</button><button type="button" class="river" hidden></button><button type="button" class="flyout" hidden title="Out over the river by drone, from this capsule">🚁 Fly out</button><button type="button" class="door" hidden title="Walk in at its front door (or walk up its steps to it)"></button><button type="button" class="inside" title="Go straight inside a building you can walk into, by town (nearest first)">🏛 Inside…</button><button type="button" class="walkto" title="Type an address or a place, and walk there along the sidewalks">📍 Walk to…</button><button type="button" class="stop" hidden>■ Stop</button><button type="button" class="back">◀ Back up</button>';
   gbar.querySelector('.back').addEventListener('click', upAgain);
   for (const b of gbar.querySelectorAll('.gmode button')) b.addEventListener('click', () => { if (!ground) return; ground.mode = b.dataset.m; ground.turnTo = null; ground.pending = null; ground.out = ground.river = null; walkKeys.clear(); if (b.dataset.m === 'walk') { if (heightAt(eye.lon, eye.lat) <= 0.4 || inBuilding(wx(eye.lon), wz(eye.lat))) { ground.mode = 'fly'; say(heightAt(eye.lon, eye.lat) <= 0.4 ? 'That\'s water: fly over land to walk' : 'That\'s a roof: fly over the street to walk', innerWidth / 2 + 120, 120); } else eye.pitch = 4; } if (b.dataset.m === 'fly') { if (eye.inside) goOutside(); ground.flyY = null; ground.v = null; } syncGbar(); b.blur(); });
   for (const b of gbar.querySelectorAll('.gfly button')) {   // (held)
@@ -5313,6 +5351,7 @@ const meDot = (() => {
   }
   for (const b of gbar.querySelectorAll('.gspd button')) b.addEventListener('click', () => { setGroundSpeed(+b.dataset.d); b.blur(); });
   gbar.querySelector('.walkto').addEventListener('click', e => { e.currentTarget.blur(); openWalkTo(); });
+  gbar.querySelector('.hhold').addEventListener('click', e => { e.currentTarget.blur(); hoverBird(); }); gbar.querySelector('.hlook').addEventListener('click', e => { e.currentTarget.blur(); lookBird(); });
   gbar.querySelector('.hview').addEventListener('click', e => { e.currentTarget.blur(); if (birdOn()) seatBird(!eye.heli.seat); });
   gbar.querySelector('.htalk').addEventListener('click', e => { e.currentTarget.blur(); birdTalk = !birdTalk; try { localStorage.setItem('audiochart-bay3d-birdtalk', birdTalk ? '1' : '0'); } catch (_) {} if (!birdTalk) birdSay?.stop?.(); syncGbar(); });
   gbar.querySelector('.htours').addEventListener('click', e => openTours(e.currentTarget));
@@ -5376,12 +5415,13 @@ const meDot = (() => {
   const farTxt = m => m < 300 ? `${Math.round(m * 3.281 / 10) * 10} ft` : `${(m / 1609.34).toFixed(m < 16000 ? 1 : 0)} mi`;
   function syncGbar() {
     if (!ground) return;
-    for (const c of ['.hview', '.htalk', '.htours']) gbar.querySelector(c).hidden = !birdOn();
+    for (const c of ['.hhold', '.hlook', '.hview', '.htalk', '.htours']) gbar.querySelector(c).hidden = !birdOn();
     if (birdOn()) {   // (v1345)
       const F = bird.F, nb = nextUp(F), S = eye.heli.seat, q = c => gbar.querySelector(c); for (const c of ['.gmode', '.walkto', '.inside', '.stop', '.flyout', '.river', '.door']) q(c).hidden = true; q('.gfly').hidden = false; droneMesh.visible = false;
-      q('#groundtxt').textContent = birdTour ? birdTour.name : 'Birdseye helicopter'; q('#gheight').textContent = `${Math.round(F.y * 3.281 / 5) * 5} ft up`; q('#gspeed').textContent = `${mph(HSPD[F.speed])} mph`;
+      q('#groundtxt').textContent = birdTour ? birdTour.name : 'Birdseye helicopter'; q('#gheight').textContent = `${Math.round(F.y * 3.281 / 5) * 5} ft up`; q('#gspeed').textContent = F.hold ? 'Hovering' : `${mph(HSPD[F.speed])} mph`;
+      const L = F.hold && nextLook(); q('.hhold').textContent = F.hold ? '▶ Fly on' : '✋ Hover'; q('.hhold').title = F.hold ? 'Carry on along the way (space bar)' : 'Stop here and look round (space bar)'; q('.hlook').hidden = !L; if (L) q('.hlook').textContent = `👁 Look at ${L.name.replace('H M S', 'HMS')}`;
       q('.hview').textContent = S ? '👁 From outside' : '💺 Passenger seat'; q('.hview').title = S ? 'Fly alongside her' : 'Sit beside the pilot'; q('.htalk').hidden = !birdTour; q('.htalk').textContent = birdTalk ? '🔊' : '🔇'; q('.htalk').title = birdTalk ? 'Stop naming the sights aloud' : 'Name the sights aloud';
-      q('#ghelp').textContent = bird.sight ? bird.sight.text : bird.done > performance.now() - 8000 ? 'The end of the tour: she carries on along the ' + (course.open ? 'shore' : 'river') : `${nb ? `Next: ${nb[2]} · ` : ''}drag to look round · W and S height · ←→ ${course.open ? 'left and right' : 'nearer a bank'}${birdTour ? '' : ' · ↓ turn about'}`; return;
+      q('#ghelp').textContent = F.hold ? `${bird.looked?.length ? `${bird.looked.at(-1).name.replace(/^the /, 'The ').replace('H M S', 'HMS')} · ` : ''}drag to look round · W and S height · ↑↓ edge along · ←→ ${course.open ? 'left and right' : 'nearer a bank'}` : bird.sight ? bird.sight.text : bird.done && bird.done > performance.now() - 8000 ? 'The end of the tour: she carries on along the ' + (course.open ? 'shore' : 'river') : `${nb ? `Next: ${nb[2]} · ` : ''}drag to look round · W and S height · ←→ ${course.open ? 'left and right' : 'nearer a bank'}${birdTour ? '' : ' · ↓ turn about'}`; return;
     }
     const m = ground.mode, ms = (m === 'fly' ? FLY_SPEEDS : GROUND_SPEEDS)[ground.speed[m]];
     gbar.querySelector('.gfly').hidden = m !== 'fly'; gbar.querySelector('#gheight').textContent = `${Math.round(ground.flyH * 3.281)} ft up`; gbar.querySelector('.walkto').hidden = gbar.querySelector('.inside').hidden = m === 'fly'; if (m === 'fly') gbar.querySelector('#groundtxt').textContent = 'Flying'; else if (/^(Flying|Along the )/.test(gbar.querySelector('#groundtxt').textContent)) gbar.querySelector('#groundtxt').textContent = 'At street level';
@@ -5704,7 +5744,7 @@ window.__rose = () => roseAz;   // (testing)
 
 function resize() {
   const w = sceneEl.clientWidth, h = sceneEl.clientHeight;
-  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  setCrisp(); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
 }
 new ResizeObserver(resize).observe(sceneEl); resize();
 
@@ -6303,6 +6343,7 @@ function frame(now) {
   syncFollowHud(); updateFixLines(); updateVector(); updateBuoyF(); updateGauge(); updateCurrents(); updateRadar(); updateClouds();
   if (follow && !anim && !nest.on) { const k = Math.min(1, dt * 4); view.x += (follow.x - view.x) * k; view.z += (follow.z - view.z) * k; }
   if (parkWater) { pondFrame++; parkWater.update(camera, dt, { wind: clamp(0.35 + env.W.speed * 0.6, 0.4, 1.4), show: view.dist < DETAIL_BELOW * 2 && !subway.active }); if (!subway.active) parkWater.before(renderer, scene, camera); }   // (v1344)
+  stepCrisp(busy());
   if (subway.active) subway.render(renderer, camera); else renderer.render(scene, camera);
   { const gv = nest.on ? (nest.mode === 'drone' ? nest.v : null) : follow;   // (v1150) her ghost, from the Drone or following her, while she's underground
     if (gv?.kind === 'rail' && gv.under && !subway.active) subway.ghost(renderer, camera, gv); }

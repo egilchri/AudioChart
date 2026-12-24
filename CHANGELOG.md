@@ -1,5 +1,22 @@
 # Changelog
 
+## v1349 — A crisper picture, and the helicopter hovers (Ted's Birdseye only)
+
+- Reported, of London from the helicopter: "It's not very crisp, and it's like I'm looking through a screen door." Two causes:
+- The scene was never drawn at more than 1.25 dots a CSS pixel (since v844): half what a Retina screen has with the page zoomed to
+  125%, each dot stretched over four. Now it's the screen's own, up to 2.5 and 8 million dots in all, in every city. Where that
+  makes the picture jerk it halves the dots, and halves them again; if that doesn't help, back it goes. Phones and tablets as before.
+- London's windows were painted all black or not at all in each dot, however far off, so a distant wall was a black mesh. Each now
+  takes its true share of the dot, so far walls smooth into their own brick, stone or glass (`stripe()` in `terrain3d.js`).
+
+And the Birdseye helicopter hovers:
+
+- Asked: "When I get to the London Eye, I want to be able to pause and look at it." ✋ Hover, or the space bar, stops her where she is
+  in a few seconds; ▶ Fly on, or the space bar again, and she carries on, her tour too. − from her slowest speed stops her as well.
+- Hovering, 👁 Look at the London Eye turns her nose to it, from the passenger seat or outside; again, and it's the next nearest
+  sight. ↑ ↓ edge her along, ← → nearer a bank, W and S change her height, and dragging looks round, as ever.
+- In every scene she flies in: London and San Francisco.
+
 ## v1347 — Helicopter tours of San Francisco (Ted's Birdseye only)
 
 - Asked: "Start San Francisco" (the Birdseye helicopter's tours: v1345). She flies San Francisco's shore all the time now: Mission
