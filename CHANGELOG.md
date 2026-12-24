@@ -1,5 +1,16 @@
 # Changelog
 
+## v1349 — A helicopter tour up the Hudson (Ted's Birdseye only)
+
+- Asked: "Build the Hudson". 🚁 Tours in New York has "Up the Hudson": from the Battery past Lower Manhattan, Hoboken, Hudson Yards
+  and the Intrepid, along Riverside Park and under the Palisades, over the George Washington Bridge. Seven or eight minutes,
+  fourteen sights named on screen and aloud.
+- One course takes in both rivers now, joined off the Battery, so left to herself she flies from above the George Washington
+  Bridge round the foot of Manhattan to Hell Gate, and back. Her panel, and the drone's "Follow the ...", say which river.
+- One World Trade Center is now called the new tower, opened in 2014, so nobody takes it for the one lost in 2001.
+- `design/nyc/build_course.py` (was `build_east_river.py`); `reaches` in the course file (instead of `where`), and a sight can say
+  where on the course it's named (`tours3d.js`).
+
 ## v1348 — A helicopter tour of New York's East River bridges (Ted's Birdseye only)
 
 - Asked: "Build East River", from five tours proposed for New York. The Birdseye helicopter now flies there by herself, and

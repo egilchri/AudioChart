@@ -3,7 +3,7 @@
 // from one place to another, naming the sights on either side as she comes to them. To give another scene its own: a course
 // for it, `river: true` in regions3d.js (or `course: true`, where it's over open water: San Francisco), and its entry here. Every scene's menu has its bridges tour too (flyover.js).
 // tours: { id, name, about, from: [lon, lat], to: [lon, lat], y: metres up, speed: index into HELI_SPEEDS }
-// sights: [name, lon, lat, a few words said of it]; which side it's on is worked out as she flies
+// sights: [name, lon, lat, a few words said of it, and where on the course to say it, if not at its nearest: [lon, lat]]; which side it's on is worked out as she flies
 export const TOURS = {
   london: {
     start: [-0.1246, 51.4950],   // (where she is when you open the scene: on her way down to Westminster)
@@ -25,21 +25,30 @@ export const TOURS = {
       ['the O2', 0.0032, 51.5030, 'built as the Millennium Dome'], ['the Thames Barrier', 0.0367, 51.4972, 'which holds back the highest tides'],
     ],
   },
-  // New York (chosen from five proposed: "Build East River"). The course is design/nyc/build_east_river.py's
+  // New York (chosen from five proposed: "Build East River", "Build the Hudson"). One course for both rivers, joined off the
+  // Battery: design/nyc/build_course.py
   'new-york-harbor': {
     start: [-74.0160, 40.6975],   // (off the Battery, in the opening shot)
-    range: [[-74.0215, 40.6966], [-73.9090, 40.7930]],
+    range: [[-73.9385, 40.8715], [-73.9090, 40.7930]],
     tours: [
       { id: 'east', name: 'East River Bridges', about: 'Six great bridges, the Midtown skyline, Roosevelt Island, Hell Gate', from: [-74.0215, 40.6966], to: [-73.9180, 40.7870], y: 115, speed: 2 },
+      { id: 'hudson', name: 'Up the Hudson', about: 'Lower Manhattan, Hudson Yards, the Intrepid, Riverside Church, the George Washington Bridge', from: [-74.0235, 40.7000], to: [-73.9415, 40.8655], y: 125, speed: 2 },
     ],
     sights: [
-      ['Governors Island', -74.0168, 40.6912, 'an Army post for nearly two hundred years'], ['One World Trade Center', -74.0131, 40.7130, 'the tallest building in the country'],
+      ['Governors Island', -74.0168, 40.6912, 'an Army post for nearly two hundred years'], ['One World Trade Center', -74.0131, 40.7130, 'the new tower, opened in 2014, the tallest building in the country', [-74.0007, 40.7029]],
       ['the Brooklyn Bridge', -73.99673, 40.70600, 'opened in 1883'], ['the Manhattan Bridge', -73.9906, 40.70697, 'opened in 1909'], ['the Brooklyn Navy Yard', -73.9710, 40.7020, 'where the battleship Missouri was built'],
       ['the Williamsburg Bridge', -73.97212, 40.71369, 'opened in 1903'], ['the old Domino sugar refinery', -73.9678, 40.7146, ''], ['Con Edison\'s power station', -73.9740, 40.7282, 'on Fourteenth Street'], ['Newtown Creek', -73.9620, 40.7375, 'the line between Brooklyn and Queens'],
       ['the Empire State Building', -73.9857, 40.7484, 'opened in 1931'],
       ['the United Nations', -73.9680, 40.7489, ''], ['the Chrysler Building', -73.9755, 40.7516, 'for a few months the tallest in the world'], ['Roosevelt Island', -73.9577, 40.7540, 'two miles long'],
       ['the Queensboro Bridge', -73.95697, 40.75802, 'opened in 1909'], ['the Roosevelt Island lighthouse', -73.9403, 40.7728, 'built in 1872'], ['Gracie Mansion', -73.9432, 40.7761, 'the official home of the city\'s mayors'],
       ['the Triborough Bridge', -73.92680, 40.77969, 'opened in 1936'], ['Hell Gate Bridge', -73.92202, 40.78248, 'built for the railroad in 1916'],
+      // the Hudson's, from the Battery up
+      ['Ellis Island', -74.0396, 40.6993, 'where twelve million immigrants landed', [-74.0236, 40.7035]], ['One World Trade Center', -74.0131, 40.7130, 'the new tower, opened in 2014, the tallest building in the country'],
+      ['Hoboken Terminal', -74.0279, 40.7349, 'where the railroad met the ferries'], ['Little Island', -74.0101, 40.7420, 'a park on concrete stilts'],
+      ['the Empire State Building', -73.9857, 40.7484, 'opened in 1931', [-74.0142, 40.7490]], ['Hudson Yards', -74.0010, 40.7539, 'built over a railroad yard'], ['the Intrepid', -73.9996, 40.7645, 'an aircraft carrier of the Second World War, now a museum'],
+      ['Riverside Park', -73.9830, 40.7900, 'four miles long'], ['Riverside Church', -73.9632, 40.8119, '', [-73.9715, 40.8137]], ['Grant\'s Tomb', -73.9631, 40.8134, 'where President Grant and his wife lie', [-73.9694, 40.8169]],
+      ['Riverbank State Park', -73.9560, 40.8262, 'built on the roof of a sewage plant'], ['the Palisades', -73.9650, 40.8450, 'cliffs two hundred million years old'],
+      ['the George Washington Bridge', -73.9516, 40.8513, 'opened in 1931'], ['the Cloisters', -73.9319, 40.8649, 'part of the Metropolitan Museum', [-73.9439, 40.8616]],
     ],
   },
   // (v1347) the course is over the water: design/sf/build_course.py. Only sights that are drawn here, or are the land itself
