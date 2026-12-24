@@ -107,6 +107,7 @@ export const REGIONS3D = {
       ['North Woods', 'Central Park', 40.7984, -73.9556, 300, 200], ['The Mall and Literary Walk', 'Central Park', 40.7717, -73.9719, 260, 20], ['The Ramble', 'Central Park', 40.7776, -73.9697, 350, 330], ['Bow Bridge', 'Central Park', 40.77576, -73.97177, 120, 60], ['The Lake', 'Central Park', 40.7763, -73.9721, 500, 330]],
     parkTrees: 'central-park',   // (its trees, each where the lidar has it: www/data/trees/; parktrees3d.js)
     parkWater: 'central-park',   // (its lakes and ponds: www/data/parkwater/, design/parks/build_waters.py; parkwater3d.js)
+    landmarks: 'nyc',   // (the Intrepid and the towers the helicopter tours pass: nyclandmarks3d.js)
     river: 'tour',   // (the East River, for the Birdseye helicopter and the drone: www/data/rivers/, tours3d.js; its ships steer as they always have)
     parkBridges: true,   // (v1346: Bow Bridge, parkbridges3d.js)
     parkRocks: 'central-park',   // (Central Park's outcrops, from lidar and photos: www/data/rocks/, design/parks; parkrocks3d.js)
