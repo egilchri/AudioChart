@@ -553,7 +553,7 @@ let birdTalk = true; try { birdTalk = localStorage.getItem('audiochart-bay3d-bir
 function birdVoice() { if (birdSay) return; import('./tts.js').then(t => { birdSay = x => { if (birdTalk) try { t.say(x); } catch (_) {} }; birdSay.stop = () => { try { t.stop(); } catch (_) {} }; if (birdTour) birdSay(`${birdTour.name}.`); }).catch(() => {}); }
 function boardBird(seat) { return window.__meDot?.boardBird(seat); }
 function startTour(T, seat) {
-  if (!bird) return; birdSay?.stop?.(); const dir = T.s1 > T.s0 ? 1 : -1; bird.go(T.s0, dir, T.y, T.speed); for (const q of course.sights) q.seen = 0; bird.sight = null;
+  if (!bird) return; birdSay?.stop?.(); const dir = T.s1 > T.s0 ? 1 : -1; bird.go(T.s0, dir, T.y, T.speed); for (const q of course.sights) q.seen = -1e9; bird.sight = null;
   if (!birdOn()) boardBird(seat); else seatBird(seat); if (!birdOn()) return; eye.az = bird.F.az; eye.pitch = seat ? -8 : -12;
   birdTour = { ...T, dir }; if (birdSay) birdSay(`${T.name}.`); else birdVoice(); ground.sync?.();
 }
