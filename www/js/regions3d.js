@@ -52,7 +52,7 @@ export const REGIONS3D = {
     name: 'San Francisco Bay', city: 'San Francisco', short: 'SF Bay',
     origin: [-122.35, 37.8],
     heliport: { name: 'San Francisco International', lon: -122.3752, lat: 37.6261 },
-    airports: ['sfo'], rail: 'sf-bay', roads: 'sf-bay',   // (v1128: her freeways, for their traffic: www/data/roads/)
+    airports: ['sfo'], rail: 'sf-bay', railTrips: true, roads: 'sf-bay',   // (v1128: her freeways, for their traffic: www/data/roads/)
       // (v1116: her railway tracks, for the live trains: www/data/rail/)
    // (v1111: her runways, taxiways, lights, jet bridges, tower: www/data/airports/, airport3d.js)   // (where the Flyover's helicopter takes off: v1049; v1050: on the north ramp, by the big hangar, not the runways)
     // (v1118: north up the SMART line to Windsor, for her trains and the towns along her; the overview's photo in pieces,
@@ -104,9 +104,10 @@ export const REGIONS3D = {
       ['Vista Rock (Belvedere Castle)', 'Central Park rock', 40.77941, -73.96907, 170, 180], ['Overlook Rock', 'Central Park rock', 40.76627, -73.97311, 120, 330], ['Crime Busters Rock', 'Central Park rock', 40.76783, -73.97561, 120, 330],
       ["Children's Rock", 'Central Park rock', 40.76994, -73.96962, 120, 300], ['Great Hill', 'Central Park rock', 40.79694, -73.95889, 220, 330], ['Worthless Boulder', 'Central Park rock', 40.79831, -73.95476, 110, 330],
       ['The Reservoir (Jacqueline Kennedy Onassis)', 'Central Park', 40.7835, -73.9625, 420, 15], ['Harlem Meer', 'Central Park', 40.7965, -73.9520, 260, 200],
-      ['North Woods', 'Central Park', 40.7984, -73.9556, 300, 200], ['The Mall and Literary Walk', 'Central Park', 40.7717, -73.9719, 260, 20], ['The Ramble', 'Central Park', 40.7776, -73.9697, 350, 330], ['The Lake', 'Central Park', 40.7763, -73.9721, 500, 330]],
+      ['North Woods', 'Central Park', 40.7984, -73.9556, 300, 200], ['The Mall and Literary Walk', 'Central Park', 40.7717, -73.9719, 260, 20], ['The Ramble', 'Central Park', 40.7776, -73.9697, 350, 330], ['Bow Bridge', 'Central Park', 40.77576, -73.97177, 120, 60], ['The Lake', 'Central Park', 40.7763, -73.9721, 500, 330]],
     parkTrees: 'central-park',   // (its trees, each where the lidar has it: www/data/trees/; parktrees3d.js)
     parkWater: 'central-park',   // (its lakes and ponds: www/data/parkwater/, design/parks/build_waters.py; parkwater3d.js)
+    parkBridges: true,   // (v1346: Bow Bridge, parkbridges3d.js)
     parkRocks: 'central-park',   // (Central Park's outcrops, from lidar and photos: www/data/rocks/, design/parks; parkrocks3d.js)
     rail: 'new-york-harbor',   // (v1154: the subway, PATH, the LIRR, Metro-North and NJ Transit's tracks, tunnels marked; the MTA's live trains)
     armchair: true,   // (v1044: no chart in AudioChart; Bird's-eye leaves out what leads to one: bay3d.js)

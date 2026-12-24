@@ -12,6 +12,30 @@
 - The drone's "Follow the Thames" stays a river's: San Francisco's course (`course: true`) is the helicopter's alone.
 - New: `design/sf/build_course.py`, `www/data/rivers/sf-bay.json`.
 
+## v1346 — Bow Bridge over Central Park's Lake, and New York loads without freezing (Ted's Birdseye only)
+
+- Asked: "Bow Bridge first". There had been open water where it crosses. Its line and width are OpenStreetMap's; the rise of its
+  deck, and its height over the water, lidar's; its parts from the Central Park Conservancy's photographs: the low cream-painted
+  iron arch, rings within rings along the railing, scrollwork in the corners, battered brownstone piers, eight planted urns.
+- Its boards are grey pine, laid lengthwise: a guess from the Gothic Bridge's, which had the same kind of decking replaced.
+- On foot you can walk across it: up and over its hump, kept between the railings. It shows in the Lake's mirror.
+- The banks at its ends stood 2 m too low in the 10 m survey: now at lidar's height, so the path meets the boards.
+- Fixed: a black line along the park's shores; half the banks' faces were lit as if from below (since v1344).
+- 🔍 Search finds Bow Bridge.
+- New: `www/js/parkbridges3d.js`; `banks` in `www/data/parkwater/central-park.json` (`design/parks/build_waters.py`).
+
+And New York comes in without freezing the page:
+
+- New York froze for seconds at a time as she loaded: her districts, streets, tracks, trees and ground were each built in one
+  go. They're now built a few milliseconds at a time between frames, the nearest first, and a district is shown a piece at a
+  time. The same buildings, streets and ground, to the last corner. (Trees guessed from the photos may stand a few metres
+  from where they did.)
+- Finding the water from the chart, reading the photos and the trees' masks are done off the page's own thread. Shaders are
+  made ready before a thing is first drawn, and the park's rocks and trees are no longer all redone at every change round them.
+- New York and Boston no longer ask for a train timetable that never existed. Only San Francisco Bay's railroads have one.
+- New: `www/js/slice.js` (long jobs in short turns), `www/js/groundwork.js` (the worker), and `design/tools/longtasks/`, which
+  measures the freezes and checks what's built against another copy of the site.
+
 ## v1345 — The Birdseye helicopter flies the Thames, with a seat for you, and a menu of tours (Ted's Birdseye only)
 
 - Asked: "Add a helicopter I can see flying along the river. And of course, the ability to sit in the passenger seat of that

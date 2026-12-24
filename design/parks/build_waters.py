@@ -80,6 +80,21 @@ for i in order:
     if ok[a:b, e:f].sum() * M * M < .5: continue
     taken[a:b, e:f] = True; lo, la = back(c + .5, r + .5); g = P[min(ph - 1, int(r * ky)), min(pw - 1, int(c * kx))]
     bushes.append([round((lo - W) * 1e6), round((la - S) * 1e6), round(ht * 10), round(rad * 10), *[int(v) for v in g]])
+# the banks at Bow Bridge, whose ends stand 2 m higher than the 10 m survey has them: lidar's own heights, averaged over 6 m,
+# out to 54 m; and behind each abutment (www/js/parkbridges3d.js) the path's height carried up to it
+def bank(lon, lat, az, path, step=6, reach=54):
+    import tifffile
+    r_, w0, n0, e0, s0 = .9e-5, -73.9825, 40.8010, -73.9488, 40.7638; nx, ny = round((e0 - w0) / r_), round((n0 - s0) / r_); G = np.zeros((ny, nx), np.float32)
+    for i in range(3):
+        for j in range(3): G[ny * j // 3:ny * (j + 1) // 3, nx * i // 3:nx * (i + 1) // 3] = tifffile.imread(f'work/dem_{i}_{j}.tif')
+    kx, ky = 111320 * math.cos(math.radians(lat)), 111120; A = math.radians(az); m = 2 * reach // step + 1; h = []
+    for r in range(m):
+        for c in range(m):
+            x, y = -reach + c * step, reach - r * step; u, v = x * math.sin(A) + y * math.cos(A), x * math.cos(A) - y * math.sin(A)
+            q, p = (lon + x / kx - w0) / r_, (n0 - lat - y / ky) / r_; g = float(G[int(p) - 3:int(p) + 4, int(q) - 3:int(q) + 4].mean())
+            h.append(round(max(g, path) if 14 < abs(u) < 32 and abs(v) < 6 else g, 2))
+    return dict(lon=lon, lat=lat, step=step, reach=reach, m=m, h=h)
+banks = [bank(-73.9717707, 40.7757594, 148.77, 19.36)]; print('bank', min(banks[0]['h']), max(banks[0]['h']))
 print(len(bushes), 'shrubs, heights', np.percentile([b[2] / 10 for b in bushes], [5, 50, 95]))
-json.dump(dict(credit='Park waters © OpenStreetMap contributors, USGS 3DEP, USDA NAIP', waters=out, west=W, south=S, shrubs=bushes), open('../../www/data/parkwater/central-park.json', 'w'), separators=(',', ':'))
+json.dump(dict(credit='Park waters © OpenStreetMap contributors, USGS 3DEP, USDA NAIP', waters=out, west=W, south=S, shrubs=bushes, banks=banks), open('../../www/data/parkwater/central-park.json', 'w'), separators=(',', ':'))
 print(os.path.getsize('../../www/data/parkwater/central-park.json') // 1024, 'KB')

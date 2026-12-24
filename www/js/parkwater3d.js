@@ -25,6 +25,10 @@ export function levelGround(g, J) {
     const wet = []; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (inside(V, (c + 0.5) * cx, (r + 0.5) * cy)) wet.push(g.elev[r * g.w + c]);
     const off = wet.length ? wet.sort((a, b) => a - b)[wet.length >> 1] - W.level : 0;
     if (Math.abs(off) > 0.5 && Math.abs(off) < 4) { const m = Math.ceil(40 / Math.min(cx, cy)); for (let r = Math.max(0, r0 - m); r <= Math.min(g.h - 1, r1 + m); r++) for (let c = Math.max(0, c0 - m); c <= Math.min(g.w - 1, c1 + m); c++) { const x = (c + 0.5) * cx, y = (r + 0.5) * cy; if (inside(V, x, y)) continue; const d = toShore(x, y); if (d < 40) g.elev[r * g.w + c] -= off * (1 - d / 40); } }
+    // the banks at a bridge (v1346), from lidar where the 10 m survey has them too low: kept to 36 m, eased out by its reach
+    for (const K of J.banks || []) { const bx = (K.lon - g.west) * kx, by = (g.north - K.lat) * M_LAT, S = K.step, R = K.reach; if (K.lon < W.outer[0].reduce((a, p) => Math.min(a, p[0]), 180) || K.lon > W.outer[0].reduce((a, p) => Math.max(a, p[0]), -180) || K.lat < W.outer[0].reduce((a, p) => Math.min(a, p[1]), 90) || K.lat > W.outer[0].reduce((a, p) => Math.max(a, p[1]), -90)) continue;
+      for (let r = Math.max(0, Math.floor((by - R) / cy)); r <= Math.min(g.h - 1, (by + R) / cy); r++) for (let c = Math.max(0, Math.floor((bx - R) / cx)); c <= Math.min(g.w - 1, (bx + R) / cx); c++) { const x = (c + 0.5) * cx - bx, y = (r + 0.5) * cy - by, w = Math.min(1, (R - Math.hypot(x, y)) / (R - 36)); if (w <= 0) continue;
+        const fx = Math.min(K.m - 1.001, (x + R) / S), fy = Math.min(K.m - 1.001, (y + R) / S), a = fx | 0, b = fy | 0, u = fx - a, v = fy - b, q = b * K.m + a, h = (K.h[q] * (1 - u) + K.h[q + 1] * u) * (1 - v) + (K.h[q + K.m] * (1 - u) + K.h[q + K.m + 1] * u) * v, i = r * g.w + c; g.elev[i] += (h - g.elev[i]) * w; } }
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
       const x = (c + 0.5) * cx, y = (r + 0.5) * cy, i = r * g.w + c;
       if (inside(V, x, y)) g.elev[i] = lo;
@@ -109,8 +113,9 @@ export function makeParkWater({ scene, J, wx, wz, ground, sky, ripples, light, s
   const group = new THREE.Group(); group.name = 'parkwater'; scene.add(group);
   const bankMat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
   bankMat.onBeforeCompile = s => { s.vertexShader = 'varying vec3 vBw;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vBw = position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBw; uniform sampler2D uRip;').replace('#include <map_fragment>', 'vec2 bq = vec2(vBw.x + vBw.z, vBw.y * 2.2); float bn = texture2D(uRip, bq / 5.0).r + texture2D(uRip, bq / 1.7).g - 1.0; diffuseColor.rgb = mix(vec3(0.060, 0.054, 0.034), vec3(0.150, 0.140, 0.105), clamp(0.5 + bn * 1.6, 0.0, 1.0));'); s.uniforms.uRip = U.uRip; };
-  bankMat.customProgramCacheKey = () => 'parkbank1';
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBw; uniform sampler2D uRip;').replace('#include <map_fragment>', 'vec2 bq = vec2(vBw.x + vBw.z, vBw.y * 2.2); float bn = texture2D(uRip, bq / 5.0).r + texture2D(uRip, bq / 1.7).g - 1.0; diffuseColor.rgb = mix(vec3(0.105, 0.096, 0.058), vec3(0.235, 0.218, 0.155), clamp(0.5 + bn * 1.6, 0.0, 1.0));'); s.uniforms.uRip = U.uRip;
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'); };   // (lit from above whichever way a face is wound: half of them had been black)
+  bankMat.customProgramCacheKey = () => 'parkbank3';
   for (const W of all) {
     // the water's own colour: the photo's, less its haze and the sky's sheen on the water, and a little stronger
     const c = W.rgb.map(v => Math.max(0.004, v - 0.014)), l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], OL = [0.92, 1.12, 0.42], b = c.map((v, k) => (v / l * 0.5 + OL[k] * 0.5) * l * 1.4);   // (from the ground these waters are olive, as photographs have them)
