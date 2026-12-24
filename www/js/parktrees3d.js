@@ -1,4 +1,4 @@
-// A park's own trees (Central Park's, asked: "start on the trees"; then "super fake looking", v1339): each one where the
+// A park's own trees (Central Park's, asked: "start on the trees"; then "super fake looking", v1340): each one where the
 // city's lidar has it, as high and as wide, and its own green from the USDA's summer photo (www/data/trees/<id>.json/.bin,
 // design/parks/build_trees.py). Near: a trunk whose limbs fork and fork again toward the light (grown into the kind's
 // outline), each twig's end a spray of its kind's leaves. Farther: that same tree's picture from the side you see it from,

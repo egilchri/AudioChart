@@ -1,6 +1,6 @@
 # Changelog
 
-## v1339 — Central Park's trees made again, to look real (Ted's Birdseye only)
+## v1340 — Central Park's trees made again, to look real (Ted's Birdseye only)
 
 - Reported: "The trees in Central Park are super fake looking". They were: one bright green, clumps of painted cards on bare
   poles, and no shade. Where they stand, how high and how wide is as it was (lidar).
@@ -11,6 +11,13 @@
 - The sun is traced through the canopy: trees shade each other and the ground, and leaves glow against the light.
 - The ground under them is summer's: the sharp close-up photo is from before the leaves came out, so its bare earth is
   turned to grass where the summer photo is green.
+
+## v1339 — The London Eye visibly turns (Ted's Birdseye only)
+
+- Asked: "can we have the ferris wheel actually turning?". It was, at the real wheel's pace, half an hour round, which looks like
+  standing still. It now goes round in two minutes, 15 times the real speed, seen from outside and from a capsule.
+- Riding, − and + still choose: real speed, 5, 15 or 60 times. The wheel keeps the speed you chose after you step off.
+- Dragged onto a capsule, the little man stays on it as the wheel turns.
 
 ## v1338 — Ride the London Eye (Ted's Birdseye only)
 

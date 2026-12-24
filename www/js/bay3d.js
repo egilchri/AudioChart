@@ -288,7 +288,7 @@ function updateDetail() {
     showDetail(ph, ANISO); updateCredit();
   }).catch(err => { console.warn('[bay3d] detail photo', err?.name || err); DET.key = ''; }).finally(() => { DET.busy = false; });
 }
-// (v1339) and a park's trees keep the sun off it: how much gets down through them, from parktrees3d.js (off till it is in)
+// (v1340) and a park's trees keep the sun off it: how much gets down through them, from parktrees3d.js (off till it is in)
 const SHADE = { uShade: { value: new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1) }, uShadeRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uShadeOn: { value: 0 } }; SHADE.uShade.value.needsUpdate = true;
 function treeShade(mat) {
   if (!REG.parkTrees) return mat;
@@ -487,7 +487,7 @@ function stepFly(dt) {
   eye.lon = lonOf(nx); eye.lat = latOf(nz); G.flyY = y; G.flyH = y - surf(nx, nz);
   if (performance.now() - (G.synced || 0) > 250) { G.synced = performance.now(); G.sync?.(); }
 }
-const EYE_RATES = [1, 5, 15, 60];   // (v1338) riding the London Eye: as it turns, half an hour round, or hurried
+const EYE_RATES = [1, 5, 15, 60];   // (v1338) riding the London Eye: its real speed, half an hour round, or hurried (15 to start with: v1339)
 function setGroundSpeed(d) { if (!ground) return; if (eye?.pod) { eyeWheel.rate = EYE_RATES[clamp(EYE_RATES.indexOf(eyeWheel.rate) + d, 0, EYE_RATES.length - 1)]; ground.sync?.(); return; } const m = ground.mode; ground.speed[m] = clamp(ground.speed[m] + d, 0, (m === 'fly' ? FLY_SPEEDS : GROUND_SPEEDS).length - 1); ground.sync?.(); }
 addEventListener('keyup', e => { walkKeys.delete(e.key); if (flyKey(e.key)) walkKeys.delete(flyKey(e.key)); });
 addEventListener('blur', () => walkKeys.clear());
@@ -5203,7 +5203,7 @@ const meDot = (() => {
     const pod = eye?.pod; gbar.querySelector('.gmode').hidden = !!pod;
     if (pod) {   // (v1338)
       const k = eyeWheel.rate; for (const c of ['.gfly', '.walkto', '.inside', '.stop']) gbar.querySelector(c).hidden = true; droneMesh.visible = false;
-      gbar.querySelector('#gspeed').textContent = k === 1 ? 'Real speed' : `${k}× speed`; gbar.querySelector('#ghelp').textContent = `Once round in ${k < 31 ? `${30 / k} min` : `${1800 / k} s`} · drag to look round · ↑↓ walk about · ←→ turn · scroll to zoom`; return;
+      gbar.querySelector('#gspeed').textContent = k === 1 ? 'Real speed' : `${k}× real speed`; gbar.querySelector('#ghelp').textContent = `Once round in ${k < 31 ? `${30 / k} min` : `${1800 / k} s`} · drag to look round · ↑↓ walk about · ←→ turn · scroll to zoom`; return;
     }
     const R = ground.route;
     gbar.querySelector('.stop').hidden = !R; gbar.querySelector('.stop').textContent = R?.arrived ? '✓ Done' : '■ Stop';
@@ -5347,7 +5347,7 @@ const meDot = (() => {
     const look = () => { queued = false; if (!fly) return;
       const pod = air ? null : podNear(lx, ly); fly.classList.toggle('pod', !!pod);   // (v1338: over a capsule of the London Eye, he's in it)
       fly.style.left = (pod ? pod.x : lx) + 'px'; fly.style.top = (pod ? pod.y + 12 : ly) + 'px';
-      if (pod) { fly.classList.remove('wet'); fly.querySelector('b').textContent = 'Let go to ride in this capsule'; return; }
+      if (pod) { fly.classList.remove('wet'); fly.querySelector('b').textContent = 'Let go to ride in this capsule'; queued = true; requestAnimationFrame(look); return; }   // (v1339: kept on it as the wheel turns)
       hit = landAt(lx, ly);
       fly.classList.toggle('wet', air ? !!hit && !inRegion(hit.lon, hit.lat) : !!hit && !hit.land); fly.querySelector('b').textContent = air ? (hit ? 'Fly from here' : '') : !hit ? '' : hit.land ? '' : hit.roof ? 'On a roof: drop it in the street' : 'In the water: drop it on land'; };
     const mv = ev => {

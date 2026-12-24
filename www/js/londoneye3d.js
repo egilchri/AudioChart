@@ -2,7 +2,8 @@
 // OpenStreetMap's building parts: a ring of stepped slabs, no spokes. Where it stands, its lean, its feet, its hub's height
 // and its rim's radii are measured from those parts; the rest is from photographs (the wheel seen from the north bank) and
 // published figures: 135 m tall, 32 capsules, a rim of three chords braced into a triangle, 64 spoke cables and 16 rotation cables to two flanges on the hub, held out over the river from one side by two tapered legs
-// at 65° and six backstays. It turns as it does, clockwise from across the river, once in 30 minutes, the capsules level.
+// at 65° and six backstays. It turns clockwise from across the river, the capsules level: once in 30 minutes really, which
+// looks like standing still, so 15 times that unless you say (v1339, asked: "can we have the ferris wheel actually turning?").
 // Fetched only for a bay with `eye` in regions3d.js. Model frame: the axle along x, +x inland; -z along the rim, north.
 import * as THREE from 'three';
 
@@ -195,14 +196,14 @@ export function makeEye({ wx, wz, lon = -0.119677, lat = 51.503342, bearing = 7.
     IM[1].renderOrder = 2;
   };
   // the ride (v1338): which capsule you're in, how fast the wheel's turned (1: as it does), how far that has put it ahead
-  let pod = null, rate = 1, ahead = 0, last = 0, room = null, a = 0; const none = new THREE.Matrix4().makeScale(0, 0, 0), V = new THREE.Vector3();
+  let pod = null, rate = 15, ahead = 0, last = 0, room = null, a = 0; const none = new THREE.Matrix4().makeScale(0, 0, 0), V = new THREE.Vector3();
   const angle = () => { const n = Date.now() / 1000; if (last && rate !== 1) ahead += (rate - 1) * Math.min(0.25, n - last) * TAU / TURN; last = n; return (n % TURN) / TURN * TAU + ahead; };
   const mRoom = paint({ emissive: 0xfff4e6, emissiveIntensity: 0.22 }), mClear = new THREE.MeshPhongMaterial({ color: 0x9fc0cc, specular: 0xffffff, shininess: 120, transparent: true, opacity: 0.05, depthWrite: false, side: THREE.DoubleSide });
   const podAt = (i, x = 0, y = 0, z = 0) => { const t = a + i * TAU / 32; group.updateMatrixWorld(); return group.localToWorld(V.set(x, y + HUB + RC * Math.cos(t), z + RC * Math.sin(t))); };
   return { group, wheel, get pod() { return pod; }, get rate() { return rate; }, set rate(k) { rate = k; }, podAt, EYE: FLOOR + EYE, FLOOR, bearing, RIM: RC + 4, HUB,
     get built() { return built; }, get turn() { return a; },
     board(i) {   // into capsule i (null: out of it)
-      pod = i; if (i == null) { rate = 1; if (room) room.visible = false; return; }
+      pod = i; if (i == null) { if (room) room.visible = false; return; }
       if (!built) build();
       if (!room) { const c = cabin(); room = new THREE.Group(); const gl = new THREE.Mesh(c.glass, mClear); gl.renderOrder = 3; room.add(new THREE.Mesh(c.solid, mRoom), gl); for (const [s, t] of [[-1, 'West'], [1, 'East']]) { const m = plate(t), P = endAt(s, 1.34, 0, 0.085); m.position.set(...P); m.rotation.y = -s * Math.PI / 2; room.add(m); } group.add(room); }
       room.visible = true;
