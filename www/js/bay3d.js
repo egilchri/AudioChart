@@ -67,7 +67,10 @@ const EXAG_KEY = 'audiochart-emptybay-exag';
 let EXAG = 4; try { EXAG = clampNum(Number(localStorage.getItem(EXAG_KEY)) || 4, 1, 10); } catch (_) {}
 function clampNum(v, a, b) { return Math.max(a, Math.min(b, v)); }
 const yOf = EMPTY ? (h => h < 0 ? h * EXAG : h) : null;
-const demFor = (w, s, e, n, fine) => EMPTY ? readTopobathy(w, s, e, n, fine ? 0.0001 : 0.0012) : readDem(w, s, e, n, fine ? 0 : 3, !!REGIONS3D[REGION3D].belowSea).then(chartWater).then(mooredWater);
+const demFor = (w, s, e, n, fine) => EMPTY ? readTopobathy(w, s, e, n, fine ? 0.0001 : 0.0012) : readDem(w, s, e, n, fine ? 0 : 3, !!REGIONS3D[REGION3D].belowSea).then(chartWater).then(mooredWater).then(pondGround);
+// (a park's lakes and ponds, v1344: the ground round them never under their level; parkwater3d.js)
+const pondsP = REGIONS3D[REGION3D].parkWater && !EMPTY && !NYCLIVE ? Promise.all([import('./parkwater3d.js'), getJSON(`./data/parkwater/${REGIONS3D[REGION3D].parkWater}.json`)]).catch(err => { console.warn('[bay3d] park water', err); return null; }) : null;
+const pondGround = async g => { const P = pondsP && await pondsP; return P ? P[0].levelGround(g, P[1]) : g; };
 const lonOf = x => x / MX + LON0, latOf = z => -z / MY + LAT0;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DEG = Math.PI / 180;
@@ -290,13 +293,16 @@ function updateDetail() {
 }
 // (v1340) and a park's trees keep the sun off it: how much gets down through them, from parktrees3d.js (off till it is in)
 const SHADE = { uShade: { value: new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1) }, uShadeRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uShadeOn: { value: 0 } }; SHADE.uShade.value.needsUpdate = true;
-function treeShade(mat) {
+const POND = { uPond: { value: null }, uPondRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uPondOn: { value: 0 } };   // (its lakes: parkwater3d.js's, once it's in)
+pondsP?.then(P => { if (P) Object.assign(POND, P[0].POND); });
+function treeShade(mat, rock = false) {
   if (!REG.parkTrees) return mat;
   const was = mat.onBeforeCompile, key = mat.customProgramCacheKey;
   mat.onBeforeCompile = (sh, r) => {
-    was.call(mat, sh, r); Object.assign(sh.uniforms, SHADE);
-    sh.vertexShader = 'varying vec2 vShW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vShW = (modelMatrix * vec4(transformed, 1.0)).xz;');
-    sh.fragmentShader = 'uniform sampler2D uShade;\nuniform vec4 uShadeRect;\nuniform float uShadeOn;\nvarying vec2 vShW;\nfloat shH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\nfloat shN(vec2 p) { p = mod(p, 4096.0); vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(shH(i), shH(i + vec2(1, 0)), f.x), mix(shH(i + vec2(0, 1)), shH(i + 1.0), f.x), f.y); }\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  vec3 leafOn = diffuseColor.rgb;').replace('#include <color_fragment>', `#include <color_fragment>
+    was.call(mat, sh, r); Object.assign(sh.uniforms, SHADE, POND);
+    sh.vertexShader = 'varying vec2 vShW;\nvarying float vShY;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vShW = (modelMatrix * vec4(transformed, 1.0)).xz; vShY = (modelMatrix * vec4(transformed, 1.0)).y;');
+    sh.fragmentShader = 'uniform sampler2D uPond;\nuniform vec4 uPondRect;\nuniform float uPondOn;\nvarying float vShY;\nuniform sampler2D uShade;\nuniform vec4 uShadeRect;\nuniform float uShadeOn;\nvarying vec2 vShW;\nfloat shH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\nfloat shN(vec2 p) { p = mod(p, 4096.0); vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(shH(i), shH(i + vec2(1, 0)), f.x), mix(shH(i + vec2(0, 1)), shH(i + 1.0), f.x), f.y); }\n' + sh.fragmentShader.replace('#include <map_fragment>', `vec2 pond_ = vec2(-8.0, 0.0); if (uPondOn > 0.0) { vec2 pu = (vShW - uPondRect.xy) / uPondRect.zw; if (pu.x > 0.0 && pu.x < 1.0 && pu.y > 0.0 && pu.y < 1.0) pond_ = texture2D(uPond, pu).rg; if (pond_.r > 1.6 || pond_.r > 0.1 + 0.95 * shN(vShW * 0.75) + 0.3 * shN(vShW * 5.0)) { ${rock ? 'if (vShY < pond_.g + 0.35) ' : ''}discard; } }   // (a ragged edge, not the map's straight one)
+  #include <map_fragment>\n  vec3 leafOn = diffuseColor.rgb;`).replace('#include <color_fragment>', `#include <color_fragment>
   if (uShadeOn > 0.0) { vec2 su = (vShW - uShadeRect.xy) / uShadeRect.zw; if (su.x > 0.0 && su.x < 1.0 && su.y > 0.0 && su.y < 1.0) {
     vec2 sh_ = texture2D(uShade, su).rg; float lit = sh_.r;
     // (the photo's own tree shadows, all but black: up to shaded grass, the shade being ours now)
@@ -309,9 +315,10 @@ function treeShade(mat) {
     float far_ = length(vViewPosition), gr = smoothstep(1.02, 1.25, diffuseColor.g / max(0.004, max(diffuseColor.r, diffuseColor.b)));
     float fl = shN(vShW * 1.1) * 0.6 + shN(vShW * 3.1 + 7.0) * 0.4; lit = clamp(lit + smoothstep(0.60, 0.72, fl) * 0.7 * (1.0 - lit) * step(0.3, sh_.g) * (1.0 - smoothstep(40.0, 120.0, far_)), 0.0, 1.0);
     float bl = shN(vShW * 23.0) * 0.45 + shN(vShW * vec2(61.0, 57.0)) * 0.55, nr = 1.0 - smoothstep(6.0, 45.0, far_); diffuseColor.rgb *= 1.0 + nr * mix(0.35, 1.1, gr) * (bl - 0.5) + (1.0 - smoothstep(30.0, 160.0, far_)) * 0.5 * (shN(vShW * 0.7) * 0.5 + shN(vShW * 4.3) * 0.5 - 0.5);
-    diffuseColor.rgb *= mix(vec3(0.58, 0.62, 0.66), vec3(1.0), lit); } }`);
+    diffuseColor.rgb *= mix(vec3(0.58, 0.62, 0.66), vec3(1.0), lit); } }
+  if (pond_.r > -4.0 && uPondOn > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, ${rock ? 'diffuseColor.rgb * 0.45' : 'vec3(0.050, 0.047, 0.030)'}, (1.0 - smoothstep(0.35, 1.1, vShY - pond_.g)) * smoothstep(-2.0, 0.3, pond_.r) * 0.6);   // (the wet margin)`);
   };
-  mat.customProgramCacheKey = () => key.call(mat) + '+shade';
+  mat.customProgramCacheKey = () => key.call(mat) + '+shade' + (rock ? 'r' : '');
   return mat;
 }
 function ownPhoto(mat) {
@@ -529,7 +536,7 @@ function stepRiver(dt) {
   if (performance.now() - (G.synced || 0) > 250) { G.synced = performance.now(); G.sync?.(); }
 }
 const nextBridge = R => { let b = null; for (const q of course.bridges) if ((q[0] - R.s) * R.dir > 0 && (!b || Math.abs(q[0] - R.s) < Math.abs(b[0] - R.s))) b = q; return b; };
-// ── The Birdseye helicopter (v1344, asked: "Add a helicopter I can see flying along the river. And of course, the ability to sit
+// ── The Birdseye helicopter (v1345, asked: "Add a helicopter I can see flying along the river. And of course, the ability to sit
 // in the passenger seat") ── birdheli3d.js: up and down the course all the time. A tap on her, or 🚁 Tours, and you fly
 // alongside; the little man dropped on her sits you beside the pilot. eye.heli { seat, far }; tours: tours3d.js.
 let bird = null, birdTour = null, TOUR_LIST = null, birdSay = null; const HSPD = [13.4, 27, 40, 54, 67];
@@ -1112,7 +1119,7 @@ const TREES = (() => {
 let treesDirty = false, treeFogCut = -Infinity;   // above a fog bank, trees standing in it are hidden (v871)
 function updateTrees() {
   const cp = camera.position, on = view.dist < DETAIL_BELOW;
-  if (parkTrees) { if (treesDirty) parkTrees.dirty(); parkTrees.update(camera, on, treeFogCut); }
+  if (parkTrees) { if (treesDirty) { parkTrees.dirty(); parkWater?.dirty(); } parkTrees.update(camera, on, treeFogCut); }
   const moved = !TREES.at || Math.hypot(cp.x - TREES.at.x, cp.y - TREES.at.y, cp.z - TREES.at.z) > Math.max(40, view.dist * 0.06);
   if (!treesDirty && !moved) return;
   treesDirty = false; TREES.at = cp.clone();
@@ -1223,14 +1230,20 @@ function updatePatches() {
 // A park's bedrock as it is (asked of Central Park: "make it super realistic. Let's start with the rock formations"): the real
 // outcrops from lidar and photos, in place of the 10 m ground there (parkrocks3d.js; design/parks/build_rocks.py)
 if (REG.parkRocks && !EMPTY && !NYCLIVE) import('./parkrocks3d.js').then(m => m.makeParkRocks({ scene, url: `./data/rocks/${REG.parkRocks}`, tiles, wx, wz, aniso: ANISO,
-  wrap: map => { const m2 = new THREE.MeshLambertMaterial({ map }); return treeShade(detailPhoto(ownPhoto(seabed(m2)))); } })).then(p => {
+  wrap: (map, rock) => { const m2 = new THREE.MeshLambertMaterial({ map }); return treeShade(detailPhoto(ownPhoto(seabed(m2))), rock); } })).then(p => {
   parkRocks = p; for (const T of tiles) if (T.spots) p.seat(T.spots, SP); treesDirty = true; try { updateCredit(); } catch (_) {}
 }).catch(err => console.warn('[bay3d] park rocks', err));
 // and its trees (asked: "start on the trees"): each one where the city's lidar has it (parktrees3d.js; design/parks/build_trees.py)
-if (REG.parkTrees && !EMPTY && !NYCLIVE) import('./parktrees3d.js').then(m => m.makeParkTrees({ scene, renderer, sun: () => dl.position, shade: SHADE, url: `./data/trees/${REG.parkTrees}`, wx, wz, aniso: ANISO,
+if (REG.parkTrees && !EMPTY && !NYCLIVE) Promise.all([import('./parktrees3d.js'), pondsP]).then(([m, P]) => m.makeParkTrees({ scene, renderer, shrubs: P && { list: P[1].shrubs, west: P[1].west, south: P[1].south }, sun: () => dl.position, shade: SHADE, url: `./data/trees/${REG.parkTrees}`, wx, wz, aniso: ANISO,
   ground: (x, z) => tiles.some(T => T.state === 'ready' && x >= T.x0 && x < T.x1 && z >= T.z0 && z < T.z1) ? heightAt(lonOf(x), latOf(z)) : null })).then(p => {
   parkTrees = p; for (const T of tiles) if (T.state === 'ready' && T.dem?.canopy) T.spots = treeSpots(T, T.dem); treesDirty = true; try { updateCredit(); } catch (_) {}
 }).catch(err => console.warn('[bay3d] park trees', err));
+// and its lakes and ponds (asked: "start on the Lake"): their real shores and levels, mirroring what's round them (parkwater3d.js)
+const drawnGround = (x, z) => {   // the ground as the fine tile draws it (gridMesh's two triangles a cell)
+  const T = tiles.find(T => T.state === 'ready' && x >= T.x0 && x < T.x1 && z >= T.z0 && z < T.z1); if (!T) return null;
+  const d = T.dem, fx = clamp((lonOf(x) - d.west) / d.dx - 0.5, 0, d.w - 1.001), fy = clamp((d.north - latOf(z)) / d.dy - 0.5, 0, d.h - 1.001), c = fx | 0, r = fy | 0, u = fx - c, v = fy - r, i = r * d.w + c, E = d.elev, a = E[i], b = E[i + 1], e = E[i + d.w], f = E[i + d.w + 1];
+  return u + v < 1 ? a + (b - a) * u + (e - a) * v : f + (e - f) * (1 - u) + (b - f) * (1 - v); };
+let parkWater = null, pondFrame = 0;
 
 const DETAIL_BELOW = 7000;   // camera distance under which 10 m tiles load
 function updateTiles() {
@@ -1281,7 +1294,7 @@ const VER = (self.BIRDSEYE_VERSION || self.APP_VERSION) ? `${self.BIRDSEYE_VERSI
 creditEl.textContent = VER + creditEl.textContent;
 function updateCredit() {
   const shown = townList.filter(t => t.group);
-  creditEl.textContent = VER + (REG.armchair && !EMPTY && !NYCLIVE ? OPENWATERS_CREDIT + ' · ' : '') + (EMPTY ? 'Land and seabed NOAA NCEI CUDEM · Photos USDA NAIP' : REG.credit ? REG.credit : `Elevation USGS 3DEP · Photos ${PHOTO_SOURCES.has('usgs') && !PHOTO_SOURCES.has('naip') ? 'USGS The National Map' : PHOTO_SOURCES.has('usgs') ? 'USDA NAIP, USGS The National Map' : 'USDA NAIP'}${PHOTO_SOURCES.has('maine') ? ', Maine GeoLibrary' : ''}${PHOTO_SOURCES.has('nys') ? ', NYS ITS' : ''}`) + (parkRocks ? ' · ' + parkRocks.credit : '') + (parkTrees ? ' · ' + parkTrees.credit : '') + (bridges ? ' · ' + bridges.credit : '') + (freeway ? ' · ' + freeway.credit : '') + (airports.length ? ' · ' + airports[0].credit : '') + (shown.length ? ' · Buildings © OpenStreetMap contributors' + (shown.some(t => /Microsoft/.test(t.credit)) ? ', Microsoft' : '') + (shown.some(t => /NYC Open Data/.test(t.credit)) ? ', NYC Open Data' : '') : '');
+  creditEl.textContent = VER + (REG.armchair && !EMPTY && !NYCLIVE ? OPENWATERS_CREDIT + ' · ' : '') + (EMPTY ? 'Land and seabed NOAA NCEI CUDEM · Photos USDA NAIP' : REG.credit ? REG.credit : `Elevation USGS 3DEP · Photos ${PHOTO_SOURCES.has('usgs') && !PHOTO_SOURCES.has('naip') ? 'USGS The National Map' : PHOTO_SOURCES.has('usgs') ? 'USDA NAIP, USGS The National Map' : 'USDA NAIP'}${PHOTO_SOURCES.has('maine') ? ', Maine GeoLibrary' : ''}${PHOTO_SOURCES.has('nys') ? ', NYS ITS' : ''}`) + (parkRocks ? ' · ' + parkRocks.credit : '') + (parkTrees ? ' · ' + parkTrees.credit : '') + (parkWater ? ' · ' + parkWater.credit : '') + (bridges ? ' · ' + bridges.credit : '') + (freeway ? ' · ' + freeway.credit : '') + (airports.length ? ' · ' + airports[0].credit : '') + (shown.length ? ' · Buildings © OpenStreetMap contributors' + (shown.some(t => /Microsoft/.test(t.credit)) ? ', Microsoft' : '') + (shown.some(t => /NYC Open Data/.test(t.credit)) ? ', NYC Open Data' : '') : '');
 }
 // An airport's ground (v1111, requested: "let's add lots of detail to San Francisco Airport"; airport3d.js): her
 // runways and their markings, taxiways, aprons, lights, jet bridges, tower, AirTrain, set on the 10 m elevation the
@@ -1437,7 +1450,7 @@ function crossingsAhead(x, z, hx, hz, R) {
 // you're on in the bar, and a sign at each corner within 220 m you can see from where you stand (no wall between)
 const groundTxt = () => ground?.mode === 'fly' ? null : document.getElementById('groundtxt');   // (flying, its bar says so itself: v1330)
 function walkSigns() {
-  if (eye.heli) return [];   // (v1344: no street signs from the helicopter)
+  if (eye.heli) return [];   // (v1345: no street signs from the helicopter)
   if (eye.pod) {   // (v1338) riding the London Eye: how high, and which way you're going
     const gt = groundTxt(), db = document.querySelector('#groundbar .door'), up = eyeWheel.podAt(eye.pod.i).y, rise = Math.sin(eyeWheel.turn + eye.pod.i * Math.PI / 16) < 0;
     if (db) { db.hidden = false; db.textContent = '🚪 Step off'; db.title = 'Off the wheel, onto the riverbank beside it'; db.door = null; }
@@ -2724,7 +2737,7 @@ function stepPod(dt) {
   if (eyeWheel.free(x, z)) { P.x = x; P.z = z; } else if (eyeWheel.free(x, P.z)) P.x = x; else if (eyeWheel.free(P.x, z)) P.z = z;
 }
 function eyeCamera() {
-  if (eye.heli) {   // (v1344) beside the pilot, going with her as she banks; or outside, round her at the end of a line
+  if (eye.heli) {   // (v1345) beside the pilot, going with her as she banks; or outside, round her at the end of a line
     const F = bird.F, g = bird.group, p = (eye.pitch || 0) * DEG, a = eye.az * DEG; g.updateMatrixWorld();
     if (eye.heli.seat) { bird.eye(camera.position); camera.quaternion.copy(g.quaternion).multiply(_bq.setFromEuler(_be.set(p, -turnTo(F.az, eye.az) * DEG, 0, 'YXZ'))); }
     else { const L = eye.heli.far, c = Math.cos(p); camera.position.set(F.x - Math.sin(a) * c * L, F.y + 0.8 - Math.sin(p) * L, F.z + Math.cos(a) * c * L); camera.position.y = Math.max(camera.position.y, Math.max(0, heightAt(lonOf(camera.position.x), latOf(camera.position.z)) || 0) + 2); camera.lookAt(F.x, F.y + 0.8, F.z); }
@@ -4304,7 +4317,7 @@ function birdNear(cx, cy) {   // (on the screen: where, if that's on her)
   const x = r.left + (_tp.x + 1) / 2 * r.width, y = r.top + (1 - _tp.y) / 2 * r.height; return Math.hypot(x - cx, y - cy) < Math.max(20, R) ? { x, y } : null;
 }
 function tapAt(cx, cy) {
-  if (birdNear(cx, cy)) { boardBird(false); return; }   // (v1344) the Birdseye helicopter: alongside her
+  if (birdNear(cx, cy)) { boardBird(false); return; }   // (v1345) the Birdseye helicopter: alongside her
   if (window.__meTap?.(cx, cy)) return;   // (v1210) the blue pillar: down to street level there
   if (picking && pickAt) { pickAt(cx, cy); return; }
   { const rc = renderer.domElement.getBoundingClientRect(), p = air.at(cx, cy, camera, rc, 26); if (p) { toggleCard(p); return; }   // (a tap on an aircraft: her card, v1104; her label until the next, v1101)
@@ -5329,7 +5342,7 @@ const meDot = (() => {
   function syncGbar() {
     if (!ground) return;
     for (const c of ['.hview', '.htalk', '.htours']) gbar.querySelector(c).hidden = !birdOn();
-    if (birdOn()) {   // (v1344)
+    if (birdOn()) {   // (v1345)
       const F = bird.F, nb = nextBridge(F), S = eye.heli.seat, q = c => gbar.querySelector(c); for (const c of ['.gmode', '.walkto', '.inside', '.stop', '.flyout', '.river', '.door']) q(c).hidden = true; q('.gfly').hidden = false; droneMesh.visible = false;
       q('#groundtxt').textContent = birdTour ? birdTour.name : 'Birdseye helicopter'; q('#gheight').textContent = `${Math.round(F.y * 3.281 / 5) * 5} ft up`; q('#gspeed').textContent = `${mph(HSPD[F.speed])} mph`;
       q('.hview').textContent = S ? '👁 From outside' : '💺 Passenger seat'; q('.hview').title = S ? 'Fly alongside her' : 'Sit beside the pilot'; q('.htalk').hidden = !birdTour; q('.htalk').textContent = birdTalk ? '🔊' : '🔇'; q('.htalk').title = birdTalk ? 'Stop naming the sights aloud' : 'Name the sights aloud';
@@ -5398,7 +5411,7 @@ const meDot = (() => {
     return !!ground;
   }
   // ── aboard the London Eye (v1338) ── the capsule under a point of the screen, if the wheel's near enough to pick one
-  function boardBird(seat) {   // (v1344) with the Birdseye helicopter: beside the pilot, or alongside her
+  function boardBird(seat) {   // (v1345) with the Birdseye helicopter: beside the pilot, or alongside her
     if (!bird) return false; if (nest.on) leaveRide(); if (follow) stopFollow(); fly?.pause(); if (ground) upAgain(); const F = bird.F;
     goGround({ x: F.x, z: F.z, lon: lonOf(F.x), lat: latOf(F.z), exact: true }); if (!ground) return false;
     ground.mode = 'fly'; ground.v = null; walkKeys.clear(); birdTour = null; bird.done = 0; eye = { lon: lonOf(F.x), lat: latOf(F.z), az: F.az, pitch: 0, h: 1.7, fov: 62, heli: { seat, far: 30 } }; seatBird(seat); signT = 0; syncGbar(); return true;
@@ -5499,7 +5512,7 @@ const meDot = (() => {
     const x0 = e.clientX, y0 = e.clientY; let fly = null, hit = null, queued = false, lx = x0, ly = y0;
     peg.setPointerCapture?.(e.pointerId);
     const look = () => { queued = false; if (!fly) return;
-      const hb = air ? null : birdNear(lx, ly); if (hb) { fly.classList.add('pod'); fly.classList.remove('wet'); fly.style.left = hb.x + 'px'; fly.style.top = (hb.y + 12) + 'px'; fly.querySelector('b').textContent = 'Let go to take the passenger seat'; queued = true; requestAnimationFrame(look); return; }   // (v1344)
+      const hb = air ? null : birdNear(lx, ly); if (hb) { fly.classList.add('pod'); fly.classList.remove('wet'); fly.style.left = hb.x + 'px'; fly.style.top = (hb.y + 12) + 'px'; fly.querySelector('b').textContent = 'Let go to take the passenger seat'; queued = true; requestAnimationFrame(look); return; }   // (v1345)
       const pod = podNear(lx, ly); fly.classList.toggle('pod', !!pod);   // (v1338: over a capsule of the London Eye, he's in it)
       fly.style.left = (pod ? pod.x : lx) + 'px'; fly.style.top = (pod ? pod.y + (air ? 8 : 12) : ly) + 'px';
       if (pod) { fly.classList.remove('wet'); fly.querySelector('b').textContent = air ? 'Let go to fly out from this capsule' : 'Let go to ride in this capsule'; queued = true; requestAnimationFrame(look); return; }   // (v1339: kept on it as the wheel turns)
@@ -6199,6 +6212,11 @@ try {
   makeOverview({ el: document.getElementById('ovmap'), rid: RID, box: REG.bay, view, wx, wz, lonOf, latOf, heliAt: () => fly?.heliAt() || (birdOn() ? bird.F : null),
     onPick: (x, z) => { fly?.pause(); anim = null; flyTo({ x, z, dist: view.dist, tilt: view.tilt, az: view.az }, 1800); } });
 } catch (err) { console.warn('[bay3d] overview map', err); }
+pondsP?.then(P => { if (!P) return;
+  parkWater = P[0].makeParkWater({ scene, J: P[1], wx, wz, ground: drawnGround, sky, ripples: water.material.uniforms.normalSampler.value, light: () => dl, shade: SHADE, canopy: () => parkTrees?.U, hide: [water] }); try { updateCredit(); } catch (_) {}
+  // (the sea's own mirror goes easy while a pond's is drawn: from in the park it's a sliver at the horizon)
+  const sea = water.onBeforeRender; water.onBeforeRender = (...a) => { if (!parkWater.mirroring || pondFrame % 6 === 0 || camera.position.y > 400) sea(...a); };
+}).catch(err => console.warn('[bay3d] park water', err));
 let t = 0, lastCheck = -1, fpsN = 0, fpsT = performance.now(); window.__fps = 0;
 // Going easy when idle (v1050, requested: "make it go easy when idle"): with no touch, mouse or key for 4 s, and
 // nothing flying, following or riding, the scene is drawn 12 times a second instead of 60; the ships and cars
@@ -6241,7 +6259,7 @@ function frame(now) {
   updateWaypoints();
   updateOwn(dt);
   updateWakes(dt);
-  stepBird(dt);   // (v1344)
+  stepBird(dt);   // (v1345)
   if (nest.on) nestCamera();   // after every vessel has moved, yours too
   if (eye) { stepWalk(dt); eyeCamera(); }   // (v1205) a walker's eye, over all
   if (nest.on || !rcEl?.hidden) drawRideChart();
@@ -6249,6 +6267,7 @@ function frame(now) {
     night: env.C.time === 'night', boat: (own.ext || own.r) ? own : null, scale: d => clamp(d / 35, 3, 8), nearWater });
   syncFollowHud(); updateFixLines(); updateVector(); updateBuoyF(); updateGauge(); updateCurrents(); updateRadar(); updateClouds();
   if (follow && !anim && !nest.on) { const k = Math.min(1, dt * 4); view.x += (follow.x - view.x) * k; view.z += (follow.z - view.z) * k; }
+  if (parkWater) { pondFrame++; parkWater.update(camera, dt, { wind: clamp(0.35 + env.W.speed * 0.6, 0.4, 1.4), show: view.dist < DETAIL_BELOW * 2 && !subway.active }); if (!subway.active) parkWater.before(renderer, scene, camera); }   // (v1344)
   if (subway.active) subway.render(renderer, camera); else renderer.render(scene, camera);
   { const gv = nest.on ? (nest.mode === 'drone' ? nest.v : null) : follow;   // (v1150) her ghost, from the Drone or following her, while she's underground
     if (gv?.kind === 'rail' && gv.under && !subway.active) subway.ghost(renderer, camera, gv); }
@@ -6263,6 +6282,7 @@ applyConditions(startConditions(params));
 statusEl.hidden = true;
 requestAnimationFrame(frame);
 window.__bay3d = {   // for AudioChart (returning to the chart where you were) and for testing
+  get parkWater() { return parkWater; },
   // Clear Screen on the chart (v953): drop the route's waypoints and line, as the chart drops its routes
   clearRoute: () => { showRoute('', false); clearPins(); },
   dropPin,

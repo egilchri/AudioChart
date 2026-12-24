@@ -1,4 +1,4 @@
-// The helicopter tours, a menu for each scene (v1344, asked: "For each scene (London, SF, Boston, New York, etc) we can design
+// The helicopter tours, a menu for each scene (v1345, asked: "For each scene (London, SF, Boston, New York, etc) we can design
 // a menu of tours"). A scene's tours fly the Birdseye helicopter (birdheli3d.js) along its course (data/rivers/<scene>.json),
 // from one place to another, naming the sights on either side as she comes to them. To give another scene its own: a course
 // for it, `river: true` in regions3d.js, and its entry here. Every scene's menu has its bridges tour too (flyover.js).

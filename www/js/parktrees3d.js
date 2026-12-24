@@ -17,7 +17,10 @@ const SHAPES = [
   { h: 15, w: 3.4, base: 0.07, r: t => Math.max(0.03, (1 - t) ** 0.9), up: 0, leaf: 3, bark: 0, tint: [0.14, 0.10, 0.08], vars: 1, fir: true },
   { h: 7, w: 3.6, base: 0.2, r: t => Math.sqrt(Math.max(0, 1 - (1.5 * t - 0.5) ** 2)), up: 0.05, leaf: 2, bark: 0, tint: [0.13, 0.10, 0.095], vars: 1 },
   { h: 18, w: 5.4, base: 0.14, r: t => Math.sqrt(Math.max(0, 1 - t ** 1.9)) * (0.82 + 0.18 * Math.min(1, t * 5)), up: -0.05, leaf: 1, bark: 0, tint: [0.14, 0.125, 0.11], vars: 1 },
+  // (v1344) a shrub on a bank, grown at twice its size and more: leaves from the ground up
+  { h: 4.6, w: 3.4, base: 0.03, r: t => Math.sqrt(Math.max(0, 1 - t ** 2.4)), up: 0.12, leaf: 2, bark: 0, tint: [0.12, 0.10, 0.08], vars: 2, cards: 420 },
 ];
+const SHRUB = SHAPES.length - 1;
 const AZ = 8, EL = 4, TILE = 160;   // the pictures of a far tree: from so many sides, at 0 30 60 90 degrees up
 const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
@@ -118,7 +121,7 @@ function makeGeo(sh, seed) {
   };
   limb(0, -1);
   // the leaves: a spray on each thin twig, pointing as it does, spread to the light
-  const tips = N.map((n, i) => i).filter(i => N[i].p >= 0 && N[i].y > y0 && (sh.fir ? Math.hypot(N[i].x, N[i].z) > 0.12 : N[i].r < 0.034)), want = sh.fir ? Math.max(CARDS, tips.length) : CARDS, S = sh.fir ? 0.62 : sh.h < 10 ? 0.5 : 0.8;
+  const tips = N.map((n, i) => i).filter(i => N[i].p >= 0 && N[i].y > y0 && (sh.fir ? Math.hypot(N[i].x, N[i].z) > 0.12 : N[i].r < 0.034)), want = sh.fir ? Math.max(CARDS, tips.length) : sh.cards || CARDS, S = sh.fir ? 0.62 : sh.h < 10 ? 0.5 : 0.8;
   const wood = I.length;
   for (let k = 0; k < want && tips.length; k++) {
     const i = k < tips.length ? tips[Math.floor(k * tips.length / Math.min(want, tips.length))] : tips[Math.floor(R() * tips.length)], n = N[i], p = N[n.p], t = (n.y - y0) / (H - y0), hr = Math.hypot(n.x, n.z) || 1, out = new THREE.Vector3(n.x / hr, (t - 0.35) * 1.5, n.z / hr).normalize();
@@ -239,17 +242,19 @@ function farMaterial(col, nrm, rows, U) {
 // → { credit, covers(x, z): this ground's trees are ours, dirty(): the ground has changed, update(camera, on, cut), shade }
 // ground(x, z) → the height there, or null while that tile isn't in; sun() → where the sun is; shade: { tex, rect, on }
 // uniforms for the ground's own shader: how much sun gets down to it (r), how much crown is over it (g)
-export async function makeParkTrees({ scene, renderer, url, wx, wz, ground, sun, shade, aniso = 4 }) {
+export async function makeParkTrees({ scene, renderer, url, wx, wz, ground, sun, shade, shrubs = null, aniso = 4 }) {
   const [J, buf] = await Promise.all([fetch(url + '.json').then(r => { if (!r.ok) throw new Error(url); return r.json(); }), fetch(url + '.bin').then(r => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); })]);
-  const D = new DataView(buf), n = J.count, X = new Float32Array(n), Y = new Float32Array(n).fill(NaN), Z = new Float32Array(n), H = new Float32Array(n), Ra = new Float32Array(n), Kd = new Uint8Array(n), Sd = new Uint8Array(n), Col = new Float32Array(n * 3), lin = v => { v /= 255; return v < 0.04 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const D = new DataView(buf), n0 = J.count, extra = shrubs?.list || [], n = n0 + extra.length, X = new Float32Array(n), Y = new Float32Array(n).fill(NaN), Z = new Float32Array(n), H = new Float32Array(n), Ra = new Float32Array(n), Kd = new Uint8Array(n), Sd = new Uint8Array(n), Col = new Float32Array(n * 3), lin = v => { v /= 255; return v < 0.04 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
   // (across the grid the longitude is even, and so close enough is the latitude: over the park the difference is under 5 cm)
   const cells = new Map(), geoLat = r => { const f = r / J.ny, m = a => Math.log(Math.tan(Math.PI / 4 + a * Math.PI / 360)), y = m(J.north) + (m(J.south) - m(J.north)) * f; return (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI; };
   for (let i = 0; i < n; i++) {
-    const o = i * J.stride; X[i] = wx(J.west + (J.east - J.west) * D.getUint16(o, true) / J.nx); Z[i] = wz(geoLat(D.getUint16(o + 2, true)));
-    H[i] = D.getUint8(o + 4) / 5; Ra[i] = Math.min(D.getUint8(o + 5) / 10 * 1.12, H[i] * 0.62); Kd[i] = D.getUint8(o + 6); Sd[i] = D.getUint8(o + 7);
+    const o = i * J.stride, B = i < n0 ? null : extra[i - n0];
+    if (B) { X[i] = wx(shrubs.west + B[0] / 1e6); Z[i] = wz(shrubs.south + B[1] / 1e6); H[i] = B[2] / 10 * 1.1; Ra[i] = B[3] / 10 * 1.15; Kd[i] = SHRUB; Sd[i] = (i * 97) & 255; }
+    else { X[i] = wx(J.west + (J.east - J.west) * D.getUint16(o, true) / J.nx); Z[i] = wz(geoLat(D.getUint16(o + 2, true)));
+      H[i] = D.getUint8(o + 4) / 5; Ra[i] = Math.min(D.getUint8(o + 5) / 10 * 1.12, H[i] * 0.62); Kd[i] = D.getUint8(o + 6); Sd[i] = D.getUint8(o + 7); }
     // its colour in the photo, taken back from the photo's haze to a leaf's
     // (a third of the way to the park's mean green, and never browner than a leaf: a path shows through a thin crown)
-    const c = [0, 1, 2].map(k => lin(D.getUint8(o + 8 + k))), l = 0.21 * c[0] + 0.72 * c[1] + 0.07 * c[2], L = Math.min(0.17, Math.max(0.065, l)) * (0.94 + (Sd[i] >> 4) / 15 * 0.12) * GAIN, M = [0.73, 1.11, 0.50], h = c.map((x, k) => x / Math.max(l, 0.01) * 0.82 + M[k] * 0.18);
+    const c = [0, 1, 2].map(k => lin(B ? B[4 + k] : D.getUint8(o + 8 + k))), l = 0.21 * c[0] + 0.72 * c[1] + 0.07 * c[2], L = Math.min(0.17, Math.max(0.065, l)) * (0.94 + (Sd[i] >> 4) / 15 * 0.12) * GAIN, M = [0.73, 1.11, 0.50], h = c.map((x, k) => x / Math.max(l, 0.01) * 0.82 + M[k] * 0.18);
     h[0] = Math.min(h[0], h[1] * 0.84); h[2] = Math.min(h[2], h[0] * 0.80); const hl = 0.21 * h[0] + 0.72 * h[1] + 0.07 * h[2]; for (let k = 0; k < 3; k++) Col[i * 3 + k] = h[k] / hl * L;
     const k = `${Math.floor(X[i] / CELL)},${Math.floor(Z[i] / CELL)}`; (cells.get(k) || cells.set(k, { x: (Math.floor(X[i] / CELL) + 0.5) * CELL, z: (Math.floor(Z[i] / CELL) + 0.5) * CELL, ids: [] }).get(k)).ids.push(i);
   }

@@ -1,6 +1,6 @@
 # Changelog
 
-## v1344 — The Birdseye helicopter flies the Thames, with a seat for you, and a menu of tours (Ted's Birdseye only)
+## v1345 — The Birdseye helicopter flies the Thames, with a seat for you, and a menu of tours (Ted's Birdseye only)
 
 - Asked: "Add a helicopter I can see flying along the river. And of course, the ability to sit in the passenger seat of that
   helicopter". "We can call it the Birdseye helicopter": the red one of the Penobscot Bay flyovers, logo and all. In London she
@@ -14,6 +14,17 @@
   the seat or from outside, the sights named as she comes to them, aloud too unless you mute them (🔊). The other scenes' menus
   have their bridges tour, for now: a new one is an entry in `www/js/tours3d.js` and a course for her to fly.
 - New: `www/js/birdheli3d.js`, `www/js/tours3d.js`.
+
+## v1344 — Central Park's Lake is water, and so are its other ponds (Ted's Birdseye only)
+
+- Asked: "start on the Lake". It had been the ground photo's flat brown. The Lake, the Reservoir, Harlem Meer, the Pond, Turtle Pond,
+  Conservatory Water, the Pool and Azalea Pond now have their real shores and islands (OpenStreetMap) at their real levels (lidar).
+- The water is murky olive, as photographs have it, and mirrors the trees, sky and buildings, smeared by ripples and puffs of wind.
+  The pond nearest you gets a true mirror image; the others mirror the sky and the treetops.
+- On the banks, 1,582 shrubs and clumps of sedge, each where the city's lidar has it, as high, and its own green.
+- The mirror leaves out what's over 1.5 km off, and the sea's own mirror rests meanwhile: no slower than before.
+- 🔍 Search now finds the Reservoir and Harlem Meer too.
+- New: `www/js/parkwater3d.js`, `www/data/parkwater/`, `design/parks/build_waters.py`.
 
 ## v1343 — San Francisco's skyline: the Ferry Building, the Pyramid, Coit Tower, Salesforce Tower (Ted's Birdseye only)
 

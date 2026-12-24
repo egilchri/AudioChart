@@ -1,4 +1,4 @@
-// The Birdseye helicopter on her river (v1344, asked: "Add a helicopter I can see flying along the river. And of course, the
+// The Birdseye helicopter on her river (v1345, asked: "Add a helicopter I can see flying along the river. And of course, the
 // ability to sit in the passenger seat of that helicopter"; "We can call it the Birdseye helicopter"). She's the little red
 // tour helicopter of the Flyover (heli3d.js), logo and all, flying up and down a course by herself. Her cabin is her own
 // design, no real type's: laid out as light helicopters are, the pilot on the right, you on the left, and drawn to fit inside
