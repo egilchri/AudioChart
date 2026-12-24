@@ -64,6 +64,7 @@ export const REGIONS3D = {
     belowSea: true,   // (Suisun Marsh's and the reclaimed baylands' ground below sea level: terrain3d.js readDem)
     whole: { lon: -122.33, lat: 37.78, dist: 55000 },
     hero: { lon: -122.393, lat: 37.791, dist: 4300, az: 248, tilt: 74 },   // (v1165: the opening shot: downtown's towers and the Bay Bridge from over the bay)
+    landmarks: 'sf',   // (v1343: the Ferry Building, the Transamerica Pyramid, Coit Tower, Salesforce Tower: sflandmarks3d.js)
     chartWater: [-122.62, 37.42, -122.0, 38.17],   // (v1020: the chart's land tells water from land here; bay3d.js)
     trees: 'broadleaf',   // (v1032: a city's street and park trees, not Maine's spruce; bay3d.js)
     tz: 'America/Los_Angeles',

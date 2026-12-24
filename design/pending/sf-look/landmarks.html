@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#a9bccb}</style>
+<script type="importmap">{ "imports": { "three": "../../../www/js/lib/three/three.module.min.js" } }</script></head><body>
+<script type="module">
+// San Francisco's landmarks, each by itself; ?night=1; ?v=<n> one view alone
+import * as THREE from 'three';
+import { makeLandmarks } from '../../../www/js/sflandmarks3d.js';
+const q = new URLSearchParams(location.search), night = q.get('night'), r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(1600, 1200); document.body.appendChild(r.domElement); r.setScissorTest(true);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(night ? 0x0b1220 : 0x7fa6cc);
+sc.add(new THREE.HemisphereLight(0xdfe8f0, 0x5a6066, night ? 0.3 : 1.7)); const sun = new THREE.DirectionalLight(0xfff4e0, night ? 0.1 : 2.3); sun.position.set(-60, 90, 75); sc.add(sun);
+const L = makeLandmarks({ wx: lon => (lon + 122.4) * 87960, wz: lat => -(lat - 37.79) * 111120, clock: () => 14 * 60 + 5 }); sc.add(L.group); L.night(night ? 1 : 0); for (let i = 0; i < 5; i++) L.update(new THREE.Vector3(0, 50, 0));
+const [F, T, C, S] = L.group.children; L.group.updateMatrixWorld(true); const W = (g, x, y, z) => g.localToWorld(new THREE.Vector3(x, y, z));
+for (const g of [F, T, C, S]) { const p = new THREE.Mesh(new THREE.CircleGeometry(g === C ? 60 : 180, 48), new THREE.MeshLambertMaterial({ color: 0x85888a })); p.rotation.x = -Math.PI / 2; p.position.copy(W(g, 0, -0.05, 0)); sc.add(p); }
+const V = [[W(F, 0, 30, 190), W(F, 0, 24, 0), 42, F], [W(F, 8, 3, 75), W(F, 0, 34, 0), 60, F], [W(F, 120, 60, -170), W(F, 0, 14, -20), 48, F], [W(T, 60, 110, 420), W(T, 0, 122, 0), 38, T], [W(T, 38, 6, 62), W(T, 0, 34, 0), 70, T], [W(T, -70, 205, 90), W(T, 0, 196, 0), 50, T], [W(C, 12, 10, 95), W(C, 0, 34, 0), 44, C], [W(C, 10, 66, 30), W(C, 0, 55, 0), 50, C], [W(S, 260, 120, 420), W(S, 0, 160, 0), 42, S], [W(S, 70, 372, 90), W(S, 0, 305, 0), 50, S], [W(S, 30, 4, 80), W(S, 0, 60, 0), 75, S], [W(F, -30, 40, 45), W(F, 0, 46, 0), 60, F]];
+const only = q.get('v'), show = only ? [V[+only]] : V, cols = only ? 1 : 4, rows = only ? 1 : 3;
+show.forEach(([p, t, f, me], i) => { const w = 1600 / cols, h = 1200 / rows, x = (i % cols) * w, y = 1200 - h - Math.floor(i / cols) * h, c = new THREE.PerspectiveCamera(f, w / h, 0.3, 6000); c.position.copy(p); c.lookAt(t); for (const g of [F, T, C, S]) g.visible = g === me; r.setViewport(x, y, w, h); r.setScissor(x, y, w, h); r.render(sc, c); });
+let n = 0, tri = 0; L.group.traverse(o => { if (o.isMesh) { n++; tri += o.geometry.attributes.position.count / 3; } }); document.title = 'ready ' + n + ' meshes ' + Math.round(tri) + ' triangles';
+</script></body></html>

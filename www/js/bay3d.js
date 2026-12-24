@@ -1603,7 +1603,9 @@ if (REG.eye && !EMPTY) import('./londoneye3d.js').then(m => { eyeWheel = m.makeE
   .catch(err => console.warn('[bay3d] London Eye', err));
 // ── The Tower of London, Tower Bridge, London Bridge (v1333; londonlandmarks3d.js) ──
 let landmarks = null;
-if (REG.landmarks && !EMPTY) Promise.all([import('./londonlandmarks3d.js'), getJSON('./data/landmarks/tower-of-london.json').catch(() => null)]).then(([m, castleData]) => { landmarks = m.makeLandmarks({ wx, wz, castleData }); scene.add(landmarks.group); landmarks.night(env.lightsK); })
+if (REG.landmarks === 'sf' && !EMPTY) import('./sflandmarks3d.js').then(m => { landmarks = m.makeLandmarks({ wx, wz, clock: () => clockMin() }); scene.add(landmarks.group); landmarks.night(env.lightsK); })   // (v1343: the Ferry Building, the Pyramid, Coit Tower, Salesforce Tower)
+  .catch(err => console.warn('[bay3d] landmarks', err));
+else if (REG.landmarks && !EMPTY) Promise.all([import('./londonlandmarks3d.js'), getJSON('./data/landmarks/tower-of-london.json').catch(() => null)]).then(([m, castleData]) => { landmarks = m.makeLandmarks({ wx, wz, castleData }); scene.add(landmarks.group); landmarks.night(env.lightsK); })
   .catch(err => console.warn('[bay3d] landmarks', err));
 const navs = navGJ.features.filter(f => f.geometry?.type === 'Point' && inBay(f.geometry.coordinates));
 const BUOY_T = ['BOYLAT', 'BCNLAT', 'BOYSAW', 'BOYSPP', 'BOYCAR', 'BOYISD'];

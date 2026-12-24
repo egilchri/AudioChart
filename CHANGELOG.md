@@ -1,5 +1,20 @@
 # Changelog
 
+## v1343 — San Francisco's skyline: the Ferry Building, the Pyramid, Coit Tower, Salesforce Tower (Ted's Birdseye only)
+
+- Asked: "let's look at ways to spruce up San Francisco". All four had been plain blocks with a street's windows, and the Ferry
+  Building a slab as tall as its clock from end to end. Each now stands on its own footprint at its published height, its parts
+  measured from photographs.
+- The Ferry Building: its long arcade, the pavilion's three great arches, the skylight down its roof, PORT OF SAN FRANCISCO to be
+  read from the bay, and the clock tower stage by stage. Its four clocks tell the bay's time.
+- The Transamerica Pyramid: 48 floors of quartz panels on slanting legs, its two wings from the 29th floor, the aluminium spire.
+- Coit Tower: fluted concrete, its two tiers of arches, the topmost open to the sky. Salesforce Tower: rounded, drawing in to its crown.
+- By night: lit windows, the clock tower and Coit Tower floodlit, Salesforce Tower's crown alight.
+- Two pier decks were at the height of what stands over them: the one round the Ferry Building at its roof's (17.6 m), one by the
+  Bay Bridge at 58.9 m. Both are at 3.1 m now.
+- New: `www/js/sflandmarks3d.js`, `design/sf/tag_landmarks.py` (run after `design/buildings/build_buildings.py`); look page
+  `design/pending/sf-look/landmarks.html`. Only for a bay with `landmarks: 'sf'` in regions3d.js.
+
 ## v1342 — Central Park's trees made again, to look real (Ted's Birdseye only)
 
 - Reported: "The trees in Central Park are super fake looking". They were: one bright green, clumps of painted cards on bare
