@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { Water } from './lib/three/Water.js';
 import { makeWakes } from './wake3d.js';
-import { PHOTO_SOURCES, REGION3D, LON0, LAT0, MX, MY, wx, wz, readDem, readTopobathy, photo, finePhoto, DETAIL, detailPhoto, showDetail, addCanopyAway, photoTexture, gridMesh, gridMeshJob, cliffDemJob, photoMat, shoreShader, shoreRocks, buildTown, buildTownJob, disposeGroup, spruce, broadleaf, TOWN_NIGHT } from './terrain3d.js';
+import { PHOTO_SOURCES, REGION3D, LON0, LAT0, MX, MY, wx, wz, readDem, readTopobathy, photo, finePhoto, DETAIL, detailPhoto, showDetail, addCanopyAway, photoTexture, gridMesh, gridMeshJob, cliffDemJob, photoMat, shoreShader, shoreRocks, buildTown, buildTownJob, disposeGroup, spruce, broadleaf, TOWN_NIGHT, cityShader } from './terrain3d.js';
 import { sliced, Floats } from './slice.js';
 import { ask } from './groundwork.js';   // (long work in short slices, so the page never holds still for it)
 import { sunPos, SUN, makeSky, makeEnv, glowSprite, flashFor, flashOn, sectorColour, weatherPanel, startConditions, makeTrimmer, cycleLook } from './weather3d.js';
@@ -830,7 +830,7 @@ LOAD.start('photo', null, `0 of ${ovPieces.length}`);
   for (const P of ovPieces) P.photoP.then(() => step(true), () => step(false)); }
 for (const P of ovPieces) P.photoP.then(async ph => {
   ph.tex = await photoTexture(ph, renderer, ANISO, -3e6, ov, null, BROADLEAF);
-  const mat = seabed(photoMat(ph, ANISO)), m2 = await sliced(gridMeshJob(ov, ph, OV_STRIDE, ovPieces.length > 1 ? ownPhoto(mat) : mat, yOf), 0);
+  const mat = seabed(REG.paved ? cityShader(photoMat(ph, ANISO)) : photoMat(ph, ANISO)), m2 = await sliced(gridMeshJob(ov, ph, OV_STRIDE, ovPieces.length > 1 ? ownPhoto(mat) : mat, yOf), 0);
   P.ph = ph; P.mat = m2.material; ovMats.add(P.mat);
   scene.remove(P.mesh); P.mesh.geometry.dispose(); P.mesh = m2; scene.add(m2);
   for (const T of tiles) if (T.state === 'ready') sinkOverview(T, true, P);
@@ -911,7 +911,7 @@ async function loadTile(T) {
       // nor the city bays (SF, New York, Boston), where low ground is filled land and streets, not ledge and weed
       const SHORE = !EMPTY && !REG.armchair && !REG.belowSea;
       const box = { west: ph.west, east: ph.east, south: ph.south, north: ph.north }; 
-      const mat = treeShade(detailPhoto(ownPhoto(SHORE ? shoreShader(seabed(photoMat(ph, ANISO))) : seabed(photoMat(ph, ANISO)))));
+      const mat = treeShade(detailPhoto(ownPhoto(SHORE ? shoreShader(seabed(photoMat(ph, ANISO))) : seabed(REG.paved ? cityShader(photoMat(ph, ANISO)) : photoMat(ph, ANISO)))));
       const full = await sliced(gridMeshJob(dem, ph, 1, mat, yOf), near, still), coarse = full && await sliced(gridMeshJob(dem, ph, 4, mat, yOf), near, still);
       if (coarse) await warm(full);
       if (!coarse || !still()) { full?.geometry.dispose(); coarse?.geometry.dispose(); mat.map.dispose(); mat.dispose(); return; }
@@ -1749,6 +1749,8 @@ if (REG.eye && !EMPTY) import('./londoneye3d.js').then(m => { eyeWheel = m.makeE
   .catch(err => console.warn('[bay3d] London Eye', err));
 // ── The Tower of London, Tower Bridge, London Bridge (v1333; londonlandmarks3d.js) ──
 let landmarks = null;
+let banks = null;   // (v1349: the Thames's embankments, londonbanks3d.js)
+if (REG.paved && !EMPTY) Promise.all([import('./londonbanks3d.js'), getJSON('./data/rivers/london-banks.json')]).then(([m, J]) => { banks = m.makeBanks({ J, wx, wz }); scene.add(banks.group); banks.night(env.lightsK); }).catch(err => console.warn('[bay3d] banks', err));
 if (REG.landmarks === 'sf' && !EMPTY) import('./sflandmarks3d.js').then(m => { landmarks = m.makeLandmarks({ wx, wz, clock: () => clockMin() }); scene.add(landmarks.group); landmarks.night(env.lightsK); })   // (v1343: the Ferry Building, the Pyramid, Coit Tower, Salesforce Tower)
   .catch(err => console.warn('[bay3d] landmarks', err));
 else if (REG.landmarks && !EMPTY) Promise.all([import('./londonlandmarks3d.js'), getJSON('./data/landmarks/tower-of-london.json').catch(() => null)]).then(([m, castleData]) => { landmarks = m.makeLandmarks({ wx, wz, castleData }); scene.add(landmarks.group); landmarks.night(env.lightsK); })
@@ -1899,7 +1901,7 @@ const glows = litNavs.filter(l => l.fl).map(l => {
 let wxPanel = null, aboveFog = null;
 function applyConditions(next = {}) {
   env.apply(next);
-  TOWN_NIGHT.value = env.lightsK; bridges?.night(env.lightsK); moored?.night(env.lightsK); eyeWheel?.night(env.lightsK); bird?.lit(env.lightsK); landmarks?.night(env.lightsK); freeway?.night(env.lightsK);
+  TOWN_NIGHT.value = env.lightsK; bridges?.night(env.lightsK); moored?.night(env.lightsK); eyeWheel?.night(env.lightsK); bird?.lit(env.lightsK); landmarks?.night(env.lightsK); banks?.night(env.lightsK); freeway?.night(env.lightsK);
   blanket.flat.material.color.copy(env.fogC); blanket.skin.material.color.copy(env.fogC).lerp(new THREE.Color(0xffffff), env.night ? 0.05 : 0.35);
   aboveFog = null;   // re-decide the sky in the next frame
   wxPanel?.sync(env.C, env.W);
@@ -6328,7 +6330,7 @@ function frame(now) {
   bridges?.update(dt);   // the cars on them (v1043)
   moored?.update(camera.position);   // (v1321)
   eyeWheel?.update(camera.position);   // (v1331)
-  landmarks?.update(camera.position);   // (v1333)
+  banks?.update(camera.position); landmarks?.update(camera.position);   // (v1333)
   freeway?.update(dt);   // and on the freeways (v1145)
   updateLive(dt); air.update(dt, camera); rail.update(dt, camera); for (const ap of airports) ap.update(t);
   updateWaypoints();

@@ -435,6 +435,31 @@ export function photoMat(t, aniso = 8, opts = {}) {
   if (opts.shore) shoreShader(m);
   return m;
 }
+// A city's ground from a ten-metre satellite photo (v1349, London): close to, that photo is brown and tan smears, and black where
+// a tree's shade fell. Near the eye each patch is drawn as what its colour says it is, paving and yards or grass, with a grain
+// of its own; from high up, and far off, the photo as it was. The banks' steep edge is kept from going black, the foreshore mud.
+export function cityShader(m) {
+  const was = m.onBeforeCompile, wasKey = m.customProgramCacheKey;
+  m.onBeforeCompile = (sh, r) => {
+    was?.call(m, sh, r);
+    sh.vertexShader = 'varying vec3 vCityW;\n' + sh.vertexShader.replace('#include <project_vertex>', 'vCityW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>');
+    sh.fragmentShader = `varying vec3 vCityW;
+      float ctH(vec2 p) { p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
+      float ctN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(ctH(i), ctH(i + vec2(1, 0)), f.x), mix(ctH(i + vec2(0, 1)), ctH(i + vec2(1, 1)), f.x), f.y); }\n` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      if (vCityW.y > -1.0) {
+        vec2 q = vCityW.xz; float dd = length(fwidth(q)), near = 1.0 - smoothstep(6.0, 40.0, dd);
+        vec3 c = diffuseColor.rgb; float L = dot(c, vec3(0.3, 0.59, 0.11)), veg = smoothstep(0.0, 0.16, (c.g - 0.55 * c.r - 0.45 * c.b) / (L + 0.03));
+        float a = ctN(q / 19.0), b = ctN(q / 5.3 + 7.0), g = ctN(q / 1.1 + 3.0), fine = 1.0 - smoothstep(0.3, 1.6, dd), lum = clamp(0.72 + 0.55 * sqrt(L), 0.75, 1.15);
+        vec3 pave = mix(vec3(0.245, 0.235, 0.215), vec3(0.33, 0.315, 0.285), a) * (0.9 + 0.2 * b), grass = mix(vec3(0.105, 0.15, 0.052), vec3(0.165, 0.205, 0.08), a) * (0.88 + 0.24 * b);
+        vec3 k = mix(pave, grass, veg) * lum * (1.0 + fine * (g - 0.5) * 0.22);
+        k = mix(vec3(0.17, 0.15, 0.115) * (0.85 + 0.3 * b), k, smoothstep(1.2, 2.8, vCityW.y));
+        diffuseColor.rgb = mix(c, k, 0.88 * near);
+      }`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      normal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.75 * (1.0 - smoothstep(4.0, 9.0, vCityW.y))));`);
+  };
+  m.customProgramCacheKey = () => (wasKey ? wasKey.call(m) : '') + '+city';
+  return m;
+}
 // The shore between the tides (v1243, asked: "add more detail to the shoreline of the Fox Islands Thorofare"). The aerial photo
 // runs its trees and lawns straight into the water, and the 10 m ground can't hold a ledge; the ground's lowest few metres over
 // the water (y 0) are painted as a Maine shore is at half tide: dark olive rockweed hanging from the water up to about 1.3 m,

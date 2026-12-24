@@ -149,6 +149,7 @@ export const REGIONS3D = {
     credit: 'Elevation © Crown copyright, Ordnance Survey (Terrain 50, OGL) · Photos Sentinel-2 cloudless 2024 by EOX (contains modified Copernicus Sentinel data) · Water © OpenStreetMap contributors · Powered by TfL Open Data (contains OS data © Crown copyright and database rights)',
     streets: true,   // (v1318: OpenStreetMap's, STYLE=uk)
     rail: 'london', railFeed: 'tube',   // (v1322: the Tube's tracks, and its trains from TfL: tube3d.js)
+    paved: true,   // (v1349: her ground between the buildings, terrain3d.js cityShader; her banks, londonbanks3d.js)
     river: true,   // (v1329: her boats carried on round its bends)
     moored: 'london',   // (v1321: www/data/moored/, mooredships3d.js)
     eye: true,   // (v1331: the London Eye, londoneye3d.js)
