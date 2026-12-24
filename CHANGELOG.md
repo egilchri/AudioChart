@@ -15,7 +15,18 @@ And the Birdseye helicopter hovers:
   in a few seconds; ▶ Fly on, or the space bar again, and she carries on, her tour too. − from her slowest speed stops her as well.
 - Hovering, 👁 Look at the London Eye turns her nose to it, from the passenger seat or outside; again, and it's the next nearest
   sight. ↑ ↓ edge her along, ← → nearer a bank, W and S change her height, and dragging looks round, as ever.
-- In every scene she flies in: London and San Francisco.
+- In every scene she flies in: London, San Francisco and New York.
+
+## v1348 — A helicopter tour of New York's East River bridges (Ted's Birdseye only)
+
+- Asked: "Build East River", from five tours proposed for New York. The Birdseye helicopter now flies there by herself, and
+  🚁 Tours has "East River Bridges": from off the Battery under the towers of Lower Manhattan, over the Brooklyn, Manhattan,
+  Williamsburg and Queensboro Bridges, up the west side of Roosevelt Island, over the Triborough and Hell Gate. Six minutes,
+  from the passenger seat or from outside, eighteen sights named on screen and aloud.
+- Her course is the middle of the water between the chart's two shores, and high enough to clear every bridge's towers.
+- The drone can follow the East River too.
+- Fixed, in every city: a tour begun in the first minute after the page opened named none of its sights until the minute was up.
+- New: `design/nyc/build_east_river.py`, `www/data/rivers/new-york-harbor.json`. A course can say what she calls it (`where`).
 
 ## v1347 — Helicopter tours of San Francisco (Ted's Birdseye only)
 

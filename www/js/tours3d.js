@@ -25,6 +25,23 @@ export const TOURS = {
       ['the O2', 0.0032, 51.5030, 'built as the Millennium Dome'], ['the Thames Barrier', 0.0367, 51.4972, 'which holds back the highest tides'],
     ],
   },
+  // New York (chosen from five proposed: "Build East River"). The course is design/nyc/build_east_river.py's
+  'new-york-harbor': {
+    start: [-74.0160, 40.6975],   // (off the Battery, in the opening shot)
+    range: [[-74.0215, 40.6966], [-73.9090, 40.7930]],
+    tours: [
+      { id: 'east', name: 'East River Bridges', about: 'Six great bridges, the Midtown skyline, Roosevelt Island, Hell Gate', from: [-74.0215, 40.6966], to: [-73.9180, 40.7870], y: 115, speed: 2 },
+    ],
+    sights: [
+      ['Governors Island', -74.0168, 40.6912, 'an Army post for nearly two hundred years'], ['One World Trade Center', -74.0131, 40.7130, 'the tallest building in the country'],
+      ['the Brooklyn Bridge', -73.99673, 40.70600, 'opened in 1883'], ['the Manhattan Bridge', -73.9906, 40.70697, 'opened in 1909'], ['the Brooklyn Navy Yard', -73.9710, 40.7020, 'where the battleship Missouri was built'],
+      ['the Williamsburg Bridge', -73.97212, 40.71369, 'opened in 1903'], ['the old Domino sugar refinery', -73.9678, 40.7146, ''], ['Con Edison\'s power station', -73.9740, 40.7282, 'on Fourteenth Street'], ['Newtown Creek', -73.9620, 40.7375, 'the line between Brooklyn and Queens'],
+      ['the Empire State Building', -73.9857, 40.7484, 'opened in 1931'],
+      ['the United Nations', -73.9680, 40.7489, ''], ['the Chrysler Building', -73.9755, 40.7516, 'for a few months the tallest in the world'], ['Roosevelt Island', -73.9577, 40.7540, 'two miles long'],
+      ['the Queensboro Bridge', -73.95697, 40.75802, 'opened in 1909'], ['the Roosevelt Island lighthouse', -73.9403, 40.7728, 'built in 1872'], ['Gracie Mansion', -73.9432, 40.7761, 'the official home of the city\'s mayors'],
+      ['the Triborough Bridge', -73.92680, 40.77969, 'opened in 1936'], ['Hell Gate Bridge', -73.92202, 40.78248, 'built for the railroad in 1916'],
+    ],
+  },
   // (v1347) the course is over the water: design/sf/build_course.py. Only sights that are drawn here, or are the land itself
   'sf-bay': {
     start: [-122.3808, 37.7780],   // (coming up to the Bay Bridge, in the opening shot)

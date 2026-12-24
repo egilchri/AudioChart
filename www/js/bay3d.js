@@ -493,7 +493,7 @@ function stepFly(dt) {
 let course = null;
 // (v1347) San Francisco's isn't a river's (`course: true`): the helicopter's alone, over open water, and no more than `side` to
 // either side of it, clear of the bridges' towers
-if ((REG.river || REG.course) && !EMPTY) fetch(`./data/rivers/${RID}.json`).then(r => r.ok ? r.json() : null).then(J => { if (J) { course = { name: J.name, open: !REG.river, side: J.side, step: J.step, bridges: J.bridges, P: J.pts.map(([lon, lat]) => [wx(lon), wz(lat)]), len: (J.pts.length - 1) * J.step }; birdInit(); } }).catch(err => console.warn('[bay3d] river', err));
+if ((REG.river || REG.course) && !EMPTY) fetch(`./data/rivers/${RID}.json`).then(r => r.ok ? r.json() : null).then(J => { if (J) { course = { name: J.name, where: J.where, open: !REG.river, side: J.side, step: J.step, bridges: J.bridges, P: J.pts.map(([lon, lat]) => [wx(lon), wz(lat)]), len: (J.pts.length - 1) * J.step }; birdInit(); } }).catch(err => console.warn('[bay3d] river', err));
 const courseAt = s => { const i = clamp(s / course.step, 0, course.P.length - 1.001), k = Math.floor(i), f = i - k, a = course.P[k], b = course.P[k + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
 const courseAz = (s, dir) => { const a = courseAt(s - 45 * dir), b = courseAt(s + 45 * dir); return (Math.atan2(b[0] - a[0], -(b[1] - a[1])) / DEG + 360) % 360; };
 const turnTo = (a, b) => ((b - a + 540) % 360) - 180;   // (from bearing a to b, the short way)
@@ -574,7 +574,7 @@ function nextUp(F) {
   let b = null; for (const q of course.sights || []) { const d = (q.s - F.s) * F.dir; if (d > 0 && (!b || d < b.d)) b = { d, q }; }
   return b && [b.q.s, 0, b.q.name.replace(/^the /, 'The '), Math.hypot(b.q.x - F.x, b.q.z - F.z)];   // (how far off it is itself, not along her way)
 }
-function birdInfo() { const nb = nextUp(bird.F); return { where: course.open ? course.name : `River ${course.name}`, next: nb?.[2] || '', far: nb ? birdFar(nb[3] ?? Math.abs(nb[0] - bird.F.s)) : '' }; }
+function birdInfo() { const nb = nextUp(bird.F); return { where: course.where || (course.open ? course.name : `River ${course.name}`), next: nb?.[2] || '', far: nb ? birdFar(nb[3] ?? Math.abs(nb[0] - bird.F.s)) : '' }; }
 // the sights, as she comes to them: named in the bar, and said on a tour
 function birdSights() {
   if (!birdOn()) { bird.sight = null; return; } const F = bird.F, now = performance.now();
@@ -590,7 +590,7 @@ let birdTalk = true; try { birdTalk = localStorage.getItem('audiochart-bay3d-bir
 function birdVoice() { if (birdSay) return; import('./tts.js').then(t => { birdSay = x => { if (birdTalk) try { t.say(x); } catch (_) {} }; birdSay.stop = () => { try { t.stop(); } catch (_) {} }; if (birdTour) birdSay(`${birdTour.name}.`); }).catch(() => {}); }
 function boardBird(seat) { return window.__meDot?.boardBird(seat); }
 function startTour(T, seat) {
-  if (!bird) return; birdSay?.stop?.(); const dir = T.s1 > T.s0 ? 1 : -1; bird.go(T.s0, dir, T.y, T.speed); for (const q of course.sights) q.seen = 0; bird.sight = null;
+  if (!bird) return; birdSay?.stop?.(); const dir = T.s1 > T.s0 ? 1 : -1; bird.go(T.s0, dir, T.y, T.speed); for (const q of course.sights) q.seen = -1e9; bird.sight = null;
   if (!birdOn()) boardBird(seat); else seatBird(seat); if (!birdOn()) return; eye.az = bird.F.az; eye.pitch = seat ? -8 : -12;
   birdTour = { ...T, dir }; if (birdSay) birdSay(`${T.name}.`); else birdVoice(); ground.sync?.();
 }
@@ -3840,7 +3840,7 @@ function liveData(snap) {
     v.A = A; v.what = cls.what;
     if (v.group.userData.crew) v.group.userData.crew.visible = (A.sog || 0) >= 1;   // (v1320: a lifeboat's crew aboard her under way, not at her berth)
     v.fix = { x: wx(A.lon), z: wz(A.lat), t: now - (A.age || 0) * 1000 };
-    v.way = REG.river ? riverWay(v.fix, A) : null;   // (v1329)
+    v.way = REG.river === true ? riverWay(v.fix, A) : null;   // (v1329)
     v.reach = v.way ? Infinity : reachOf(v.fix, A);   // (v1157: how far on her course she may be carried before land or a pier)
     const st = aisStatus(A.status), kn = A.sog || 0;
     v.ashore = ashoreAt(A.lon, A.lat);
