@@ -5,10 +5,22 @@
 - Asked: "Build East River", from five tours proposed for New York. The Birdseye helicopter now flies there by herself, and
   🚁 Tours has "East River Bridges": from off the Battery under the towers of Lower Manhattan, over the Brooklyn, Manhattan,
   Williamsburg and Queensboro Bridges, up the west side of Roosevelt Island, over the Triborough and Hell Gate. Six minutes,
-  from the passenger seat or from outside, sixteen sights named on screen and aloud.
+  from the passenger seat or from outside, eighteen sights named on screen and aloud.
 - Her course is the middle of the water between the chart's two shores, and high enough to clear every bridge's towers.
 - The drone can follow the East River too.
 - New: `design/nyc/build_east_river.py`, `www/data/rivers/new-york-harbor.json`. A course can say what she calls it (`where`).
+
+## v1347 — Helicopter tours of San Francisco (Ted's Birdseye only)
+
+- Asked: "Start San Francisco" (the Birdseye helicopter's tours: v1345). She flies San Francisco's shore all the time now: Mission
+  Bay, over the Bay Bridge, the Embarcadero, round Alcatraz, over the Golden Gate, Lands End and Ocean Beach, and back.
+- 🚁 Tours has four: Ferry Building to the Golden Gate, the waterfront, Crissy Field to Ocean Beach, and the whole shore. From the
+  passenger seat or from outside, sixteen sights named as she comes to them.
+- She crosses each bridge at the middle of a span, at least 14 m over its cables, and ← → take her no more than 180 m off her line,
+  well clear of the towers. Her panel's "Next" names the next sight, and how far off it is.
+- Oracle Park, the Palace of Fine Arts, the Cliff House and Sutro Tower aren't drawn yet, so she doesn't name them.
+- The drone's "Follow the Thames" stays a river's: San Francisco's course (`course: true`) is the helicopter's alone.
+- New: `design/sf/build_course.py`, `www/data/rivers/sf-bay.json`.
 
 ## v1346 — Bow Bridge over Central Park's Lake, and New York loads without freezing (Ted's Birdseye only)
 

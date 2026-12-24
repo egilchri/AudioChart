@@ -474,13 +474,15 @@ function stepFly(dt) {
 // her round. ground.river: { s: metres along it, v: her speed along it, dir, side: metres to her right of its middle, y: the height
 // you've asked for, az: her heading, ex, ez: what's left of the way in to it }
 let course = null;
-if (REG.river && !EMPTY) fetch(`./data/rivers/${RID}.json`).then(r => r.ok ? r.json() : null).then(J => { if (J) { course = { name: J.name, where: J.where, step: J.step, bridges: J.bridges, P: J.pts.map(([lon, lat]) => [wx(lon), wz(lat)]), len: (J.pts.length - 1) * J.step }; birdInit(); } }).catch(err => console.warn('[bay3d] river', err));
+// (v1347) San Francisco's isn't a river's (`course: true`): the helicopter's alone, over open water, and no more than `side` to
+// either side of it, clear of the bridges' towers
+if ((REG.river || REG.course) && !EMPTY) fetch(`./data/rivers/${RID}.json`).then(r => r.ok ? r.json() : null).then(J => { if (J) { course = { name: J.name, where: J.where, open: !REG.river, side: J.side, step: J.step, bridges: J.bridges, P: J.pts.map(([lon, lat]) => [wx(lon), wz(lat)]), len: (J.pts.length - 1) * J.step }; birdInit(); } }).catch(err => console.warn('[bay3d] river', err));
 const courseAt = s => { const i = clamp(s / course.step, 0, course.P.length - 1.001), k = Math.floor(i), f = i - k, a = course.P[k], b = course.P[k + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
 const courseAz = (s, dir) => { const a = courseAt(s - 45 * dir), b = courseAt(s + 45 * dir); return (Math.atan2(b[0] - a[0], -(b[1] - a[1])) / DEG + 360) % 360; };
 const turnTo = (a, b) => ((b - a + 540) % 360) - 180;   // (from bearing a to b, the short way)
 function courseNear(x, z) { let best = 0, bd = Infinity; if (course) course.P.forEach((p, i) => { const d = Math.hypot(p[0] - x, p[1] - z); if (d < bd) { bd = d; best = i; } }); return { s: best * (course?.step || 0), d: bd }; }
 function followRiver() {
-  const G = ground; if (!course || !G || G.mode !== 'fly' || !eye) return false;
+  const G = ground; if (!course || course.open || !G || G.mode !== 'fly' || !eye) return false;
   const x = wx(eye.lon), z = wz(eye.lat), s = clamp(courseNear(x, z).s, 60, course.len - 60), p = courseAt(s), dir = Math.abs(turnTo(eye.az, courseAz(s, 1))) <= 90 ? 1 : -1;
   G.v ||= { go: 0, up: 0, turn: 0 }; G.out = null; walkKeys.clear();
   G.river = { s, dir, v: 0, side: 0, az: eye.az, y: G.flyY ?? G.flyH, ex: x - p[0], ez: z - p[1], down: false }; G.sync?.(); return true;
@@ -530,7 +532,13 @@ function stepBird(dt) {
   if (birdOn() && performance.now() - (bird.synced || 0) > 250) { bird.synced = performance.now(); ground?.sync?.(); }
 }
 const birdFar = m => m < 950 ? `${Math.round(m / 50) * 50} m` : `${(m / 1609.34).toFixed(1)} miles`;
-function birdInfo() { const nb = nextBridge(bird.F); return { where: course.where || `River ${course.name}`, next: nb?.[2] || '', far: nb ? birdFar(Math.abs(nb[0] - bird.F.s)) : '' }; }
+// what's next: a river's bridges; over open water, the sights
+function nextUp(F) {
+  if (!course.open) return nextBridge(F);
+  let b = null; for (const q of course.sights || []) { const d = (q.s - F.s) * F.dir; if (d > 0 && (!b || d < b.d)) b = { d, q }; }
+  return b && [b.q.s, 0, b.q.name.replace(/^the /, 'The '), Math.hypot(b.q.x - F.x, b.q.z - F.z)];   // (how far off it is itself, not along her way)
+}
+function birdInfo() { const nb = nextUp(bird.F); return { where: course.where || (course.open ? course.name : `River ${course.name}`), next: nb?.[2] || '', far: nb ? birdFar(nb[3] ?? Math.abs(nb[0] - bird.F.s)) : '' }; }
 // the sights, as she comes to them: named in the bar, and said on a tour
 function birdSights() {
   if (!birdOn()) { bird.sight = null; return; } const F = bird.F, now = performance.now();
@@ -559,7 +567,7 @@ function openTours(btn) {
   if (bird) {
     head('Helicopter tours');
     for (const T of TOUR_LIST) row(T.name, `${T.about} · ${Math.max(1, Math.round(Math.abs(T.s1 - T.s0) / HSPD[T.speed] / 60))} min`, [['💺 Aboard', 'From the passenger seat', () => startTour(T, true)], ['👁 Outside', 'Flying alongside her', () => startTour(T, false)]]);
-    head('No tour'); row('Join her where she is now', `Up and down the ${course.name}`, [['💺 Aboard', 'Sit beside the pilot', () => birdOn() ? seatBird(true) : boardBird(true)], ['👁 Outside', 'Fly alongside her', () => birdOn() ? seatBird(false) : boardBird(false)]]);
+    head('No tour'); row('Join her where she is now', course.open ? `Along the shore of ${course.name}` : `Up and down the ${course.name}`, [['💺 Aboard', 'Sit beside the pilot', () => birdOn() ? seatBird(true) : boardBird(true)], ['👁 Outside', 'Fly alongside her', () => birdOn() ? seatBird(false) : boardBird(false)]]);
   }
   const bt = document.getElementById('bridgetour'); if (bt && !bt.hidden) { head(bird ? 'Flyover' : 'Helicopter tours'); row(bt.textContent.replace(/^✈ /, ''), 'Over the big bridges, one after another', [['▶ Fly', bt.title, () => { if (ground) window.__meDot?.up(); bt.click(); }]]); }
   const r = btn.getBoundingClientRect(); document.body.appendChild(m); m.style.left = `${clamp(r.left, 8, Math.max(8, innerWidth - m.offsetWidth - 8))}px`; m.style.top = `${r.bottom + 6 + m.offsetHeight < innerHeight ? r.bottom + 6 : Math.max(8, r.top - m.offsetHeight - 6)}px`;   // (over the button where there's no room under it: a phone)
@@ -5370,14 +5378,14 @@ const meDot = (() => {
     if (!ground) return;
     for (const c of ['.hview', '.htalk', '.htours']) gbar.querySelector(c).hidden = !birdOn();
     if (birdOn()) {   // (v1345)
-      const F = bird.F, nb = nextBridge(F), S = eye.heli.seat, q = c => gbar.querySelector(c); for (const c of ['.gmode', '.walkto', '.inside', '.stop', '.flyout', '.river', '.door']) q(c).hidden = true; q('.gfly').hidden = false; droneMesh.visible = false;
+      const F = bird.F, nb = nextUp(F), S = eye.heli.seat, q = c => gbar.querySelector(c); for (const c of ['.gmode', '.walkto', '.inside', '.stop', '.flyout', '.river', '.door']) q(c).hidden = true; q('.gfly').hidden = false; droneMesh.visible = false;
       q('#groundtxt').textContent = birdTour ? birdTour.name : 'Birdseye helicopter'; q('#gheight').textContent = `${Math.round(F.y * 3.281 / 5) * 5} ft up`; q('#gspeed').textContent = `${mph(HSPD[F.speed])} mph`;
       q('.hview').textContent = S ? '👁 From outside' : '💺 Passenger seat'; q('.hview').title = S ? 'Fly alongside her' : 'Sit beside the pilot'; q('.htalk').hidden = !birdTour; q('.htalk').textContent = birdTalk ? '🔊' : '🔇'; q('.htalk').title = birdTalk ? 'Stop naming the sights aloud' : 'Name the sights aloud';
-      q('#ghelp').textContent = bird.sight ? bird.sight.text : bird.done > performance.now() - 8000 ? 'The end of the tour: she carries on along the river' : `${nb ? `Next: ${nb[2]} · ` : ''}drag to look round · W and S height · ←→ nearer a bank${birdTour ? '' : ' · ↓ turn about'}`; return;
+      q('#ghelp').textContent = bird.sight ? bird.sight.text : bird.done > performance.now() - 8000 ? 'The end of the tour: she carries on along the ' + (course.open ? 'shore' : 'river') : `${nb ? `Next: ${nb[2]} · ` : ''}drag to look round · W and S height · ←→ ${course.open ? 'left and right' : 'nearer a bank'}${birdTour ? '' : ' · ↓ turn about'}`; return;
     }
     const m = ground.mode, ms = (m === 'fly' ? FLY_SPEEDS : GROUND_SPEEDS)[ground.speed[m]];
     gbar.querySelector('.gfly').hidden = m !== 'fly'; gbar.querySelector('#gheight').textContent = `${Math.round(ground.flyH * 3.281)} ft up`; gbar.querySelector('.walkto').hidden = gbar.querySelector('.inside').hidden = m === 'fly'; if (m === 'fly') gbar.querySelector('#groundtxt').textContent = 'Flying'; else if (/^(Flying|Along the )/.test(gbar.querySelector('#groundtxt').textContent)) gbar.querySelector('#groundtxt').textContent = 'At street level';
-    const pod = eye?.pod; gbar.querySelector('.gmode').hidden = !!pod; gbar.querySelector('.flyout').hidden = !pod; const rb = gbar.querySelector('.river'), Rv = ground.river; rb.hidden = !!pod || m !== 'fly' || !course || (!Rv && !ground.out && courseNear(wx(eye.lon), wz(eye.lat)).d > 1500); if (!rb.hidden) { rb.textContent = Rv ? '■ Fly free' : `🌊 Follow the ${course.name}`; rb.title = Rv ? 'Leave the river and steer her yourself' : `She flies along the ${course.name} by herself, over its bridges; you look round`; }
+    const pod = eye?.pod; gbar.querySelector('.gmode').hidden = !!pod; gbar.querySelector('.flyout').hidden = !pod; const rb = gbar.querySelector('.river'), Rv = ground.river; rb.hidden = !!pod || m !== 'fly' || !course || course.open || (!Rv && !ground.out && courseNear(wx(eye.lon), wz(eye.lat)).d > 1500); if (!rb.hidden) { rb.textContent = Rv ? '■ Fly free' : `🌊 Follow the ${course.name}`; rb.title = Rv ? 'Leave the river and steer her yourself' : `She flies along the ${course.name} by herself, over its bridges; you look round`; }
     if (pod) {   // (v1338)
       const k = eyeWheel.rate; for (const c of ['.gfly', '.walkto', '.inside', '.stop']) gbar.querySelector(c).hidden = true; droneMesh.visible = false;
       gbar.querySelector('#gspeed').textContent = k === 1 ? 'Real speed' : `${k}× real speed`; gbar.querySelector('#ghelp').textContent = `Once round in ${k < 31 ? `${30 / k} min` : `${1800 / k} s`} · drag to look round · ↑↓ walk about · ←→ turn · scroll to zoom`; return;

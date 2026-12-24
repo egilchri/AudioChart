@@ -1,7 +1,7 @@
 // The helicopter tours, a menu for each scene (v1345, asked: "For each scene (London, SF, Boston, New York, etc) we can design
 // a menu of tours"). A scene's tours fly the Birdseye helicopter (birdheli3d.js) along its course (data/rivers/<scene>.json),
 // from one place to another, naming the sights on either side as she comes to them. To give another scene its own: a course
-// for it, `river: true` in regions3d.js, and its entry here. Every scene's menu has its bridges tour too (flyover.js).
+// for it, `river: true` in regions3d.js (or `course: true`, where it's over open water: San Francisco), and its entry here. Every scene's menu has its bridges tour too (flyover.js).
 // tours: { id, name, about, from: [lon, lat], to: [lon, lat], y: metres up, speed: index into HELI_SPEEDS }
 // sights: [name, lon, lat, a few words said of it]; which side it's on is worked out as she flies
 export const TOURS = {
@@ -35,10 +35,29 @@ export const TOURS = {
     sights: [
       ['Governors Island', -74.0168, 40.6912, 'an Army post for nearly two hundred years'], ['One World Trade Center', -74.0131, 40.7130, 'the tallest building in the country'],
       ['the Brooklyn Bridge', -73.99673, 40.70600, 'opened in 1883'], ['the Manhattan Bridge', -73.9906, 40.70697, 'opened in 1909'], ['the Brooklyn Navy Yard', -73.9710, 40.7020, 'where the battleship Missouri was built'],
-      ['the Williamsburg Bridge', -73.97212, 40.71369, 'opened in 1903'], ['the old Domino sugar refinery', -73.9678, 40.7146, ''], ['the Empire State Building', -73.9857, 40.7484, 'opened in 1931'],
+      ['the Williamsburg Bridge', -73.97212, 40.71369, 'opened in 1903'], ['the old Domino sugar refinery', -73.9678, 40.7146, ''], ['Con Edison\'s power station', -73.9740, 40.7282, 'on Fourteenth Street'], ['Newtown Creek', -73.9620, 40.7375, 'the line between Brooklyn and Queens'],
+      ['the Empire State Building', -73.9857, 40.7484, 'opened in 1931'],
       ['the United Nations', -73.9680, 40.7489, ''], ['the Chrysler Building', -73.9755, 40.7516, 'for a few months the tallest in the world'], ['Roosevelt Island', -73.9577, 40.7540, 'two miles long'],
       ['the Queensboro Bridge', -73.95697, 40.75802, 'opened in 1909'], ['the Roosevelt Island lighthouse', -73.9403, 40.7728, 'built in 1872'], ['Gracie Mansion', -73.9432, 40.7761, 'the official home of the city\'s mayors'],
       ['the Triborough Bridge', -73.92680, 40.77969, 'opened in 1936'], ['Hell Gate Bridge', -73.92202, 40.78248, 'built for the railroad in 1916'],
+    ],
+  },
+  // (v1347) the course is over the water: design/sf/build_course.py. Only sights that are drawn here, or are the land itself
+  'sf-bay': {
+    start: [-122.3808, 37.7780],   // (coming up to the Bay Bridge, in the opening shot)
+    range: [[-122.3795, 37.7655], [-122.5190, 37.7690]],
+    tours: [
+      { id: 'gate', name: 'Ferry Building to the Golden Gate', about: 'Coit Tower, Pier 39, round Alcatraz, over the bridge', from: [-122.3839, 37.7936], to: [-122.4893, 37.8115], y: 115, speed: 2 },
+      { id: 'waterfront', name: 'The waterfront', about: 'Mission Bay, the Bay Bridge, downtown, Fisherman\'s Wharf', from: [-122.3798, 37.7690], to: [-122.4168, 37.8200], y: 110, speed: 1 },
+      { id: 'ocean', name: 'Crissy Field to Ocean Beach', about: 'Over the Golden Gate, then Baker Beach and Lands End', from: [-122.4440, 37.8113], to: [-122.5192, 37.7705], y: 120, speed: 2 },
+      { id: 'shore', name: 'The whole shore', about: 'Mission Bay to the Pacific, by both bridges and Alcatraz', from: [-122.3795, 37.7660], to: [-122.5192, 37.7705], y: 140, speed: 3 },
+    ],
+    sights: [
+      ['Chase Center', -122.38742, 37.7679, 'home of the Golden State Warriors'], ['the Bay Bridge', -122.3833, 37.79308, 'opened in 1936'], ['Salesforce Tower', -122.39693, 37.78978, 'the tallest building in the city'],
+      ['the Ferry Building', -122.39365, 37.79542, 'opened in 1898'], ['the Transamerica Pyramid', -122.40279, 37.79517, ''], ['Coit Tower', -122.40584, 37.80237, 'on top of Telegraph Hill'],
+      ['Pier 39', -122.41048, 37.81001, 'where the sea lions haul out'], ['Fisherman\'s Wharf', -122.41659, 37.80813, ''], ['Alcatraz', -122.42276, 37.82672, 'a federal prison until 1963'],
+      ['Fort Mason', -122.43181, 37.80672, 'once an Army port'], ['Crissy Field', -122.46100, 37.80450, 'once an Army airfield'], ['the Golden Gate Bridge', -122.47856, 37.81973, 'opened in 1937'],
+      ['the Marin Headlands', -122.4990, 37.8270, ''], ['Baker Beach', -122.48382, 37.79312, ''], ['Lands End', -122.5055, 37.7880, 'the city\'s wild northwest corner'], ['Ocean Beach', -122.5125, 37.7755, 'on the open Pacific'],
     ],
   },
 };
