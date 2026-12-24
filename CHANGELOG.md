@@ -1,5 +1,20 @@
 # Changelog
 
+## v1344 — The Birdseye helicopter flies the Thames, with a seat for you, and a menu of tours (Ted's Birdseye only)
+
+- Asked: "Add a helicopter I can see flying along the river. And of course, the ability to sit in the passenger seat of that
+  helicopter". "We can call it the Birdseye helicopter": the red one of the Penobscot Bay flyovers, logo and all. In London she
+  flies the Thames all the time, Kew to the Thames Barrier and back, over every bridge, banking round the bends.
+- Tap her, or her name, to fly alongside: drag to look round her, scroll to come nearer. 💺 Passenger seat, or the little man
+  dropped on her, sits you beside the pilot: the river ahead, a window at your feet, and instruments that show what she's doing.
+  Her cabin is a design of our own, not a real type's.
+- − and + set her speed, W and S her height, ← → bring her nearer a bank, ↓ turns her about.
+- Asked: "For each scene (London, SF, Boston, New York, etc) we can design a menu of tours". 🚁 Tours, along the top. London has
+  four: Westminster to Tower Bridge, Battersea to the Thames Barrier, Tower Bridge to Greenwich, Battersea up to Kew, each from
+  the seat or from outside, the sights named as she comes to them, aloud too unless you mute them (🔊). The other scenes' menus
+  have their bridges tour, for now: a new one is an entry in `www/js/tours3d.js` and a course for her to fly.
+- New: `www/js/birdheli3d.js`, `www/js/tours3d.js`.
+
 ## v1343 — San Francisco's skyline: the Ferry Building, the Pyramid, Coit Tower, Salesforce Tower (Ted's Birdseye only)
 
 - Asked: "let's look at ways to spruce up San Francisco". All four had been plain blocks with a street's windows, and the Ferry
