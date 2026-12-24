@@ -1,5 +1,14 @@
 # Changelog
 
+## v1338 — Ride the London Eye (Ted's Birdseye only)
+
+- Asked: "drag the little man into a London Eye ferris wheel car and switch to a POV of looking out from that car". Drag him
+  over the wheel: he turns green on the nearest capsule; let go and you're aboard it, looking out over the river to Westminster.
+- Drag to look round, ↑↓ to walk about the capsule, scroll to zoom. The bar says how high you are and whether you're going up
+  or down. It turns as it does, half an hour round; + hurries it to 5, 15 or 60 times that. 🚪 Step off, or ◀ Back up.
+- The capsule's inside is from photographs: its two white arches and solid ceiling, the ribbed glass ends, rails, slatted
+  oval bench, the doors at the east end. Its small fittings' sizes are by eye; no other passengers aboard yours.
+
 ## v1337 — Central Park's trees, each where it stands (Ted's Birdseye only)
 
 - Asked: "start on the trees, and how do I find the rocks?". The round-ball trees were guesses, some of them in the Lake. Now
