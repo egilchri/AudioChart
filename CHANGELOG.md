@@ -17,6 +17,12 @@ And the Birdseye helicopter hovers:
   sight. ↑ ↓ edge her along, ← → nearer a bank, W and S change her height, and dragging looks round, as ever.
 - In every scene she flies in: London, San Francisco and New York.
 
+And London's bridges, as you fly the river tours:
+
+- They were flat slabs on plain posts. From Kew to London Bridge each now has its own form: stone arches or iron ones, piers,
+  parapets, towers, chains and cables, and its own paint (Westminster green, Lambeth red, Albert's towers and stays), with the
+  Hungerford footbridges and the Millennium Bridge (`londonbridges3d.js`, loaded for London only; Tower Bridge was done in v1333).
+
 ## v1348 — A helicopter tour of New York's East River bridges (Ted's Birdseye only)
 
 - Asked: "Build East River", from five tours proposed for New York. The Birdseye helicopter now flies there by herself, and
