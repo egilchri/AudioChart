@@ -7,7 +7,7 @@
 // out of the building tiles. Each in its own frame: x along its front to the right as you face it, y up, z out toward you.
 import * as THREE from 'three';
 import { shore, clearings } from './sfshore3d.js';
-import { CLEARINGS } from './landmarks3d.js';
+import { CLEARINGS, LIGHTHOUSES } from './landmarks3d.js';
 
 const DEG = Math.PI / 180, TAU = Math.PI * 2;
 const canvas = (w, h, draw, repeat) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
@@ -240,6 +240,7 @@ export function makeLandmarks({ wx, wz, clock }) {
     ...shore(kit, M, glass),   // (the bridges' towers, Oracle Park, the Palace of Fine Arts, Sutro Tower, the Cliff House)
   ].map(o => { const g = new THREE.Group(); g.position.set(wx(o.lon), o.g, wz(o.lat)); g.rotation.y = Math.PI - o.out * DEG; g.visible = false; group.add(g); return Object.assign(o, { grp: g, built: false }); });
   CLEARINGS.push(...clearings(wx, wz)); globalThis.__landmarkIn?.();   // (no trees on the outfield)
+  LIGHTHOUSES.push({ x: wx(-122.4223), z: wz(37.82625), y: 41.4 + 23 });   // (Alcatraz's: the chart's plain tower steps aside for it)
   const white = new THREE.Color(1, 1, 1); let dark = 0, shown = -1;
   const light = () => { for (const m of mats) { const { day, night, glow } = m.userData; m.emissive.copy(white).lerp(glow, dark); m.emissiveIntensity = day + (night - day) * dark; } };
   return { group, labels: list.filter(o => !o.quiet).map(o => ({ text: o.name, x: o.grp.position.x, y: o.g + o.y, z: o.grp.position.z, far: 2600 })),
