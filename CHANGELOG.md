@@ -1,5 +1,17 @@
 # Changelog
 
+## v1346 — Bow Bridge over Central Park's Lake (Ted's Birdseye only)
+
+- Asked: "Bow Bridge first". There had been open water where it crosses. Its line and width are OpenStreetMap's; the rise of its
+  deck, and its height over the water, lidar's; its parts from the Central Park Conservancy's photographs: the low cream-painted
+  iron arch, rings within rings along the railing, scrollwork in the corners, battered brownstone piers, eight planted urns.
+- Its boards are grey pine, laid lengthwise: a guess from the Gothic Bridge's, which had the same kind of decking replaced.
+- On foot you can walk across it: up and over its hump, kept between the railings. It shows in the Lake's mirror.
+- The banks at its ends stood 2 m too low in the 10 m survey: now at lidar's height, so the path meets the boards.
+- Fixed: a black line along the park's shores; half the banks' faces were lit as if from below (since v1344).
+- 🔍 Search finds Bow Bridge.
+- New: `www/js/parkbridges3d.js`; `banks` in `www/data/parkwater/central-park.json` (`design/parks/build_waters.py`).
+
 ## v1345 — The Birdseye helicopter flies the Thames, with a seat for you, and a menu of tours (Ted's Birdseye only)
 
 - Asked: "Add a helicopter I can see flying along the river. And of course, the ability to sit in the passenger seat of that

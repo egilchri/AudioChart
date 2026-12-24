@@ -1244,6 +1244,9 @@ const drawnGround = (x, z) => {   // the ground as the fine tile draws it (gridM
   const d = T.dem, fx = clamp((lonOf(x) - d.west) / d.dx - 0.5, 0, d.w - 1.001), fy = clamp((d.north - latOf(z)) / d.dy - 0.5, 0, d.h - 1.001), c = fx | 0, r = fy | 0, u = fx - c, v = fy - r, i = r * d.w + c, E = d.elev, a = E[i], b = E[i + 1], e = E[i + d.w], f = E[i + d.w + 1];
   return u + v < 1 ? a + (b - a) * u + (e - a) * v : f + (e - f) * (1 - u) + (b - f) * (1 - v); };
 let parkWater = null, pondFrame = 0;
+// and Bow Bridge over the Lake (v1346; parkbridges3d.js): walkable, between its railings
+let parkBridges = null;
+if (REG.parkBridges && !EMPTY && !NYCLIVE) import('./parkbridges3d.js').then(m => { parkBridges = m.makeParkBridges({ scene, wx, wz }); }).catch(err => console.warn('[bay3d] park bridges', err));
 
 const DETAIL_BELOW = 7000;   // camera distance under which 10 m tiles load
 function updateTiles() {
@@ -2718,6 +2721,7 @@ function stepWalk(dt) {
     if (out > -0.2 && out < (D.step ? D.step - 1 : 5.5) && Math.abs(q.z - D.z) < D.w / 2 + 0.8 && (q.x - p.x) * D.out < 0) { goInside(I); return; }
   }
   if (!ok(nx, nz)) { if (ok(x + dx, z)) nz = z; else if (ok(x, z + dz)) nx = x; else return; }
+  if (parkBridges && ground.mode === 'walk') [nx, nz] = parkBridges.step(x, z, nx, nz);
   eye.lon = lonOf(nx); eye.lat = latOf(nz);
   const P = ground.pending;   // (a turn waiting for its corner: there, or just past it, onto the cross street at the corner itself)
   if (P && go > 0) {
@@ -2765,7 +2769,7 @@ function eyeCamera() {
     camera.fov = eye.fov ?? 62; camera.near = y < 30 ? 0.3 : 1; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     view.x = x; view.z = z; view.az = a; view.dist = clamp(ground.flyH * 4, 900, 3000); return;
   }
-  const y = (eye.inside ? inWorld(eye.inside, 0, eye.inside.floor, 0).y : Math.max(0, heightAt(eye.lon, eye.lat))) + (eye.h ?? 1.7);   // (v1270: inside, on its floor)
+  const y = (eye.inside ? inWorld(eye.inside, 0, eye.inside.floor, 0).y : Math.max(0, heightAt(eye.lon, eye.lat), parkBridges?.floorAt(x, z) ?? 0)) + (eye.h ?? 1.7);   // (v1270: inside, on its floor)
   camera.position.set(x, y, z);
   camera.lookAt(x + Math.sin(a) * Math.cos(p) * 10, y + Math.sin(p) * 10, z - Math.cos(a) * Math.cos(p) * 10);
   camera.fov = eye.fov ?? 62; camera.near = 0.3; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
@@ -5134,7 +5138,7 @@ function updateLabels() {
       if (d < Math.max(view.dist * 2.5, 6000)) cand.push({ text: l.name, x: l.x, y: l.y, z: l.z, cls: 'lake tap', pri: 0.3 + d / 1e6, click: l.click });
     }
     if (bird?.F.shown && !eye && Math.hypot(bird.F.x - view.x, bird.F.z - view.z) < Math.max(view.dist * 2.5, 4000) && view.dist < 40000) cand.push({ text: birdLabel.text, x: bird.F.x, y: bird.F.y + 3 * bird.group.scale.x, z: bird.F.z, cls: 'wpt tap', pri: 0.05, click: birdLabel.click });
-    for (const l of [...(moored?.labels || []), ...(eyeWheel?.labels || []), ...(landmarks?.labels || [])]) {   // the moored ships' names, close in (v1321), and the London Eye's (v1331)
+    for (const l of [...(moored?.labels || []), ...(eyeWheel?.labels || []), ...(landmarks?.labels || []), ...(parkBridges?.labels || [])]) {   // the moored ships' names, close in (v1321), and the London Eye's (v1331)
       const d = Math.hypot(l.x - view.x, l.z - view.z);
       if (d < 3000 && view.dist < l.far) cand.push({ text: l.text, x: l.x, y: l.y, z: l.z, cls: '', pri: 0.46 + d / 1e6 });
     }
@@ -6282,7 +6286,7 @@ applyConditions(startConditions(params));
 statusEl.hidden = true;
 requestAnimationFrame(frame);
 window.__bay3d = {   // for AudioChart (returning to the chart where you were) and for testing
-  get parkWater() { return parkWater; },
+  get parkWater() { return parkWater; }, get parkBridges() { return parkBridges; }, drawnGround,
   // Clear Screen on the chart (v953): drop the route's waypoints and line, as the chart drops its routes
   clearRoute: () => { showRoute('', false); clearPins(); },
   dropPin,
