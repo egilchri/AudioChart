@@ -1,6 +1,6 @@
 # Changelog
 
-## v1340 — Central Park's trees made again, to look real (Ted's Birdseye only)
+## v1342 — Central Park's trees made again, to look real (Ted's Birdseye only)
 
 - Reported: "The trees in Central Park are super fake looking". They were: one bright green, clumps of painted cards on bare
   poles, and no shade. Where they stand, how high and how wide is as it was (lidar).
@@ -11,6 +11,17 @@
 - The sun is traced through the canopy: trees shade each other and the ground, and leaves glow against the light.
 - The ground under them is summer's: the sharp close-up photo is from before the leaves came out, so its bare earth is
   turned to grass where the summer photo is green.
+
+## v1341 — Fly out of the London Eye by drone (Ted's Birdseye only)
+
+- Asked: "have a drone next to the little man in the menu so we can adopt the drone POV and fly out of the ferris wheel". In a
+  capsule, 🚁 Fly out takes you out of its river end and clear of the wheel, looking the way you were; then the drone's yours.
+- The drone beside the little man can be dropped on a capsule too, and flies out from there.
+- Asked: "a helicopter to fly along the river. Or a drone. The point is, it should be easy to stay on the river". The drone now
+  flies the Thames by herself, Kew to Erith: round its bends, up over its 25 bridges and down again. You choose the speed, the
+  height, where to look and which bank to keep to; ↓ turns her about, ■ Fly free gives you the controls. She takes the river up as
+  she leaves the wheel, or when dropped on the Thames; 🌊 Follow the Thames puts her back on it.
+- New: `www/data/rivers/london.json` (OpenStreetMap's line), `design/london/build_river.py`.
 
 ## v1339 — The London Eye visibly turns (Ted's Birdseye only)
 
