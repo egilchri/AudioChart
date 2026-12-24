@@ -1,7 +1,7 @@
 // The helicopter tours, a menu for each scene (v1345, asked: "For each scene (London, SF, Boston, New York, etc) we can design
 // a menu of tours"). A scene's tours fly the Birdseye helicopter (birdheli3d.js) along its course (data/rivers/<scene>.json),
 // from one place to another, naming the sights on either side as she comes to them. To give another scene its own: a course
-// for it, `river: true` in regions3d.js, and its entry here. Every scene's menu has its bridges tour too (flyover.js).
+// for it, `river: true` in regions3d.js (or `course: true`, where it's over open water: San Francisco), and its entry here. Every scene's menu has its bridges tour too (flyover.js).
 // tours: { id, name, about, from: [lon, lat], to: [lon, lat], y: metres up, speed: index into HELI_SPEEDS }
 // sights: [name, lon, lat, a few words said of it]; which side it's on is worked out as she flies
 export const TOURS = {
@@ -23,6 +23,24 @@ export const TOURS = {
       ['the Shard', -0.0865, 51.5045, 'the tallest building in Britain'], ['H M S Belfast', -0.0813, 51.5066, 'a cruiser of the Second World War'], ['the Tower of London', -0.0761, 51.5081, 'begun by William the Conqueror'],
       ['Tower Bridge', -0.0754, 51.5055, 'opened in 1894'], ['Canary Wharf', -0.0195, 51.5049, ''], ['the Cutty Sark', -0.0096, 51.4827, 'a tea clipper launched in 1869'], ['the Old Royal Naval College', -0.0059, 51.4833, 'at Greenwich'],
       ['the O2', 0.0032, 51.5030, 'built as the Millennium Dome'], ['the Thames Barrier', 0.0367, 51.4972, 'which holds back the highest tides'],
+    ],
+  },
+  // (v1347) the course is over the water: design/sf/build_course.py. Only sights that are drawn here, or are the land itself
+  'sf-bay': {
+    start: [-122.3808, 37.7780],   // (coming up to the Bay Bridge, in the opening shot)
+    range: [[-122.3795, 37.7655], [-122.5190, 37.7690]],
+    tours: [
+      { id: 'gate', name: 'Ferry Building to the Golden Gate', about: 'Coit Tower, Pier 39, round Alcatraz, over the bridge', from: [-122.3839, 37.7936], to: [-122.4893, 37.8115], y: 115, speed: 2 },
+      { id: 'waterfront', name: 'The waterfront', about: 'Mission Bay, the Bay Bridge, downtown, Fisherman\'s Wharf', from: [-122.3798, 37.7690], to: [-122.4168, 37.8200], y: 110, speed: 1 },
+      { id: 'ocean', name: 'Crissy Field to Ocean Beach', about: 'Over the Golden Gate, then Baker Beach and Lands End', from: [-122.4440, 37.8113], to: [-122.5192, 37.7705], y: 120, speed: 2 },
+      { id: 'shore', name: 'The whole shore', about: 'Mission Bay to the Pacific, by both bridges and Alcatraz', from: [-122.3795, 37.7660], to: [-122.5192, 37.7705], y: 140, speed: 3 },
+    ],
+    sights: [
+      ['Chase Center', -122.38742, 37.7679, 'home of the Golden State Warriors'], ['the Bay Bridge', -122.3833, 37.79308, 'opened in 1936'], ['Salesforce Tower', -122.39693, 37.78978, 'the tallest building in the city'],
+      ['the Ferry Building', -122.39365, 37.79542, 'opened in 1898'], ['the Transamerica Pyramid', -122.40279, 37.79517, ''], ['Coit Tower', -122.40584, 37.80237, 'on top of Telegraph Hill'],
+      ['Pier 39', -122.41048, 37.81001, 'where the sea lions haul out'], ['Fisherman\'s Wharf', -122.41659, 37.80813, ''], ['Alcatraz', -122.42276, 37.82672, 'a federal prison until 1963'],
+      ['Fort Mason', -122.43181, 37.80672, 'once an Army port'], ['Crissy Field', -122.46100, 37.80450, 'once an Army airfield'], ['the Golden Gate Bridge', -122.47856, 37.81973, 'opened in 1937'],
+      ['the Marin Headlands', -122.4990, 37.8270, ''], ['Baker Beach', -122.48382, 37.79312, ''], ['Lands End', -122.5055, 37.7880, 'the city\'s wild northwest corner'], ['Ocean Beach', -122.5125, 37.7755, 'on the open Pacific'],
     ],
   },
 };

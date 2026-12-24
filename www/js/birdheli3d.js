@@ -154,7 +154,7 @@ export function makeBirdHeli({ scene, course, at, turn, isWater, start = 0, lo =
       const v0 = F.v; F.v += (F.dir * top * Math.max(0, Math.cos(off * DEG)) - F.v) * Math.min(1, dt * 0.7); F.s = clamp(F.s + F.v * dt, lo, hi);
       const v = Math.abs(F.v), acc = (v - Math.abs(v0)) / Math.max(dt, 0.001), e = Math.min(1, dt * 2.5);
       F.roll += (clamp(Math.atan(v * F.w * DEG / 9.81), -19 * DEG, 19 * DEG) - F.roll) * e; F.pitch += (-(1 + v / 67 * 4 + clamp(acc, -4, 4) * 1.2) * DEG - F.pitch) * e;
-      if (k.right) { const w = F.side + k.right * clamp(v * 0.5, 8, 22) * dt; if (Math.abs(w) < Math.abs(F.side) || isWater(F.cx + F.rx * (w + Math.sign(w) * 25), F.cz + F.rz * (w + Math.sign(w) * 25))) F.side = w; }
+      if (k.right) { const most = course.side || 1e6, w = clamp(F.side + k.right * clamp(v * 0.5, 8, 22) * dt, -most, most); if (Math.abs(w) < Math.abs(F.side) || isWater(F.cx + F.rx * (w + Math.sign(w) * 25), F.cz + F.rz * (w + Math.sign(w) * 25))) F.side = w; }
       if (F.side && !isWater(F.cx + F.rx * (F.side + Math.sign(F.side) * 25), F.cz + F.rz * (F.side + Math.sign(F.side) * 25))) F.side -= Math.sign(F.side) * Math.min(Math.abs(F.side), Math.max(12, v * 0.6) * dt);
       F.want = clamp(F.want + (k.up || 0) * clamp(F.want * 0.35, 6, 40) * dt, 20, 600);
       let floor = 0; for (const [s, c] of course.bridges || []) { const d = Math.abs(F.s - s); if (d < 520) { const u = clamp((520 - d) / 420, 0, 1); floor = Math.max(floor, (c + 14) * u * u * (3 - 2 * u)); } }

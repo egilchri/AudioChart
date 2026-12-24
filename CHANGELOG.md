@@ -1,5 +1,17 @@
 # Changelog
 
+## v1347 — Helicopter tours of San Francisco (Ted's Birdseye only)
+
+- Asked: "Start San Francisco" (the Birdseye helicopter's tours: v1345). She flies San Francisco's shore all the time now: Mission
+  Bay, over the Bay Bridge, the Embarcadero, round Alcatraz, over the Golden Gate, Lands End and Ocean Beach, and back.
+- 🚁 Tours has four: Ferry Building to the Golden Gate, the waterfront, Crissy Field to Ocean Beach, and the whole shore. From the
+  passenger seat or from outside, sixteen sights named as she comes to them.
+- She crosses each bridge at the middle of a span, at least 14 m over its cables, and ← → take her no more than 180 m off her line,
+  well clear of the towers. Her panel's "Next" names the next sight, and how far off it is.
+- Oracle Park, the Palace of Fine Arts, the Cliff House and Sutro Tower aren't drawn yet, so she doesn't name them.
+- The drone's "Follow the Thames" stays a river's: San Francisco's course (`course: true`) is the helicopter's alone.
+- New: `design/sf/build_course.py`, `www/data/rivers/sf-bay.json`.
+
 ## v1345 — The Birdseye helicopter flies the Thames, with a seat for you, and a menu of tours (Ted's Birdseye only)
 
 - Asked: "Add a helicopter I can see flying along the river. And of course, the ability to sit in the passenger seat of that
