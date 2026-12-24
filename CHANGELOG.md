@@ -1,6 +1,6 @@
 # Changelog
 
-## v1350 — New York's skyline, and the landmarks its helicopter tours pass (Ted's Birdseye only)
+## v1352 — New York's skyline, and the landmarks its helicopter tours pass (Ted's Birdseye only)
 
 - Asked: "work on improving the detail and quality of what we see as we fly along these tours."
 - The Intrepid is a ship now, not a block: her hull, island and flight deck with two dozen aircraft where the State's aerial
@@ -11,6 +11,7 @@
 - New York's and New Jersey's towers of 27 m and up: walls by their year and use from the city's records, glass curtain wall or
   masonry, and the setbacks of 1916-61. The wall is a likely one for the year, not a record of the real one; Jersey's, and towers
   the city's file hasn't got, are a mix. Far windows are a tone, not a shimmer.
+- Up the Hudson names the Empire State Building a mile sooner, where she's ahead across Chelsea and not off to the side.
 - `www/js/nyclandmarks3d.js`, `www/data/landmarks/new-york.json`; `design/nyc/tag_landmarks.py`, then `design/nyc/tower_walls.py`, after
   a rebuild of the building tiles.
 

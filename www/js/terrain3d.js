@@ -764,7 +764,7 @@ function wallMat() {
           if (uv.y < 1.0 && stone < 0.5 && hb > 0.5) c = vec3(0.66, 0.63, 0.56) * (1.0 - 0.18 * fine * step(fract(mm.y / 0.45), 0.08));   // (a stuccoed ground floor under brick)
           c = mix(c, trim, step(1.0, uv.y) * step(uv.y, 1.05) * 0.8);   // the string course over it
           float inX = step(0.31, w.x) * step(w.x, 0.69), glass = step(0.34, w.x) * step(w.x, 0.66) * step(0.22, w.y) * step(w.y, 0.78);
-          if (vHouse > 8.1) { float k = 1.0 - smoothstep(0.12, 0.42, max(fw.x, fw.y)); glass = mix(0.21, glass, k); inX = mix(0.32, inX, k); }   // (v1350, New York's: from afar the windows are a tone, not a shimmer)
+          if (vHouse > 8.1) { float k = 1.0 - smoothstep(0.12, 0.42, max(fw.x, fw.y)); glass = mix(0.21, glass, k); inX = mix(0.32, inX, k); }   // (v1352, New York's: from afar the windows are a tone, not a shimmer)
           c = mix(c, trim, inX * step(0.16, w.y) * step(w.y, 0.86) * (1.0 - glass));
           float bar = max(step(abs(w.y - 0.5), 0.014), max(step(abs(w.x - 0.5), 0.01), step(abs(abs(w.y - 0.5) - 0.14), 0.007))), up = step(0.0, uv.y);
           c = mix(c, mix(vec3(0.03, 0.038, 0.046) * (0.7 + 0.9 * hw), vec3(0.62, 0.61, 0.57), bar * (1.0 - smoothstep(0.025, 0.07, max(fw.x, fw.y)))), glass * up * mix(0.7, 1.0, near));
@@ -909,7 +909,7 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
     storey = b.cw ? STOREY_M * 1.7 : STOREY_M;
     if (LDN || b.tw) { const H = Math.max(b.e, 2.5); bay = b.cw ? 3 : 2.8; storey = H / Math.max(1, Math.round(H / (b.cw ? 3.9 : 3.2))); }   // (whole floors to its eave)
     curHouse = b.bp || b.nw ? 7 : b.sh === 2 ? 6 : b.sh === 3 ? 5.25 : b.sh ? 5 : b.cb ? 4 : b.gr ? 3 : b.bk ? 2 : !b.cw && !b.lm && Math.abs(A) / 2 < 260 && b.e < 9 ? 1 : 0;
-    if ((LDN || b.tw) && !b.nw) curHouse = b.cw ? 9 : LDN ? 8 : 8.25;   // (v1318: wallMat's London walls; b.tw, v1350: New York's towers, design/nyc/tower_walls.py)
+    if ((LDN || b.tw) && !b.nw) curHouse = b.cw ? 9 : LDN ? 8 : 8.25;   // (v1318: wallMat's London walls; b.tw, v1352: New York's towers, design/nyc/tower_walls.py)
     if (b.bp) { bay = BAY_M * 1.25; storey = STOREY_M * 1.2; }   // (v1297, b.bp: plain brick, its own colour, no windows of the texture's: a landmark draws the real ones, Bernard's 1922 library)
     if (b.bk) {   // (v1256) brick, red-brown, a little different block to block; taller floors, wider bays
       const h = Math.abs(Math.sin(P[0][0] * 7.13 + P[0][1] * 3.71) * 43758.5453) % 1;
