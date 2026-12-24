@@ -1,5 +1,19 @@
 # Changelog
 
+## v1351 — San Francisco's tours: the ballpark, the Palace, Sutro Tower, truer bridges, and houses on the hills (Ted's Birdseye only)
+
+- Asked: "work on improving the detail and quality of what we see as we fly along these tours."
+- Four more districts of buildings, 10,800 of them, where the tours had passed bare hillsides: Nob Hill and Russian Hill, Pacific
+  Heights and Cow Hollow, the Presidio and Crissy Field, and Sea Cliff, Lands End and the Outer Richmond.
+- The Golden Gate's towers with their stepped legs, fluted struts, crossed braces and the south tower's fender, and a brighter
+  orange all along; the Bay Bridge's with their crosses, in a paler grey. Both have cables with some thickness.
+- Oracle Park (its photo had lain flat on the ground), the Palace of Fine Arts with its colonnades, Sutro Tower on its hill, the
+  Cliff House, and Alcatraz's lighthouse and water tower. Their outlines are OpenStreetMap's; their parts simplified, by hand.
+- Downtown's towers in glass, stone and granite; they had been yellow, green and pink like the Victorians. Seven low buildings that
+  had taken the height of the tower next door are low again, the Transit Center among them.
+- The tours name Oracle Park, the Palace of Fine Arts and the Cliff House as she comes to them.
+- New: `www/js/sfshore3d.js`, `design/sf/tag_shore.py`, `www/data/buildings/sf-{nob-hill,pacific-heights,presidio,lands-end}.json`.
+
 ## v1348 — A helicopter tour of New York's East River bridges (Ted's Birdseye only)
 
 - Asked: "Build East River", from five tours proposed for New York. The Birdseye helicopter now flies there by herself, and

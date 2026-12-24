@@ -80,6 +80,7 @@ export async function makeBridges(rid, heightAt, eye) {
     }
     // towers: two legs joined by struts (a suspension or lift bridge's), or one shaft (the Bay Bridge's east span)
     for (const T of B.towers) {
+      if (T.kind === 'own') continue;   // (modelled by hand: San Francisco's, sfshore3d.js)
       const x = wx(T.lon), z = wz(T.lat), a = T.az * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
       if (T.kind === 'single') { put(x, z, BOTTOM, T.top, 12, 12, a, B.color); continue; }
       if (T.kind === 'invy') {   // the Zakim's (v1139): an inverted Y astride the deck, its legs meeting high over it, then

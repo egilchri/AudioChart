@@ -53,7 +53,7 @@ OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private
 # lon); each knot [coord, h] is where the line crosses that coordinate. deck: [coord, h] the top of the deck (h None:
 # the ground); towers/cables/blocks/truss/free likewise by coordinate. `ways`: OSM way ids in order, one list per
 # carriageway; two lists are averaged into one centre line (a bridge carrying both directions side by side).
-GG_ORANGE, STEEL, WHITE, CONCRETE, OLD_STEEL = 0xc0362c, 0x9aa3a8, 0xd9dde0, 0xbdbab2, 0x7f8a84
+GG_ORANGE, BAY_STEEL, STEEL, WHITE, CONCRETE, OLD_STEEL = 0xd2452f, 0xb4bcc0, 0x9aa3a8, 0xd9dde0, 0xbdbab2, 0x7f8a84
 SPECS = [
     # Boston Harbor (v1139, requested: "add the Boston buildings and the Zakim bridge").
     # Leonard P. Zakim Bunker Hill Memorial Bridge (2003): cable-stayed, I-93 over the Charles. Two inverted-Y towers
@@ -193,19 +193,19 @@ SPECS = [
     # Golden Gate (1937): towers 227 m above the water (chart PYLONS HEIGHT 225.6), main span 1,280 m between them
     # (37.8140 and 37.8255, the chart's south pier and the OSM way's break at Lime Point), side spans to the
     # anchorages (37.8110, 37.8286); road 67 m above high water at mid-span (chart VERCLR 70.5) on a 7.6 m truss.
-    {'name': 'Golden Gate Bridge', 'kind': 'suspension', 'color': GG_ORANGE, 'axis': 'lat', 'w': 27, 'depth': 7.6,
+    {'name': 'Golden Gate Bridge', 'kind': 'suspension', 'color': GG_ORANGE, 'axis': 'lat', 'w': 27, 'depth': 7.6, 'cable_r': 0.6,   # (its towers 'own': www/js/sfshore3d.js)
      'ways': [[595194543, 1560010146], [537838948, 1560010147]],
      'deck': [[37.8085, None], [37.8100, 66], [37.8110, 67], [37.8140, 70], [37.81975, 76], [37.8255, 70], [37.8286, 69], [37.8300, None]],
-     'towers': [[37.8140, 227, 'portal'], [37.8255, 227, 'portal']],
+     'towers': [[37.8140, 227, 'own'], [37.8255, 227, 'own']],
      'cables': [[[37.8110, 'deck'], [37.8140, 'top'], [37.8255, 'top'], [37.8286, 'deck']]], 'sag_over': 1.5,
      'free': [[37.8110, 37.8286]], 'span': 80,
      'blocks': [[37.8110, 30, 40], [37.8286, 30, 40]]},
     # Bay Bridge, west spans (1936): two suspension bridges end to end, sharing the central anchorage (chart pier C),
     # towers at piers A, B, D and E (158 m), double decked (a 10 m truss), 62-67 m clearance (chart).
-    {'name': 'Bay Bridge (west spans)', 'short': 'Bay Bridge', 'kind': 'suspension', 'color': STEEL, 'axis': 'lon', 'w': 22, 'depth': 10,
+    {'name': 'Bay Bridge (west spans)', 'short': 'Bay Bridge', 'kind': 'suspension', 'color': BAY_STEEL, 'axis': 'lon', 'w': 22, 'depth': 10, 'cable_r': 0.5,   # (towers 'own', as the Golden Gate's)
      'ways': [[661905446]],
      'deck': [[-122.3904, None], [-122.3885, 58], [-122.3860, 70], [-122.3833, 72], [-122.3806, 74], [-122.3778, 77], [-122.3750, 74], [-122.3725, 72], [-122.3699, 70], [-122.3675, 60]],
-     'towers': [[-122.3860, 158, 'portal'], [-122.3806, 158, 'portal'], [-122.3750, 158, 'portal'], [-122.3699, 158, 'portal']],
+     'towers': [[-122.3860, 158, 'own'], [-122.3806, 158, 'own'], [-122.3750, 158, 'own'], [-122.3699, 158, 'own']],
      'cables': [[[-122.3888, 'deck'], [-122.3860, 'top'], [-122.3806, 'top'], [-122.3778, 'deck']],
                 [[-122.3778, 'deck'], [-122.3750, 'top'], [-122.3699, 'top'], [-122.3674, 'deck']]], 'sag_over': 1.5,
      'free': [[-122.3888, -122.3778], [-122.3778, -122.3674]], 'span': 60,

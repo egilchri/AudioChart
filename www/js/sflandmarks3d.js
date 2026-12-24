@@ -6,6 +6,7 @@
 // bay's time. Fetched only for a bay with `landmarks: 'sf'` in regions3d.js; design/sf/tag_landmarks.py takes the plain blocks
 // out of the building tiles. Each in its own frame: x along its front to the right as you face it, y up, z out toward you.
 import * as THREE from 'three';
+import { shore } from './sfshore3d.js';
 
 const DEG = Math.PI / 180, TAU = Math.PI * 2;
 const canvas = (w, h, draw, repeat) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
@@ -235,10 +236,11 @@ export function makeLandmarks({ wx, wz, clock }) {
     { name: 'Transamerica Pyramid', lon: -122.40278559, lat: 37.79516619, out: 350.9, g: 5.11, y: 266, make: () => pyramid().meshes({ plain: M({}, 0.12, 0.16, 0xffe6c0), pyr: lit(pyrTex(), pyrTex(true)), glass: glass(0.5), metal: M({ color: 0xc9d2d6 }, 0.1, 0.42, 0xe8f0ff), beacon: M({}, 0.2, 2.5) }) },
     { name: 'Coit Tower', lon: -122.40583769, lat: 37.80237339, out: 195, g: 87.36, y: 70, make() { const a = this.out * DEG, P = COIT.map(([e, n]) => [e * -Math.cos(a) + n * Math.sin(a), e * Math.sin(a) + n * Math.cos(a)]); return coit(P).meshes({ plain: M({}, 0.1, 0.75, 0xfff0d6), dim: M({}, 0.02, 0.9, 0xffc070) }); } },
     { name: 'Salesforce Tower', lon: -122.39693245, lat: 37.78977569, out: 225, g: 4.78, y: 332, make: () => salesforce().meshes({ plain: M({}, 0.1, 0.12), sf: lit(sfTex(), sfTex(true), 0.8), crown: M({ map: crownTex() }, 0.1, 0.95, 0x9fc4ff), glass: glass(0.6) }) },
+    ...shore(kit, M, glass),   // (the bridges' towers, Oracle Park, the Palace of Fine Arts, Sutro Tower, the Cliff House)
   ].map(o => { const g = new THREE.Group(); g.position.set(wx(o.lon), o.g, wz(o.lat)); g.rotation.y = Math.PI - o.out * DEG; g.visible = false; group.add(g); return Object.assign(o, { grp: g, built: false }); });
   const white = new THREE.Color(1, 1, 1); let dark = 0, shown = -1;
   const light = () => { for (const m of mats) { const { day, night, glow } = m.userData; m.emissive.copy(white).lerp(glow, dark); m.emissiveIntensity = day + (night - day) * dark; } };
-  return { group, labels: list.map(o => ({ text: o.name, x: o.grp.position.x, y: o.g + o.y, z: o.grp.position.z, far: 2600 })),
+  return { group, labels: list.filter(o => !o.quiet).map(o => ({ text: o.name, x: o.grp.position.x, y: o.g + o.y, z: o.grp.position.z, far: 2600 })),
     night(k) { dark = Math.min(1, Math.max(0, k)); light(); },
     update(cam) {   // each built when first within reach, one to a frame
       let one = false;

@@ -48,16 +48,16 @@ export const TOURS = {
     range: [[-122.3795, 37.7655], [-122.5190, 37.7690]],
     tours: [
       { id: 'gate', name: 'Ferry Building to the Golden Gate', about: 'Coit Tower, Pier 39, round Alcatraz, over the bridge', from: [-122.3839, 37.7936], to: [-122.4893, 37.8115], y: 115, speed: 2 },
-      { id: 'waterfront', name: 'The waterfront', about: 'Mission Bay, the Bay Bridge, downtown, Fisherman\'s Wharf', from: [-122.3798, 37.7690], to: [-122.4168, 37.8200], y: 110, speed: 1 },
-      { id: 'ocean', name: 'Crissy Field to Ocean Beach', about: 'Over the Golden Gate, then Baker Beach and Lands End', from: [-122.4440, 37.8113], to: [-122.5192, 37.7705], y: 120, speed: 2 },
+      { id: 'waterfront', name: 'The waterfront', about: 'Oracle Park, the Bay Bridge, downtown, Fisherman\'s Wharf', from: [-122.3798, 37.7690], to: [-122.4168, 37.8200], y: 110, speed: 1 },
+      { id: 'ocean', name: 'Crissy Field to Ocean Beach', about: 'The Palace of Fine Arts, over the Golden Gate, Lands End, the Cliff House', from: [-122.4440, 37.8113], to: [-122.5192, 37.7705], y: 120, speed: 2 },
       { id: 'shore', name: 'The whole shore', about: 'Mission Bay to the Pacific, by both bridges and Alcatraz', from: [-122.3795, 37.7660], to: [-122.5192, 37.7705], y: 140, speed: 3 },
     ],
     sights: [
-      ['Chase Center', -122.38742, 37.7679, 'home of the Golden State Warriors'], ['the Bay Bridge', -122.3833, 37.79308, 'opened in 1936'], ['Salesforce Tower', -122.39693, 37.78978, 'the tallest building in the city'],
+      ['Chase Center', -122.38742, 37.7679, 'home of the Golden State Warriors'], ['Oracle Park', -122.38965, 37.77844, 'home of the Giants'], ['the Bay Bridge', -122.3833, 37.79308, 'opened in 1936'], ['Salesforce Tower', -122.39693, 37.78978, 'the tallest building in the city'],
       ['the Ferry Building', -122.39365, 37.79542, 'opened in 1898'], ['the Transamerica Pyramid', -122.40279, 37.79517, ''], ['Coit Tower', -122.40584, 37.80237, 'on top of Telegraph Hill'],
       ['Pier 39', -122.41048, 37.81001, 'where the sea lions haul out'], ['Fisherman\'s Wharf', -122.41659, 37.80813, ''], ['Alcatraz', -122.42276, 37.82672, 'a federal prison until 1963'],
-      ['Fort Mason', -122.43181, 37.80672, 'once an Army port'], ['Crissy Field', -122.46100, 37.80450, 'once an Army airfield'], ['the Golden Gate Bridge', -122.47856, 37.81973, 'opened in 1937'],
-      ['the Marin Headlands', -122.4990, 37.8270, ''], ['Baker Beach', -122.48382, 37.79312, ''], ['Lands End', -122.5055, 37.7880, 'the city\'s wild northwest corner'], ['Ocean Beach', -122.5125, 37.7755, 'on the open Pacific'],
+      ['Fort Mason', -122.43181, 37.80672, 'once an Army port'], ['the Palace of Fine Arts', -122.4484, 37.80291, 'built for the 1915 world\'s fair'], ['Crissy Field', -122.46100, 37.80450, 'once an Army airfield'], ['the Golden Gate Bridge', -122.47856, 37.81973, 'opened in 1937'],
+      ['the Marin Headlands', -122.4990, 37.8270, ''], ['Baker Beach', -122.48382, 37.79312, ''], ['Lands End', -122.5055, 37.7880, 'the city\'s wild northwest corner'], ['the Cliff House', -122.51404, 37.77856, 'over Seal Rocks'], ['Ocean Beach', -122.5125, 37.7755, 'on the open Pacific'],
     ],
   },
 };
