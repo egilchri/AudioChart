@@ -448,6 +448,12 @@ const flyKey = k => ({ w: 'Up', W: 'Up', PageUp: 'Up', s: 'Down', S: 'Down', Pag
 function stepFly(dt) {
   const G = ground, has = k => walkKeys.has(k) ? 1 : 0, ease = Math.min(1, dt * 3), top = FLY_SPEEDS[G.speed.fly] * (walkKeys.shiftHeld ? 2 : 1);
   const V = G.v ||= { go: 0, up: 0, turn: 0 };
+  if (G.out) {   // (v1341) gliding out of a capsule of the London Eye, clear of the wheel, before she's yours
+    const O = G.out; O.t = Math.min(1, O.t + dt / 2); const k = O.t * O.t * (3 - 2 * O.t);
+    eye.lon = lonOf(O.x + O.dx * k); eye.lat = latOf(O.z + O.dz * k); G.flyY = O.y; G.flyH = O.y - Math.max(0, heightAt(eye.lon, eye.lat) || 0);
+    if (O.t >= 1) { G.out = null; if (O.river) followRiver(); } return;
+  }
+  if (G.river) { stepRiver(dt); return; }
   V.go += ((has('ArrowUp') - has('ArrowDown')) * top - V.go) * ease; V.turn += ((has('ArrowRight') - has('ArrowLeft')) * 60 - V.turn) * Math.min(1, dt * 6);
   V.up += ((has('Up') - has('Down')) * clamp(G.flyH * 0.6, 3, 90) - V.up) * Math.min(1, dt * 5);   // (finer near the water)
   if (Math.abs(V.go) < 0.05) V.go = 0; if (Math.abs(V.turn) < 0.1) V.turn = 0; if (Math.abs(V.up) < 0.03) V.up = 0;
@@ -461,6 +467,42 @@ function stepFly(dt) {
   eye.lon = lonOf(nx); eye.lat = latOf(nz); G.flyY = y; G.flyH = y - surf(nx, nz);
   if (performance.now() - (G.synced || 0) > 250) { G.synced = performance.now(); G.sync?.(); }
 }
+// ── Following the river (v1341, asked: "a helicopter to fly along the river. Or a drone. The point is, it should be easy to
+// stay on the river") ── the drone flies the Thames's course by herself (data/rivers/, OpenStreetMap's line, Kew to Erith),
+// round its bends and up over its bridges; you choose the speed, the height, where to look, and which bank to keep to. ↓ turns
+// her round. ground.river: { s: metres along it, v: her speed along it, dir, side: metres to her right of its middle, y: the height
+// you've asked for, az: her heading, ex, ez: what's left of the way in to it }
+let course = null;
+if (REG.river && !EMPTY) fetch(`./data/rivers/${RID}.json`).then(r => r.ok ? r.json() : null).then(J => { if (J) course = { name: J.name, step: J.step, bridges: J.bridges, P: J.pts.map(([lon, lat]) => [wx(lon), wz(lat)]), len: (J.pts.length - 1) * J.step }; }).catch(err => console.warn('[bay3d] river', err));
+const courseAt = s => { const i = clamp(s / course.step, 0, course.P.length - 1.001), k = Math.floor(i), f = i - k, a = course.P[k], b = course.P[k + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
+const courseAz = (s, dir) => { const a = courseAt(s - 45 * dir), b = courseAt(s + 45 * dir); return (Math.atan2(b[0] - a[0], -(b[1] - a[1])) / DEG + 360) % 360; };
+const turnTo = (a, b) => ((b - a + 540) % 360) - 180;   // (from bearing a to b, the short way)
+function courseNear(x, z) { let best = 0, bd = Infinity; if (course) course.P.forEach((p, i) => { const d = Math.hypot(p[0] - x, p[1] - z); if (d < bd) { bd = d; best = i; } }); return { s: best * (course?.step || 0), d: bd }; }
+function followRiver() {
+  const G = ground; if (!course || !G || G.mode !== 'fly' || !eye) return false;
+  const x = wx(eye.lon), z = wz(eye.lat), s = clamp(courseNear(x, z).s, 60, course.len - 60), p = courseAt(s), dir = Math.abs(turnTo(eye.az, courseAz(s, 1))) <= 90 ? 1 : -1;
+  G.v ||= { go: 0, up: 0, turn: 0 }; G.out = null; walkKeys.clear();
+  G.river = { s, dir, v: 0, side: 0, az: eye.az, y: G.flyY ?? G.flyH, ex: x - p[0], ez: z - p[1], down: false }; G.sync?.(); return true;
+}
+function stepRiver(dt) {
+  const G = ground, R = G.river, V = G.v, has = k => walkKeys.has(k) ? 1 : 0, top = FLY_SPEEDS[G.speed.fly] * (walkKeys.shiftHeld || has('ArrowUp') ? 2 : 1);
+  if (has('ArrowDown') && !R.down) { R.dir = -R.dir; R.side = -R.side; } R.down = !!has('ArrowDown');
+  if (R.s <= 60) R.dir = 1; else if (R.s >= course.len - 60) R.dir = -1;   // (the end of it: about)
+  R.v += (R.dir * top - R.v) * Math.min(1, dt * 1.2); R.s = clamp(R.s + R.v * dt, 50, course.len - 50); V.go = Math.abs(R.v);
+  const h = turnTo(R.az, courseAz(R.s, R.dir)), st = clamp(h * Math.min(1, dt * 1.8), -75 * dt, 75 * dt);
+  R.az = (R.az + st + 360) % 360; eye.az = (eye.az + st + 360) % 360; V.turn += (clamp(st / Math.max(dt, 0.001), -60, 60) - V.turn) * Math.min(1, dt * 4);   // (you go round with her, still looking to the side you'd turned to)
+  // to one bank or the other, as far as there's 25 m of water beyond her
+  const [cx, cz] = courseAt(R.s), a = courseAz(R.s, R.dir) * DEG, rx = Math.cos(a), rz = Math.sin(a), wet = o => { const q = o + Math.sign(o) * 25; return isWater(cx + rx * q, cz + rz * q); };
+  const want = R.side + (has('ArrowRight') - has('ArrowLeft')) * clamp(V.go, 12, 40) * dt; if (Math.abs(want) < Math.abs(R.side) || wet(want)) R.side = want;
+  if (R.side && !wet(R.side)) R.side -= Math.sign(R.side) * Math.min(Math.abs(R.side), Math.max(20, V.go) * dt);
+  const k = Math.exp(-dt / 1.6); R.ex *= k; R.ez *= k;
+  const x = cx + rx * R.side + R.ex, z = cz + rz * R.side + R.ez;
+  V.up += ((has('Up') - has('Down')) * clamp(R.y * 0.6, 3, 90) - V.up) * Math.min(1, dt * 5); R.y = clamp(R.y + V.up * dt, FLY_MIN, FLY_MAX);
+  let floor = 0; for (const [at, c] of course.bridges) { const d = Math.abs(R.s - at); if (d < 260) { const u = clamp((260 - d) / 200, 0, 1); floor = Math.max(floor, c * u * u * (3 - 2 * u)); } }   // (up over a bridge, and down again)
+  eye.lon = lonOf(x); eye.lat = latOf(z); G.flyY = Math.max(R.y, floor); G.flyH = G.flyY - Math.max(0, heightAt(eye.lon, eye.lat) || 0);
+  if (performance.now() - (G.synced || 0) > 250) { G.synced = performance.now(); G.sync?.(); }
+}
+const nextBridge = R => { let b = null; for (const q of course.bridges) if ((q[0] - R.s) * R.dir > 0 && (!b || Math.abs(q[0] - R.s) < Math.abs(b[0] - R.s))) b = q; return b; };
 const EYE_RATES = [1, 5, 15, 60];   // (v1338) riding the London Eye: its real speed, half an hour round, or hurried (15 to start with: v1339)
 function setGroundSpeed(d) { if (!ground) return; if (eye?.pod) { eyeWheel.rate = EYE_RATES[clamp(EYE_RATES.indexOf(eyeWheel.rate) + d, 0, EYE_RATES.length - 1)]; ground.sync?.(); return; } const m = ground.mode; ground.speed[m] = clamp(ground.speed[m] + d, 0, (m === 'fly' ? FLY_SPEEDS : GROUND_SPEEDS).length - 1); ground.sync?.(); }
 addEventListener('keyup', e => { walkKeys.delete(e.key); if (flyKey(e.key)) walkKeys.delete(flyKey(e.key)); });
@@ -5105,15 +5147,17 @@ const meDot = (() => {
   }
   const gbar = document.createElement('div'); gbar.id = 'groundbar'; gbar.hidden = true;
   gbar.innerHTML = '<b id="groundtxt">At street level</b><span class="gmode"><button type="button" data-m="walk" title="On foot, at eye height">🚶 Walk</button><button type="button" data-m="drone" title="A drone over the street, the camera behind it">🚁 Drone</button><button type="button" data-m="fly" title="Fly a drone yourself, anywhere, over land or water, at any height">🕹 Fly</button></span><span class="gfly" hidden><button type="button" data-k="ArrowLeft" title="Turn left (←)">↶</button><button type="button" data-k="ArrowUp" title="Fly ahead (↑)">⬆</button><button type="button" data-k="ArrowDown" title="Back (↓)">⬇</button><button type="button" data-k="ArrowRight" title="Turn right (→)">↷</button><button type="button" data-k="Up" title="Higher (W)">▲ Up</button><button type="button" data-k="Down" title="Lower (S)">▼ Down</button><em id="gheight"></em></span>'
-    + '<span class="gspd"><button type="button" data-d="-1" title="Slower (-)">−</button><em id="gspeed"></em><button type="button" data-d="1" title="Faster (+)">+</button></span><span id="ghelp"></span><button type="button" class="door" hidden title="Walk in at its front door (or walk up its steps to it)"></button><button type="button" class="inside" title="Go straight inside a building you can walk into, by town (nearest first)">🏛 Inside…</button><button type="button" class="walkto" title="Type an address or a place, and walk there along the sidewalks">📍 Walk to…</button><button type="button" class="stop" hidden>■ Stop</button><button type="button" class="back">◀ Back up</button>';
+    + '<span class="gspd"><button type="button" data-d="-1" title="Slower (-)">−</button><em id="gspeed"></em><button type="button" data-d="1" title="Faster (+)">+</button></span><span id="ghelp"></span><button type="button" class="river" hidden></button><button type="button" class="flyout" hidden title="Out over the river by drone, from this capsule">🚁 Fly out</button><button type="button" class="door" hidden title="Walk in at its front door (or walk up its steps to it)"></button><button type="button" class="inside" title="Go straight inside a building you can walk into, by town (nearest first)">🏛 Inside…</button><button type="button" class="walkto" title="Type an address or a place, and walk there along the sidewalks">📍 Walk to…</button><button type="button" class="stop" hidden>■ Stop</button><button type="button" class="back">◀ Back up</button>';
   gbar.querySelector('.back').addEventListener('click', upAgain);
-  for (const b of gbar.querySelectorAll('.gmode button')) b.addEventListener('click', () => { if (!ground) return; ground.mode = b.dataset.m; ground.turnTo = null; ground.pending = null; walkKeys.clear(); if (b.dataset.m === 'walk') { if (heightAt(eye.lon, eye.lat) <= 0.4 || inBuilding(wx(eye.lon), wz(eye.lat))) { ground.mode = 'fly'; say(heightAt(eye.lon, eye.lat) <= 0.4 ? 'That\'s water: fly over land to walk' : 'That\'s a roof: fly over the street to walk', innerWidth / 2 + 120, 120); } else eye.pitch = 4; } if (b.dataset.m === 'fly') { if (eye.inside) goOutside(); ground.flyY = null; ground.v = null; } syncGbar(); b.blur(); });
+  for (const b of gbar.querySelectorAll('.gmode button')) b.addEventListener('click', () => { if (!ground) return; ground.mode = b.dataset.m; ground.turnTo = null; ground.pending = null; ground.out = ground.river = null; walkKeys.clear(); if (b.dataset.m === 'walk') { if (heightAt(eye.lon, eye.lat) <= 0.4 || inBuilding(wx(eye.lon), wz(eye.lat))) { ground.mode = 'fly'; say(heightAt(eye.lon, eye.lat) <= 0.4 ? 'That\'s water: fly over land to walk' : 'That\'s a roof: fly over the street to walk', innerWidth / 2 + 120, 120); } else eye.pitch = 4; } if (b.dataset.m === 'fly') { if (eye.inside) goOutside(); ground.flyY = null; ground.v = null; } syncGbar(); b.blur(); });
   for (const b of gbar.querySelectorAll('.gfly button')) {   // (held)
     const off = () => walkKeys.delete(b.dataset.k);
     b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); walkKeys.add(b.dataset.k); }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, off); b.addEventListener('contextmenu', e => e.preventDefault());
   }
   for (const b of gbar.querySelectorAll('.gspd button')) b.addEventListener('click', () => { setGroundSpeed(+b.dataset.d); b.blur(); });
   gbar.querySelector('.walkto').addEventListener('click', e => { e.currentTarget.blur(); openWalkTo(); });
+  gbar.querySelector('.river').addEventListener('click', e => { e.currentTarget.blur(); if (!ground) return; if (ground.river) { ground.river = null; ground.v = null; syncGbar(); } else followRiver(); });
+  gbar.querySelector('.flyout').addEventListener('click', e => { e.currentTarget.blur(); if (eye?.pod) flyFromPod(eye.pod.i, eye.az, eye.pitch); });
   gbar.querySelector('.inside').addEventListener('click', e => openInsideMenu(e.currentTarget));
   gbar.querySelector('.door').addEventListener('click', e => { const b = e.currentTarget; b.blur(); if (eye?.pod) stepOff(); else if (eye?.inside) goOutside(); else if (b.door) goInside(b.door); });
   gbar.querySelector('.stop').addEventListener('click', e => { e.currentTarget.blur(); endRoute(); });
@@ -5173,8 +5217,8 @@ const meDot = (() => {
   function syncGbar() {
     if (!ground) return;
     const m = ground.mode, ms = (m === 'fly' ? FLY_SPEEDS : GROUND_SPEEDS)[ground.speed[m]];
-    gbar.querySelector('.gfly').hidden = m !== 'fly'; gbar.querySelector('#gheight').textContent = `${Math.round(ground.flyH * 3.281)} ft up`; gbar.querySelector('.walkto').hidden = gbar.querySelector('.inside').hidden = m === 'fly'; if (m === 'fly') gbar.querySelector('#groundtxt').textContent = 'Flying'; else if (gbar.querySelector('#groundtxt').textContent === 'Flying') gbar.querySelector('#groundtxt').textContent = 'At street level';
-    const pod = eye?.pod; gbar.querySelector('.gmode').hidden = !!pod;
+    gbar.querySelector('.gfly').hidden = m !== 'fly'; gbar.querySelector('#gheight').textContent = `${Math.round(ground.flyH * 3.281)} ft up`; gbar.querySelector('.walkto').hidden = gbar.querySelector('.inside').hidden = m === 'fly'; if (m === 'fly') gbar.querySelector('#groundtxt').textContent = 'Flying'; else if (/^(Flying|Along the )/.test(gbar.querySelector('#groundtxt').textContent)) gbar.querySelector('#groundtxt').textContent = 'At street level';
+    const pod = eye?.pod; gbar.querySelector('.gmode').hidden = !!pod; gbar.querySelector('.flyout').hidden = !pod; const rb = gbar.querySelector('.river'), Rv = ground.river; rb.hidden = !!pod || m !== 'fly' || !course || (!Rv && !ground.out && courseNear(wx(eye.lon), wz(eye.lat)).d > 1500); if (!rb.hidden) { rb.textContent = Rv ? '■ Fly free' : `🌊 Follow the ${course.name}`; rb.title = Rv ? 'Leave the river and steer her yourself' : `She flies along the ${course.name} by herself, over its bridges; you look round`; }
     if (pod) {   // (v1338)
       const k = eyeWheel.rate; for (const c of ['.gfly', '.walkto', '.inside', '.stop']) gbar.querySelector(c).hidden = true; droneMesh.visible = false;
       gbar.querySelector('#gspeed').textContent = k === 1 ? 'Real speed' : `${k}× real speed`; gbar.querySelector('#ghelp').textContent = `Once round in ${k < 31 ? `${30 / k} min` : `${1800 / k} s`} · drag to look round · ↑↓ walk about · ←→ turn · scroll to zoom`; return;
@@ -5186,6 +5230,7 @@ const meDot = (() => {
     const P = ground.pending;
     if (walkNote || R) { gbar.querySelector('#ghelp').textContent = walkNote || (R.arrived ? `You've arrived: ${R.name}` : `${m === 'drone' ? 'Flying' : 'Walking'} to ${R.name} · ${farTxt(R.len - R.s)} to go · an arrow key takes over`); droneMesh.visible = m === 'drone'; return; }
     if (eye?.inside) { gbar.querySelector('#ghelp').textContent = (eye.inside.book ? 'Tap the floor or a window to walk there · tap the glowing book to open it · ' : 'Tap the floor or a window to walk there · ') + '↑↓ walk · ←→ turn · drag to look round · out by the door'; droneMesh.visible = false; return; }
+    if (Rv) { const nb = nextBridge(Rv); gbar.querySelector('#groundtxt').textContent = `Along the ${course.name}`; gbar.querySelector('#ghelp').textContent = `${nb ? `Next: ${nb[2]} · ` : ''}drag to look round · − and + speed · W and S height · ←→ nearer a bank · ↓ turn about`; droneMesh.visible = false; return; }
     if (m === 'fly') { gbar.querySelector('#ghelp').textContent = '↑↓ ahead, back · ←→ turn · W S height · Shift faster · drag to look round and down'; droneMesh.visible = false; return; }
     gbar.querySelector('#ghelp').textContent = m === 'drone' ? (P ? `Turning ${P.delta < 0 ? 'left' : 'right'}${P.name ? ` at ${P.name}` : ' at the corner'} · ↑ to get there` : '↑ fly ahead · ← → turn at the corner · ↓ turn round · drag: height') : '↑↓ walk · ←→ turn · Shift faster · drag to look round';
     droneMesh.visible = m === 'drone';
@@ -5204,7 +5249,7 @@ const meDot = (() => {
   })();
   for (const ev of ['pointerdown', 'wheel', 'touchstart']) gbar.addEventListener(ev, e => e.stopPropagation(), { passive: true });
   document.body.appendChild(gbar);
-  addEventListener('keydown', e => { if (e.key === 'Escape' && ground && !(e.target instanceof HTMLInputElement)) { if (ground.route) ground.endRoute(); else upAgain(); e.preventDefault(); } });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && ground && !(e.target instanceof HTMLInputElement)) { if (ground.route) ground.endRoute(); else if (ground.river) { ground.river = null; ground.v = null; syncGbar(); } else upAgain(); e.preventDefault(); } });
   // a tap within reach of the pillar as drawn, top to bottom, on the screen
   window.__meTap = (cx, cy) => {
     if (!fix || ground || !pillar.visible) return false;
@@ -5230,7 +5275,7 @@ const meDot = (() => {
     if (ground) return false;   // (something else stood you down meanwhile)
     view.az = az;   // (looking on the way the view was)
     goGround({ lon, lat, x, z, exact });
-    if (ground) { ground.mode = mode; if (mode === 'walk') eye.pitch = 4; if (mode === 'fly') { ground.flyH = Math.max(30, roofAt(x, z) - Math.max(0, heightAt(lon, lat) || 0) + 10); eye.pitch = -8; eye.az = ((az / DEG) % 360 + 360) % 360; } syncGbar(); }
+    if (ground) { ground.mode = mode; if (mode === 'walk') eye.pitch = 4; if (mode === 'fly') { ground.flyH = Math.max(30, roofAt(x, z) - Math.max(0, heightAt(lon, lat) || 0) + 10); eye.pitch = -8; eye.az = ((az / DEG) % 360 + 360) % 360; if (isWater(x, z) && courseNear(x, z).d < 250) followRiver(); } syncGbar(); }
     return !!ground;
   }
   // ── aboard the London Eye (v1338) ── the capsule under a point of the screen, if the wheel's near enough to pick one
@@ -5249,6 +5294,17 @@ const meDot = (() => {
     goGround(at); if (!ground) return false;
     ground.mode = 'walk'; eyeWheel.board(i);
     eye.pod = { i, x: -2.6, z: 0 }; eye.az = Math.sin(eyeWheel.turn + i * Math.PI / 16) < -0.35 ? 256 : 232; eye.pitch = -5; eye.fov = 66;   // (at the river end, facing Westminster; on the wheel's north side turned a little off its rim)
+    signT = 0; syncGbar(); return true;
+  }
+  // (v1341, asked: "a drone next to the little man in the menu so we can adopt the drone POV and fly out of the ferris wheel")
+  // by drone from capsule i: out at its river end and 24 m clear, on the way you were looking (over the river, if that was
+  // back through the wheel), then hers to fly. From 🚁 Fly out aboard, or the drone dropped on a capsule.
+  function flyFromPod(i, az = null, pitch = -8) {
+    const out = (270 + eyeWheel.bearing) % 360, a = eyeWheel.podAt(i, -4.8, 0.6, 0).clone(), b = eyeWheel.podAt(i, -29, 0.6, 0).clone();
+    if (!ground) goGround({ x: a.x, z: a.z, lon: lonOf(a.x), lat: latOf(a.z), exact: true }); if (!ground) return false;
+    eyeWheel.board(null); walkKeys.clear(); const off = az == null ? 0 : ((az - out + 540) % 360) - 180;
+    eye = { lon: lonOf(a.x), lat: latOf(a.z), az: Math.abs(off) < 80 ? (out + off + 360) % 360 : out, pitch: clamp(pitch, -30, 15), h: 1.7, fov: 62 };
+    Object.assign(ground, { mode: 'fly', v: null, turnTo: null, pending: null, flyY: a.y, flyH: a.y, out: { x: a.x, y: a.y, z: a.z, dx: b.x - a.x, dz: b.z - a.z, t: 0, river: true } });
     signT = 0; syncGbar(); return true;
   }
   function stepOff() {   // onto the bank behind the wheel, looking back up at it
@@ -5319,9 +5375,9 @@ const meDot = (() => {
     const x0 = e.clientX, y0 = e.clientY; let fly = null, hit = null, queued = false, lx = x0, ly = y0;
     peg.setPointerCapture?.(e.pointerId);
     const look = () => { queued = false; if (!fly) return;
-      const pod = air ? null : podNear(lx, ly); fly.classList.toggle('pod', !!pod);   // (v1338: over a capsule of the London Eye, he's in it)
-      fly.style.left = (pod ? pod.x : lx) + 'px'; fly.style.top = (pod ? pod.y + 12 : ly) + 'px';
-      if (pod) { fly.classList.remove('wet'); fly.querySelector('b').textContent = 'Let go to ride in this capsule'; queued = true; requestAnimationFrame(look); return; }   // (v1339: kept on it as the wheel turns)
+      const pod = podNear(lx, ly); fly.classList.toggle('pod', !!pod);   // (v1338: over a capsule of the London Eye, he's in it)
+      fly.style.left = (pod ? pod.x : lx) + 'px'; fly.style.top = (pod ? pod.y + (air ? 8 : 12) : ly) + 'px';
+      if (pod) { fly.classList.remove('wet'); fly.querySelector('b').textContent = air ? 'Let go to fly out from this capsule' : 'Let go to ride in this capsule'; queued = true; requestAnimationFrame(look); return; }   // (v1339: kept on it as the wheel turns)
       hit = landAt(lx, ly);
       fly.classList.toggle('wet', air ? !!hit && !inRegion(hit.lon, hit.lat) : !!hit && !hit.land); fly.querySelector('b').textContent = air ? (hit ? 'Fly from here' : '') : !hit ? '' : hit.land ? '' : hit.roof ? 'On a roof: drop it in the street' : 'In the water: drop it on land'; };
     const mv = ev => {
@@ -5334,7 +5390,7 @@ const meDot = (() => {
       if (!fly) { const r = peg.getBoundingClientRect(); say(air ? 'Drag me anywhere, the river too, and let go: then fly' : 'Drag me onto the land, where you\'d like to stand and look around', r.left, r.top - 52); return; }
       fly.remove(); fly = null;
       if (ev.type === 'pointercancel') return;
-      const pod = air ? null : podNear(ev.clientX, ev.clientY); if (pod) { ridePod(pod.i); return; }
+      const pod = podNear(ev.clientX, ev.clientY); if (pod) { if (air) flyFromPod(pod.i); else ridePod(pod.i); return; }
       const h = landAt(ev.clientX, ev.clientY);
       if (!h) return;
       if (air) { groundAt(h.lon, h.lat, 'fly', true).then(ok => { if (!ok) say('That\'s off this map: drop me nearer', ev.clientX, ev.clientY + 12); }); return; }
@@ -5343,7 +5399,7 @@ const meDot = (() => {
     };
     peg.addEventListener('pointermove', mv); peg.addEventListener('pointerup', up); peg.addEventListener('pointercancel', up);
   });
-  window.__meDot = { podNear, ridePod, stepOff, get eye() { return eye; }, groundAt, landAt, get fix() { return fix; }, set: (lon, lat) => set(lon, lat, 10), ground: () => { goGround(); return !!ground; }, up: upAgain, get atGround() { return !!ground; }, get state() { return ground; }, walkTo: r => walkTo(r), inB: (x, z) => inBuilding(x, z), get where() { return eye && ground ? { x: wx(eye.lon), z: wz(eye.lat), az: eye.az, inWall: inBuilding(wx(eye.lon), wz(eye.lat)) } : null; } };   // (testing)
+  window.__meDot = { podNear, ridePod, flyFromPod, stepOff, get eye() { return eye; }, groundAt, landAt, get fix() { return fix; }, set: (lon, lat) => set(lon, lat, 10), ground: () => { goGround(); return !!ground; }, up: upAgain, get atGround() { return !!ground; }, get state() { return ground; }, walkTo: r => walkTo(r), inB: (x, z) => inBuilding(x, z), get where() { return eye && ground ? { x: wx(eye.lon), z: wz(eye.lat), az: eye.az, inWall: inBuilding(wx(eye.lon), wz(eye.lat)) } : null; } };   // (testing)
   return function update() {
     if (!fix || ground || (nest.on && nest.mode === 'helm') || subway.active) { pillar.visible = false; return; }
     base = Math.max(0, heightAt(fix.lon, fix.lat) || 0);
@@ -6025,7 +6081,7 @@ let lastInput = performance.now();
 const woke = () => { lastInput = performance.now(); };
 for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart']) addEventListener(ev, woke, { passive: true, capture: true });
 const IDLE_MS = 4000, IDLE_STEP = 1000 / 12;
-const busy = () => !!(eye?.goal || (eye?.pod && eyeWheel.rate > 1) || drag || anim || follow || nest.on || fly?.on() || picking || walkKeys.size || ground?.turnTo != null || !!(ground?.v && (ground.v.go || ground.v.up || ground.v.turn)) || (ground?.route && !ground.route.arrived)) || performance.now() - lastInput < IDLE_MS;
+const busy = () => !!(eye?.goal || ground?.out || ground?.river || (eye?.pod && eyeWheel.rate > 1) || drag || anim || follow || nest.on || fly?.on() || picking || walkKeys.size || ground?.turnTo != null || !!(ground?.v && (ground.v.go || ground.v.up || ground.v.turn)) || (ground?.route && !ground.route.arrived)) || performance.now() - lastInput < IDLE_MS;
 const nextFrame = () => busy() ? requestAnimationFrame(frame) : setTimeout(() => requestAnimationFrame(frame), IDLE_STEP - 16);
 function frame(now) {
   if (++fpsN === 60) { window.__fps = Math.round(60000 / (performance.now() - fpsT)); fpsN = 0; fpsT = performance.now(); }

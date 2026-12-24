@@ -1,5 +1,16 @@
 # Changelog
 
+## v1341 — Fly out of the London Eye by drone (Ted's Birdseye only)
+
+- Asked: "have a drone next to the little man in the menu so we can adopt the drone POV and fly out of the ferris wheel". In a
+  capsule, 🚁 Fly out takes you out of its river end and clear of the wheel, looking the way you were; then the drone's yours.
+- The drone beside the little man can be dropped on a capsule too, and flies out from there.
+- Asked: "a helicopter to fly along the river. Or a drone. The point is, it should be easy to stay on the river". The drone now
+  flies the Thames by herself, Kew to Erith: round its bends, up over its 25 bridges and down again. You choose the speed, the
+  height, where to look and which bank to keep to; ↓ turns her about, ■ Fly free gives you the controls. She takes the river up as
+  she leaves the wheel, or when dropped on the Thames; 🌊 Follow the Thames puts her back on it.
+- New: `www/data/rivers/london.json` (OpenStreetMap's line), `design/london/build_river.py`.
+
 ## v1339 — The London Eye visibly turns (Ted's Birdseye only)
 
 - Asked: "can we have the ferris wheel actually turning?". It was, at the real wheel's pace, half an hour round, which looks like
