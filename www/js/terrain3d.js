@@ -560,6 +560,12 @@ export function broadleaf() {
   const prof = [[0.07, 0], [0.07, 0.32], [0.55, 0.38], [0.92, 0.55], [0.95, 0.7], [0.75, 0.88], [0.4, 0.98], [0.02, 1]];
   const detailed = new THREE.LatheGeometry(prof.map(([r, h]) => new THREE.Vector2(r, h)), 7);
   const simple = new THREE.IcosahedronGeometry(0.75, 0); simple.translate(0, 0.62, 0);
+  if (REGION3D === 'sf-bay') {   // (v1363) a rounded, uneven crown of three clumps, as its street trees' (sfstreets3d.js)
+    const pos = [], add = g => { g = g.index ? g.toNonIndexed() : g; pos.push(...g.attributes.position.array); }, tk = new THREE.CylinderGeometry(0.05, 0.075, 0.5, 5, 1, true); tk.translate(0, 0.25, 0); add(tk);
+    for (const [r, x, y, z] of [[0.62, 0, 0.64, 0], [0.45, 0.4, 0.74, 0.2], [0.44, -0.36, 0.72, -0.26]]) { const b = new THREE.IcosahedronGeometry(1, 1), q = b.attributes.position; for (let i = 0; i < q.count; i++) { const X = q.getX(i), Y = q.getY(i), Z = q.getZ(i), k = r * (1 + 0.16 * Math.sin(X * 5.1 + x * 40) * Math.sin(Z * 4.7 + y * 30)); q.setXYZ(i, X * k + x, Y * k * 0.52 + y, Z * k + z); } add(b); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+    return (BROADLEAF = { detailed: g, simple, mat: new THREE.MeshLambertMaterial({ color: 0xffffff }) });
+  }
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   return (BROADLEAF = { detailed, simple, mat });
 }
@@ -900,6 +906,27 @@ uniform float townNight;\nuniform sampler2D shutTex;\nvarying float vHouse;
   };
   return m;
 }
+// (v1364) San Francisco's flat roofs, seen from over them: tar and gravel in rolled strips, patched, stained and ponded, pale
+// sheet on some; the slopes keep their shingles
+function sfRoofMat() {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, map: ROOF_TEX });
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = 'varying vec3 vRoofP;\nvarying float vRoofN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vRoofP = position; vRoofN = abs(normal.y);');
+    sh.fragmentShader = `varying vec3 vRoofP;\nvarying float vRoofN;
+    float rfH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    float rfN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(rfH(i), rfH(i + vec2(1.0, 0.0)), f.x), mix(rfH(i + vec2(0.0, 1.0)), rfH(i + 1.0), f.x), f.y); }\n` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      if (vRoofN > 0.985) {
+        vec2 p = vRoofP.xz; float a = rfH(floor(vColor.rg * 397.0) + 3.0) > 0.5 ? 0.15 : 0.94; vec2 q = vec2(cos(a) * p.x + sin(a) * p.y, -sin(a) * p.x + cos(a) * p.y);
+        float w = max(fwidth(q.x), fwidth(q.y)), near = 1.0 - smoothstep(0.12, 0.5, w);
+        float k = 0.82 + 0.3 * rfN(p * 0.16) + 0.14 * (rfN(p * 0.9) - 0.5);
+        k *= 1.0 - 0.2 * near * (1.0 - smoothstep(0.03, 0.06, abs(fract(q.x) - 0.5)));   // the strips' laps, a metre apart
+        k *= 1.0 - 0.28 * smoothstep(0.66, 0.78, rfN(p * 0.23 + 19.0));   // where the rain stands
+        float pt = step(0.93, rfH(floor(q * vec2(0.5, 0.33)) + 7.0)); k *= mix(1.0, 0.78, pt * near);   // a patch
+        diffuseColor.rgb *= k;
+      }`);
+  };
+  m.customProgramCacheKey = () => 'sfroof'; return m;
+}
 const PART = 98304;   // vertices a piece (a multiple of 3 and of 6)
 export const BAY_M = 2.8, STOREY_M = 2.9, SHINGLE_M = 2.2;
 export const buildTown = T => now(buildTownJob(T));   // (buildTownJob: the same as a job for slice.js's sliced())
@@ -909,7 +936,7 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
   let wall = soup(true), roof = soup(), chim = soup();
   // (v1274) a landmark with userData.ownBody: its body drawn as the others are, but into meshes of its own, handed to it
   // (ownBody(meshes)), so it can hide them (a library you've walked into: its walls out of the way of its windows)
-  const LDN = /, London$/.test(T.name), SF = REGION3D === 'sf-bay' && T.buildings.some(b => b.w), SHEDS = /Presidio|piers|Mission Bay/i.test(T.name);
+  const LDN = /, London$/.test(T.name), SF = REGION3D === 'sf-bay' && T.buildings.some(b => b.w), SHEDS = /Presidio|piers/i.test(T.name);
   const town = { wall, roof, chim }, LIST = T.buildings.slice(), lmByName = new Map(); let owning = null;   // (lmByName, v1293: for b.wb)
   function* meshesOf(Gs, into, parts = false) {
     const out = [];
@@ -921,7 +948,7 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
       geo.setAttribute('color', new THREE.BufferAttribute(yield* G.col.done(), 3));
       if (G.hs) geo.setAttribute('house', new THREE.BufferAttribute(yield* G.hs.done(), 1));
       yield* normals(geo);
-      const mat = map === WALL_TEX ? wallMat() : new THREE.MeshLambertMaterial({ vertexColors: true, ...(map ? { map } : {}) }), n = geo.attributes.position.count;
+      const mat = map === WALL_TEX ? wallMat() : map === ROOF_TEX && SF ? sfRoofMat() : new THREE.MeshLambertMaterial({ vertexColors: true, ...(map ? { map } : {}) }), n = geo.attributes.position.count;
       // (parts) a whole district's walls are 25 MB, a freeze to send to the graphics card at one drawing: in pieces, each a
       // view of the same arrays, marked for bay3d.js to bring in one a frame
       for (let o = 0; o < n; o += parts ? PART : n) {
@@ -979,6 +1006,23 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
       quad(roof, ...Q.map(q => [q[0], y1 - 0.02, q[1]]).reverse(), FLAT_UV, FLAT_UV, FLAT_UV, FLAT_UV, col);
     }
   }
+  // (v1364) what stands on a flat roof: a stair's shed on many a block of flats, skylights and vents on a house, the plant
+  // on a big one; each only where all its corners are over the roof
+  function lid(x, z, ux, uz, w, d, y0, y1, col, top = col) {
+    const c = (s, t) => [x + ux * s * w / 2 - uz * t * d / 2, z + uz * s * w / 2 + ux * t * d / 2], q = [c(-1, -1), c(1, -1), c(1, 1), c(-1, 1)], o = [0, 0];
+    for (let i = 0; i < 4; i++) { const [ax, az] = q[i], [bx, bz] = q[(i + 1) % 4]; quad(chim, [ax, y1, az], [bx, y1, bz], [bx, y0, bz], [ax, y0, az], o, o, o, o, col); }
+    quad(chim, [q[3][0], y1, q[3][1]], [q[2][0], y1, q[2][1]], [q[1][0], y1, q[1][1]], [q[0][0], y1, q[0][1]], o, o, o, o, top);
+  }
+  const SKY = [0.2, 0.27, 0.32], CURB = [0.5, 0.5, 0.48], TIN = [0.42, 0.43, 0.44], SHED = [0.52, 0.5, 0.46];
+  function sfRoofTop(P, y, area, fl, h) {
+    if (area < 55) return;
+    const inP = (x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+    let ux = 1, uz = 0, bl = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; P.forEach(([x, z], i) => { const [x2, z2] = P[(i + 1) % P.length], L = Math.hypot(x2 - x, z2 - z); if (L > bl) { bl = L; ux = (x2 - x) / L; uz = (z2 - z) / L; } x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); });
+    let sd = Math.floor(h * 2147480000) + 1; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, spot = (w, d) => { for (let t = 0; t < 7; t++) { const x = x0 + (x1 - x0) * rnd(), z = z0 + (z1 - z0) * rnd(); if ([[1, 1], [1, -1], [-1, 1], [-1, -1]].every(([a, c]) => inP(x + ux * a * (w / 2 + 0.6) - uz * c * (d / 2 + 0.6), z + uz * a * (w / 2 + 0.6) + ux * c * (d / 2 + 0.6)))) return [x, z]; } return null; };
+    const put = (w, d, up, col, top) => { const s = spot(w, d); if (s) lid(s[0], s[1], ux, uz, w, d, y - 0.05, y + up, col, top); };
+    if (area > 420) { put(Math.min(7, area ** 0.5 * 0.28), Math.min(5, area ** 0.5 * 0.2), 2.6, SHED); const n = Math.min(6, Math.floor(area / 420)); for (let i = 0; i < n; i++) put(2.2 + rnd() * 1.4, 1.6, 1.1 + rnd() * 0.5, TIN); }
+    else { if (fl > 2 && rnd() < 0.4) put(2.9, 1.9, 2.3, SHED); if (rnd() < 0.7) put(1.5, 1, 0.3, CURB, SKY); if (rnd() < 0.55) put(0.5, 0.5, 0.75, TIN); }
+  }
   let built = 0, SIDE = 1;
   for (let b of LIST) {
     yield* ownDone(); if (++built % 8 === 0) yield;
@@ -1010,7 +1054,7 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
     const sf = SF && b.w && !b.cw && !b.lm && !b.bp ? (A < 0 ? [...b.w.slice(0, -1)].reverse().join('') + b.w.slice(-1) : b.w) : null, sfA = Math.abs(A) / 2; let form = b.s, sfFl = 0, sfH = 0;
     if (sf) {
       sfH = Math.abs(Math.sin(P[0][0] * 12.9898 + P[0][1] * 78.233) * 43758.5453) % 1;
-      if (form === 'gable' && !SHEDS && (b.e > 9.5 || sfA > 260 || sfA < 45 || sf.includes('2'))) { form = 'flat'; eave = ridge = g + (b.e + b.r) / 2; }   // (a row house's or a block's roof is flat behind its cornice)
+      if (form === 'gable' && !SHEDS && (b.e > 9.5 || (sfA > 260 && sfA < 3000) || sfA < 45 || sf.includes('2'))) { form = 'flat'; eave = ridge = g + (b.e + b.r) / 2; }   // (a row house's or a block's roof is flat behind its cornice)
       sfFl = Math.max(1, Math.min(48, Math.round((eave - g) / (form === 'gable' && sfA > 900 || SHEDS && sfA > 2500 ? 6.5 : 3.1))));   // (a pier's shed: tall floors)
       storey = Math.max(eave - g, 2.2) / sfFl;
       let a2 = 0; for (let i = 0; i < P.length; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % P.length]; a2 += x1 * z2 - x2 * z1; } SIDE = a2 > 0 ? -1 : 1;
@@ -1115,6 +1159,7 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
         if (hip) hip.eave = Math.max(eave, ridge - (hip.c1 - hip.c0) / 2 * 0.9);
       }
       const eaveW = hip ? hip.eave : eave;
+      if (sf) sfRoofTop(P, eave, sfA, sfFl, sfH);   // (v1364)
       if (sf) for (let i = 0; i < P.length; i++) { const q = P[(i + 1) % P.length]; sfWall(P[i][0], P[i][1], q[0], q[1], foot, eave + 0.4, g, wc, sf[i], sfFl, sfA < 700 && sfFl < 7, sfH); }   // (0.4: its parapet)
       else for (let i = 0; i < P.length; i++) wallStrip(P[i][0], P[i][1], P[(i + 1) % P.length][0], P[(i + 1) % P.length][1], foot, LDN && !b.nw && b.e > 6 ? eaveW + 0.9 : eaveW, g, wc);   // (v1318: London's parapets, the roof behind them)
       if (LDN && !b.nw && b.e > 12 && Math.abs(A) / 2 > 260) {   // (v1318) its lift and plant rooms, on a flat roof with the room (their corners all inside it)

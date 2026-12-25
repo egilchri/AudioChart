@@ -30,6 +30,9 @@ function mats() {
   return MATS;
 }
 
+let SFROAD = null;
+function sfRoad() { if (!SFROAD) { SFROAD = mats().road.clone(); SFROAD.color.setRGB(2.1, 2.08, 2.0); } return SFROAD; }   // (v1363: San Francisco's asphalt, bleached grey)
+
 // a planted mall's ground (v1196): grass, a darker clump of planting here and there, mulch round it; repeating every 8 m
 function mallTexture() {
   const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d');
@@ -166,6 +169,7 @@ function furniture() {
     bin: merge([colGeo(bin, GREEN), colGeo(binIn, DARK), colGeo(binRim, GREEN), colGeo(binFoot, GREEN)]),
     light: merge([colGeo(pole, GREY), colGeo(base, GREY), colGeo(arm, GREY), colGeo(head, GREY), colGeo(lens, LAMP)]),
     hydrant: merge([colGeo(hb, RED), colGeo(fl, RED), colGeo(bon, SILVER), colGeo(nut, SILVER), colGeo(noz, SILVER), colGeo(pump, SILVER)]),
+    hydrantW: merge([hb, fl, bon, nut, noz, pump].map(g => colGeo(g.clone(), [0.85, 0.85, 0.82]))),   // (San Francisco's are white)
     trunk: colGeo(trunk, [0.45, 0.42, 0.36]), crown: merge([colGeo(crown, [1, 1, 1]), colGeo(crown2, [1, 1, 1]), colGeo(crown3, [1, 1, 1])]), bench: merge(bench),
     mat: new THREE.MeshLambertMaterial({ vertexColors: true }), leaf: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
   };
@@ -212,8 +216,8 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null }
   const V = data.style === 'village';
   // (v1318) London's (data.style 'uk'): pavements where the data gives them, 3 m wide; a dashed white centre line on the
   // through roads, none on side streets; no hydrants, meters, baskets or ladder crosswalks (New York's)
-  const UK = data.style === 'uk', SIDEWALK = UK ? 3 : CITY_WALK, NOX = UK ? 1.2 : 4.2;
-  const M = mats(), lift = { walk: 0.45, road: 0.3, paint: 0.36, mall: 0.47 };   // (v1199: the sidewalks 15 cm over the roadway, on their kerbs)
+  const UK = data.style === 'uk', SF = data.style === 'sf', SIDEWALK = UK ? 3 : SF ? 3.5 : CITY_WALK, NOX = UK ? 1.2 : 4.2;
+  const M = data.style === 'sf' ? { ...mats(), road: sfRoad() } : mats(), lift = { walk: 0.45, road: 0.3, paint: 0.36, mall: 0.47 };   // (v1199: the sidewalks 15 cm over the roadway, on their kerbs)
   const trees = [], benches = [], lights = [], hydrants = [], meters = [], bins = [];
   const buf = () => [new Floats(), new Floats(), new Floats(Uint32Array)], B = { walk: buf(), road: buf(), paint: buf(), mall: buf(), curb: buf() };   // positions, uvs or colours, indices
   // (v1269) a village's short bridges (r.b, build_streets.py): level from bank to bank, the deck straight from one end's
@@ -255,7 +259,7 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null }
     // (facing up whichever way across it runs: o0 to o1 rightward turns the other winding)
     for (let k = 0; k + 1 < pts.length; k++) { const a = base + k * 2; if (o1 < o0) idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); else idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   }
-  const WHITE = [0.86, 0.86, 0.82], YELLOW = [0.86, 0.66, 0.16], PAD = [0.55, 0.2, 0.15];   // (PAD: a kerb ramp's warning pad, brick red)
+  const WHITE = [0.86, 0.86, 0.82], YELLOW = [0.86, 0.66, 0.16], PAD = SF ? [0.72, 0.56, 0.12] : [0.55, 0.2, 0.15];   // (PAD: a kerb ramp's warning pad, brick red)
   const W = []; for (const r of data.ways) if (r.p.length >= 2) { const Q = resample(r.p.map(([lo, la]) => ({ x: wx(lo), z: wz(la) })), new Map(r.j || [])); W.push({ r, Q, N: sides(Q) }); if (W.length % 32 === 0) yield; }
   // where each road's own points are, with the ways off them (her points' neighbours): a crossing street's side
   const ends = new Map();
@@ -268,7 +272,7 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null }
   for (const { r, Q, N } of W) {
     if (++laid % 4 === 0) yield;
     const L = Q.at(-1).s;
-    const hw = r.w / 2, big = r.c === 'mot' || (r.c === 'tru' && !V), svc = r.c === 'ser', bare = (V || UK) && !r.sw;
+    const hw = r.w / 2, big = r.c === 'mot' || (r.c === 'tru' && !V), svc = r.c === 'ser', bare = ((V || UK) && !r.sw) || !!r.nw, quiet = r.c === 'res' || r.c === 'unc' || r.c === 'liv';   // (quiet: San Francisco's side streets have no centre line, meters or baskets, and plain crosswalks, v1363)
     const gap = r.o && r.n && !big ? twinGap(r, Q, N, byName) : 0, mall = gap / 2 > hw + 1 ? gap / 2 : 0;   // (her half of the mall, on her left)
     // (her roadway's width is a guess from her lanes, wide for Broadway: by her mall it's kept to leave the mall 3 m a side)
     const hwL = mall ? Math.max(Math.min(hw, mall - 3), r.l * 1.6 + 0.5, 3) : hw;
@@ -277,7 +281,7 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null }
     // the sidewalks (v1199, asked: "add real curbs to the sidewalks"): 15 cm up on their kerbs, a granite face down to the
     // roadway and its granite top along the edge; each side stopping at the kerb line of a street crossing from that side
     // (the far side of a T runs on), the crossing street's own sidewalks taking the corner
-    if (!big && !svc) for (const sd of V || UK ? (r.sw === 'b' ? [-1, 1] : r.sw === 'l' ? [-1] : r.sw === 'r' ? [1] : []) : [-1, 1]) {
+    if (!big && !svc && !r.nw) for (const sd of V || UK ? (r.sw === 'b' ? [-1, 1] : r.sw === 'l' ? [-1] : r.sw === 'r' ? [1] : []) : [-1, 1]) {
       const o0 = sd < 0 ? -hwL : hw, o1 = sd < 0 && mall ? -mall : sd * (hw + SIDEWALK), cuts = [];
       for (const q of Q) if (q.j) { const out = ends.get(`${q.x},${q.z}`) || [], n = N[Q.indexOf(q)];
         if (out.some(o => o.r !== r && (o.dx * n.nx + o.dz * n.nz) * sd > 0.3)) cuts.push([q.s - q.j / 2, q.s + q.j / 2]); }
@@ -310,8 +314,8 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null }
             // (v1200, asked: "add parking meters and trash cans to the sidewalks") a Muni-Meter mid-block (two on a long
             // block), off the lights; a litter basket at the block's far corner, by the crosswalk
             const off = x => clear(x) && !lights.some(l => Math.abs(l.s - x) < 2 && l.side === sd && l.r === r);
-            if (c0 - s > 30 && !V && !UK) for (const f of c0 - s > 70 ? [0.33, 0.67] : [0.5]) { const x = [0, 2.5, -2.5, 5].map(d => s + (c0 - s) * f + d).find(off); if (x != null) meters.push({ ...at(Q, N, x, o0 + sd * 0.55), sd }); }
-            if (c0 < L - 1 && c0 - s > 12 && !V && !UK) { const x = [c0 - 4.4, c0 - 5.4].find(clear); if (x != null) bins.push({ ...at(Q, N, x, o0 + sd * 0.75), sd }); }
+            if (c0 - s > 30 && !V && !UK && !(SF && quiet)) for (const f of c0 - s > 70 ? [0.33, 0.67] : [0.5]) { const x = [0, 2.5, -2.5, 5].map(d => s + (c0 - s) * f + d).find(off); if (x != null) meters.push({ ...at(Q, N, x, o0 + sd * 0.55), sd }); }
+            if (c0 < L - 1 && c0 - s > 12 && !V && !UK && !(SF && quiet)) { const x = [c0 - 4.4, c0 - 5.4].find(clear); if (x != null) bins.push({ ...at(Q, N, x, o0 + sd * 0.75), sd }); }
           }
         }
         s = Math.max(s, c1);
@@ -335,17 +339,20 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null }
     }
     // the mall: planted, its stone kerb round it (the concrete under it showing), ending short of each crossing street
     // (v1197: each block's mall paved at its ends, a bench there facing in; its trees down the middle of her half)
-    if (mall) for (const [s0, s1] of runs) if (s1 - s0 > 6) {
+    if (mall && SF && !/^(Dolores|Octavia|Sunset|Park Presidio|Guerrero|The Great|Great)\b/.test(r.n)) {   // (v1364: San Francisco's others are paved: tramways, bus lanes, turning lanes)
+      strip(B.road, Q, N, -hwL + 0.05, -mall, 0, L, lift.walk + 0.02);
+    } else if (mall) for (const [s0, s1] of runs) if (s1 - s0 > 6) {
       const end = s1 - s0 > 22 ? 4.5 : 1.5;
       strip(B.mall, Q, N, -hwL - 0.6, -mall, s0 + end, s1 - end, lift.mall);
       const half = mall - hwL - 0.6, oT = -(hwL + 0.6 + half / 2);
-      if (half >= 1.5) for (let t = s0 + end + 3; t < s1 - end - 2; t += 8.5) trees.push(at(Q, N, t + ((t * 7.3) % 1.6) - 0.8, oT));
+      if (half >= 1.5 && !SF) for (let t = s0 + end + 3; t < s1 - end - 2; t += 8.5) trees.push(at(Q, N, t + ((t * 7.3) % 1.6) - 0.8, oT));
       if (end > 2) for (const t of [s0 + 2.6, s1 - 2.6]) benches.push(at(Q, N, t, -hwL - 1.3));
     }
     const travel = Math.min(r.w - 1, r.l * 3.2), lanes = r.l;
+    if (SF && r.c === 'bus') strip(B.paint, Q, N, -hw + 0.25, hw - 0.25, 0, L, lift.walk + 0.03, [0.36, 0.11, 0.09]);   // (v1364) the red bus lanes
     for (const [s0, s1] of runs) {
       if (UK) { if (!r.o && lanes >= 2 && r.c !== 'res' && r.c !== 'liv' && r.c !== 'unc') for (let s = s0 + 1; s + 2 < s1; s += 6) strip(B.paint, Q, N, -0.06, 0.06, s, s + 2, lift.paint, WHITE); }
-      else if (!r.o && lanes >= 2 && !(V && (r.c === 'res' || r.c === 'unc' || r.c === 'liv'))) for (const o of [-0.12, 0.12]) strip(B.paint, Q, N, o - 0.06, o + 0.06, s0, s1, lift.paint, YELLOW);   // the double yellow
+      else if (!r.o && lanes >= 2 && !((V || SF) && quiet)) for (const o of [-0.12, 0.12]) strip(B.paint, Q, N, o - 0.06, o + 0.06, s0, s1, lift.paint, YELLOW);   // the double yellow
       // white lane lines between lanes going the same way: dashed
       const per = r.o ? lanes : Math.floor(lanes / 2), lw = travel / lanes;
       for (const sd of r.o ? [0] : [-1, 1]) for (let k = 1; k < per; k++) {
@@ -357,6 +364,7 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null }
     // the crosswalks: a ladder of bars across the roadway, 3 m deep, at each junction (not on the expressways)
     if (!big && !bare && !UK) for (const { s, keep } of js) for (const at of [s - keep + 2.2, s + keep - 2.2]) {
       if (at < 2 || at > L - 2) continue;
+      if (SF && quiet) { for (const d of [-1.4, 1.1]) strip(B.paint, Q, N, -hw + 0.3, hw - 0.3, at + d, at + d + 0.3, lift.paint, WHITE); continue; }
       for (let o = -hw + 0.6; o + 0.5 < hw - 0.4; o += 1.2) strip(B.paint, Q, N, o, o + 0.55, at - 1.5, at + 1.5, lift.paint, WHITE);
     }
   }
@@ -442,7 +450,7 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null }
   }
   if (lights.length || hydrants.length || meters.length || bins.length) {
     const F = furniture(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), Y = new THREE.Vector3(0, 1, 0);
-    for (const [list, geo] of [[lights, F.light], [hydrants, F.hydrant], [meters, F.meter], [bins, F.bin]]) {
+    for (const [list, geo] of [[lights, F.light], [hydrants, SF ? F.hydrantW : F.hydrant], [meters, F.meter], [bins, F.bin]]) {
       if (!list.length) continue;
       const im = new THREE.InstancedMesh(geo, F.mat, list.length);
       list.forEach((o, i) => { q.setFromAxisAngle(Y, Math.atan2(o.sd * o.nz, -o.sd * o.nx)); im.setMatrixAt(i, m4.compose(p.set(o.x, yAt(o.x, o.z, lift.walk - 0.01), o.z), q, one)); });
@@ -450,5 +458,5 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null }
     }
   }
   group.userData.credit = data.credit;
-  return { group };
+  return { group, W, yAt };
 }
