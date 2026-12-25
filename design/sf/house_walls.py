@@ -1,4 +1,4 @@
-# San Francisco's house walls (v1363, "mowing the lawn"): which of each building's walls faces a street, which a yard,
+# San Francisco's house walls (v1364, "mowing the lawn"): which of each building's walls faces a street, which a yard,
 # and which is hard against its neighbour, for terrain3d.js to give each its own face (a garage, a door and bay windows on
 # the street; plain windows on the yard; a blank wall where the next house touches).
 #

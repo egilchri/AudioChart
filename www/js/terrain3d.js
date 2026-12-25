@@ -560,7 +560,7 @@ export function broadleaf() {
   const prof = [[0.07, 0], [0.07, 0.32], [0.55, 0.38], [0.92, 0.55], [0.95, 0.7], [0.75, 0.88], [0.4, 0.98], [0.02, 1]];
   const detailed = new THREE.LatheGeometry(prof.map(([r, h]) => new THREE.Vector2(r, h)), 7);
   const simple = new THREE.IcosahedronGeometry(0.75, 0); simple.translate(0, 0.62, 0);
-  if (REGION3D === 'sf-bay') {   // (v1363) a rounded, uneven crown of three clumps, as its street trees' (sfstreets3d.js)
+  if (REGION3D === 'sf-bay') {   // (v1364) a rounded, uneven crown of three clumps, as its street trees' (sfstreets3d.js)
     const pos = [], add = g => { g = g.index ? g.toNonIndexed() : g; pos.push(...g.attributes.position.array); }, tk = new THREE.CylinderGeometry(0.05, 0.075, 0.5, 5, 1, true); tk.translate(0, 0.25, 0); add(tk);
     for (const [r, x, y, z] of [[0.62, 0, 0.64, 0], [0.45, 0.4, 0.74, 0.2], [0.44, -0.36, 0.72, -0.26]]) { const b = new THREE.IcosahedronGeometry(1, 1), q = b.attributes.position; for (let i = 0; i < q.count; i++) { const X = q.getX(i), Y = q.getY(i), Z = q.getZ(i), k = r * (1 + 0.16 * Math.sin(X * 5.1 + x * 40) * Math.sin(Z * 4.7 + y * 30)); q.setXYZ(i, X * k + x, Y * k * 0.52 + y, Z * k + z); } add(b); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
@@ -780,7 +780,7 @@ uniform float townNight;\nuniform sampler2D shutTex;\nvarying float vHouse;
     // (v1350) how much of a dot w wide, at x, is taken up by the stripe a..b of every unit: a window smaller than a dot greys it, where step() made it all black or none ("like I'm looking through a screen door")
     float stripeTo(float x, float a, float b) { return floor(x) * (b - a) + clamp(fract(x) - a, 0.0, b - a); }
     float stripe(float x, float a, float b, float w) { w = max(w, 0.004); return clamp((stripeTo(x + w * 0.5, a, b) - stripeTo(x - w * 0.5, a, b)) / w, 0.0, 1.0); }\n` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      if (vHouse > 19.5) {   // (v1363) San Francisco: 20 + its floors, + 50 a wall on the street, + 100 a blank one, + 150 a bay window's face
+      if (vHouse > 19.5) {   // (v1364) San Francisco: 20 + its floors, + 50 a wall on the street, + 100 a blank one, + 150 a bay window's face
         float hs = vHouse - 20.0, kind = floor((hs + 0.5) / 50.0), fl = floor(hs - kind * 50.0 + 0.5);
         vec2 uv = vMapUv, w = fract(uv), fw = fwidth(uv); float fx = clamp(fw.x, 0.004, 0.5), fy = clamp(fw.y, 0.004, 0.5), near = 1.0 - smoothstep(0.05, 0.16, max(fx, fy));
         float hb = fract(sin(dot(vColor.rgb, vec3(12.9, 78.2, 37.7))) * 43758.5453), hw = fract(sin(dot(floor(uv), vec2(12.99, 78.23)) + hb * 40.0) * 43758.55);
@@ -986,7 +986,7 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
     const L = Math.hypot(bx - ax, bz - az), u1 = L / bay, v0 = (y0 - g) / storey, v1 = (y1 - g) / storey;
     quad(wall, [ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], [0, v0], [u1, v0], [u1, v1], [0, v1], col);
   }
-  // (v1363) San Francisco's walls (b.w, a letter a side: design/sf/house_walls.py): the street's in units of a garage's or
+  // (v1364) San Francisco's walls (b.w, a letter a side: design/sf/house_walls.py): the street's in units of a garage's or
   // a doorway's width, with bay windows standing out over the garages; the yard's plain; a neighbour's blank
   const FLAT_UV = [0.06, 0.06];   // (a spot of ROOF_TEX with nothing on it: a tar roof, not shingles)
   function sfWall(ax, az, bx, bz, y0, y1, g, col, k, fl, up, h) {
@@ -1039,7 +1039,7 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
     let A = 0; for (let i = 0; i < P.length; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % P.length]; A += x1 * z2 - x2 * z1; }
     bay = b.cw ? BAY_M * 3.2 : Math.abs(A) / 2 > 350 ? BAY_M * 2 : BAY_M;   // (cw: a curtain wall, big panes on tall floors: an airport's terminals, v1111)
     storey = b.cw ? STOREY_M * 1.7 : STOREY_M;
-    const glassy = SF && b.cw && !b.lm;   // (v1363: San Francisco's glass towers, as London's)
+    const glassy = SF && b.cw && !b.lm;   // (v1364: San Francisco's glass towers, as London's)
     if (LDN || b.tw || glassy) { const H = Math.max(b.e, 2.5); bay = b.cw ? 3 : 2.8; storey = H / Math.max(1, Math.round(H / (b.cw ? 3.9 : 3.2))); }   // (whole floors to its eave)
     curHouse = b.bp || b.nw ? 7 : b.sh === 2 ? 6 : b.sh === 3 ? 5.25 : b.sh ? 5 : b.cb ? 4 : b.gr ? 3 : b.bk ? 2 : !b.cw && !b.lm && Math.abs(A) / 2 < 260 && b.e < 9 ? 1 : 0;
     if ((LDN || b.tw || glassy) && !b.nw) curHouse = b.cw ? 9 : 8;   // (v1318: wallMat's London walls; b.tw, v1352: New York's towers, design/nyc/tower_walls.py)

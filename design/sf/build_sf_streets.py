@@ -1,4 +1,4 @@
-# San Francisco's streets and street trees (v1363's "mowing the lawn"): www/data/streets/sf-*.json, one for each of its
+# San Francisco's streets and street trees (v1364's "mowing the lawn"): www/data/streets/sf-*.json, one for each of its
 # building districts, in the shape design/streets/build_streets.py makes, with style 'sf' and its trees.
 #
 #   python3 build_sf_streets.py OSM.json TREES.csv      (needs numpy, shapely)

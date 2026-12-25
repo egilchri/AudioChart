@@ -1462,7 +1462,7 @@ async function townStreets(t, T) {
           for (let dx = -R; dx <= R; dx += 2) for (let dz = -R; dz <= R; dz += 2) if (dx * dx + dz * dz <= R * R) C.add(`${Math.floor((x + dx) / 4)},${Math.floor((z + dz) / 4)}`); } } }
     roadCells.push(C); treesDirty = true;
   }
-  if (data.style === 'sf' && !t.sfCells) {   // (v1363) the same for San Francisco, a slice at a time: the photo's trees kept off the streets, which have their own
+  if (data.style === 'sf' && !t.sfCells) {   // (v1364) the same for San Francisco, a slice at a time: the photo's trees kept off the streets, which have their own
     const C = await sliced((function* () { const C = new Set(); let n = 0;
       for (const r of data.ways) { if (++n % 20 === 0) yield; const R = r.w / 2 + (r.c === 'ser' ? 0.5 : 3.5), P = r.p.map(([lo, la]) => [wx(lo), wz(la)]);
         for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L, nz = (bx - ax) / L;
@@ -1474,7 +1474,7 @@ async function townStreets(t, T) {
   if (made && t.group === group) await warm(made.group);
   if (!made) return; if (t.group !== group) { disposeGroup(made.group); return; }
   t.streets = made.group; t.streets.visible = streetsShown(t); t.group.add(t.streets);
-  if (data.style === 'sf') {   // (v1363) San Francisco's street trees and parked cars
+  if (data.style === 'sf') {   // (v1364) San Francisco's street trees and parked cars
     const { sfStreetsJob } = await import('./sfstreets3d.js'); if (t.group !== group) return;
     const extra = await sliced(sfStreetsJob({ data, W: made.W, yAt: made.yAt, wx, wz }), () => 2e4 + Math.hypot(t.x - view.x, t.z - view.z), () => t.group === group);
     if (extra && t.group === group) made.group.add(extra);
@@ -1814,7 +1814,7 @@ if (REG.landmarks === 'sf' && !EMPTY) import('./sflandmarks3d.js').then(m => { l
   .catch(err => console.warn('[bay3d] landmarks', err));
 else if (REG.landmarks === 'nyc' && !EMPTY) Promise.all([import('./nyclandmarks3d.js'), getJSON('./data/landmarks/new-york.json')]).then(([m, data]) => { landmarks = m.makeLandmarks({ wx, wz, data }); scene.add(landmarks.group); landmarks.night(env.lightsK); })   // (the Intrepid, the Empire State and Chrysler Buildings, One World Trade Center, the United Nations)
   .catch(err => console.warn('[bay3d] landmarks', err));
-else if (REG.landmarks === 'boston' && !EMPTY) Promise.all([import('./bostonlandmarks3d.js'), getJSON('./data/landmarks/boston.json')]).then(([m, data]) => { landmarks = m.makeLandmarks({ wx, wz, data }); scene.add(landmarks.group); landmarks.night(env.lightsK); })   // (the State House, the Custom House Tower, the USS Constitution)
+else if (REG.landmarks === 'boston' && !EMPTY) Promise.all([import('./bostonlandmarks3d.js'), getJSON('./data/landmarks/boston.json')]).then(([m, data]) => { landmarks = m.makeLandmarks({ wx, wz, data, clock: () => clockMin() }); scene.add(landmarks.group); landmarks.night(env.lightsK); })   // (the State House, the Custom House Tower, the USS Constitution; v1363: the Hancock, Old North, the Longfellow, Fenway)
   .catch(err => console.warn('[bay3d] landmarks', err));
 else if (REG.landmarks && !EMPTY) Promise.all([import('./londonlandmarks3d.js'), getJSON('./data/landmarks/tower-of-london.json').catch(() => null), import('./londondocks3d.js').catch(() => null)]).then(([m, castleData, dk]) => { landmarks = m.makeLandmarks({ wx, wz, castleData, docks: dk?.DOCKS }); scene.add(landmarks.group); landmarks.night(env.lightsK); })
   .catch(err => console.warn('[bay3d] landmarks', err));

@@ -31,7 +31,7 @@ function mats() {
 }
 
 let SFROAD = null;
-function sfRoad() { if (!SFROAD) { SFROAD = mats().road.clone(); SFROAD.color.setRGB(2.1, 2.08, 2.0); } return SFROAD; }   // (v1363: San Francisco's asphalt, bleached grey)
+function sfRoad() { if (!SFROAD) { SFROAD = mats().road.clone(); SFROAD.color.setRGB(2.1, 2.08, 2.0); } return SFROAD; }   // (v1364: San Francisco's asphalt, bleached grey)
 
 // a planted mall's ground (v1196): grass, a darker clump of planting here and there, mulch round it; repeating every 8 m
 function mallTexture() {
@@ -272,7 +272,7 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null }
   for (const { r, Q, N } of W) {
     if (++laid % 4 === 0) yield;
     const L = Q.at(-1).s;
-    const hw = r.w / 2, big = r.c === 'mot' || (r.c === 'tru' && !V), svc = r.c === 'ser', bare = ((V || UK) && !r.sw) || !!r.nw, quiet = r.c === 'res' || r.c === 'unc' || r.c === 'liv';   // (quiet: San Francisco's side streets have no centre line, meters or baskets, and plain crosswalks, v1363)
+    const hw = r.w / 2, big = r.c === 'mot' || (r.c === 'tru' && !V), svc = r.c === 'ser', bare = ((V || UK) && !r.sw) || !!r.nw, quiet = r.c === 'res' || r.c === 'unc' || r.c === 'liv';   // (quiet: San Francisco's side streets have no centre line, meters or baskets, and plain crosswalks, v1364)
     const gap = r.o && r.n && !big ? twinGap(r, Q, N, byName) : 0, mall = gap / 2 > hw + 1 ? gap / 2 : 0;   // (her half of the mall, on her left)
     // (her roadway's width is a guess from her lanes, wide for Broadway: by her mall it's kept to leave the mall 3 m a side)
     const hwL = mall ? Math.max(Math.min(hw, mall - 3), r.l * 1.6 + 0.5, 3) : hw;

@@ -131,11 +131,13 @@ export async function makeTraffic({ scene, rid, wx, wz, heightAt, clockMin, eye 
     // (v1126's rail decks' kin) the big bridges' road decks: those stretches left to bridges3d.js's traffic
     setDecks(D) {
       const cells = new Set(), key = (x, z) => `${Math.floor(x / 25)},${Math.floor(z / 25)}`;
+      const along = D.filter(P => P.along); D = D.filter(P => !P.along);   // (v1363: the Longfellow takes only what runs along her, not the roads under her)
       for (const P of D) for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 10); for (let j = 0; j <= n; j++) cells.add(key(a.x + (b.x - a.x) * j / n, a.z + (b.z - a.z) * j / n)); }
       // (v1145: and the cells round them: the Bay Bridge's lower deck lies a lane or two off the model's line, and its
       // cars, not on a deck cell, were drawn in the air beside her)
       const near = (x, z) => { for (const dx of [-25, 0, 25]) for (const dz of [-25, 0, 25]) if (cells.has(key(x + dx, z + dz))) return true; return false; };
-      for (const ch of C) for (const p of ch.S) p.deck = near(p.x, p.z);
+      const on = (S, i) => { const p = S[i], a = S[Math.max(0, i - 1)], b = S[Math.min(S.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1; return along.some(P => { const A = P[0], B = P.at(-1), M = Math.hypot(B.x - A.x, B.z - A.z), ux = (B.x - A.x) / M, uz = (B.z - A.z) / M, s = (p.x - A.x) * ux + (p.z - A.z) * uz; return s > -4 && s < M + 4 && Math.abs((p.x - A.x) * uz - (p.z - A.z) * ux) < 14 && Math.abs((b.x - a.x) * ux + (b.z - a.z) * uz) / L > 0.9; }); };
+      for (const ch of C) ch.S.forEach((p, i, S) => { p.deck = near(p.x, p.z) || on(S, i); });
     },
     reheight(w, s, e, n) { for (const ch of C) { const S = ch.S; if (S.some(p => p.lon >= w && p.lon <= e && p.lat >= s && p.lat <= n)) profile(ch); } },
     night: k => fleet.night(k),

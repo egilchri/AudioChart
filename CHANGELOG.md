@@ -1,14 +1,31 @@
 # Changelog
 
-## v1363 — San Francisco: its houses look like San Francisco's, "mowing the lawn" (Ted's Birdseye only)
+## v1364 — San Francisco: its own houses, streets, trees and roofs, "mowing the lawn" (Ted's Birdseye only)
 
 - Asked: "systematically fly a drone up the middle of one street, and back on the street parallel to it, and work your way across the
   entire grid. As you go, note improvements you can make to make the city that much more realistic."
+- The streets were a blurred photograph. Now they're OpenStreetMap's, with kerbs, sidewalks, crosswalks, lane lines, street lights and
+  hydrants, each roadway fitted between its buildings (`design/sf/build_sf_streets.py`, `www/data/streets/sf-*.json`). Van Ness has its
+  red bus lanes.
+- 52,178 street trees from the city's own list, each where it stands, by kind and size, and cars parked along the kerbs, which are ours
+  and don't move (`www/js/sfstreets3d.js`).
 - The houses were drawn as Maine's, in clapboard with cottage windows and shingled roofs. Now each of 48,615 buildings knows which of
   its walls is on a street, on a yard or against its neighbour (`w` in `www/data/buildings/sf-*.json`, from `design/sf/house_walls.py`):
-  garages, entrances, bay windows that stand out and a cornice on the street, plain windows behind, a blank wall where the next house
-  touches, tar roofs behind a parapet. Glass towers are glass. Row houses and office blocks lose pitched roofs they never had.
-- `www/js/terrain3d.js`: wallMat's vHouse 20 and up, and sfWall.
+  garages, entrances, bay windows and a cornice on the street, plain windows behind, a blank wall where the next house touches.
+  Glass towers are glass. Row houses and office blocks lose pitched roofs they never had.
+- Flat roofs have their tar strips, stains, skylights, vents and stair sheds (`terrain3d.js`: wallMat's vHouse 20 and up, sfWall, sfRoofMat).
+
+## v1363 — Boston: the Hancock, Old North Church, the Longfellow Bridge and Fenway Park (Ted's Birdseye only)
+
+- Four more plain blocks modelled from photographs and measurements (`www/js/bostonlandmarks2.js`).
+- The Hancock: mirror glass that takes the sky's colour above and the city's below, notched down its ends, its masts on the roof.
+  It had been drawn too broad, the low building beside it raised to the tower's own height.
+- Old North: the brick church, its tower, and the white steeple stage by stage to the weathervane.
+- The Longfellow: eleven steel arches, their piers, the four stone towers, two roadways with cars and the Red Line between them at
+  her true height (she was six flat strips 4.5 m up). `www/js/longfellow.js` has her line and heights.
+- Fenway Park: the field, the seats, the Green Monster, the roofs, boards and light towers, heights off the USGS's lidar.
+- The Custom House's four clocks have hands, and tell the bay's time.
+- `design/boston/look.html` shows one landmark alone, for checking without loading the city.
 
 ## v1362 — Boston: the State House, the Custom House Tower and the USS Constitution (Ted's Birdseye only)
 
