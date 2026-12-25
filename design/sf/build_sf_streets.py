@@ -83,6 +83,7 @@ for e, g, hw, d, w, lanes, oneway, park, built in ways:
     if jx: rec['j'] = jx
     if name: rec['n'] = name
     if not built and hw != 'service': rec['nw'] = 1
+    if re.match(r'(Market Street|The Embarcadero|King Street)$', name): park = 0   # (no parking there)
     if park and hw not in ('service', 'motorway', 'trunk'): rec['pk'] = 1
     out[d].append(rec)
     if hw != 'motorway' and (hw != 'service' or g.get('service') == 'alley' or name): lines.append(rec['p'])

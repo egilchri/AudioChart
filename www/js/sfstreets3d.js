@@ -64,11 +64,11 @@ export function* sfStreetsJob({ data, W, yAt, wx, wz }) {
     put('t', k, x, yAt(x, z, 0.4), z, new THREE.Quaternion().setFromAxisAngle(Y, rnd() * 6.283), new THREE.Vector3(wide, h, wide), c);
   }
   const m = new THREE.Matrix4(), F = new THREE.Vector3(), R = new THREE.Vector3(), U = new THREE.Vector3(); let done = 0;
-  for (const { r, Q, N } of W) {
+  for (const { r, Q, N, twin } of W) {
     if (++done % 12 === 0) yield;
     const L = Q.at(-1).s; if (!r.pk || L < 16) continue;
     const js = Q.filter(q => q.j).map(q => [q.s - q.j / 2 - 7, q.s + q.j / 2 + 7]), at = v => { let i = 0; while (i < Q.length - 2 && Q[i + 1].s < v) i++; const a = Q[i], b = Q[i + 1], t = (v - a.s) / ((b.s - a.s) || 1); return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, nx: N[i].nx, nz: N[i].nz, dx: b.x - a.x, dz: b.z - a.z }; };
-    for (const sd of [-1, 1]) for (let v = 5 + rnd() * 3; v < L - 5; v += 5.7 + rnd() * 1.1) {
+    for (const sd of twin ? [1] : [-1, 1]) for (let v = 5 + rnd() * 3; v < L - 5; v += 5.7 + rnd() * 1.1) {
       if (rnd() < 0.2 || js.some(([a, b]) => v > a && v < b)) continue;   // (a space, a driveway, or too near the corner)
       const p = at(v), l = Math.hypot(p.nx, p.nz) || 1, o = sd * (r.w / 2 - 1.12) / l, x = p.x + p.nx * o, z = p.z + p.nz * o, g = Math.hypot(p.dx, p.dz) || 1, way = sd < 0 && !r.o ? -1 : 1, fx = p.dx / g * way, fz = p.dz / g * way;
       const y0 = yAt(x - fx * 1.4, z - fz * 1.4, 0.3), y1 = yAt(x + fx * 1.4, z + fz * 1.4, 0.3);

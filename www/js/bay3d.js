@@ -1918,6 +1918,10 @@ const water = new Water(new THREE.PlaneGeometry(400000, 400000), {
 water.rotation.x = -Math.PI / 2; water.material.uniforms.size.value = 6;
 water.material.fragmentShader = water.material.fragmentShader.replace('float rf0 = 0.3;', 'float rf0 = 0.06;').replace('reflectionSample * 0.9 +', 'reflectionSample * 0.84 +');   // (v1168: a little more of the sky on it, 0.04 and 0.78 before)
 water.material.needsUpdate = true;
+if (REGION3D === 'sf-bay') {   // (v1364) San Francisco's streets, their trees and parked cars aren't drawn in the sea's mirror: none of them stands where it'd show, and it was half the drawing
+  const mirror = water.onBeforeRender;
+  water.onBeforeRender = (...a) => { const off = townList.filter(t => t.streets?.visible); for (const t of off) t.streets.visible = false; mirror(...a); for (const t of off) t.streets.visible = true; };
+}
 scene.add(water);
 // wakes in the water itself (v959, requested: "give Bird's-eye boats the same wake" as the helm view's,
 // wake3d.js), for the nearest dozen boats under way; the old painted foam overlays stay off

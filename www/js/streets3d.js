@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { now, Floats, normals, sphere } from './slice.js';
 
+const PLANTED = /^(Dolores|Octavia|Sunset|Park Presidio|Guerrero|The Great|Great)\b/;   // (San Francisco's divided streets with a green middle)
 const CITY_WALK = 4.2, STEP = 7;   // a sidewalk's width (m); the most between heights along a road
 let MATS = null;
 function mats() {
@@ -269,11 +270,12 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null }
   }
   const byName = new Map(); for (const w of W) if (w.r.o && w.r.n) (byName.get(w.r.n) || byName.set(w.r.n, []).get(w.r.n)).push(w);
   let laid = 0;
-  for (const { r, Q, N } of W) {
-    if (++laid % 4 === 0) yield;
+  for (const w of W) {
+    const { r, Q, N } = w; if (++laid % 4 === 0) yield;
     const L = Q.at(-1).s;
     const hw = r.w / 2, big = r.c === 'mot' || (r.c === 'tru' && !V), svc = r.c === 'ser', bare = ((V || UK) && !r.sw) || !!r.nw, quiet = r.c === 'res' || r.c === 'unc' || r.c === 'liv';   // (quiet: San Francisco's side streets have no centre line, meters or baskets, and plain crosswalks, v1364)
-    const gap = r.o && r.n && !big ? twinGap(r, Q, N, byName) : 0, mall = gap / 2 > hw + 1 ? gap / 2 : 0;   // (her half of the mall, on her left)
+    const gap = r.o && r.n && !big ? twinGap(r, Q, N, byName) : 0, mall = gap / 2 > hw + 1 ? gap / 2 : 0 /* (her half of the mall, on her left) */, twin = SF && gap > 0; w.twin = twin;   // (twin, v1364: the other half of a divided street is on her left: no sidewalk there, nobody parked)
+    if (twin && gap / 2 > 1) strip(B.road, Q, N, -gap / 2 - 0.1, -1, 0, L, lift.road - 0.01);   // (paved across to her)
     // (her roadway's width is a guess from her lanes, wide for Broadway: by her mall it's kept to leave the mall 3 m a side)
     const hwL = mall ? Math.max(Math.min(hw, mall - 3), r.l * 1.6 + 0.5, 3) : hw;
     // where the crosswalks across her land (as drawn below: past each crossing street's kerb)
@@ -281,7 +283,7 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null }
     // the sidewalks (v1199, asked: "add real curbs to the sidewalks"): 15 cm up on their kerbs, a granite face down to the
     // roadway and its granite top along the edge; each side stopping at the kerb line of a street crossing from that side
     // (the far side of a T runs on), the crossing street's own sidewalks taking the corner
-    if (!big && !svc && !r.nw) for (const sd of V || UK ? (r.sw === 'b' ? [-1, 1] : r.sw === 'l' ? [-1] : r.sw === 'r' ? [1] : []) : [-1, 1]) {
+    if (!big && !svc && !r.nw) for (const sd of V || UK ? (r.sw === 'b' ? [-1, 1] : r.sw === 'l' ? [-1] : r.sw === 'r' ? [1] : []) : twin && !PLANTED.test(r.n) ? [1] : [-1, 1]) {
       const o0 = sd < 0 ? -hwL : hw, o1 = sd < 0 && mall ? -mall : sd * (hw + SIDEWALK), cuts = [];
       for (const q of Q) if (q.j) { const out = ends.get(`${q.x},${q.z}`) || [], n = N[Q.indexOf(q)];
         if (out.some(o => o.r !== r && (o.dx * n.nx + o.dz * n.nz) * sd > 0.3)) cuts.push([q.s - q.j / 2, q.s + q.j / 2]); }
@@ -339,9 +341,8 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null }
     }
     // the mall: planted, its stone kerb round it (the concrete under it showing), ending short of each crossing street
     // (v1197: each block's mall paved at its ends, a bench there facing in; its trees down the middle of her half)
-    if (mall && SF && !/^(Dolores|Octavia|Sunset|Park Presidio|Guerrero|The Great|Great)\b/.test(r.n)) {   // (v1364: San Francisco's others are paved: tramways, bus lanes, turning lanes)
-      strip(B.road, Q, N, -hwL + 0.05, -mall, 0, L, lift.walk + 0.02);
-    } else if (mall) for (const [s0, s1] of runs) if (s1 - s0 > 6) {
+    if (mall && !(SF && !PLANTED.test(r.n)))   // (v1364: San Francisco's others are paved: tramways, bus lanes, turning lanes)
+      for (const [s0, s1] of runs) if (s1 - s0 > 6) {
       const end = s1 - s0 > 22 ? 4.5 : 1.5;
       strip(B.mall, Q, N, -hwL - 0.6, -mall, s0 + end, s1 - end, lift.mall);
       const half = mall - hwL - 0.6, oT = -(hwL + 0.6 + half / 2);
@@ -349,7 +350,10 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null }
       if (end > 2) for (const t of [s0 + 2.6, s1 - 2.6]) benches.push(at(Q, N, t, -hwL - 1.3));
     }
     const travel = Math.min(r.w - 1, r.l * 3.2), lanes = r.l;
-    if (SF && r.c === 'bus') strip(B.paint, Q, N, -hw + 0.25, hw - 0.25, 0, L, lift.walk + 0.03, [0.36, 0.11, 0.09]);   // (v1364) the red bus lanes
+    if (SF && r.c === 'bus' && /^Van Ness/.test(r.n)) {   // (v1364) the red bus lanes, a lane each way, stopping at the crossings
+      const wd = r.o ? 1.7 : 3.4, X = Q.filter(q => q.j).map(q => [q.s - q.j / 2 - 1, q.s + q.j / 2 + 1]); let from = 0;
+      for (const [x0, x1] of [...X, [L, L]]) { if (x0 - from > 3) strip(B.paint, Q, N, -wd, wd, from, x0, lift.walk + 0.03, [0.3, 0.12, 0.1]); from = Math.max(from, x1); }
+    }
     for (const [s0, s1] of runs) {
       if (UK) { if (!r.o && lanes >= 2 && r.c !== 'res' && r.c !== 'liv' && r.c !== 'unc') for (let s = s0 + 1; s + 2 < s1; s += 6) strip(B.paint, Q, N, -0.06, 0.06, s, s + 2, lift.paint, WHITE); }
       else if (!r.o && lanes >= 2 && !((V || SF) && quiet)) for (const o of [-0.12, 0.12]) strip(B.paint, Q, N, o - 0.06, o + 0.06, s0, s1, lift.paint, YELLOW);   // the double yellow
@@ -452,6 +456,15 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null }
     const F = furniture(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), Y = new THREE.Vector3(0, 1, 0);
     for (const [list, geo] of [[lights, F.light], [hydrants, SF ? F.hydrantW : F.hydrant], [meters, F.meter], [bins, F.bin]]) {
       if (!list.length) continue;
+      if (SF) {   // (v1364) in cells, drawn only within 700 m: a whole city's were a million triangles too small to see
+        const G = new Map(); for (const o of list) { const k = `${Math.floor(o.x / 320)},${Math.floor(o.z / 320)}`; (G.get(k) || G.set(k, []).get(k)).push(o); }
+        for (const c of G.values()) {
+          const x = c.reduce((a, o) => a + o.x, 0) / c.length, z = c.reduce((a, o) => a + o.z, 0) / c.length, y = yAt(x, z, 0), im = new THREE.InstancedMesh(geo, F.mat, c.length), lod = new THREE.LOD();
+          c.forEach((o, i) => { q.setFromAxisAngle(Y, Math.atan2(o.sd * o.nz, -o.sd * o.nx)); im.setMatrixAt(i, m4.compose(p.set(o.x - x, yAt(o.x, o.z, lift.walk - 0.01) - y, o.z - z), q, one)); });
+          lod.position.set(x, y, z); lod.addLevel(im, 0); lod.addLevel(new THREE.Object3D(), geo === F.light ? 700 : 350); group.add(lod);
+        }
+        continue;
+      }
       const im = new THREE.InstancedMesh(geo, F.mat, list.length);
       list.forEach((o, i) => { q.setFromAxisAngle(Y, Math.atan2(o.sd * o.nz, -o.sd * o.nx)); im.setMatrixAt(i, m4.compose(p.set(o.x, yAt(o.x, o.z, lift.walk - 0.01), o.z), q, one)); });
       im.castShadow = geo === F.light; group.add(im);
