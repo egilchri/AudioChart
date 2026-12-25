@@ -134,5 +134,7 @@
   {"file": "ldn-fulham.json", "name": "Fulham, Putney and Barnes, London", "bbox": [-0.26, 51.472, -0.19, 51.4975]},
   {"file": "ldn-royal-docks.json", "name": "Canning Town, Silvertown and the Royal Docks, London", "bbox": [0.013, 51.4975, 0.08, 51.523]},
   {"file": "ldn-charlton.json", "name": "The Greenwich Peninsula and Charlton, London", "bbox": [0.013, 51.472, 0.08, 51.4975]},
-  {"file": "ldn-lewisham.json", "name": "New Cross, Brockley and Lewisham, London", "bbox": [-0.06, 51.455, 0.013, 51.472]}
+  {"file": "ldn-lewisham.json", "name": "New Cross, Brockley and Lewisham, London", "bbox": [-0.06, 51.455, 0.013, 51.472]},
+  {"file": "ldn-kew.json", "name": "Kew, Chiswick and Mortlake, London", "bbox": [-0.316, 51.468, -0.26, 51.498]},
+  {"file": "ldn-wandsworth.json", "name": "Putney, Wandsworth and Battersea, London", "bbox": [-0.24, 51.452, -0.15, 51.472]}
 ]
