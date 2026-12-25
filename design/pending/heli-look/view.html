@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"../../../www/js/lib/three/three.module.min.js"}}</script>
+<script type="module">
+// The Birdseye helicopter's cabin alone, for looking at (birdheli3d.js): show(az, pitch, fov) from the passenger's eye
+import * as THREE from 'three'; import { makeBirdHeli } from '../../../www/js/birdheli3d.js';
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setSize(innerWidth, innerHeight); R.toneMapping = THREE.ACESFilmicToneMapping; document.body.append(R.domElement);
+const S = new THREE.Scene(); S.background = new THREE.Color(0x9fc4e4); S.add(new THREE.HemisphereLight(0xdcebf7, 0x6b6f62, 1.6)); const d = new THREE.DirectionalLight(0xfff2dc, 2.2); d.position.set(-300, 500, -200); S.add(d);
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(20000, 20000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x4f6f8c })); S.add(sea);
+const P = Array.from({ length: 200 }, (_, i) => [0, -i * 40]), c = { P, step: 40, len: 7960, bridges: [], name: 'Thames' };
+const H = makeBirdHeli({ scene: S, course: c, at: s => [0, -s], turn: (a, b) => ((b - a + 540) % 360) - 180, isWater: () => true, start: 500 }); H.seat(true); for (let i = 0; i < 60; i++) H.update(0.05, {}, () => ({ where: 'River Thames', next: 'Tower Bridge', far: '650 m' }));
+const cam = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 30000), q = new THREE.Quaternion(), D = Math.PI / 180;
+window.show = (az, p, f = 72) => { cam.fov = f; cam.updateProjectionMatrix(); H.eye(cam.position); cam.quaternion.copy(H.group.quaternion).multiply(q.setFromEuler(new THREE.Euler(p * D, -az * D, 0, 'YXZ'))); R.render(S, cam); };
+show(0, -8); window.ready = true;
+</script>

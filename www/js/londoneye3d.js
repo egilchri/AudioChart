@@ -2,7 +2,8 @@
 // OpenStreetMap's building parts: a ring of stepped slabs, no spokes. Where it stands, its lean, its feet, its hub's height
 // and its rim's radii are measured from those parts; the rest is from photographs (the wheel seen from the north bank) and
 // published figures: 135 m tall, 32 capsules, a rim of three chords braced into a triangle, 64 spoke cables and 16 rotation cables to two flanges on the hub, held out over the river from one side by two tapered legs
-// at 65° and six backstays. It turns as it does, clockwise from across the river, once in 30 minutes, the capsules level.
+// at 65° and six backstays. It turns clockwise from across the river, the capsules level: once in 30 minutes really, which
+// looks like standing still, so 15 times that unless you say (v1339, asked: "can we have the ferris wheel actually turning?").
 // Fetched only for a bay with `eye` in regions3d.js. Model frame: the axle along x, +x inland; -z along the rim, north.
 import * as THREE from 'three';
 
@@ -128,6 +129,56 @@ function capsule() {
   return { solid: G.geo(), glass: geo(glass) };
 }
 
+// ── the capsule you ride in (v1338, asked: "drag the little man into a London Eye ferris wheel car and ... looking out
+// from that car"): its inside, from photographs: two broad white arches with a solid ceiling between them, a perforated
+// panel and round lights in it; glass ends, their ribs rising over a ring to meet at the arch; two rails round; a slatted oval bench; the doors
+// at the east end. Same frame and shape as capsule(); its small fittings' sizes are by eye.
+const FLOOR = -0.71, EYE = 1.6, XA = 1.35, prof = x => 1.98 * Math.max(0, 1 - Math.abs(x / 4) ** 2.7) ** 0.5;
+const halfAt = (x, y) => Math.sqrt(Math.max(0, prof(x) ** 2 - y * y));   // half its width, at x along it and y up
+// a point of the glass at an end (s: -1 west, 1 east), y up, f degrees round from straight out, in from it by `inn`
+function endAt(s, y, f, inn = 0) { const c = Math.cos(f * DEG), n = Math.sin(f * DEG); let lo = 0, hi = 4; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2, x = XA + m * c; if (x < 4 && m * Math.abs(n) < halfAt(x, y) && halfAt(x, y) > 0) lo = m; else hi = m; } lo = Math.max(0, lo - inn); return [s * (XA + lo * c), y, lo * n]; }
+function cabin() {
+  const G = gather(), W = 0xf1f2f1, F = 0x8b9298, RAILC = 0xd4d8da, line = (P, r, c, n = 6) => G.put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map(q => new THREE.Vector3(...q))), P.length * 3, r, n), new THREE.Matrix4(), c);   // (bent smoothly)
+  const span = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n), arc = (x, r, a, b, n) => span(a, b, n).map(t => [x, r * Math.sin(t * DEG), r * Math.cos(t * DEG)]);
+  const quad = (a, b, c, d, col) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3)); g.computeVertexNormals(); G.put(g, new THREE.Matrix4(), col); };
+  // the floor, its edge
+  const X = span(-90, 90, 40).map(t => 3.8 * Math.sin(t * DEG));
+  for (let i = 0; i < 40; i++) { const a = X[i], b = X[i + 1], za = halfAt(a, FLOOR), zb = halfAt(b, FLOOR); quad([a, FLOOR, -za], [a, FLOOR, za], [b, FLOOR, zb], [b, FLOOR, -zb], F); for (const s of [-1, 1]) G.rod([a, FLOOR + 0.04, s * (za - 0.03)], [b, FLOOR + 0.04, s * (zb - 0.03)], 0.055, W, 6); }
+  // the two arches, and the ceiling between them
+  const lo = -21, R = prof(XA) - 0.05;
+  for (const s of [-1, 1]) { const A = arc(0, R, lo, 180 - lo, 36); for (let i = 0; i < 36; i++) { const [, y, z] = A[i], [, v, w] = A[i + 1], k = 0.9, x0 = s * (XA - 0.17), x1 = s * (XA + 0.17); quad([x0, y * k, z * k], [x1, y * k, z * k], [x1, v * k, w * k], [x0, v * k, w * k], W); for (const x of [x0, x1]) quad([x, y * k, z * k], [x, v * k, w * k], [x, v * 1.02, w * 1.02], [x, y * 1.02, z * 1.02], 0xdfe1e1); } }
+  const C = arc(0, 1.86, 42, 138, 16), x0 = -XA + 0.15, x1 = XA - 0.15;
+  for (let i = 0; i < 16; i++) quad([x0, C[i][1], C[i][2]], [x1, C[i][1], C[i][2]], [x1, C[i + 1][1], C[i + 1][2]], [x0, C[i + 1][1], C[i + 1][2]], 0xe6e8e7);
+  for (const s of [-1, 1]) { G.rod([x0, C[0][1], s * C[0][2]], [x1, C[0][1], s * C[0][2]], 0.05, W, 6); }
+  G.box(2.1, 0.05, 1.0, 0, 1.76, 0, 0xa9adad); for (const x of [-0.7, 0, 0.7]) for (const z of [-0.33, 0.33]) G.rod([x, 1.735, z], [x, 1.72, z], 0.06, 0xf7f3e6, 14, 0.06, true);
+  for (let i = -12; i <= 12; i++) G.box(0.012, 0.01, 0.92, i * 0.08, 1.732, 0, 0x7d8283);   // (its perforations, as fine dark lines)
+  // the glass ends: the ring over the doors' height, the ribs, the rails
+  const ring = 1.34, bow = (s, y, inn, n = 24, f0 = -88, f1 = 88) => span(f0, f1, n).map(f => endAt(s, y, f, inn));
+  for (const s of [-1, 1]) {
+    line(bow(s, ring, 0.03), 0.034, W, 10);
+    for (const f of [-56, -20, 20, 56]) line([...span(FLOOR, ring, 7), ...span(ring + 0.08, 1.9, 8)].map(y => endAt(s, y, f, 0.02)), 0.026, W, 10);
+    const cut = s > 0 ? [[-88, -21], [21, 88]] : [[-88, 88]];
+    for (const [a, b] of cut) for (const [y, r] of [[0.3, 0.021], [-0.22, 0.015]]) line(bow(s, y, 0.13, 16, a, b), r, RAILC, 8);
+    for (const f of [-56, -20, 20, 56]) for (const y of [0.3, -0.22]) G.rod(endAt(s, y, f, 0.02), endAt(s, y, f, 0.13), 0.014, RAILC, 5);
+  }
+  // the doors, east: their meeting edges, their bars, the red strip across them
+  for (const f of [-1.2, 1.2]) line(span(FLOOR, ring, 10).map(y => endAt(1, y, f, 0.03)), 0.022, 0x23282c);
+  for (const f of [-18.5, 18.5]) line(span(FLOOR, ring, 10).map(y => endAt(1, y, f, 0.05)), 0.03, W);
+  for (const [a, b] of [[-17, -2.4], [2.4, 17]]) { for (const y of [0.62, -0.1]) line(bow(1, y, 0.09, 5, a, b), 0.02, RAILC, 6); line(bow(1, 0.3, 0.03, 5, a, b), 0.022, 0xb8322b, 4); }
+  // the sides between the arches: the rails, and the sill
+  for (const s of [-1, 1]) for (const [y, r, c, inn] of [[0.3, 0.021, RAILC, 0.13], [-0.22, 0.015, RAILC, 0.13]]) line(span(-XA, XA, 6).map(x => [x, y, s * (halfAt(x, y) - inn)]), r, c, 8);
+  // the bench: slats across an oval, on a dark plinth
+  const BA = 1.15, BB = 0.42, n = 30;
+  for (let i = 0; i < n; i++) { const x = -BA + (i + 0.5) * 2 * BA / n, w = BB * Math.sqrt(Math.max(0.02, 1 - (x / BA) ** 2)); G.box(2 * BA / n * 0.72, 0.05, 2 * w, x, FLOOR + 0.45, 0, i % 3 ? 0xb07a45 : 0xa36e3c); G.box(2 * BA / n * 1.02, 0.4, 1.7 * w, x, FLOOR + 0.21, 0, 0x4d4338); }
+  // the glass
+  const g = { p: [], n: [] }, NX = 28, NA = 28, ax = Array.from({ length: NX + 1 }, (_, i) => -4 * Math.cos(Math.PI * i / NX)), at = (x, a) => { const q = prof(x); return [x, q * Math.sin(a), q * Math.cos(a)]; };
+  for (let i = 0; i < NX; i++) for (let j = 0; j < NA; j++) { const a = -0.36 + j * (Math.PI + 0.72) / NA, b = -0.36 + (j + 1) * (Math.PI + 0.72) / NA; for (const [x, t] of [[ax[i], a], [ax[i + 1], a], [ax[i + 1], b], [ax[i], a], [ax[i + 1], b], [ax[i], b]]) { const P = at(x, t); g.p.push(...P); const v = new THREE.Vector3(-P[0] / 6, -P[1], -P[2]).normalize(); g.n.push(v.x, v.y, v.z); } }
+  const glass = new THREE.BufferGeometry(); glass.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3)); glass.setAttribute('normal', new THREE.Float32BufferAttribute(g.n, 3));
+  return { solid: G.geo(), glass };
+}
+// the way its end faces, on the ring, as they're marked
+function plate(text) { const c = document.createElement('canvas'); c.width = 128; c.height = 32; const x = c.getContext('2d'); x.fillStyle = '#f1f2f1'; x.fillRect(0, 0, 128, 32); x.fillStyle = '#30363b'; x.font = '600 22px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 64, 17); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.075), new THREE.MeshBasicMaterial({ map: t })); }
+
 export function makeEye({ wx, wz, lon = -0.119677, lat = 51.503342, bearing = 7.3 }) {
   const group = new THREE.Group(); group.name = 'London Eye'; group.position.set(wx(lon), 0, wz(lat)); group.rotation.y = -bearing * DEG;
   const PINK = 0xff1f8f, paint = o => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, ...o });
@@ -144,19 +195,33 @@ export function makeEye({ wx, wz, lon = -0.119677, lat = 51.503342, bearing = 7.
     for (const m of IM) { m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, HUB, 0), 72); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(m); }
     IM[1].renderOrder = 2;
   };
-  return { group, wheel,
+  // the ride (v1338): which capsule you're in, how fast the wheel's turned (1: as it does), how far that has put it ahead
+  let pod = null, rate = 15, ahead = 0, last = 0, room = null, a = 0; const none = new THREE.Matrix4().makeScale(0, 0, 0), V = new THREE.Vector3();
+  const angle = () => { const n = Date.now() / 1000; if (last && rate !== 1) ahead += (rate - 1) * Math.min(0.25, n - last) * TAU / TURN; last = n; return (n % TURN) / TURN * TAU + ahead; };
+  const mRoom = paint({ emissive: 0xfff4e6, emissiveIntensity: 0.22 }), mClear = new THREE.MeshPhongMaterial({ color: 0x9fc0cc, specular: 0xffffff, shininess: 120, transparent: true, opacity: 0.05, depthWrite: false, side: THREE.DoubleSide });
+  const podAt = (i, x = 0, y = 0, z = 0) => { const t = a + i * TAU / 32; group.updateMatrixWorld(); return group.localToWorld(V.set(x, y + HUB + RC * Math.cos(t), z + RC * Math.sin(t))); };
+  return { group, wheel, get pod() { return pod; }, get rate() { return rate; }, set rate(k) { rate = k; }, podAt, EYE: FLOOR + EYE, FLOOR, bearing, RIM: RC + 4, HUB,
+    get built() { return built; }, get turn() { return a; },
+    board(i) {   // into capsule i (null: out of it)
+      pod = i; if (i == null) { if (room) room.visible = false; return; }
+      if (!built) build();
+      if (!room) { const c = cabin(); room = new THREE.Group(); const gl = new THREE.Mesh(c.glass, mClear); gl.renderOrder = 3; room.add(new THREE.Mesh(c.solid, mRoom), gl); for (const [s, t] of [[-1, 'West'], [1, 'East']]) { const m = plate(t), P = endAt(s, 1.34, 0, 0.085); m.position.set(...P); m.rotation.y = -s * Math.PI / 2; room.add(m); } group.add(room); }
+      room.visible = true;
+    },
+    // may you stand at (x, z) in it: off the glass and the rails, and not on the bench
+    free: (x, z) => Math.abs(x) < 3.25 && Math.abs(z) < Math.min(halfAt(x, FLOOR + EYE), halfAt(x, 0.3) - 0.1) - 0.28 && (x / 1.4) ** 2 + (z / 0.66) ** 2 > 1,
     labels: [{ text: 'London Eye', x: group.position.x, y: 142, z: group.position.z, far: 2600 }],
     night(k) {   // (by day a little light of its own, so white steel in shade stays white; by night the pink it's lit)
       k = Math.min(1, k); for (const m of [mWheel, mStand]) m.emissive.set(0xdfe6ec).lerp(tint.set(PINK), k); mWheel.emissiveIntensity = 0.2 + 0.65 * k; mStand.emissiveIntensity = 0.2 + 0.02 * k;
-      mCable.emissiveIntensity = 0.45 * k; mCap.emissiveIntensity = 0.22 * k; mGlass.emissiveIntensity = 0.3 * k; mLine.color.set(CABLE).lerp(tint.set(0xb02a70), k);
+      mCable.emissiveIntensity = 0.45 * k; mCap.emissiveIntensity = 0.22 * k; mRoom.emissiveIntensity = 0.22 - 0.1 * k; mGlass.emissiveIntensity = 0.3 * k; mLine.color.set(CABLE).lerp(tint.set(0xb02a70), k);
     },
     update(cam) {
       const d = Math.hypot(group.position.x - cam.x, cam.y - HUB, group.position.z - cam.z), near = d < 14000;
       if (near && !built) build();
       group.visible = near; if (!near) return;
       mLine.opacity = 0.42 * Math.min(1, Math.max(0.15, 700 / d));
-      const a = (Date.now() / 1000 % TURN) / TURN * TAU; wheel.rotation.x = a;   // (+: the top going south, clockwise from across the river)
-      for (let i = 0; i < 32; i++) { const t = a + i * TAU / 32; M4.compose(P.set(0, HUB + RC * Math.cos(t), RC * Math.sin(t)), q0, one); IM[0].setMatrixAt(i, M4); IM[1].setMatrixAt(i, M4); }
+      a = angle(); wheel.rotation.x = a;   // (+: the top going south, clockwise from across the river)
+      for (let i = 0; i < 32; i++) { const t = a + i * TAU / 32; M4.compose(P.set(0, HUB + RC * Math.cos(t), RC * Math.sin(t)), q0, one); if (i === pod) { room.position.copy(P); IM[0].setMatrixAt(i, none); IM[1].setMatrixAt(i, none); } else { IM[0].setMatrixAt(i, M4); IM[1].setMatrixAt(i, M4); } }
       IM[0].instanceMatrix.needsUpdate = IM[1].instanceMatrix.needsUpdate = true;
     } };
 }

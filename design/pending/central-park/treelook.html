@@ -1,0 +1,15 @@
+<!doctype html><meta charset=utf8><style>body{margin:0;background:#000}</style>
+<script type="importmap">{"imports":{"three":"/www/js/lib/three/three.module.min.js"}}</script>
+<script type="module">
+// Only the park's trees, on plain grass, in Bird's-eye's own light: ?lat=&lon=&h=&az=&pitch= (quick looks at parktrees3d.js)
+import * as THREE from 'three'; import { makeParkTrees } from '/www/js/parktrees3d.js'; import { SUN } from '/www/js/weather3d.js';
+const r = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.62; document.body.append(r.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.3, 400000); scene.background = new THREE.Color(0x8fb4dc); scene.fog = new THREE.FogExp2(0xb2cbe0, 0.000075);
+scene.add(new THREE.HemisphereLight(0xe4ecf2, 0x4a5644, 1.7)); const dl = new THREE.DirectionalLight(0xfff3e0, 2.1); dl.position.copy(SUN).multiplyScalar(1000); scene.add(dl);
+const LA = 40.7745, LO = -73.9735, wx = lo => (lo - LO) * 84300, wz = la => (LA - la) * 111050, shade = { uShade: { value: null }, uShadeRect: { value: new THREE.Vector4() }, uShadeOn: { value: 0 } };
+const t0 = performance.now(), T = await makeParkTrees({ scene, renderer: r, url: '/www/data/trees/central-park', wx, wz, ground: () => 20, sun: () => dl.position, shade, aniso: 16 });
+const gm = new THREE.MeshLambertMaterial({ color: new THREE.Color().setRGB(0.10, 0.15, 0.05) }); gm.onBeforeCompile = s => { Object.assign(s.uniforms, shade); s.vertexShader = 'varying vec2 vS;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=(modelMatrix*vec4(position,1.)).xz;'); s.fragmentShader = 'varying vec2 vS;uniform sampler2D uShade;uniform vec4 uShadeRect;\n' + s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb*=mix(vec3(.42,.46,.5),vec3(1.),texture2D(uShade,(vS-uShadeRect.xy)/uShadeRect.zw).r);'); };
+const g = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), gm); g.rotation.x = -Math.PI / 2; g.position.y = 20; scene.add(g);
+window.look = (la, lo, h, az, pitch) => { cam.position.set(wx(lo), 20 + h, wz(la)); const a = az * Math.PI / 180, p = pitch * Math.PI / 180; cam.lookAt(cam.position.clone().add(new THREE.Vector3(Math.sin(a) * Math.cos(p), Math.sin(p), -Math.cos(a) * Math.cos(p)))); cam.updateMatrixWorld(); T.update(cam, true); const s = performance.now(); r.render(scene, cam); r.getContext().finish(); return JSON.stringify({ made: ready, ms: +(performance.now() - s).toFixed(1), drawn: T.drawn }); };
+const ready = Math.round(performance.now() - t0); window.T = T; window.ok = true;
+</script>

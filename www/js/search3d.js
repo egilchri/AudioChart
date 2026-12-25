@@ -14,6 +14,8 @@ function score(name, q) {
   if (q.split(' ').every(w => n.includes(w))) return 3;
   return null;
 }
+// a sight's other words ("rocks", "central park": bay3d.js sights) find it too, ahead of a name that only starts so (Rockaway)
+const rank = (r, q) => { const s = score(r.name, q), a = r.tags && ` ${norm(r.tags)} `.includes(` ${q} `) ? 0.5 : null; return s == null ? a : a == null ? s : Math.min(s, a); };
 async function loadStations() {
   if (stations || !ctx.platformsUrl) return stations || [];
   try {
@@ -65,7 +67,7 @@ function show(results, note = '') {
 async function find(text) {
   const q = norm(text), my = ++seq; clearTimeout(timer);
   if (q.length < 2) { show([]); return; }
-  const local = [...ctx.places(), ...(await loadStations())].map(r => ({ ...r, s: score(r.name, q) })).filter(r => r.s != null)
+  const local = [...ctx.places(), ...(await loadStations())].map(r => ({ ...r, s: rank(r, q) })).filter(r => r.s != null)
     .sort((a, b) => a.s - b.s || a.name.length - b.name.length);
   const seen = new Set(), uniq = local.filter(r => { const k = norm(r.name) + r.kind; if (seen.has(k)) return false; seen.add(k); return true; });
   if (my !== seq) return;

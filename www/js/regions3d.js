@@ -52,7 +52,7 @@ export const REGIONS3D = {
     name: 'San Francisco Bay', city: 'San Francisco', short: 'SF Bay',
     origin: [-122.35, 37.8],
     heliport: { name: 'San Francisco International', lon: -122.3752, lat: 37.6261 },
-    airports: ['sfo'], rail: 'sf-bay', roads: 'sf-bay',   // (v1128: her freeways, for their traffic: www/data/roads/)
+    airports: ['sfo'], rail: 'sf-bay', railTrips: true, roads: 'sf-bay',   // (v1128: her freeways, for their traffic: www/data/roads/)
       // (v1116: her railway tracks, for the live trains: www/data/rail/)
    // (v1111: her runways, taxiways, lights, jet bridges, tower: www/data/airports/, airport3d.js)   // (where the Flyover's helicopter takes off: v1049; v1050: on the north ramp, by the big hangar, not the runways)
     // (v1118: north up the SMART line to Windsor, for her trains and the towns along her; the overview's photo in pieces,
@@ -64,6 +64,8 @@ export const REGIONS3D = {
     belowSea: true,   // (Suisun Marsh's and the reclaimed baylands' ground below sea level: terrain3d.js readDem)
     whole: { lon: -122.33, lat: 37.78, dist: 55000 },
     hero: { lon: -122.393, lat: 37.791, dist: 4300, az: 248, tilt: 74 },   // (v1165: the opening shot: downtown's towers and the Bay Bridge from over the bay)
+    course: true,   // (v1347: the Birdseye helicopter's, over the water: www/data/rivers/, tours3d.js)
+    landmarks: 'sf',   // (v1343: the Ferry Building, the Transamerica Pyramid, Coit Tower, Salesforce Tower: sflandmarks3d.js)
     chartWater: [-122.62, 37.42, -122.0, 38.17],   // (v1020: the chart's land tells water from land here; bay3d.js)
     trees: 'broadleaf',   // (v1032: a city's street and park trees, not Maine's spruce; bay3d.js)
     tz: 'America/Los_Angeles',
@@ -97,6 +99,20 @@ export const REGIONS3D = {
     hero: { lon: -74.017, lat: 40.706, dist: 4200, az: 42, tilt: 75 },   // (v1165: the opening shot: Lower Manhattan's towers from over the Upper Bay, Liberty before them)
     streets: true,   // (v1193: its streets in asphalt, sidewalks and markings, round the building areas: www/data/streets/, design/streets; streets3d.js)
     cliffs: true,   // (v1191: the Palisades, from OSM's natural=cliff: www/data/cliffs/, design/cliffs; bay3d.js)
+    // (sights 🔍 Search flies to, close: [name, kind, lat, lon, distance m, looking °]; "how do I find the rocks?")
+    sights: [['Umpire Rock (Rat Rock)', 'Central Park rock', 40.76917, -73.97775, 130, 330], ['The Hernshead', 'Central Park rock', 40.77753, -73.97279, 130, 300], ['Summit Rock', 'Central Park rock', 40.78314, -73.97004, 160, 330],
+      ['Vista Rock (Belvedere Castle)', 'Central Park rock', 40.77941, -73.96907, 170, 180], ['Overlook Rock', 'Central Park rock', 40.76627, -73.97311, 120, 330], ['Crime Busters Rock', 'Central Park rock', 40.76783, -73.97561, 120, 330],
+      ["Children's Rock", 'Central Park rock', 40.76994, -73.96962, 120, 300], ['Great Hill', 'Central Park rock', 40.79694, -73.95889, 220, 330], ['Worthless Boulder', 'Central Park rock', 40.79831, -73.95476, 110, 330],
+      ['The Reservoir (Jacqueline Kennedy Onassis)', 'Central Park', 40.7835, -73.9625, 420, 15], ['Harlem Meer', 'Central Park', 40.7965, -73.9520, 260, 200],
+      ['North Woods', 'Central Park', 40.7984, -73.9556, 300, 200], ['The Mall and Literary Walk', 'Central Park', 40.7717, -73.9719, 260, 20], ['The Ramble', 'Central Park', 40.7776, -73.9697, 350, 330], ['Bow Bridge', 'Central Park', 40.77576, -73.97177, 120, 60], ['The Lake', 'Central Park', 40.7763, -73.9721, 500, 330]],
+    parkTrees: 'central-park',   // (its trees, each where the lidar has it: www/data/trees/; parktrees3d.js)
+    parkWater: 'central-park',   // (its lakes and ponds: www/data/parkwater/, design/parks/build_waters.py; parkwater3d.js)
+    noTrees: [[[-74.04723, 40.69105], [-74.04592, 40.69105], [-74.04529, 40.69085], [-74.04525, 40.69046], [-74.04592, 40.69032], [-74.04607, 40.69013], [-74.04592, 40.68984], [-74.04612, 40.68936], [-74.04718, 40.69039]], [[-74.04573, 40.69026], [-74.04522, 40.6905], [-74.04459, 40.6898], [-74.0451, 40.68949]], [[-74.04539, 40.68955], [-74.04466, 40.6899], [-74.0435, 40.68966], [-74.04348, 40.68925], [-74.04365, 40.6887], [-74.04438, 40.6885], [-74.04551, 40.68903]],
+      [[-74.04033, 40.69902], [-74.0404, 40.69945], [-74.0398, 40.69973], [-74.03873, 40.69892], [-74.0392, 40.69857], [-74.03967, 40.69847], [-74.04007, 40.69872]], [[-74.03883, 40.69951], [-74.0386, 40.69963], [-74.03827, 40.69961], [-74.03773, 40.69933], [-74.0381, 40.69902], [-74.03823, 40.69837], [-74.039, 40.69842], [-74.0385, 40.69905], [-74.0388, 40.6992]], [[-74.04297, 40.699], [-74.04127, 40.70034], [-74.04073, 40.70024], [-74.03993, 40.70089], [-74.03867, 40.70001], [-74.03927, 40.69953], [-74.03967, 40.70029], [-74.04033, 40.69994], [-74.04093, 40.69988], [-74.0418, 40.69928], [-74.0427, 40.69882]], [[-74.0412, 40.69958], [-74.041, 40.69968], [-74.03913, 40.69827], [-74.03933, 40.69814]], [[-74.04247, 40.69822], [-74.04207, 40.69852], [-74.04147, 40.69796], [-74.04067, 40.69791], [-74.0402, 40.69781], [-74.03993, 40.69771], [-74.041, 40.697], [-74.04117, 40.69708], [-74.04187, 40.69763]]],   // (open ground, off the State's aerial photographs, v1359: Liberty Island's circle, mall, and fort with its lawn; Ellis Island's forecourt, round lawn and point, paved lots, slipside walk and south lawn)
+    landmarks: 'nyc',   // (the Intrepid and the towers the helicopter tours pass: nyclandmarks3d.js)
+    river: 'tour',   // (the East River, for the Birdseye helicopter and the drone: www/data/rivers/, tours3d.js; its ships steer as they always have)
+    parkBridges: true,   // (v1346: Bow Bridge, parkbridges3d.js)
+    parkRocks: 'central-park',   // (Central Park's outcrops, from lidar and photos: www/data/rocks/, design/parks; parkrocks3d.js)
     rail: 'new-york-harbor',   // (v1154: the subway, PATH, the LIRR, Metro-North and NJ Transit's tracks, tunnels marked; the MTA's live trains)
     armchair: true,   // (v1044: no chart in AudioChart; Bird's-eye leaves out what leads to one: bay3d.js)
   },
@@ -115,6 +131,8 @@ export const REGIONS3D = {
     hero: { lon: -71.054, lat: 42.356, dist: 3600, az: 300, tilt: 74 },   // (v1165: the opening shot: downtown from over the harbor)
     belowSea: true, dryPits: 40000,   // (the Pike's trench and the filled Back Bay and South End read at or under sea level: land, not water; bay3d.js)
     chartWater: [-71.12, 42.2, -70.75, 42.48],   // (the chart's land tells the flats from the land: bay3d.js)
+    landmarks: 'boston',   // (the State House, the Custom House Tower, the USS Constitution: bostonlandmarks3d.js)
+    clear: [[-71.0973, 42.3466, 105], [-71.063576, 42.357894, 28]],   // (no trees on the State House's front lawn, nor on the outfield at Fenway Park: the photo's grass read as woods; bay3d.js)
     trees: 'broadleaf',
     tz: 'America/New_York',
     armchair: true,
@@ -136,6 +154,7 @@ export const REGIONS3D = {
     credit: 'Elevation © Crown copyright, Ordnance Survey (Terrain 50, OGL) · Photos Sentinel-2 cloudless 2024 by EOX (contains modified Copernicus Sentinel data) · Water © OpenStreetMap contributors · Powered by TfL Open Data (contains OS data © Crown copyright and database rights)',
     streets: true,   // (v1318: OpenStreetMap's, STYLE=uk)
     rail: 'london', railFeed: 'tube',   // (v1322: the Tube's tracks, and its trains from TfL: tube3d.js)
+    paved: true,   // (v1357: her ground between the buildings, terrain3d.js cityShader; her banks, londonbanks3d.js)
     river: true,   // (v1329: her boats carried on round its bends)
     moored: 'london',   // (v1321: www/data/moored/, mooredships3d.js)
     eye: true,   // (v1331: the London Eye, londoneye3d.js)

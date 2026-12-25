@@ -11,7 +11,9 @@
 import * as THREE from 'three';
 import { Water } from './lib/three/Water.js';
 import { makeWakes } from './wake3d.js';
-import { PHOTO_SOURCES, REGION3D, LON0, LAT0, MX, MY, wx, wz, readDem, readTopobathy, photo, finePhoto, DETAIL, detailPhoto, showDetail, addCanopy, gridMesh, cliffDem, photoMat, shoreShader, shoreRocks, buildTown, disposeGroup, spruce, broadleaf, TOWN_NIGHT } from './terrain3d.js';
+import { PHOTO_SOURCES, REGION3D, LON0, LAT0, MX, MY, wx, wz, readDem, readTopobathy, photo, finePhoto, DETAIL, detailPhoto, showDetail, addCanopyAway, photoTexture, gridMesh, gridMeshJob, cliffDemJob, photoMat, shoreShader, shoreRocks, buildTown, buildTownJob, disposeGroup, spruce, broadleaf, TOWN_NIGHT, cityShader } from './terrain3d.js';
+import { sliced, Floats } from './slice.js';
+import { ask } from './groundwork.js';   // (long work in short slices, so the page never holds still for it)
 import { sunPos, SUN, makeSky, makeEnv, glowSprite, flashFor, flashOn, sectorColour, weatherPanel, startConditions, makeTrimmer, cycleLook } from './weather3d.js';
 import { makeSailboat, fleetType } from './sailboat3d.js';
 import { makeAngelique, makeBowdoin } from './angelique3d.js';
@@ -67,7 +69,10 @@ const EXAG_KEY = 'audiochart-emptybay-exag';
 let EXAG = 4; try { EXAG = clampNum(Number(localStorage.getItem(EXAG_KEY)) || 4, 1, 10); } catch (_) {}
 function clampNum(v, a, b) { return Math.max(a, Math.min(b, v)); }
 const yOf = EMPTY ? (h => h < 0 ? h * EXAG : h) : null;
-const demFor = (w, s, e, n, fine) => EMPTY ? readTopobathy(w, s, e, n, fine ? 0.0001 : 0.0012) : readDem(w, s, e, n, fine ? 0 : 3, !!REGIONS3D[REGION3D].belowSea).then(chartWater).then(mooredWater);
+const demFor = (w, s, e, n, fine) => EMPTY ? readTopobathy(w, s, e, n, fine ? 0.0001 : 0.0012) : readDem(w, s, e, n, fine ? 0 : 3, !!REGIONS3D[REGION3D].belowSea).then(chartWater).then(mooredWater).then(pondGround);
+// (a park's lakes and ponds, v1344: the ground round them never under their level; parkwater3d.js)
+const pondsP = REGIONS3D[REGION3D].parkWater && !EMPTY && !NYCLIVE ? Promise.all([import('./parkwater3d.js'), getJSON(`./data/parkwater/${REGIONS3D[REGION3D].parkWater}.json`)]).catch(err => { console.warn('[bay3d] park water', err); return null; }) : null;
+const pondGround = async g => { const P = pondsP && await pondsP; return P ? P[0].levelGround(g, P[1]) : g; };
 const lonOf = x => x / MX + LON0, latOf = z => -z / MY + LAT0;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DEG = Math.PI / 180;
@@ -114,6 +119,7 @@ const destOf = a => AC ? AC.destOf(a) : null, originOf = a => AC ? AC.originOf(a
 const OVERVIEW = REG.overview;
 const BROADLEAF = REG.trees === 'broadleaf';   // (v1032: a city's trees, and only plainly green cells; terrain3d.js addCanopy)
 const BAY = REG.bay;
+for (const [lon, lat, r] of REG.clear || []) CLEARINGS.push({ x: wx(lon), z: wz(lat), r });   // (a region's own places with no trees: Fenway Park)
 const WHOLE = { ...REG.whole, tilt: 40 * DEG, az: 0 };
 const MIN_DIST = 120, MAX_DIST = 140000;
 // The chart's water (v1020, SF Bay): USGS's elevation sets the Bay's inland water (the Oakland Estuary, the
@@ -122,7 +128,6 @@ const MIN_DIST = 120, MAX_DIST = 140000;
 // build's land.geojson) is water.
 // (v1191) a region's cliffs (regions3d.js cliffs; design/cliffs): the close-up ground steepened along them, faced with rock
 const cliffsP = REG.cliffs && !EMPTY ? getJSON(`./data/cliffs/${RID}.json`).catch(() => null) : null;
-const chartLandP = REG.chartWater && !EMPTY ? getJSON(`./data/regions/${RID}/land.geojson`).catch(() => null) : null;
 // (v1321) the moored ships (regions3d.js moored): London's ground is 14 by 23 m a cell, so its small docks (St Mary Overie's,
 // the Golden Hinde's) and the river's edge had ground over ships afloat. The cells under each are water.
 const mooredP = REG.moored && !EMPTY ? getJSON(`./data/moored/${REG.moored}.json`).catch(err => { console.warn('[bay3d] moored ships', err); return null; }) : null;
@@ -139,45 +144,11 @@ async function mooredWater(g) {
   }
   return g;
 }
+// (in a worker, groundwork.js: done here it held the page for seconds a tile)
 async function chartWater(g) {
-  const fc = await chartLandP; if (!fc?.features?.length || typeof OffscreenCanvas === 'undefined') return g;
-  const [bw, bs, be, bn] = REG.chartWater, cv = new OffscreenCanvas(g.w, g.h), cx = cv.getContext('2d');
-  cx.fillStyle = '#fff';
-  for (const f of fc.features) for (const poly of f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates) {
-    cx.beginPath();
-    for (const ring of poly) ring.forEach(([lo, la], i) => { const x = (lo - g.west) / g.dx, y = (g.north - la) / g.dy; if (i) cx.lineTo(x, y); else cx.moveTo(x, y); });
-    cx.fill('evenodd');
-  }
-  const px = cx.getImageData(0, 0, g.w, g.h).data;
-  for (let r = 0; r < g.h; r++) {
-    const lat = g.north - (r + 0.5) * g.dy; if (lat < bs || lat > bn) continue;
-    for (let c = 0; c < g.w; c++) {
-      const i = r * g.w + c, lon = g.west + (c + 0.5) * g.dx;
-      if (lon >= bw && lon <= be && g.elev[i] > -3 && g.elev[i] < 1.5 && px[i * 4 + 3] < 128) g.elev[i] = -3;
-    }
-  }
-  if (REG.dryPits) dryPits(g, REG.dryPits);
-  return g;
+  if (!REG.chartWater || EMPTY) return g;
+  g.elev = (await ask({ water: { url: new URL(`./data/regions/${RID}/land.geojson`, location.href).href, box: REG.chartWater, pits: REG.dryPits || 0 }, g })).elev; return g;
 }
-// (v1138, Boston) "water" that's a hollow in the land: the Pike's trench and the city's filled ground read at sea level
-// in 3DEP, as water does, and came out as blue blotches across the South End. Each patch of water closed in by land
-// (not touching the grid's edge) smaller than maxM2 square metres is land again; a real pond that small shows in the
-// photo as itself.
-function dryPits(g, maxM2) {
-  const { w, h, elev } = g, cellM2 = g.dx * 111320 * Math.cos((g.north - g.dy * h / 2) * Math.PI / 180) * g.dy * 111120, maxN = maxM2 / cellM2;
-  const seen = new Uint8Array(w * h), stack = [], comp = [];
-  for (let s = 0; s < w * h; s++) {
-    if (seen[s] || elev[s] !== -3) continue;
-    let edge = false; comp.length = 0; stack.push(s); seen[s] = 1;
-    while (stack.length) {
-      const i = stack.pop(); comp.push(i); const x = i % w, y = (i - x) / w;
-      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) edge = true;
-      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1]) if (j >= 0 && !seen[j] && elev[j] === -3) { seen[j] = 1; stack.push(j); }
-    }
-    if (!edge && comp.length < maxN) for (const i of comp) elev[i] = 0.8;
-  }
-}
-
 // The bay's name on the page, and the switch between the bays (v992): another bay is a fresh page (its own world
 // frame, terrain and traffic), so the switch reloads with ?region=, keeping the embed, Empty Bay and route, and
 // remembers the choice for next time.
@@ -229,10 +200,27 @@ async function getJSON(url) { const r = await fetch(url); if (!r.ok) throw new E
 async function main() {
 // ── Renderer, scene, light ──
 const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
-renderer.setPixelRatio(Math.min(1.25, devicePixelRatio));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.62;   // (v1168: a little brighter, 0.55 before)
 const sceneEl = document.getElementById('scene');
+// How finely the scene is drawn (v1350, reported: "It's not very crisp, and it's like I'm looking through a screen door"): it
+// was never more than 1.25 dots a CSS pixel (v844), half what a Retina screen has with the page zoomed in. Now the screen's own,
+// up to 2.5 and 8 million dots in all. Where that makes the picture jerk, half as many dots, then a quarter; if fewer don't
+// help (it's the processor that's busy, not the graphics), back it goes. Phones and tablets stay at 1.25, for their batteries.
+const crisp = { k: 0, dpr: 0, w: 0, h: 0, gaps: [], last: 0, slow: 0, tried: null, wait: 0, since: 0, touch: matchMedia('(pointer: coarse)').matches };
+const crispAt = k => { const top = Math.min(crisp.touch ? 1.25 : 2.5, devicePixelRatio, Math.max(1, Math.sqrt(8e6 / Math.max(1, sceneEl.clientWidth * sceneEl.clientHeight)))); return Math.max(Math.min(1.25, top), top / Math.SQRT2 ** k); };
+function setCrisp(k = crisp.k) { crisp.k = k; crisp.dpr = devicePixelRatio; crisp.gaps.length = 0; const r = crispAt(k); if (Math.abs(renderer.getPixelRatio() - r) > 0.01) renderer.setPixelRatio(r); }
+function stepCrisp(moving) {   // (each frame, just before it's drawn; judged only on frames drawn at full rate)
+  const C = crisp, now = performance.now(), gap = now - C.last; C.last = now;
+  if (devicePixelRatio !== C.dpr) setCrisp();   // (zoomed, or moved to another screen)
+  if (!moving || gap > 250) return;
+  C.gaps.push(gap); if (C.gaps.length < 90) return;
+  const m = C.gaps.sort((a, b) => a - b)[45]; C.gaps.length = 0;
+  if (C.tried) { const T = C.tried; C.tried = null; C.slow = 0; if (m > T.m * 0.85) { C.wait = now + 300000; setCrisp(T.k); } return; }
+  if (m > 30) { if (now > C.wait && crispAt(C.k + 1) < crispAt(C.k) - 0.01 && ++C.slow >= 2) { C.tried = { k: C.k, m }; C.since = now; setCrisp(C.k + 1); } }
+  else { C.slow = 0; if (C.k && m < 18 && now - C.since > 180000) { C.since = now; setCrisp(C.k - 1); } }   // (quick again: finer, three minutes on)
+}
+window.__crisp = crisp;   // (testing)
 sceneEl.appendChild(renderer.domElement);
 const ANISO = renderer.capabilities.getMaxAnisotropy();
 const scene = new THREE.Scene();
@@ -283,10 +271,41 @@ function updateDetail() {
   if (k === DET.key || DET.busy || performance.now() - DET.still < 700) return;
   DET.busy = true; DET.key = k;
   const lon = cx / MX + LON0, lat = LAT0 - cz / MY, hw = S / 2 / MX, hh = S / 2 / MY;
-  finePhoto(lon - hw, lat - hh, lon + hw, lat + hh, Math.min(3200, Math.round(S / 0.15))).then(ph => {   // (v1261: Maine's own 15 cm photos where they fly, else NAIP's 60 cm)
-    if (DET.key !== k) { ph.img.close?.(); return; }
+  finePhoto(lon - hw, lat - hh, lon + hw, lat + hh, Math.min(3200, Math.round(S / 0.15)), true).then(async ph => {   // (v1261: Maine's own 15 cm photos where they fly, else NAIP's 60 cm)
+    if (ph.blob && DET.key === k) ph.tex = await photoTexture(ph, renderer, ANISO, -2e5);
+    if (DET.key !== k) { ph.img?.close?.(); ph.tex?.dispose(); return; }
     showDetail(ph, ANISO); updateCredit();
   }).catch(err => { console.warn('[bay3d] detail photo', err?.name || err); DET.key = ''; }).finally(() => { DET.busy = false; });
+}
+// (v1340) and a park's trees keep the sun off it: how much gets down through them, from parktrees3d.js (off till it is in)
+const SHADE = { uShade: { value: new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1) }, uShadeRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uShadeOn: { value: 0 } }; SHADE.uShade.value.needsUpdate = true;
+const POND = { uPond: { value: null }, uPondRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uPondOn: { value: 0 } };   // (its lakes: parkwater3d.js's, once it's in)
+pondsP?.then(P => { if (P) Object.assign(POND, P[0].POND); });
+function treeShade(mat, rock = false) {
+  if (!REG.parkTrees) return mat;
+  const was = mat.onBeforeCompile, key = mat.customProgramCacheKey;
+  mat.onBeforeCompile = (sh, r) => {
+    was.call(mat, sh, r); Object.assign(sh.uniforms, SHADE, POND);
+    sh.vertexShader = 'varying vec2 vShW;\nvarying float vShY;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vShW = (modelMatrix * vec4(transformed, 1.0)).xz; vShY = (modelMatrix * vec4(transformed, 1.0)).y;');
+    sh.fragmentShader = 'uniform sampler2D uPond;\nuniform vec4 uPondRect;\nuniform float uPondOn;\nvarying float vShY;\nuniform sampler2D uShade;\nuniform vec4 uShadeRect;\nuniform float uShadeOn;\nvarying vec2 vShW;\nfloat shH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\nfloat shN(vec2 p) { p = mod(p, 4096.0); vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(shH(i), shH(i + vec2(1, 0)), f.x), mix(shH(i + vec2(0, 1)), shH(i + 1.0), f.x), f.y); }\n' + sh.fragmentShader.replace('#include <map_fragment>', `vec2 pond_ = vec2(-8.0, 0.0); if (uPondOn > 0.0) { vec2 pu = (vShW - uPondRect.xy) / uPondRect.zw; if (pu.x > 0.0 && pu.x < 1.0 && pu.y > 0.0 && pu.y < 1.0) pond_ = texture2D(uPond, pu).rg; if (pond_.r > 1.6 || pond_.r > 0.1 + 0.95 * shN(vShW * 0.75) + 0.3 * shN(vShW * 5.0)) { ${rock ? 'if (vShY < pond_.g + 0.35) ' : ''}discard; } }   // (a ragged edge, not the map's straight one)
+  #include <map_fragment>\n  vec3 leafOn = diffuseColor.rgb;`).replace('#include <color_fragment>', `#include <color_fragment>
+  if (uShadeOn > 0.0) { vec2 su = (vShW - uShadeRect.xy) / uShadeRect.zw; if (su.x > 0.0 && su.x < 1.0 && su.y > 0.0 && su.y < 1.0) {
+    vec2 sh_ = texture2D(uShade, su).rg; float lit = sh_.r;
+    // (the photo's own tree shadows, all but black: up to shaded grass, the shade being ours now)
+    float dk = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(diffuseColor.rgb + vec3(0.030, 0.042, 0.018), diffuseColor.rgb, smoothstep(0.0, 0.05, dk));
+    // (the close-up photo is early spring's, bare earth; the one under it is summer's: where that is green, grass, as light and
+    // dark as the close-up has it; the close-up's paths, pale, stay)
+    if (uDetOn > 0.0) { float lm = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), gn = smoothstep(1.17, 1.42, leafOn.g / max(0.004, max(leafOn.r, leafOn.b))); gn = max(max(gn, 1.0 - smoothstep(0.015, 0.04, dot(leafOn, vec3(0.2126, 0.7152, 0.0722)))), 0.75 * smoothstep(0.5, 0.9, sh_.g)) * (1.0 - smoothstep(0.24, 0.38, lm));
+      diffuseColor.rgb = mix(diffuseColor.rgb, (0.42 * lm + 0.078) * mix(vec3(0.80, 1.12, 0.34), vec3(0.95, 1.05, 0.45), shN(vShW * 0.13)), gn); }
+    // flecks of sun under the crowns, and close by, grass instead of the photo's blur (not on what the photo has grey or tan)
+    float far_ = length(vViewPosition), gr = smoothstep(1.02, 1.25, diffuseColor.g / max(0.004, max(diffuseColor.r, diffuseColor.b)));
+    float fl = shN(vShW * 1.1) * 0.6 + shN(vShW * 3.1 + 7.0) * 0.4; lit = clamp(lit + smoothstep(0.60, 0.72, fl) * 0.7 * (1.0 - lit) * step(0.3, sh_.g) * (1.0 - smoothstep(40.0, 120.0, far_)), 0.0, 1.0);
+    float bl = shN(vShW * 23.0) * 0.45 + shN(vShW * vec2(61.0, 57.0)) * 0.55, nr = 1.0 - smoothstep(6.0, 45.0, far_); diffuseColor.rgb *= 1.0 + nr * mix(0.35, 1.1, gr) * (bl - 0.5) + (1.0 - smoothstep(30.0, 160.0, far_)) * 0.5 * (shN(vShW * 0.7) * 0.5 + shN(vShW * 4.3) * 0.5 - 0.5);
+    diffuseColor.rgb *= mix(vec3(0.58, 0.62, 0.66), vec3(1.0), lit); } }
+  if (pond_.r > -4.0 && uPondOn > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, ${rock ? 'diffuseColor.rgb * 0.45' : 'vec3(0.050, 0.047, 0.030)'}, (1.0 - smoothstep(0.35, 1.1, vShY - pond_.g)) * smoothstep(-2.0, 0.3, pond_.r) * 0.6);   // (the wet margin)`);
+  };
+  mat.customProgramCacheKey = () => key.call(mat) + '+shade' + (rock ? 'r' : '');
+  return mat;
 }
 function ownPhoto(mat) {
   const was = mat.onBeforeCompile, key = mat.customProgramCacheKey;
@@ -322,6 +341,7 @@ function graded(mat) {
   mat.customProgramCacheKey = () => 'graded';
   return mat;
 }
+const paved = mat => REG.paved ? cityShader(mat) : mat;   // (after seabed: graded() starts the shader's changes afresh)
 function seabed(mat) {
   if (!EMPTY) return graded(mat);
   mat.onBeforeCompile = sh => {
@@ -448,6 +468,12 @@ const flyKey = k => ({ w: 'Up', W: 'Up', PageUp: 'Up', s: 'Down', S: 'Down', Pag
 function stepFly(dt) {
   const G = ground, has = k => walkKeys.has(k) ? 1 : 0, ease = Math.min(1, dt * 3), top = FLY_SPEEDS[G.speed.fly] * (walkKeys.shiftHeld ? 2 : 1);
   const V = G.v ||= { go: 0, up: 0, turn: 0 };
+  if (G.out) {   // (v1341) gliding out of a capsule of the London Eye, clear of the wheel, before she's yours
+    const O = G.out; O.t = Math.min(1, O.t + dt / 2); const k = O.t * O.t * (3 - 2 * O.t);
+    eye.lon = lonOf(O.x + O.dx * k); eye.lat = latOf(O.z + O.dz * k); G.flyY = O.y; G.flyH = O.y - Math.max(0, heightAt(eye.lon, eye.lat) || 0);
+    if (O.t >= 1) { G.out = null; if (O.river) followRiver(); } return;
+  }
+  if (G.river) { stepRiver(dt); return; }
   V.go += ((has('ArrowUp') - has('ArrowDown')) * top - V.go) * ease; V.turn += ((has('ArrowRight') - has('ArrowLeft')) * 60 - V.turn) * Math.min(1, dt * 6);
   V.up += ((has('Up') - has('Down')) * clamp(G.flyH * 0.6, 3, 90) - V.up) * Math.min(1, dt * 5);   // (finer near the water)
   if (Math.abs(V.go) < 0.05) V.go = 0; if (Math.abs(V.turn) < 0.1) V.turn = 0; if (Math.abs(V.up) < 0.03) V.up = 0;
@@ -461,7 +487,176 @@ function stepFly(dt) {
   eye.lon = lonOf(nx); eye.lat = latOf(nz); G.flyY = y; G.flyH = y - surf(nx, nz);
   if (performance.now() - (G.synced || 0) > 250) { G.synced = performance.now(); G.sync?.(); }
 }
-function setGroundSpeed(d) { if (!ground) return; const m = ground.mode; ground.speed[m] = clamp(ground.speed[m] + d, 0, (m === 'fly' ? FLY_SPEEDS : GROUND_SPEEDS).length - 1); ground.sync?.(); }
+// ── Following the river (v1341, asked: "a helicopter to fly along the river. Or a drone. The point is, it should be easy to
+// stay on the river") ── the drone flies the Thames's course by herself (data/rivers/, OpenStreetMap's line, Kew to Erith),
+// round its bends and up over its bridges; you choose the speed, the height, where to look, and which bank to keep to. ↓ turns
+// her round. ground.river: { s: metres along it, v: her speed along it, dir, side: metres to her right of its middle, y: the height
+// you've asked for, az: her heading, ex, ez: what's left of the way in to it }
+let course = null;
+const makeCourse = (J, open) => ({ name: J.name, reaches: J.reaches, open, side: J.side, step: J.step, bridges: J.bridges, ground: J.ground, clear: J.clear, P: J.pts.map(([lon, lat]) => [wx(lon), wz(lat)]), len: (J.pts.length - 1) * J.step });
+// (v1347) San Francisco's isn't a river's (`course: true`): the helicopter's alone, over open water, and no more than `side` to
+// either side of it, clear of the bridges' towers
+if ((REG.river || REG.course) && !EMPTY) fetch(`./data/rivers/${RID}.json`).then(r => r.ok ? r.json() : null).then(J => { if (J) { course = makeCourse(J, !REG.river); birdInit(); } }).catch(err => console.warn('[bay3d] river', err));
+const courseAt = (s, C = course) => { const i = clamp(s / C.step, 0, C.P.length - 1.001), k = Math.floor(i), f = i - k, a = C.P[k], b = C.P[k + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
+const courseAz = (s, dir, C = course) => { const a = courseAt(s - 45 * dir, C), b = courseAt(s + 45 * dir, C); return (Math.atan2(b[0] - a[0], -(b[1] - a[1])) / DEG + 360) % 360; };
+const turnTo = (a, b) => ((b - a + 540) % 360) - 180;   // (from bearing a to b, the short way)
+function courseNear(x, z, C = course) { let best = 0, bd = Infinity; if (C) C.P.forEach((p, i) => { const d = Math.hypot(p[0] - x, p[1] - z); if (d < bd) { bd = d; best = i; } }); return { s: best * (C?.step || 0), d: bd }; }
+function followRiver() {
+  const G = ground; if (!course || course.open || !G || G.mode !== 'fly' || !eye) return false;
+  const x = wx(eye.lon), z = wz(eye.lat), s = clamp(courseNear(x, z).s, 60, course.len - 60), p = courseAt(s), dir = Math.abs(turnTo(eye.az, courseAz(s, 1))) <= 90 ? 1 : -1;
+  G.v ||= { go: 0, up: 0, turn: 0 }; G.out = null; walkKeys.clear();
+  G.river = { s, dir, v: 0, side: 0, az: eye.az, y: G.flyY ?? G.flyH, ex: x - p[0], ez: z - p[1], down: false }; G.sync?.(); return true;
+}
+function stepRiver(dt) {
+  const G = ground, R = G.river, V = G.v, has = k => walkKeys.has(k) ? 1 : 0, top = FLY_SPEEDS[G.speed.fly] * (walkKeys.shiftHeld || has('ArrowUp') ? 2 : 1);
+  if (has('ArrowDown') && !R.down) { R.dir = -R.dir; R.side = -R.side; } R.down = !!has('ArrowDown');
+  if (R.s <= 60) R.dir = 1; else if (R.s >= course.len - 60) R.dir = -1;   // (the end of it: about)
+  R.v += (R.dir * top - R.v) * Math.min(1, dt * 1.2); R.s = clamp(R.s + R.v * dt, 50, course.len - 50); V.go = Math.abs(R.v);
+  const h = turnTo(R.az, courseAz(R.s, R.dir)), st = clamp(h * Math.min(1, dt * 1.8), -75 * dt, 75 * dt);
+  R.az = (R.az + st + 360) % 360; eye.az = (eye.az + st + 360) % 360; V.turn += (clamp(st / Math.max(dt, 0.001), -60, 60) - V.turn) * Math.min(1, dt * 4);   // (you go round with her, still looking to the side you'd turned to)
+  // to one bank or the other, as far as there's 25 m of water beyond her
+  const [cx, cz] = courseAt(R.s), a = courseAz(R.s, R.dir) * DEG, rx = Math.cos(a), rz = Math.sin(a), wet = o => { const q = o + Math.sign(o) * 25; return isWater(cx + rx * q, cz + rz * q); };
+  const want = R.side + (has('ArrowRight') - has('ArrowLeft')) * clamp(V.go, 12, 40) * dt; if (Math.abs(want) < Math.abs(R.side) || wet(want)) R.side = want;
+  if (R.side && !wet(R.side)) R.side -= Math.sign(R.side) * Math.min(Math.abs(R.side), Math.max(20, V.go) * dt);
+  const k = Math.exp(-dt / 1.6); R.ex *= k; R.ez *= k;
+  const x = cx + rx * R.side + R.ex, z = cz + rz * R.side + R.ez;
+  V.up += ((has('Up') - has('Down')) * clamp(R.y * 0.6, 3, 90) - V.up) * Math.min(1, dt * 5); R.y = clamp(R.y + V.up * dt, FLY_MIN, FLY_MAX);
+  let floor = 0; for (const [at, c] of course.bridges) { const d = Math.abs(R.s - at); if (d < 260) { const u = clamp((260 - d) / 200, 0, 1); floor = Math.max(floor, c * u * u * (3 - 2 * u)); } }   // (up over a bridge, and down again)
+  eye.lon = lonOf(x); eye.lat = latOf(z); G.flyY = Math.max(R.y, floor); G.flyH = G.flyY - Math.max(0, heightAt(eye.lon, eye.lat) || 0);
+  if (performance.now() - (G.synced || 0) > 250) { G.synced = performance.now(); G.sync?.(); }
+}
+const reachAt = (s, C = course) => C.reaches?.filter(q => s >= q[0]).pop()?.[1];   // (v1349) which river, where her course takes in more than one: New York's
+const nextBridge = R => { let b = null; for (const q of course.bridges) if ((q[0] - R.s) * R.dir > 0 && (!b || Math.abs(q[0] - R.s) < Math.abs(b[0] - R.s))) b = q; return b; };
+// ── The Birdseye helicopter (v1345, asked: "Add a helicopter I can see flying along the river. And of course, the ability to sit
+// in the passenger seat") ── birdheli3d.js: up and down the course all the time. A tap on her, or 🚁 Tours, and you fly
+// alongside; the little man dropped on her sits you beside the pilot. eye.heli { seat, far }; tours: tours3d.js.
+// (v1354, asked: "Can we have 2 or 3 helicopters simultaneously, so we can visually choose which one to hitch a ride on?") birds: all of
+// them, each flying one tour to and fro in her own colour; bird: the one you're with, or were last.
+const BIRD_COLS = [['Red', 0xc8202a], ['Blue', 0x1f5fb5], ['Yellow', 0xe5a812], ['Green', 0x2c8f45]];
+let birds = [];   // (b.C: the course she flies, b.lo, b.hi: how much of it)
+let bird = null, birdTour = null, TOUR_LIST = null, birdSay = null; const HSPD = [13.4, 27, 40, 54, 67];
+async function birdInit() {
+  try {
+    const [m, T] = await Promise.all([import('./birdheli3d.js'), import('./tours3d.js')]), L = T.TOURS[RID]; if (!L) return;
+    while (!window.__bay3d) await new Promise(r => setTimeout(r, 200));   // (the river's line can come in before the rest of this page has run)
+    const s = ([lon, lat], C = course) => courseNear(wx(lon), wz(lat), C).s, sightsOn = (list, C) => list.map(([name, lon, lat, say, at]) => ({ name, say, x: wx(lon), z: wz(lat), s: s(at || [lon, lat], C) }));
+    course.sights = sightsOn(L.sights, course); [course.lo, course.hi] = L.range.map(q => s(q)).sort((a, b) => a - b);
+    const over = {};   // (v1355) courses of their own, over the land: { sights, … } by name, their lines in data/rivers/<name>.json (or over other water, with no `ground`: New York's harbor, v1359)
+    for (const [id, q] of Object.entries(L.courses || {})) { try { const C = over[id] = makeCourse(await (await fetch(`./data/rivers/${id}.json`)).json(), true); C.land = !!C.ground; C.sights = sightsOn(q.sights, C); C.lo = 60; C.hi = C.len - 60; } catch (err) { console.warn('[bay3d] course', id, err); } }
+    TOUR_LIST = L.tours.filter(q => !q.course || over[q.course]).map(q => { const C = over[q.course] || course; return { ...q, C, s0: s(q.from, C), s1: s(q.to, C) }; });
+    const make = (C, at, colour) => { const b = m.makeBirdHeli({ scene, course: C, at: d => courseAt(d, C), turn: turnTo, isWater: C.land ? () => true : isWater, start: s(at, C), lo: C.lo, hi: C.hi, colour }); b.C = C; b.lit(env.lightsK); return b; };
+    if (!L.fleet) { const b = make(course, L.start); b.T = null; b.label = '🚁 Birdseye helicopter'; birds = [b]; }
+    else birds = L.fleet.filter(([id]) => TOUR_LIST.some(q => q.id === id)).map(([id, at, way], i) => {
+      const T = TOUR_LIST.find(q => q.id === id), [col, colour] = BIRD_COLS[i], b = make(T.C, at, colour);
+      b.T = T; b.col = col; b.y0 = T.y + (T.C.land ? 0 : 12 * i); b.label = `🚁 ${col} · ${T.name}`; b.go(s(at, T.C), way * Math.sign(T.s1 - T.s0), b.y0, 1); return b;
+    });
+    setBird(birds[0]); lblTick = 0;
+  } catch (err) { console.warn('[bay3d] helicopter', err); }
+}
+window.__birds = { get all() { return birds; }, idle: dt => { for (const b of birds) idleBird(b, dt); } };   // (for testing)
+function setBird(b) { bird = window.__bird = b; }
+// one flying by herself: to and fro along her tour, at an easy speed, and up over any other she meets
+function idleBird(b, dt) {
+  if (!b.T) { b.update(dt); return; }   // (a city with just the one: up and down the whole course)
+  const F = b.F, a = Math.min(b.T.s0, b.T.s1), z = Math.max(b.T.s0, b.T.s1); F.speed = 1;
+  if (F.s >= a && F.s <= z) b.range(a, z); else { b.range(b.C.lo, b.C.hi); if ((F.s < a) !== (F.dir > 0)) b.about(); }   // (left off her tour: back to it)
+  let y = b.y0; for (const o of birds) { if (o === b || !(birdOn() && o === bird) && birds.indexOf(o) > birds.indexOf(b)) continue; if (Math.hypot(o.F.x - F.x, o.F.z - F.z) < 900) y = Math.max(y, o.F.y + 45 - b.base); }
+  F.want += clamp(y - F.want, -8 * dt, 20 * dt); b.update(dt);
+}
+// aboard one that's already on her way: the rest of her tour, its sights named as she comes to them
+function rideBird(b, seat) {
+  if (birdOn() && b === bird) { seatBird(seat); return true; }
+  if (!window.__meDot?.boardBird(seat, b)) return false;
+  if (!b.T) return true;   // (no tour: she goes where she was going)
+  for (const q of b.C.sights) q.seen = -1e9; bird.F.speed = b.T.speed; if (Math.abs(tourEnd(b) - b.F.s) < 400) b.about();
+  birdTour = { ...b.T, joined: true, dir: b.F.dir, s1: tourEnd(b) }; if (birdSay) birdSay(`${b.T.name}.`); else birdVoice(); ground.sync?.(); return true;
+}
+const tourEnd = b => b.F.dir > 0 ? Math.max(b.T.s0, b.T.s1) : Math.min(b.T.s0, b.T.s1);
+const birdOn = () => !!eye?.heli;
+function stepBird(dt) {
+  if (!bird) return; const on = birdOn();
+  for (const b of birds) {
+    b.F.shown = !fly?.on(); if (!on || b !== bird) idleBird(b, dt);   // (a flyover is one of them)
+    b.group.scale.setScalar(on ? 1 : clamp(camera.position.distanceTo(b.group.position) / 180, 1, 8));   // (big enough to find from up in the map's sky)
+  }
+  if (!on) { bird.look = bird.sight = null; bird.front = bird.down = walkKeys.tap = false; return; }
+  const has = k => walkKeys.has(k) ? 1 : 0, F = bird.F, a0 = F.az;
+  const down = has('ArrowDown') || walkKeys.tap; walkKeys.tap = false;   // (v1355: a quick tap counts, let go before a slow frame saw it)
+  if (down && !bird.down && (!birdTour || birdTour.joined) && !F.hold) { bird.about(); if (birdTour) { birdTour.dir = F.dir; birdTour.s1 = tourEnd(bird); } } bird.down = !!has('ArrowDown');
+  bird.update(dt, birdOn() ? { fast: has('ArrowUp') || walkKeys.shiftHeld, right: has('ArrowRight') - has('ArrowLeft'), up: has('Up') - has('Down'), edge: has('ArrowUp') - has('ArrowDown') } : {}, birdInfo);
+  if (birdOn()) eye.az = (eye.az + turnTo(a0, F.az) + 360) % 360;   // (you go round with her)
+  if (bird.look) {   // (v1350) and your head to the front, toward what she's turned to see, till you drag
+    if (!birdOn() || !F.hold || ground?.drag) bird.look = null;
+    else {   // (from the seat her nose stops 16° to the right of it, so it's in your own window, clear of the panel; outside, from further back, to take it all in)
+      const q = bird.look, k = Math.min(1, dt * 1.8), S = eye.heli.seat, to = bearingTo(q), d = Math.hypot(q.x - F.x, q.z - F.z), swung = Math.abs(turnTo(F.az, F.face ?? F.az)) < 40; F.face = (to + (S ? 16 : 0)) % 360;
+      eye.az = (eye.az + (swung ? turnTo(eye.az, to) : -turnTo(F.az, eye.az)) * k + 360) % 360; eye.pitch += (clamp(Math.atan2(50 - F.y, d) / DEG, S ? -9 : -15, 6) - eye.pitch) * k;
+    }
+  }
+  if (bird.front) { const o = birdOn() && !F.hold && !ground?.drag ? turnTo(F.az, eye.az) : 0; if (Math.abs(o) < 0.5) bird.front = false; else eye.az = (eye.az - o * Math.min(1, dt * 1.8) + 360) % 360; }   // (flying on: eyes front again)
+  birdBack(dt); birdSights();
+  if (birdTour && (F.s - birdTour.s1) * birdTour.dir >= 0) { birdTour = null; bird.done = performance.now(); birdSay?.('That\'s the end of the tour.'); ground?.sync?.(); }
+  if (birdOn() && performance.now() - (bird.synced || 0) > 250) { bird.synced = performance.now(); ground?.sync?.(); }
+}
+function birdBack(dt) { if (!birdOn() || bird.farTo == null) return; const H = eye.heli; H.far += (bird.farTo - H.far) * Math.min(1, dt * 1.5); if (Math.abs(bird.farTo - H.far) < 0.3) bird.farTo = null; }
+const bearingTo = q => (Math.atan2(q.x - bird.F.x, -(q.z - bird.F.z)) / DEG + 360) % 360;
+// Hovering (v1350, asked: "when I get to the London Eye, I want to be able to pause and look at it"): she stops where she is,
+// over the water, and turns her nose to one sight after another, the nearest first
+function hoverBird(on = !bird.F.hold) { if (!birdOn()) return; bird.front = !on && !!bird.look; bird.hover(on); bird.look = null; bird.looked = []; bird.first = on ? bird.sight?.q : null; if (!on && bird.far0) { bird.farTo = bird.far0; bird.far0 = null; } if (on) bird.done = 0; ground.sync?.(); }
+function nextLook() {
+  const F = bird.F, S = (bird.C.sights || []).map(q => ({ q, d: Math.hypot(q.x - F.x, q.z - F.z) })).filter(o => o.d < 1200 && o.d > 40).sort((a, b) => a.d - b.d).slice(0, 5).map(o => o.q);
+  if (bird.first && S.includes(bird.first) && !bird.looked?.includes(bird.first)) return bird.first;   // (the one she's just named)
+  return S.find(q => !bird.looked?.includes(q)) || S.find(q => q !== bird.looked?.at(-1)) || null;
+}
+function lookBird() { const q = birdOn() && bird.F.hold && nextLook(); if (!q) return; if (bird.looked.includes(q)) bird.looked = []; bird.looked.push(q); bird.look = q; if (eye.heli.far < 60) { bird.far0 ??= eye.heli.far; bird.farTo = 60; } ground.sync?.(); }
+const birdFar = m => m < 950 ? `${Math.round(m / 50) * 50} m` : `${(m / 1609.34).toFixed(1)} miles`;
+// what's next: a river's bridges; over open water, the sights
+function nextUp(F) {
+  const C = bird.C;
+  if (!C.open) return nextBridge(F);
+  let b = null; for (const q of C.sights || []) { const d = (q.s - F.s) * F.dir; if (d > 0 && (!b || d < b.d)) b = { d, q }; }
+  return b && [b.q.s, 0, b.q.name.replace(/^the /, 'The '), Math.hypot(b.q.x - F.x, b.q.z - F.z)];   // (how far off it is itself, not along her way)
+}
+function birdInfo() { const C = bird.C, nb = nextUp(bird.F); return { where: reachAt(bird.F.s, C) || (C.open ? C.name : `River ${C.name}`), next: nb?.[2] || '', far: nb ? birdFar(nb[3] ?? Math.abs(nb[0] - bird.F.s)) : '' }; }
+// the sights, as she comes to them: named in the bar, and said on a tour
+function birdSights() {
+  if (!birdOn()) { bird.sight = null; return; } const F = bird.F, C = bird.C, now = performance.now();
+  if (bird.sight && (now - bird.sight.t > 9000 || (now - bird.sight.t > 5000 && C.sights.some(q => q !== bird.sight.q && near(q))))) bird.sight = null;
+  function near(q) { const d = (q.s - F.s) * F.dir; return d > 60 && d < Math.max(420, Math.abs(F.v) * 9) && !(q.seen > now - 60000); }
+  if (F.hold) for (const q of C.sights) if (q.seen > now - 60000) q.seen = now;   // (hovering, a sight she's named isn't named again)
+  if (bird.sight) return; const q = C.sights.filter(near).sort((a, b) => (a.s - b.s) * F.dir)[0]; if (!q) return;
+  q.seen = now; const [ax, az] = courseAt(q.s, C), h = courseAz(q.s, F.dir, C) * DEG, far = Math.hypot(q.x - ax, q.z - az), on = far < 60 || (q.x - ax) * Math.sin(h) - (q.z - az) * Math.cos(h) > far * 0.94, right = (q.x - ax) * Math.cos(h) + (q.z - az) * Math.sin(h) > 0;
+  bird.sight = { q, t: now, text: `${on ? 'Ahead' : right ? 'On the right' : 'On the left'}: ${q.name.replace('H M S', 'HMS')}` };
+  if (birdTour) birdSay?.(`${on ? 'Ahead,' : right ? 'On the right,' : 'On the left,'} ${q.name}${q.say ? `, ${q.say}` : ''}.`); ground?.sync?.();
+}
+let birdTalk = true; try { birdTalk = localStorage.getItem('audiochart-bay3d-birdtalk') !== '0'; } catch (_) {}
+function birdVoice() { if (birdSay) return; import('./tts.js').then(t => { birdSay = x => { if (birdTalk) try { t.say(x); } catch (_) {} }; birdSay.stop = () => { try { t.stop(); } catch (_) {} }; if (birdTour) birdSay(`${birdTour.name}.`); }).catch(() => {}); }
+function boardBird(seat) { return window.__meDot?.boardBird(seat); }
+function startTour(T, seat) {
+  if (!bird) return; birdSay?.stop?.(); const dir = T.s1 > T.s0 ? 1 : -1; if (!birdOn() || bird.C !== T.C) { if (birdOn()) window.__meDot.up(); setBird(birds.find(b => b.T?.id === T.id) || birds.find(b => b.C === T.C) || bird); } bird.range(bird.C.lo, bird.C.hi); bird.go(T.s0, dir, T.y, T.speed); for (const q of T.C.sights) q.seen = -1e9; bird.sight = null;
+  if (!birdOn()) boardBird(seat); else seatBird(seat); if (!birdOn()) return; eye.az = bird.F.az; eye.pitch = seat ? -8 : -12;
+  birdTour = { ...T, dir }; if (birdSay) birdSay(`${T.name}.`); else birdVoice(); ground.sync?.();
+}
+function seatBird(seat) { if (!birdOn()) return; eye.heli.seat = seat; bird.seat(seat); document.body.classList.toggle('heliseat', seat); eye.fov = seat ? 72 : 55; eye.pitch = seat ? -8 : -12; eye.az = bird.F.az; ground.sync?.(); }
+function openTours(btn) {
+  let m = document.getElementById('insidemenu'); if (m) { m.remove(); return; }
+  m = document.createElement('div'); m.id = 'insidemenu'; m.className = 'tours'; m.setAttribute('role', 'menu');
+  const head = t => { const h = document.createElement('div'); h.className = 'imtown'; h.textContent = t; m.appendChild(h); };
+  const row = (name, about, acts) => { const d = document.createElement('div'); d.className = 'tour'; const n = document.createElement('span'); n.innerHTML = '<b></b><small></small>'; n.firstChild.textContent = name; n.lastChild.textContent = about; d.appendChild(n);
+    for (const [t, title, fn] of acts) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.textContent = t; b.title = title; b.addEventListener('click', () => { m.remove(); fn(); }); d.appendChild(b); } m.appendChild(d); };
+  if (bird) {
+    head('Helicopter tours');
+    for (const T of TOUR_LIST) row(T.name, `${T.about} · ${Math.max(1, Math.round(Math.abs(T.s1 - T.s0) / HSPD[T.speed] / 60))} min`, [['💺 Aboard', 'From the passenger seat', () => startTour(T, true)], ['👁 Outside', 'Flying alongside her', () => startTour(T, false)]]);
+    head(birds[0].T ? 'In the air now' : 'No tour'); for (const b of birds) row(b.T ? `${b.col} helicopter` : 'Join her where she is now', b.T ? `Join her on her way: ${b.T.name}` : `Up and down the ${course.name}`, [['💺 Aboard', 'Sit beside the pilot', () => rideBird(b, true)], ['👁 Outside', 'Fly alongside her', () => rideBird(b, false)]]);
+  }
+  const bt = document.getElementById('bridgetour'); if (bt && !bt.hidden) { head(bird ? 'Flyover' : 'Helicopter tours'); row(bt.textContent.replace(/^✈ /, ''), 'Over the big bridges, one after another', [['▶ Fly', bt.title, () => { if (ground) window.__meDot?.up(); bt.click(); }]]); }
+  const r = btn.getBoundingClientRect(); document.body.appendChild(m); m.style.left = `${clamp(r.left, 8, Math.max(8, innerWidth - m.offsetWidth - 8))}px`; m.style.top = `${r.bottom + 6 + m.offsetHeight < innerHeight ? r.bottom + 6 : Math.max(8, r.top - m.offsetHeight - 6)}px`;   // (over the button where there's no room under it: a phone)
+  m.querySelector('button')?.focus();
+  const off = e => { if (!m.contains(e.target) && e.target !== btn) { m.remove(); document.removeEventListener('pointerdown', off, true); } };
+  document.addEventListener('pointerdown', off, true); m.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); m.remove(); btn.focus(); } });
+}
+{ const b = document.getElementById('toursbtn'); if (b) { b.addEventListener('click', () => { b.blur(); openTours(b); }); setInterval(() => { b.hidden = EMPTY || !ARMCHAIR || !(bird || document.getElementById('bridgetour')?.hidden === false); }, 1000); } }
+const EYE_RATES = [1, 5, 15, 60];   // (v1338) riding the London Eye: its real speed, half an hour round, or hurried (15 to start with: v1339)
+function setGroundSpeed(d) { if (!ground) return; if (birdOn()) { if (bird.F.hold) { if (d > 0) hoverBird(false); return; } if (d < 0 && !bird.F.speed) { hoverBird(true); return; } bird.F.speed = clamp(bird.F.speed + d, 0, HSPD.length - 1); ground.sync?.(); return; } if (eye?.pod) { eyeWheel.rate = EYE_RATES[clamp(EYE_RATES.indexOf(eyeWheel.rate) + d, 0, EYE_RATES.length - 1)]; ground.sync?.(); return; } const m = ground.mode; ground.speed[m] = clamp(ground.speed[m] + d, 0, (m === 'fly' ? FLY_SPEEDS : GROUND_SPEEDS).length - 1); ground.sync?.(); }
 addEventListener('keyup', e => { walkKeys.delete(e.key); if (flyKey(e.key)) walkKeys.delete(flyKey(e.key)); });
 addEventListener('blur', () => walkKeys.clear());
 sceneEl.addEventListener('contextmenu', e => e.preventDefault());
@@ -483,7 +678,7 @@ function pinchState() {
 sceneEl.addEventListener('pointermove', e => {
   if (ground) { const g = ground.drag; if (!g || !eye) return; eye.az = (eye.az - (e.clientX - g.x) * 0.25 + 360) % 360; ground.turnTo = null;
     if (ground.mode === 'drone') ground.droneH = clamp(ground.droneH + (e.clientY - g.y) * 0.4, 10, 220);   // (by drone: drag down to climb, up to come down)
-    else eye.pitch = clamp((eye.pitch || 0) + (e.clientY - g.y) * 0.2, ground.mode === 'fly' ? -89 : -40, 60);
+    else eye.pitch = clamp((eye.pitch || 0) + (e.clientY - g.y) * 0.2, ground.mode === 'fly' ? -89 : eye.pod ? -65 : -40, 60);
     g.x = e.clientX; g.y = e.clientY; return; }
   if (nest.on) {
     if (!pointers.has(e.pointerId) || !nest.drag) return;
@@ -529,6 +724,7 @@ const endPointer = e => {
 sceneEl.addEventListener('pointerup', endPointer); sceneEl.addEventListener('pointercancel', endPointer);
 sceneEl.addEventListener('wheel', e => {
   e.preventDefault(); fly?.pause();
+  if (birdOn() && !eye.heli.seat) { bird.farTo = bird.far0 = null; eye.heli.far = clamp(eye.heli.far * Math.exp(e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.002)), 14, 260); return; }
   if (ground) { if (eye) eye.fov = clamp((eye.fov ?? 62) * Math.exp(e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.002)), 25, 80); return; }   // (at street level: zoom by the lens)
   if (nest.on) { nest.zoom = clamp(nest.zoom * Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.002)), ...zoomRange()); return; }   // the glasses, or the drone in or out
   anim = null;
@@ -544,8 +740,9 @@ addEventListener('keydown', e => {
       if (!e.repeat) droneTurn(e.key === 'ArrowLeft' ? -90 : e.key === 'ArrowRight' ? 90 : 180);
       e.preventDefault(); return;
     }
+    if (e.key === ' ' && birdOn()) { if (!e.repeat) hoverBird(); e.preventDefault(); return; }   // (v1350)
     if (ground.mode === 'fly' && flyKey(e.key)) { walkKeys.add(flyKey(e.key)); e.preventDefault(); return; }
-    if (/^Arrow/.test(e.key)) { walkKeys.add(e.key); e.preventDefault(); return; }
+    if (/^Arrow/.test(e.key)) { walkKeys.add(e.key); if (e.key === 'ArrowDown' && !e.repeat) walkKeys.tap = true; e.preventDefault(); return; }
     if (e.key === '+' || e.key === '=' || e.key === '-') { setGroundSpeed(e.key === '-' ? -1 : 1); e.preventDefault(); return; }
   }
   if (e.target !== document.body) return;
@@ -632,7 +829,7 @@ tipBtn?.addEventListener('click', toggleTip);
       B('overhead', 'Overhead', 'Look straight down', 'preset'));
     document.body.appendChild(pad);
     import('./padtips.js').then(m => m.attachPadTips(pad));   // (quick tips: the browser's own are slow, often stale, none on touch)
-    setInterval(() => { let h = false; try { h = !!nest.on; } catch (_) {} if (pad.hidden !== h) pad.hidden = h; }, 400);   // (riding a vessel has its own views)
+    setInterval(() => { let h = false; try { h = !!nest.on || birdOn(); } catch (_) {} if (pad.hidden !== h) pad.hidden = h; }, 400);   // (riding a vessel, or with the helicopter, has its own views)
   }
 }
 addEventListener('keydown', e => { if (e.target === document.body && (e.key === 't' || e.key === 'T') && !e.metaKey && !e.ctrlKey && !nest.on) { toggleTip(); e.preventDefault(); } });
@@ -647,7 +844,7 @@ const OV_COLS = Math.ceil((OE - OW) / 0.7 - 1e-9), OV_ROWS = Math.ceil((ON - OS)
 const ovPieces = [];
 for (let i = 0; i < OV_COLS; i++) for (let j = 0; j < OV_ROWS; j++) {
   const w = OW + (OE - OW) * i / OV_COLS, e = OW + (OE - OW) * (i + 1) / OV_COLS, s = OS + (ON - OS) * j / OV_ROWS, n = OS + (ON - OS) * (j + 1) / OV_ROWS;
-  const P = { rect: { west: w, east: e, south: s, north: n }, mesh: null, ph: null, mat: null, photoP: photo(w, s, e, n, OV_COLS * OV_ROWS > 1 ? 2600 : 4000) };   // (pieces a little smaller: six at 4000 px would want ~470 MB of GPU memory) P.photoP.catch(() => {});
+  const P = { rect: { west: w, east: e, south: s, north: n }, mesh: null, ph: null, mat: null, photoP: photo(w, s, e, n, OV_COLS * OV_ROWS > 1 ? 2600 : 4000, true) };   // (pieces a little smaller: six at 4000 px would want ~470 MB of GPU memory) P.photoP.catch(() => {});
   ovPieces.push(P);
 }
 const ovPieceAt = (lon, lat) => ovPieces.find(P => lon >= P.rect.west && lon <= P.rect.east && lat >= P.rect.south && lat <= P.rect.north) || ovPieces[0];
@@ -658,11 +855,14 @@ const airports = [];   // (the region's airports' ground, v1111: below, once the
 const OV_STRIDE = ov.w * ov.h > 1.2e6 ? 2 : 1;
 const ovMats = new Set();
 for (const P of ovPieces) { P.mesh = gridMesh(ov, P.rect, OV_STRIDE, PLAIN, yOf); scene.add(P.mesh); }
+const NO_TREES = REG.noTrees || [], inRing = (R, x, y) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) if ((R[i][1] > y) !== (R[j][1] > y) && x < (R[j][0] - R[i][0]) * (y - R[i][1]) / (R[j][1] - R[i][1]) + R[i][0]) c = !c; return c; };
+let parkTrees = null;   // (Central Park's own trees: parktrees3d.js, below)
+let parkRocks = null;   // (Central Park's bedrock: parkrocks3d.js, below)
 function heightAt(lon, lat) {
   for (const T of tiles) {
     if (T.state !== 'ready' || lon < T.w || lon >= T.e || lat < T.s || lat >= T.n) continue;
     const d = T.dem, c = Math.floor((lon - d.west) / d.dx), r = Math.floor((d.north - lat) / d.dy);
-    return d.elev[r * d.w + c];
+    return parkRocks ? parkRocks.at(wx(lon), wz(lat), d.elev[r * d.w + c]) : d.elev[r * d.w + c];
   }
   const c = Math.floor((lon - ov.west) / ov.dx), r = Math.floor((ov.north - lat) / ov.dy);
   return (c >= 0 && r >= 0 && c < ov.w && r < ov.h) ? ov.elev[r * ov.w + c] : -3;
@@ -671,9 +871,9 @@ function heightAt(lon, lat) {
 LOAD.start('photo', null, `0 of ${ovPieces.length}`);
 { let k = 0, bad = 0; const step = ok => { ok ? k++ : bad++; (k + bad === ovPieces.length ? (bad ? LOAD.fail : LOAD.done) : LOAD.start)('photo', null, ovPieces.length > 1 ? `${k} of ${ovPieces.length}` : bad ? 'failed' : ''); };
   for (const P of ovPieces) P.photoP.then(() => step(true), () => step(false)); }
-for (const P of ovPieces) P.photoP.then(ph => {
-  addCanopy(ov, ph, null, BROADLEAF);
-  const mat = seabed(photoMat(ph, ANISO)), m2 = gridMesh(ov, ph, OV_STRIDE, ovPieces.length > 1 ? ownPhoto(mat) : mat, yOf);
+for (const P of ovPieces) P.photoP.then(async ph => {
+  ph.tex = await photoTexture(ph, renderer, ANISO, -3e6, ov, null, BROADLEAF);
+  const mat = paved(seabed(photoMat(ph, ANISO))), m2 = await sliced(gridMeshJob(ov, ph, OV_STRIDE, ovPieces.length > 1 ? ownPhoto(mat) : mat, yOf), 0);
   P.ph = ph; P.mat = m2.material; ovMats.add(P.mat);
   scene.remove(P.mesh); P.mesh.geometry.dispose(); P.mesh = m2; scene.add(m2);
   for (const T of tiles) if (T.state === 'ready') sinkOverview(T, true, P);
@@ -688,7 +888,10 @@ function sinkOverview(T, down, only = null) {
   for (const P of only ? [only] : ovPieces) {
   if (T.e < P.rect.west - 0.01 || T.w > P.rect.east + 0.01 || T.n < P.rect.south - 0.01 || T.s > P.rect.north + 0.01) continue;
   const pos = P.mesh.geometry.attributes.position, gidx = P.mesh.userData.gidx, inset = 0.0006;
-  for (let i = 0; i < gidx.length; i++) {
+  const gw = P.mesh.userData.gw, gh = P.mesh.userData.gh;
+  for (let r = 0; r < gh; r++) {
+  const la = ov.north - (Math.floor(gidx[r * gw] / ov.w) + 0.5) * ov.dy; if (la <= T.s - inset || la >= T.n + inset) continue;   // (a row nowhere near)
+  for (let i = r * gw; i < (r + 1) * gw; i++) {
   const up = t => !!t && (t === T ? down : t.state === 'ready'), at = (lon, lat) => up(tileAt(lon, lat));
     const gi = gidx[i], gx = gi % ov.w, gy = (gi - gx) / ov.w;
     const lon = ov.west + (gx + 0.5) * ov.dx, lat = ov.north - (gy + 0.5) * ov.dy;
@@ -696,7 +899,7 @@ function sinkOverview(T, down, only = null) {
     const t = tileAt(lon, lat), y = yOf ? yOf(ov.elev[gi]) : ov.elev[gi];
     if (up(t) && lon > t.w + inset && lon < t.e - inset && lat > t.s + inset && lat < t.n - inset) pos.setY(i, EMPTY ? -2000 : -40);
     else pos.setY(i, at(lon - inset, lat - inset) && at(lon + inset, lat - inset) && at(lon - inset, lat + inset) && at(lon + inset, lat + inset) ? under(lon, lat, y) - 3 : y);
-  }
+  } }
   pos.needsUpdate = true;
   }
 }
@@ -720,34 +923,44 @@ async function loadTile(T) {
   T.state = 'loading'; T.t0 = performance.now(); const gen = (T.gen = (T.gen || 0) + 1);
   try {
     const M = 0.0002;
-    const photoP = photo(T.w, T.s, T.e, T.n); photoP.catch(() => {});
+    const photoP = photo(T.w, T.s, T.e, T.n, 4000, true); photoP.catch(() => {});
     const dem = await demFor(T.w - M, T.s - M, T.e + M, T.n + M, true);
     if (dem.partial) throw new Error('elevation download failed');   // (v1230: tried again shortly, not drawn as sea)
-    if (cliffsP) cliffDem(dem, (await cliffsP)?.lines);   // (the Palisades as cliffs, rock-faced: v1191)
-    if (T.state !== 'loading' || T.gen !== gen) { photoP.then(ph => ph.img.close?.(), () => {}); return; }
+    if (cliffsP) await sliced(cliffDemJob(dem, (await cliffsP)?.lines), -1e6);   // (the Palisades as cliffs, rock-faced: v1191)
+    if (T.state !== 'loading' || T.gen !== gen) return;
     const rect = { west: T.w, east: T.e, south: T.s, north: T.n };
     // until its own photo comes (the USDA service can take half a minute for a new one), the whole bay's photo and the
     // trees from it, coarser but the right colours, not bare green ground (v1049, requested: "bar harbor is looking a
     // little sparse")
     const OP = ovPieceAt((T.w + T.e) / 2, (T.s + T.n) / 2), ovPh = OP.ph;
     const interim = ovPh && !EMPTY, mat0 = interim ? OP.mat : PLAIN, uvT = interim ? ovPh : rect;
-    if (interim) { addCanopy(dem, ovPh, () => 0, BROADLEAF); T.spots = treeSpots(T, dem); treesDirty = true; }
-    Object.assign(T, { dem, mat: mat0, img: null, photo: 'pending', full: gridMesh(dem, rect, 1, mat0, yOf, uvT), coarse: gridMesh(dem, rect, 4, mat0, yOf, uvT) });
+    const mine = () => T.state === 'loading' && T.gen === gen, near = () => -1e6 + rectDist(T, view.x, view.z), ex = EXAG;   // (the ground before the buildings, the nearest first)
+    if (interim) await addCanopyAway(dem, ovPh, () => 0, BROADLEAF);
+    const full = await sliced(gridMeshJob(dem, rect, 1, mat0, yOf, uvT), near, mine), coarse = full && await sliced(gridMeshJob(dem, rect, 4, mat0, yOf, uvT), near, mine);
+    if (!coarse || !mine()) { full?.geometry.dispose(); coarse?.geometry.dispose(); return; }
+    Object.assign(T, { dem, mat: mat0, photo: 'pending', full, coarse }); if (interim) seatTrees(T); if (EXAG !== ex) queueMicrotask(remeshForExag);   // (the Depth slider moved meanwhile)
     T.full.visible = false; scene.add(T.full, T.coarse); sinkOverview(T, true); T.state = 'ready';
     tracks?.reheight(T.w, T.s, T.e, T.n);   // (the tracks' heights, on the detail ground: v1125)
     freeway?.reheight(T.w, T.s, T.e, T.n);
-    photoP.then(ph => {
-      if (T.state !== 'ready' || T.gen !== gen) { ph.img.close?.(); return; }
-      addCanopy(dem, ph, () => 0, BROADLEAF);   // forest mask only: the 3D trees give the forest its height here
-      T.spots = treeSpots(T, dem); treesDirty = true;
+    photoP.then(async ph => {
+      const still = () => T.state === 'ready' && T.gen === gen;
+      if (!still()) return;
+      ph.tex = await photoTexture(ph, renderer, ANISO, near, dem, () => 0, BROADLEAF);   // (and from it a forest mask only: the 3D trees give the forest its height here)
+      if (!still()) { ph.tex.dispose(); return; }
+      seatTrees(T);
       // (v1246, asked: "do the Bird's-eye shoreline next") the helm view's shore (v1243): rockweed, barnacled granite,
       // pocket beaches and ledge between the tides in the ground's own shader, and granite boulders along the
       // waterline, shown with the fine ground (from the drone or lower); not in Empty Bay, whose ground is the seabed,
       // nor the city bays (SF, New York, Boston), where low ground is filled land and streets, not ledge and weed
       const SHORE = !EMPTY && !REG.armchair && !REG.belowSea;
-      const mat = detailPhoto(ownPhoto(SHORE ? shoreShader(seabed(photoMat(ph, ANISO))) : seabed(photoMat(ph, ANISO)))), wasNear = T.full.visible;
+      const box = { west: ph.west, east: ph.east, south: ph.south, north: ph.north }; 
+      const mat = treeShade(detailPhoto(ownPhoto(SHORE ? shoreShader(seabed(photoMat(ph, ANISO))) : paved(seabed(photoMat(ph, ANISO))))));
+      const full = await sliced(gridMeshJob(dem, ph, 1, mat, yOf), near, still), coarse = full && await sliced(gridMeshJob(dem, ph, 4, mat, yOf), near, still);
+      if (coarse) await warm(full);
+      if (!coarse || !still()) { full?.geometry.dispose(); coarse?.geometry.dispose(); mat.map.dispose(); mat.dispose(); return; }
+      parkRocks?.drop(T); T.box = box; const wasNear = T.full.visible;
       scene.remove(T.full, T.coarse); T.full.geometry.dispose(); T.coarse.geometry.dispose();
-      T.full = gridMesh(dem, ph, 1, mat, yOf); T.coarse = gridMesh(dem, ph, 4, mat, yOf);
+      T.full = full; T.coarse = coarse; if (EXAG !== ex) queueMicrotask(remeshForExag);
       T.full.visible = wasNear; T.coarse.visible = !wasNear; scene.add(T.full, T.coarse);
       if (SHORE) {
         T.rocks = shoreRocks(dem, (x, y) => { const lon = dem.west + (x + 0.5) * dem.dx, lat = dem.north - (y + 0.5) * dem.dy;
@@ -756,7 +969,7 @@ async function loadTile(T) {
         if (T.rocks.length) scene.add(...T.rocks);
         T.ph = { west: ph.west, east: ph.east, south: ph.south, north: ph.north }; planPatches(T);
       }
-      T.mat = mat; T.img = ph.img; T.photo = 'done'; try { updateCredit(); } catch (_) {}   // (the photos' source, v1117)
+      T.mat = mat; T.photo = 'done'; try { updateCredit(); } catch (_) {}   // (the photos' source, v1117)
     }).catch(err => { console.warn('[bay3d] photo failed', T, err); T.photo = 'failed'; });
   } catch (err) { if (T.gen !== gen) return; console.warn('[bay3d] tile failed', T, err); T.state = 'failed'; T.t0 = performance.now(); }
 }
@@ -928,11 +1141,11 @@ function dropTile(T) {
   if (T.state !== 'ready') return;
   scene.remove(T.full, T.coarse); T.full.geometry.dispose(); T.coarse.geometry.dispose();
   if (T.rocks) { for (const r of T.rocks) { scene.remove(r); r.dispose(); } T.rocks = null; }
-  dropPatches(T);
+  dropPatches(T); parkRocks?.drop(T);
   if (T.mat !== PLAIN && !ovMats.has(T.mat)) { T.mat.map.dispose(); T.mat.dispose(); }   // (the whole bay's is shared)
-  T.img?.close?.(); sinkOverview(T, false);
+  sinkOverview(T, false);
   if (T.spots) { T.spots = null; treesDirty = true; }
-  Object.assign(T, { state: 'idle', full: null, coarse: null, dem: null, mat: null, img: null, photo: null });
+  Object.assign(T, { state: 'idle', full: null, coarse: null, dem: null, mat: null, photo: null });
   tracks?.reheight(T.w, T.s, T.e, T.n);   // (back on the whole bay's ground)
   freeway?.reheight(T.w, T.s, T.e, T.n);
 }
@@ -943,14 +1156,23 @@ function dropTile(T) {
 const SP = 10;   // floats per tree: x, y, z, height, radius, turn, r, g, b, chance
 // (v1118, a SMART train hidden in trees standing on her line: none within 9 m of a railway track, once the tracks are in)
 let trackNear = null, roadNear = null, tracks = null, freeway = null;   // (tracks: the railway drawn, v1125, track3d.js; freeway: the freeways' traffic, v1145, traffic3d.js; not `traffic`, the boats')
-function treeSpots(T, dem) {
+// a tile's trees placed (again), in slices, the last asked for standing
+async function seatTrees(T) {
+  const dem = T.dem, k = T.seat = (T.seat || 0) + 1, on = () => T.seat === k && T.dem === dem;
+  const S = await sliced(treeSpots(T, dem), () => -3e5 + rectDist(T, view.x, view.z), on);
+  if (S && on()) { T.spots = S; treesDirty = true; }
+}
+const seatAll = () => { for (const T of tiles) if (T.state === 'ready' && T.dem?.canopy) seatTrees(T); treesDirty = true; };
+function* treeSpots(T, dem) {
   let seed = Math.round((T.w + 200) * 1e4 + T.s * 1e3); const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const out = [];
-  for (let y = 1; y < dem.h - 1; y++) for (let x = 1; x < dem.w - 1; x++) {
+  const out = new Floats();
+  for (let y = 1; y < dem.h - 1; y++) { if (y % 4 === 0) yield; for (let x = 1; x < dem.w - 1; x++) {
     const i = y * dem.w + x;
     if (dem.elev[i] <= 0.6 || dem.canopy[i] < 0.45 || dem.rock?.[i] > 0.25) continue;   // (none on a cliff's face: v1191)
     const lon = dem.west + (x + rnd()) * dem.dx, lat = dem.north - (y + rnd()) * dem.dy;
     if (lon < T.w || lon >= T.e || lat < T.s || lat >= T.n) continue;   // the overlap belongs to the neighbour
+    if (NO_TREES.some(R => inRing(R, lon, lat))) { rnd(); rnd(); rnd(); rnd(); rnd(); rnd(); continue; }   // (v1359: open ground the photo's green would wood over)
+    if (parkTrees?.covers(wx(lon), wz(lat))) { rnd(); rnd(); rnd(); rnd(); rnd(); rnd(); continue; }   // (a park with its own trees, each where it stands)
     if (trackNear?.(wx(lon), wz(lat), BROADLEAF ? 13 : 9) || roadNear?.(wx(lon), wz(lat), BROADLEAF ? 7 : 4)) { rnd(); rnd(); rnd(); rnd(); rnd(); rnd(); continue; }   // (v1163: a city's round crowns, up to 7 m across, kept off the track too: a cab looked into them)
     if (BROADLEAF) {   // a city's trees (v1032): shorter, round crowns, a lighter green
       const hgt = 7 + rnd() * 8;
@@ -961,26 +1183,42 @@ function treeSpots(T, dem) {
     const hgt = 9 + rnd() * 10;
     out.push(wx(lon), dem.elev[i] - 0.5, wz(lat), hgt, hgt * (0.19 + rnd() * 0.08), rnd() * 6.28,
       0.055 + rnd() * 0.035, 0.09 + rnd() * 0.05, 0.07 + rnd() * 0.03, rnd());
-  }
-  return Float32Array.from(out);
+  } }
+  const S = yield* out.done(); parkRocks?.seat(S, SP); return S;
+}
+// what's about to be drawn for the first time, its shaders made ready beforehand, side by side in the graphics driver: asked
+// for at its first drawing, the page waits on each in turn. Both ways it's drawn: in the view, and in the water's mirror
+// (which has no tone mapping of its own, so shaders of its own). Never waited on for more than 3 s.
+const mirrorish = new THREE.WebGLRenderTarget(1, 1);
+async function warm(o) {
+  try {
+    const was = renderer.getRenderTarget(), ready = [renderer.compileAsync(o, camera, scene)];
+    await Promise.race([ready[0], new Promise(ok => setTimeout(ok, 3000))]);
+    renderer.setRenderTarget(mirrorish); try { ready.push(renderer.compileAsync(o, camera, scene)); } finally { renderer.setRenderTarget(was); }
+    await Promise.race([ready[1], new Promise(ok => setTimeout(ok, 3000))]);
+  } catch (err) { console.warn('[bay3d] shaders', err); }
 }
 const roadCells = [];   // (v1263: no trees in a village's roads; townStreets)
 const TREE_CAP = 60000, NEAR_TREE = 600;
 const TREES = (() => {
   const { detailed, simple, mat } = BROADLEAF ? broadleaf() : spruce();
   const mk = geo => { const m = new THREE.InstancedMesh(geo, mat, TREE_CAP); m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); return m; };
-  return { near: mk(detailed), far: mk(simple), K: 900, at: null };
+  return { near: mk(detailed), far: mk(simple), K: 900, at: null, did: -1e9, tune: false };
 })();
 let treesDirty = false, treeFogCut = -Infinity;   // above a fog bank, trees standing in it are hidden (v871)
 function updateTrees() {
   const cp = camera.position, on = view.dist < DETAIL_BELOW;
   const moved = !TREES.at || Math.hypot(cp.x - TREES.at.x, cp.y - TREES.at.y, cp.z - TREES.at.z) > Math.max(40, view.dist * 0.06);
-  if (!treesDirty && !moved) return;
-  treesDirty = false; TREES.at = cp.clone();
+  // (while the ground's coming in something changes several times a second, each time every tree again: at most every
+  // 1.2 s then, unless you've moved)
+  const due = treesDirty && (TREES.tune || performance.now() - TREES.did > 1200);
+  if (parkTrees) { if (due && !TREES.tune) { parkTrees.dirty(); parkWater?.dirty(); } parkTrees.update(camera, on, treeFogCut); }
+  if (!due && !moved) return;
+  if (due) { treesDirty = TREES.tune = false; TREES.did = performance.now(); } TREES.at = cp.clone();
   let nN = 0, nF = 0;
   if (on) {
     const R = clamp(view.dist * 2.4, 1500, 6000), K2 = TREES.K * TREES.K;
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pv = new THREE.Vector3(), col = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
+    for (const mesh of [TREES.near, TREES.far]) mesh.instanceColor ||= new THREE.InstancedBufferAttribute(new Float32Array(TREE_CAP * 3).fill(1), 3);
     let wanted = 0;
     for (const T of tiles) {
       if (!T.spots || rectDist(T, view.x, view.z) > R) continue;
@@ -991,18 +1229,20 @@ function updateTrees() {
         if (A[i + 9] > keep || A[i + 1] < treeFogCut) continue;
         if (CLEARINGS.length && inClearing(A[i], A[i + 2])) continue;   // (v1260: a landmark's lawn)
         if (roadCells.length) { const k = `${Math.floor(A[i] / 4)},${Math.floor(A[i + 2] / 4)}`; if (roadCells.some(C => C.has(k))) continue; }
-        if (Math.hypot(A[i] - view.x, A[i + 2] - view.z) > R) continue;
+        { const ex = A[i] - view.x, ez = A[i + 2] - view.z; if (ex * ex + ez * ez > R * R) continue; }
         wanted++;
         const near = d2 < NEAR_TREE * NEAR_TREE, mesh = near ? TREES.near : TREES.far, k = near ? nN : nF;
         if (k >= TREE_CAP) continue;
         const wide = Math.min(2.5, 1 / Math.sqrt(keep));
-        pv.set(A[i], A[i + 1], A[i + 2]); sc.set(A[i + 4] * wide, A[i + 3], A[i + 4] * wide); q.setFromAxisAngle(up, A[i + 5]);
-        mesh.setMatrixAt(k, m.compose(pv, q, sc)); mesh.setColorAt(k, col.setRGB(A[i + 6], A[i + 7], A[i + 8]));
+        // (written straight in: turned about the upright, scaled, stood in its place)
+        const M = mesh.instanceMatrix.array, o = k * 16, w = A[i + 4] * wide, c = Math.cos(A[i + 5]) * w, s = Math.sin(A[i + 5]) * w;
+        M[o] = c; M[o + 2] = -s; M[o + 5] = A[i + 3]; M[o + 8] = s; M[o + 10] = c; M[o + 12] = A[i]; M[o + 13] = A[i + 1]; M[o + 14] = A[i + 2]; M[o + 15] = 1;
+        const C = mesh.instanceColor.array, j = k * 3; C[j] = A[i + 6]; C[j + 1] = A[i + 7]; C[j + 2] = A[i + 8];
         if (near) nN++; else nF++;
       }
     }
     // keep the total near the cap: thin harder next time if over, less if well under
-    if (wanted > TREE_CAP * 1.6) TREES.K *= 0.85; else if (wanted < TREE_CAP * 0.6 && TREES.K < 1800) { TREES.K *= 1.15; treesDirty = true; }
+    if (wanted > TREE_CAP * 1.6) TREES.K *= 0.85; else if (wanted < TREE_CAP * 0.6 && TREES.K < 1800) { TREES.K *= 1.15; treesDirty = TREES.tune = true; }
   }
   for (const [mesh, n] of [[TREES.near, nN], [TREES.far, nF]]) {
     mesh.count = n; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -1081,6 +1321,27 @@ function updatePatches() {
   while (patchLoading < 2 && pend.length) { const [T, P] = pend.shift(); patchLoading++; loadPatch(T, P).finally(() => { patchLoading--; }); }
 }
 
+// A park's bedrock as it is (asked of Central Park: "make it super realistic. Let's start with the rock formations"): the real
+// outcrops from lidar and photos, in place of the 10 m ground there (parkrocks3d.js; design/parks/build_rocks.py)
+if (REG.parkRocks && !EMPTY && !NYCLIVE) import('./parkrocks3d.js').then(m => m.makeParkRocks({ scene, url: `./data/rocks/${REG.parkRocks}`, tiles, wx, wz, aniso: ANISO,
+  wrap: (map, rock) => { const m2 = new THREE.MeshLambertMaterial({ map }); return treeShade(detailPhoto(ownPhoto(seabed(m2))), rock); } })).then(p => {
+  parkRocks = p; for (const T of tiles) if (T.spots) p.seat(T.spots, SP); treesDirty = true; try { updateCredit(); } catch (_) {}
+}).catch(err => console.warn('[bay3d] park rocks', err));
+// and its trees (asked: "start on the trees"): each one where the city's lidar has it (parktrees3d.js; design/parks/build_trees.py)
+if (REG.parkTrees && !EMPTY && !NYCLIVE) Promise.all([import('./parktrees3d.js'), pondsP]).then(([m, P]) => m.makeParkTrees({ scene, renderer, shrubs: P && { list: P[1].shrubs, west: P[1].west, south: P[1].south }, sun: () => dl.position, shade: SHADE, url: `./data/trees/${REG.parkTrees}`, wx, wz, aniso: ANISO,
+  ground: (x, z) => tiles.some(T => T.state === 'ready' && x >= T.x0 && x < T.x1 && z >= T.z0 && z < T.z1) ? heightAt(lonOf(x), latOf(z)) : null })).then(p => {
+  parkTrees = p; seatAll(); try { updateCredit(); } catch (_) {}
+}).catch(err => console.warn('[bay3d] park trees', err));
+// and its lakes and ponds (asked: "start on the Lake"): their real shores and levels, mirroring what's round them (parkwater3d.js)
+const drawnGround = (x, z) => {   // the ground as the fine tile draws it (gridMesh's two triangles a cell)
+  const T = tiles.find(T => T.state === 'ready' && x >= T.x0 && x < T.x1 && z >= T.z0 && z < T.z1); if (!T) return null;
+  const d = T.dem, fx = clamp((lonOf(x) - d.west) / d.dx - 0.5, 0, d.w - 1.001), fy = clamp((d.north - latOf(z)) / d.dy - 0.5, 0, d.h - 1.001), c = fx | 0, r = fy | 0, u = fx - c, v = fy - r, i = r * d.w + c, E = d.elev, a = E[i], b = E[i + 1], e = E[i + d.w], f = E[i + d.w + 1];
+  return u + v < 1 ? a + (b - a) * u + (e - a) * v : f + (e - f) * (1 - u) + (b - f) * (1 - v); };
+let parkWater = null, pondFrame = 0;
+// and Bow Bridge over the Lake (v1346; parkbridges3d.js): walkable, between its railings
+let parkBridges = null;
+if (REG.parkBridges && !EMPTY && !NYCLIVE) import('./parkbridges3d.js').then(m => { parkBridges = m.makeParkBridges({ scene, wx, wz }); }).catch(err => console.warn('[bay3d] park bridges', err));
+
 const DETAIL_BELOW = 7000;   // camera distance under which 10 m tiles load
 function updateTiles() {
   const R = clamp(view.dist * 1.1, 2500, 6500), low = view.dist < DETAIL_BELOW;
@@ -1130,7 +1391,7 @@ const VER = (self.BIRDSEYE_VERSION || self.APP_VERSION) ? `${self.BIRDSEYE_VERSI
 creditEl.textContent = VER + creditEl.textContent;
 function updateCredit() {
   const shown = townList.filter(t => t.group);
-  creditEl.textContent = VER + (REG.armchair && !EMPTY && !NYCLIVE ? OPENWATERS_CREDIT + ' · ' : '') + (EMPTY ? 'Land and seabed NOAA NCEI CUDEM · Photos USDA NAIP' : REG.credit ? REG.credit : `Elevation USGS 3DEP · Photos ${PHOTO_SOURCES.has('usgs') && !PHOTO_SOURCES.has('naip') ? 'USGS The National Map' : PHOTO_SOURCES.has('usgs') ? 'USDA NAIP, USGS The National Map' : 'USDA NAIP'}${PHOTO_SOURCES.has('maine') ? ', Maine GeoLibrary' : ''}`) + (bridges ? ' · ' + bridges.credit : '') + (freeway ? ' · ' + freeway.credit : '') + (airports.length ? ' · ' + airports[0].credit : '') + (shown.length ? ' · Buildings © OpenStreetMap contributors' + (shown.some(t => /Microsoft/.test(t.credit)) ? ', Microsoft' : '') + (shown.some(t => /NYC Open Data/.test(t.credit)) ? ', NYC Open Data' : '') : '');
+  creditEl.textContent = VER + (REG.armchair && !EMPTY && !NYCLIVE ? OPENWATERS_CREDIT + ' · ' : '') + (EMPTY ? 'Land and seabed NOAA NCEI CUDEM · Photos USDA NAIP' : REG.credit ? REG.credit : `Elevation USGS 3DEP · Photos ${PHOTO_SOURCES.has('usgs') && !PHOTO_SOURCES.has('naip') ? 'USGS The National Map' : PHOTO_SOURCES.has('usgs') ? 'USDA NAIP, USGS The National Map' : 'USDA NAIP'}${PHOTO_SOURCES.has('maine') ? ', Maine GeoLibrary' : ''}${PHOTO_SOURCES.has('nys') ? ', NYS ITS' : ''}`) + (parkRocks ? ' · ' + parkRocks.credit : '') + (parkTrees ? ' · ' + parkTrees.credit : '') + (parkWater ? ' · ' + parkWater.credit : '') + (bridges ? ' · ' + bridges.credit : '') + (freeway ? ' · ' + freeway.credit : '') + (airports.length ? ' · ' + airports[0].credit : '') + (shown.length ? ' · Buildings © OpenStreetMap contributors' + (shown.some(t => /Microsoft/.test(t.credit)) ? ', Microsoft' : '') + (shown.some(t => /NYC Open Data/.test(t.credit)) ? ', NYC Open Data' : '') : '');
 }
 // An airport's ground (v1111, requested: "let's add lots of detail to San Francisco Airport"; airport3d.js): her
 // runways and their markings, taxiways, aprons, lights, jet bridges, tower, AirTrain, set on the 10 m elevation the
@@ -1147,22 +1408,29 @@ if (!EMPTY) for (const id of REG.airports || []) (async () => {
     const ap = AC.makeAirport({ data: d, wx, wz, heightAt: hAt }); ap.credit = d.credit; scene.add(ap.group); airports.push(ap); updateCredit(); LOAD.done('airport', null, id.toUpperCase());
   } catch (err) { LOAD.fail('airport', null, 'failed'); console.warn('[bay3d] airport', id, err); }
 })();
+const arriving = [];   // (a district's pieces, one brought in a frame: frame())
 async function loadTown(t) {
-  t.state = 'loading'; townsLoading++;
+  t.state = 'loading'; townsLoading++; const gen = (t.gen = (t.gen || 0) + 1);
   try {
     const T = t.data || (t.data = await getJSON(`./data/buildings/${t.file}`));
-    if (t.state !== 'loading') return;
-    await slipsReady; if (t.state !== 'loading') return;
+    if (t.state !== 'loading' || t.gen !== gen) return;
+    await slipsReady; if (t.state !== 'loading' || t.gen !== gen) return;
     const near = pr => slips.some(sl => pr.p.some(([lo, la]) => inSlip(sl, wx(lo), wz(la))));   // (within a slip's piers, v949)
-    t.group = buildTown(slips.length ? { ...T, piers: T.piers.filter(pr => !near(pr)) } : T);
+    const mine = () => t.state === 'loading' && t.gen === gen, pri = () => Math.hypot(t.x - view.x, t.z - view.z);   // (the nearest district first)
+    const group = await sliced(buildTownJob(slips.length ? { ...T, piers: T.piers.filter(pr => !near(pr)) } : T), pri, mine);
+    const roofs = group && await sliced(roofGrid(T), pri, mine), foot = roofs && await sliced(footIndex(T), pri, mine);
+    if (foot && mine()) await warm(group);
+    if (!foot || !mine()) { if (group) disposeGroup(group); return; }
+    t.group = group;
     for (const h of moorings?.harbors || []) if (h.spots && Math.hypot(h.x - t.x, h.z - t.z) < 4000) moorings.relayout(h);   // lay them out again clear of its piers
     if (T.buildings.some(b => b.lm)) treesDirty = true;   // (its landmarks' clearings, v1260)
     t.lmLbl = T.buildings.filter(b => b.lbl).map(b => { const [lo, la] = b.at || b.in?.at || b.ch?.[0]?.[0] || b.p[0]; return { text: b.n, x: wx(lo), y: (b.g || 0) + Math.max(b.r || 0, 4) + 6, z: wz(la) }; });   // (v1260: its landmarks' names, close in)
-    t.roofs = roofGrid(T);   // (for the ride cameras, v1140)
-    t.foot = footIndex(T);   // (v1194: a bus's street cameras, wall by wall)
+    t.roofs = roofs;   // (for the ride cameras, v1140)
+    t.foot = foot;   // (v1194: a bus's street cameras, wall by wall)
+    for (const m of t.group.children) if (m.userData.part) { m.visible = false; arriving.push(m); }
     t.credit = T.credit || ''; scene.add(t.group); t.state = 'ready'; updateCredit();
     if ((REG.streets && AC?.makeStreets) || t.roads) townStreets(t, T).catch(err => console.warn('[bay3d] streets', t.file, err));   // (v1263: a town with its streets built, index.json "roads": 1, loads only streets3d.js)
-  } catch (err) { console.warn('[bay3d] town', t.file, err); t.state = 'failed'; }
+  } catch (err) { console.warn('[bay3d] town', t.file, err); if (t.gen === gen) t.state = 'failed'; }
   finally { townsLoading--; }
 }
 // (v1193) a town's streets (streets3d.js, www/data/streets/; regions3d.js streets): laid on the 10 m ground, as the detail
@@ -1175,7 +1443,7 @@ async function townStreets(t, T) {
   t.streetRaw = data;   // (v1214: for walking directions, kept)
   t.junctions = junctionsOf(data);   // (v1209: the cross streets, for a followed bus's street signs)
   const [w, s, e, n] = T.bbox, M = 0.003, dem = await demFor(w - M, s - M, e + M, n + M, true);
-  if (cliffsP) cliffDem(dem, (await cliffsP)?.lines);
+  if (cliffsP) await sliced(cliffDemJob(dem, (await cliffsP)?.lines), -1e5);
   if (!t.group || t.state !== 'ready') return;
   const hAt = (lon, lat) => { const c = (lon - dem.west) / dem.dx - 0.5, r = (dem.north - lat) / dem.dy - 0.5; if (c < 0 || r < 0 || c >= dem.w - 1 || r >= dem.h - 1) return heightAt(lon, lat);
     const ci = Math.floor(c), ri = Math.floor(r), fc = c - ci, fr = r - ri, i = ri * dem.w + ci, E = dem.elev;
@@ -1185,7 +1453,7 @@ async function townStreets(t, T) {
   const F = await furnP, inT = ([lo, la]) => lo >= w - M && lo <= e + M && la >= s - M && la <= n + M;
   const furn = F ? { shelters: F.shelters.filter(inT), newsstands: F.newsstands.filter(inT) } : null;
   if (!t.group || t.state !== 'ready') return;
-  const makeStreets = AC?.makeStreets || (await (streetsMod ??= import('./streets3d.js'))).makeStreets; if (!t.group || t.state !== 'ready') return;
+  const makeStreetsJob = AC?.makeStreetsJob || (await (streetsMod ??= import('./streets3d.js'))).makeStreetsJob; if (!t.group || t.state !== 'ready') return;
   if (t.roads) {   // (v1263) a village's roads: 4 m cells the roadway and its sidewalks cover, kept clear of the photo's trees
     const C = new Set();
     for (const r of data.ways) { const R = r.w / 2 + (r.sw ? 4.2 : 0.5), P = r.p.map(([lo, la]) => [wx(lo), wz(la)]);
@@ -1194,7 +1462,10 @@ async function townStreets(t, T) {
           for (let dx = -R; dx <= R; dx += 2) for (let dz = -R; dz <= R; dz += 2) if (dx * dx + dz * dz <= R * R) C.add(`${Math.floor((x + dx) / 4)},${Math.floor((z + dz) / 4)}`); } } }
     roadCells.push(C); treesDirty = true;
   }
-  t.streets = makeStreets({ data, wx, wz, hAt, lonOf, latOf, furn }).group; t.streets.visible = streetsShown(t); t.group.add(t.streets);
+  const group = t.group, made = await sliced(makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn }), () => 1e4 + Math.hypot(t.x - view.x, t.z - view.z), () => t.group === group);   // (after the buildings)
+  if (made && t.group === group) await warm(made.group);
+  if (!made) return; if (t.group !== group) { disposeGroup(made.group); return; }
+  t.streets = made.group; t.streets.visible = streetsShown(t); t.group.add(t.streets);
 }
 // (v1194, reported riding a bus: "in cab view sometimes the bus is on the sidewalk or on the wrong side of the street"):
 // a bus's GPS is good to 10-20 m, and she was drawn where it put her, so across the double yellow or on the pavement.
@@ -1286,6 +1557,13 @@ function crossingsAhead(x, z, hx, hz, R) {
 // you're on in the bar, and a sign at each corner within 220 m you can see from where you stand (no wall between)
 const groundTxt = () => ground?.mode === 'fly' ? null : document.getElementById('groundtxt');   // (flying, its bar says so itself: v1330)
 function walkSigns() {
+  if (eye.heli) return [];   // (v1345: no street signs from the helicopter)
+  if (eye.pod) {   // (v1338) riding the London Eye: how high, and which way you're going
+    const gt = groundTxt(), db = document.querySelector('#groundbar .door'), up = eyeWheel.podAt(eye.pod.i).y, rise = Math.sin(eyeWheel.turn + eye.pod.i * Math.PI / 16) < 0;
+    if (db) { db.hidden = false; db.textContent = '🚪 Step off'; db.title = 'Off the wheel, onto the riverbank beside it'; db.door = null; }
+    if (gt) { const t = `London Eye, ${Math.round(up * 3.281)} ft up, ${up > 134 ? 'at the top' : up < 6 ? 'at the bottom' : rise ? 'going up' : 'going down'}`; if (gt.textContent !== t) gt.textContent = t; }
+    return [];
+  }
   const x = wx(eye.lon), z = wz(eye.lat), h = eye.az, hx = Math.sin(h * DEG), hz = -Math.cos(h * DEG), on = streetOf(x, z, h), out = [];
   const I = eye.inside, nd = I ? null : ground?.mode === 'walk' ? doorNear(x, z) : null, db = document.querySelector('#groundbar .door');   // (v1270)
   if (db) { db.hidden = !I && !nd; db.textContent = I ? '🚪 Go out' : nd ? `🚪 Go in: ${nd.name}` : ''; db.door = nd; }
@@ -1361,16 +1639,22 @@ function streetsShown(t) {
   const [w, s, e, n] = t.data.bbox, x = clamp(view.x, wx(w), wx(e)), z = clamp(view.z, wz(n), wz(s));
   return Math.hypot(x - view.x, z - view.z) < 2500;
 }
+// (v1355: index.json's `near`, metres: a district of plain houses, thousands of them, is in only close by, and let go whole
+// once she's past: over San Francisco they'd all be in memory at once)
 function updateTowns() {
+  const want = [];
   for (const t of townList) {
     if (t.streets) t.streets.visible = streetsShown(t);
     const d = Math.hypot(t.x - view.x, t.z - view.z);
-    if (t.state === 'idle' && d < 5000 && view.dist < 9000) loadTown(t);
-    else if ((t.state === 'ready' || t.state === 'loading') && (d > 9000 || view.dist > 16000)) {
+    if (t.state === 'idle' && d < (t.near || 5000) && view.dist < (t.near ? 5000 : 9000)) want.push([d, t]);
+    else if ((t.state === 'ready' || t.state === 'loading') && (d > (t.near ? t.near * 1.6 : 9000) || view.dist > (t.near ? 8000 : 16000))) {
       if (t.group) { scene.remove(t.group); disposeGroup(t.group); t.group = null; t.streets = null; t.lanes = null; }
-      t.state = 'idle'; updateCredit();
+      t.state = 'idle'; if (t.near) t.data = t.roofs = t.foot = null; updateCredit();
     }
   }
+  // (the nearest first, three at a time: a dozen of New York's unpacked and built at once was gigabytes, and a small Mac's
+  // memory swapping to disk is a freeze of its own)
+  if (want.length && townsLoading < 3) { want.sort((a, b) => a[0] - b[0]); for (const [, t] of want) { if (townsLoading >= 3) break; loadTown(t); } }
 }
 // Where to look at a town from: tries twelve headings and keeps the one with the most land just
 // beyond the waterfront (the town) and the least under the camera and the line in (so it sits
@@ -1511,7 +1795,15 @@ if (REG.eye && !EMPTY) import('./londoneye3d.js').then(m => { eyeWheel = m.makeE
   .catch(err => console.warn('[bay3d] London Eye', err));
 // ── The Tower of London, Tower Bridge, London Bridge (v1333; londonlandmarks3d.js) ──
 let landmarks = null;
-if (REG.landmarks && !EMPTY) Promise.all([import('./londonlandmarks3d.js'), getJSON('./data/landmarks/tower-of-london.json').catch(() => null)]).then(([m, castleData]) => { landmarks = m.makeLandmarks({ wx, wz, castleData }); scene.add(landmarks.group); landmarks.night(env.lightsK); })
+let banks = null;   // (v1357: the Thames's embankments, londonbanks3d.js)
+if (REG.paved && !EMPTY) Promise.all([import('./londonbanks3d.js'), getJSON('./data/rivers/london-banks.json')]).then(([m, J]) => { banks = m.makeBanks({ J, wx, wz }); scene.add(banks.group); banks.night(env.lightsK); }).catch(err => console.warn('[bay3d] banks', err));
+if (REG.landmarks === 'sf' && !EMPTY) import('./sflandmarks3d.js').then(m => { landmarks = m.makeLandmarks({ wx, wz, clock: () => clockMin() }); scene.add(landmarks.group); landmarks.night(env.lightsK); })   // (v1343: the Ferry Building, the Pyramid, Coit Tower, Salesforce Tower)
+  .catch(err => console.warn('[bay3d] landmarks', err));
+else if (REG.landmarks === 'nyc' && !EMPTY) Promise.all([import('./nyclandmarks3d.js'), getJSON('./data/landmarks/new-york.json')]).then(([m, data]) => { landmarks = m.makeLandmarks({ wx, wz, data }); scene.add(landmarks.group); landmarks.night(env.lightsK); })   // (the Intrepid, the Empire State and Chrysler Buildings, One World Trade Center, the United Nations)
+  .catch(err => console.warn('[bay3d] landmarks', err));
+else if (REG.landmarks === 'boston' && !EMPTY) Promise.all([import('./bostonlandmarks3d.js'), getJSON('./data/landmarks/boston.json')]).then(([m, data]) => { landmarks = m.makeLandmarks({ wx, wz, data }); scene.add(landmarks.group); landmarks.night(env.lightsK); })   // (the State House, the Custom House Tower, the USS Constitution)
+  .catch(err => console.warn('[bay3d] landmarks', err));
+else if (REG.landmarks && !EMPTY) Promise.all([import('./londonlandmarks3d.js'), getJSON('./data/landmarks/tower-of-london.json').catch(() => null), import('./londondocks3d.js').catch(() => null)]).then(([m, castleData, dk]) => { landmarks = m.makeLandmarks({ wx, wz, castleData, docks: dk?.DOCKS }); scene.add(landmarks.group); landmarks.night(env.lightsK); })
   .catch(err => console.warn('[bay3d] landmarks', err));
 const navs = navGJ.features.filter(f => f.geometry?.type === 'Point' && inBay(f.geometry.coordinates));
 const BUOY_T = ['BOYLAT', 'BCNLAT', 'BOYSAW', 'BOYSPP', 'BOYCAR', 'BOYISD'];
@@ -1574,17 +1866,22 @@ const towerGeo = new THREE.CylinderGeometry(1.0, 1.6, 10, 12); towerGeo.translat
 const towers = new THREE.InstancedMesh(towerGeo, new THREE.MeshLambertMaterial({ color: 0xf0eee6 }), Math.max(1, lightsAshore.length));
 towers.count = lightsAshore.length; towers.frustumCulled = false; scene.add(towers);
 const m4 = new THREE.Matrix4();
+// (v1353) Things drawn bigger from far off, so they can be found, may not stand up over the land for it: seen from the side, none
+// is enlarged past TALL metres of height on the screen. Straight down a mast hardly shows, so there they grow as before.
+const TALL = 20, _tall = new WeakMap(), _tb = new THREE.Box3();
+const capTall = (k, h) => Math.min(k, Math.max(1, TALL / (h * (eye || nest.on ? 1 : Math.max(0.05, Math.sin(view.tilt))))));
+const tallOf = g => { let h = _tall.get(g); if (h == null) { h = Math.max(1, _tb.setFromObject(g).max.y / (g.scale.y || 1)); _tall.set(g, h); } return h; };   // (metres, life size; a vessel's group stands at the water)
 function updateMarks() {   // scale with distance from the camera so they stay visible from up high
-  const cp = camera.position, show = view.dist < 22000;
+  const cp = camera.position, show = view.dist < 22000, most = capTall(25, 2.2), mostL = capTall(12, 10);
   for (const { list, mesh } of buoySets) {
     mesh.visible = show && list.length > 0;
     if (!mesh.visible) continue;
-    list.forEach((b, i) => { const s = clamp(Math.hypot(b.x - cp.x, cp.y, b.z - cp.z) / 700, 1, 25); mesh.setMatrixAt(i, m4.makeScale(s, s, s).setPosition(b.x, 0, b.z)); });
+    list.forEach((b, i) => { let s = clamp(Math.hypot(b.x - cp.x, cp.y, b.z - cp.z) / 700, 1, 25); s = Math.min(s, most); mesh.setMatrixAt(i, m4.makeScale(s, s, s).setPosition(b.x, 0, b.z)); });
     mesh.instanceMatrix.needsUpdate = true;
   }
   lightsAshore.forEach((l, i) => { let s = clamp(Math.hypot(l.x - cp.x, cp.y, l.z - cp.z) / 1500, 1, 12);
     if (s < 2.5 && LIGHTHOUSES.some(L => Math.hypot(L.x - l.x, L.z - l.z) < 40)) s = 0;   // (v1248: near a lighthouse modelled in its town, landmarks3d.js, the plain tower steps aside; far off it still marks the light)
-    towers.setMatrixAt(i, m4.makeScale(s, s, s).setPosition(l.x, l.y, l.z)); });
+    s = Math.min(s, mostL); towers.setMatrixAt(i, m4.makeScale(s, s, s).setPosition(l.x, l.y, l.z)); });
   towers.instanceMatrix.needsUpdate = true;
 }
 
@@ -1659,7 +1956,7 @@ const glows = litNavs.filter(l => l.fl).map(l => {
 let wxPanel = null, aboveFog = null;
 function applyConditions(next = {}) {
   env.apply(next);
-  TOWN_NIGHT.value = env.lightsK; bridges?.night(env.lightsK); moored?.night(env.lightsK); eyeWheel?.night(env.lightsK); landmarks?.night(env.lightsK); freeway?.night(env.lightsK);
+  TOWN_NIGHT.value = env.lightsK; bridges?.night(env.lightsK); moored?.night(env.lightsK); eyeWheel?.night(env.lightsK); for (const b of birds) b.lit(env.lightsK); landmarks?.night(env.lightsK); banks?.night(env.lightsK); freeway?.night(env.lightsK);
   blanket.flat.material.color.copy(env.fogC); blanket.skin.material.color.copy(env.fogC).lerp(new THREE.Color(0xffffff), env.night ? 0.05 : 0.35);
   aboveFog = null;   // re-decide the sky in the next frame
   wxPanel?.sync(env.C, env.W);
@@ -1716,7 +2013,10 @@ function updateWeather(dt, t) {
 const FLEET_N = params.get('fleet') === '1' ? 40 : 0, BOAT_KN = 5, NMm = 1852;
 // drawn bigger the farther off, as the buoys are; a big boat needs less of it, so a windjammer stays
 // bigger than a daysailer at any range without becoming an island from the heights (v905)
-const boatScale = (boat, d) => Math.max(1.6, clamp(d / 250, 1.6, 90) * Math.sqrt(8 / boat.L));
+// (v1353, reported from the helicopter and from the tilted map: masts hundreds of metres tall over the hills) with your eye down
+// among them (on foot, in the helicopter or a drone, on the London Eye) every vessel is life size, near or far; from the map,
+// capTall (above) keeps them low as it tilts, and they grow only toward straight down, where height can't show
+const boatScale = (boat, d) => eye ? 1 : capTall(Math.max(1.6, clamp(d / 250, 1.6, 90) * Math.sqrt(8 / boat.L)), tallOf(boat.group));
 const isWater = (x, z) => heightAt(lonOf(x), latOf(z)) <= 0.3;
 // water there or within ~400 m (the gulls keep to it: v1119)
 const nearWater = (x, z) => isWater(x, z) || [0, 1, 2, 3, 4, 5, 6, 7].some(k => isWater(x + 400 * Math.cos(k * 0.785), z + 400 * Math.sin(k * 0.785)));
@@ -2095,9 +2395,11 @@ function insidePlane(v, inside) {
 // loaded towns' roofs, the highest in each 25 m cell, and a ride camera kept where it can see her: round her to the
 // nearest bearing with no roof between, else up over the roofs looking down
 const ROOF_CELL = 25, roofKey = (x, z) => `${Math.floor(x / ROOF_CELL)},${Math.floor(z / ROOF_CELL)}`;
-function roofGrid(T) {
+function* roofGrid(T) {   // (a job for sliced())
   const G = new Map();
+  let k0 = 0;
   for (const b of T.buildings || []) {
+    if (++k0 % 64 === 0) yield;
     if (!b.e && !b.r) continue;   // (v1261: a landmark that's no building, the falls' pond, the amphitheatre's lawn: walk on it)
     const top = (b.g ?? 0) + (b.r ?? 0); let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (const [lo, la] of b.p) { const x = wx(lo), z = wz(la); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
@@ -2113,9 +2415,11 @@ roofCheck = roofAt;   // (placeCamera's, above: v1156)
 // view so I can see the bus"): the roof grid's 25 m squares count most of a city street as roof, so a camera in the street
 // needs the walls themselves. A 50 m hash of each area's footprints, and whether a point's inside one.
 const FOOT_CELL = 50, footKey = (x, z) => `${Math.floor(x / FOOT_CELL)},${Math.floor(z / FOOT_CELL)}`;
-function footIndex(T) {
+function* footIndex(T) {   // (a job for sliced())
   const F = new Map();
+  let k0 = 0;
   for (const b of T.buildings || []) {
+    if (++k0 % 64 === 0) yield;
     if (!b.e && !b.r) continue;   // (v1261: a landmark that's no building, the falls' pond, the amphitheatre's lawn: walk on it)
     const xs = b.p.map(([lo]) => wx(lo)), zs = b.p.map(([, la]) => wz(la));
     const r = { xs, zs, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
@@ -2208,7 +2512,7 @@ function goInside(I) {
 // (v1295, asked: "work on the layout, so we see the open doorways between rooms") the rooms of a building all shown while
 // you're in any of them, so each doorway opens on the next room; their outside walls and glass out of the way
 function showRooms(I) {
-  for (const J of INTERIORS) { J.inside.visible = J.name === I.name; for (const m of J.panes || []) m.visible = true; }
+  for (const J of INTERIORS) { if (J.name === I.name) J.build?.(); J.inside.visible = J.name === I.name; for (const m of J.panes || []) m.visible = true; }
   for (const J of INTERIORS) if (J.name === I.name) for (const m of J.panes || []) m.visible = false;
 }
 const linkPair = (I, Lk) => { const J = INTERIORS.find(e => (e.key || e.name) === Lk.to), B = J && (J.links || []).find(l => l.to === (I.key || I.name)); return B ? { J, B } : null; };
@@ -2233,7 +2537,7 @@ async function goStair(I, S) {
 }
 function goOutside() {
   const I = eye?.inside; if (!I) return;
-  const D = I.door, p = inWorld(I, D.x + D.out * 3.4, 0, D.z);
+  const D = I.door, p = inWorld(I, D.x + D.out * (D.step ?? 3.4), 0, D.z);   // (step, v1336: how far out its steps reach, the British Museum's 19 m)
   eye.lon = lonOf(p.x); eye.lat = latOf(p.z); eye.az = azOf(I, D.out, 0); eye.pitch = 4; eye.inside = null; eye.goal = null; for (const J of INTERIORS) if (J.name === I.name) { J.inside.visible = false; for (const m of J.panes || []) m.visible = true; }
   ground?.sync?.(); signT = 0;
 }
@@ -2293,11 +2597,13 @@ const LIBRARIES = [
   { name: 'North Haven Library', town: 'North Haven', lon: -68.8735708, lat: 44.1277282 },
   { name: 'Southwest Harbor Public Library', town: 'Southwest Harbor', lon: -68.3261153, lat: 44.2801188 },
   { name: 'Southwest Harbor Public Library', label: 'the front desk', key: 'swh-wing', town: 'Southwest Harbor', lon: WING_DOOR[0], lat: WING_DOOR[1] },   // (v1293: in at the wing's glass doors)
+  { name: 'British Museum', kind: 'Museum', town: 'London', lon: -0.1260516, lat: 51.5186477 },   // (v1336: its hall, the Great Court, Room 4; museumrooms3d.js)
 ];
 // (v1291, asked: "a menu of buildings in a certain town, that you can get teleported inside") the buildings you can go
 // into, by town (the nearest town first when you're at street level); chosen, you're straight inside, by its door
+const HERE_IN = () => LIBRARIES.filter(L => L.lon > OVERVIEW[0] && L.lon < OVERVIEW[2] && L.lat > OVERVIEW[1] && L.lat < OVERVIEW[3]);   // (v1336: this region's only: London's menus listed Maine's)
 function insideTowns() {
-  const T = new Map(); for (const L of LIBRARIES) { if (!T.has(L.town)) T.set(L.town, []); T.get(L.town).push(L); }
+  const T = new Map(); for (const L of HERE_IN()) { if (!T.has(L.town)) T.set(L.town, []); T.get(L.town).push(L); }
   const d = L => eye ? Math.hypot(wx(L.lon) - wx(eye.lon), wz(L.lat) - wz(eye.lat)) : 0;
   return [...T].map(([town, Ls]) => ({ town, Ls, d: Math.min(...Ls.map(d)) })).sort((a, b) => eye ? a.d - b.d : a.town.localeCompare(b.town));
 }
@@ -2489,6 +2795,8 @@ function walkInside(I, step) {
 // (v1211) walking at street level: ↑ ahead, ↓ back, ← → turn, Shift to hurry; a wall stops you, or you slide along it
 function stepWalk(dt) {
   if (!ground || !eye) return;
+  if (eye.heli) return;   // (she flies herself: stepBird)
+  if (eye.pod) { stepPod(dt); return; }
   if (ground.mode === 'fly' && !eye.inside) { stepFly(dt); return; }
   if (ground.turnTo != null) {   // (by drone: turning round the corner, 160° a second)
     const off = ((ground.turnTo - eye.az + 540) % 360) - 180, st = 160 * dt;
@@ -2538,9 +2846,10 @@ function stepWalk(dt) {
   let nx = x + dx, nz = z + dz;
   if (go > 0 && ground.mode === 'walk') for (const I of INTERIORS) {   // (v1270) up the steps and in at the door
     const D = I.door, p = inLocal(I, x, z), q = inLocal(I, nx, nz), out = (q.x - D.x) * D.out;
-    if (out > -0.2 && out < 5.5 && Math.abs(q.z - D.z) < D.w / 2 + 0.8 && (q.x - p.x) * D.out < 0) { goInside(I); return; }
+    if (out > -0.2 && out < (D.step ? D.step - 1 : 5.5) && Math.abs(q.z - D.z) < D.w / 2 + 0.8 && (q.x - p.x) * D.out < 0) { goInside(I); return; }
   }
   if (!ok(nx, nz)) { if (ok(x + dx, z)) nz = z; else if (ok(x, z + dz)) nx = x; else return; }
+  if (parkBridges && ground.mode === 'walk') [nx, nz] = parkBridges.step(x, z, nx, nz);
   eye.lon = lonOf(nx); eye.lat = latOf(nz);
   const P = ground.pending;   // (a turn waiting for its corner: there, or just past it, onto the cross street at the corner itself)
   if (P && go > 0) {
@@ -2549,7 +2858,29 @@ function stepWalk(dt) {
   }
 }
 addEventListener('keydown', e => { walkKeys.shiftHeld = e.shiftKey; }, true); addEventListener('keyup', e => { walkKeys.shiftHeld = e.shiftKey; }, true);
+// (v1338, asked: "drag the little man into a London Eye ferris wheel car and switch to a POV of looking out from that car")
+// eye.pod { i, x, z }: aboard capsule i, standing at (x, z) of its floor; the arrows walk you about it, a drag looks round
+const _bq = new THREE.Quaternion(), _be = new THREE.Euler();
+function stepPod(dt) {
+  const P = eye.pod, turn = (walkKeys.has('ArrowRight') ? 1 : 0) - (walkKeys.has('ArrowLeft') ? 1 : 0), go = (walkKeys.has('ArrowUp') ? 1 : 0) - (walkKeys.has('ArrowDown') ? 1 : 0);
+  if (turn) eye.az = (eye.az + turn * 60 * dt + 360) % 360;
+  if (!go) return;
+  const a = (eye.az - eyeWheel.bearing) * DEG, d = go * 1.2 * dt, x = P.x + Math.sin(a) * d, z = P.z - Math.cos(a) * d;
+  if (eyeWheel.free(x, z)) { P.x = x; P.z = z; } else if (eyeWheel.free(x, P.z)) P.x = x; else if (eyeWheel.free(P.x, z)) P.z = z;
+}
 function eyeCamera() {
+  if (eye.heli) {   // (v1345) beside the pilot, going with her as she banks; or outside, round her at the end of a line
+    const F = bird.F, g = bird.group, p = (eye.pitch || 0) * DEG, a = eye.az * DEG; g.updateMatrixWorld();
+    if (eye.heli.seat) { bird.eye(camera.position); camera.quaternion.copy(g.quaternion).multiply(_bq.setFromEuler(_be.set(p, -turnTo(F.az, eye.az) * DEG, 0, 'YXZ'))); }
+    else { const L = eye.heli.far, c = Math.cos(p); camera.position.set(F.x - Math.sin(a) * c * L, F.y + 0.8 - Math.sin(p) * L, F.z + Math.cos(a) * c * L); camera.position.y = Math.max(camera.position.y, Math.max(0, heightAt(lonOf(camera.position.x), latOf(camera.position.z)) || 0) + 2); camera.lookAt(F.x, F.y + 0.8, F.z); }
+    camera.fov = eye.fov ?? 62; camera.near = eye.heli.seat ? 0.12 : 1; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    eye.lon = lonOf(F.x); eye.lat = latOf(F.z); view.x = F.x; view.z = F.z; view.az = a; view.dist = clamp(F.y * 5, 900, 2600); return;
+  }
+  if (eye.pod) {
+    const p = eyeWheel.podAt(eye.pod.i, eye.pod.x, eyeWheel.EYE, eye.pod.z), a = eye.az * DEG; camera.position.copy(p); camera.rotation.set((eye.pitch || 0) * DEG, -a, 0, 'YXZ');
+    camera.fov = eye.fov ?? 62; camera.near = 0.2; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    eye.lon = lonOf(p.x); eye.lat = latOf(p.z); view.x = p.x; view.z = p.z; view.az = a; view.dist = clamp(p.y * 12, 900, 1800); return;
+  }
   if (ground?.mode === 'drone' && eye.inside) goOutside();   // (v1270: the drone's outdoors)
   if (ground?.mode === 'drone') {   // (v1213) by drone: behind her and over her, looking down the street ahead
     const x = wx(eye.lon), z = wz(eye.lat), g = Math.max(0, heightAt(eye.lon, eye.lat)), a = eye.az * DEG, H = ground.droneH, sx = Math.sin(a), sz = -Math.cos(a);
@@ -2566,7 +2897,7 @@ function eyeCamera() {
     camera.fov = eye.fov ?? 62; camera.near = y < 30 ? 0.3 : 1; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     view.x = x; view.z = z; view.az = a; view.dist = clamp(ground.flyH * 4, 900, 3000); return;
   }
-  const y = (eye.inside ? inWorld(eye.inside, 0, eye.inside.floor, 0).y : Math.max(0, heightAt(eye.lon, eye.lat))) + (eye.h ?? 1.7);   // (v1270: inside, on its floor)
+  const y = (eye.inside ? inWorld(eye.inside, 0, eye.inside.floor, 0).y : Math.max(0, heightAt(eye.lon, eye.lat), parkBridges?.floorAt(x, z) ?? 0)) + (eye.h ?? 1.7);   // (v1270: inside, on its floor)
   camera.position.set(x, y, z);
   camera.lookAt(x + Math.sin(a) * Math.cos(p) * 10, y + Math.sin(p) * 10, z - Math.cos(a) * Math.cos(p) * 10);
   camera.fov = eye.fov ?? 62; camera.near = 0.3; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
@@ -3246,7 +3577,7 @@ function updateTraffic() {
     v.group.position.set(v.x, 0, v.z); v.group.rotation.y = -v.h * DEG;
     for (const w of v.group.userData.wake) w.visible = false;   // (her wake is in the water: updateWakes)
     // drawn a little bigger from far off, as the sailboats are (less: she's big already)
-    v.group.scale.setScalar(nest.on && nest.v === v ? 1 : Math.max(1, Math.min(v.kind === 'cruise' ? 3 : 8, Math.hypot(p.x - cp.x, cp.y, p.z - cp.z) / 250 * Math.sqrt(8 / v.L) * 0.6)));
+    v.group.scale.setScalar(eye || (nest.on && nest.v === v) ? 1 : capTall(Math.max(1, Math.min(v.kind === 'cruise' ? 3 : 8, Math.hypot(p.x - cp.x, cp.y, p.z - cp.z) / 250 * Math.sqrt(8 / v.L) * 0.6)), tallOf(v.group)));
     v.label = v.kind === 'ferry' ? `${v.F.says || 'Ferry'} ${st.moving ? 'to ' + st.bound : 'at ' + st.at}` : `${v.V.name[0].toUpperCase() + v.V.name.slice(1)}, ${st.doing}`;
     if (v.kind === 'cruise' && v.on) anyCruise = true;
   }
@@ -3569,7 +3900,7 @@ function liveData(snap) {
     v.A = A; v.what = cls.what;
     if (v.group.userData.crew) v.group.userData.crew.visible = (A.sog || 0) >= 1;   // (v1320: a lifeboat's crew aboard her under way, not at her berth)
     v.fix = { x: wx(A.lon), z: wz(A.lat), t: now - (A.age || 0) * 1000 };
-    v.way = REG.river ? riverWay(v.fix, A) : null;   // (v1329)
+    v.way = REG.river === true ? riverWay(v.fix, A) : null;   // (v1329)
     v.reach = v.way ? Infinity : reachOf(v.fix, A);   // (v1157: how far on her course she may be carried before land or a pier)
     const st = aisStatus(A.status), kn = A.sog || 0;
     v.ashore = ashoreAt(A.lon, A.lat);
@@ -3688,7 +4019,7 @@ function updateLive(dt) {
       v.group.scale.setScalar(aboard || (nest.on && d < 1500) ? 1 : boatScale(v.boat, d));
     } else {
       for (const w of v.group.userData.wake || []) w.visible = false;   // (her wake is in the water: updateWakes)
-      v.group.scale.setScalar(aboard ? 1 : Math.max(1, Math.min(v.L > 100 ? 3 : 8, d / 250 * Math.sqrt(8 / v.L) * 0.6)));
+      v.group.scale.setScalar(aboard || eye ? 1 : capTall(Math.max(1, Math.min(v.L > 100 ? 3 : 8, d / 250 * Math.sqrt(8 / v.L) * 0.6)), tallOf(v.group)));
     }
   }
 }
@@ -3752,21 +4083,22 @@ function buildArmchair() {
   // (v1186) and the city's buses, live from MTA Bus Time, all in one instanced mesh
   if (RID === 'new-york-harbor') rail = AC.withBuses(rail, AC.makeMtaBuses({ scene, wx, wz, heightAt, laneAt, bbox: OVERVIEW, roadDecks: () => bridges?.roadDecks, onCount: () => syncLiveBtn(), focus: moverFocus, riding: () => nest.on ? nest.v : null, onDrop: moverGone }), AC.makeBuses({ scene, wx, wz, heightAt, laneAt, clockMin, roadDecks: () => bridges?.roadDecks, onCount: () => syncLiveBtn(), focus: moverFocus, onDrop: moverGone,
     // (her road kept clear of trees, as the tracks are: the tiles already in, their trees placed again)
-    onRoad: f => { roadNear = f; for (const T of tiles) if (T.state === 'ready' && T.dem?.canopy) { T.spots = treeSpots(T, T.dem); treesDirty = true; } } }));
+    onRoad: f => { roadNear = f; seatAll(); } }));
   if (REG.rail) LOAD.start('tracks');
   if (REG.rail) getJSON(`./data/rail/${REG.rail}.json`).then(d => {
     LOAD.done('tracks', null, `${d.lines.length.toLocaleString()} pieces`);
     rail.setTracks(d.lines, d.tunnel, d.metro); trackNear = rail.nearTrack;   // (v1138: and which are tunnels: the T underground)
     // (v1125, requested: "I'd like to show the tracks"): drawn, bridges and all; the trains ride on their heights
     if (!EMPTY) { tracks = AC.makeTracks({ scene, lines: d.lines, bridge: d.bridge, tunnel: d.tunnel, elev: d.elev, wx, wz, heightAt }); rail.setTrackY(tracks.yAt); if (bridges?.railDecks) tracks.setDecks(bridges.railDecks, bridges.roadDecks); }   // (v1155: New York's els, d.elev)
-    for (const T of tiles) if (T.state === 'ready' && T.dem?.canopy) { T.spots = treeSpots(T, T.dem); treesDirty = true; }   // (tiles in before the tracks)
+    seatAll();   // (tiles in before the tracks)
   }).catch(err => { LOAD.fail('tracks', null, 'failed'); console.warn('[bay3d] rail tracks', err); });
   // the freeways' traffic (v1128, requested: "put car traffic in each direction on the freeway"), at Caltrans's signs' speeds
   if (REG.roads && !EMPTY) LOAD.start('roads');
   if (REG.roads && !EMPTY) AC.makeTraffic({ scene, rid: REG.roads, wx, wz, heightAt, clockMin: () => clockMin(), eye: camera.position }).then(T => {
     LOAD.done('roads'); if (!T) return; freeway = T; updateCredit(); if (bridges?.roadDecks) T.setDecks(bridges.roadDecks); try { T.night(env.lightsK); } catch (_) {}
   }).catch(err => { LOAD.fail('roads', null, 'failed'); console.warn('[bay3d] traffic', err); });
-  if (REG.rail && !REG.railFeed) getJSON(`./data/rail/${REG.rail}-trips.json`).then(d => rail.setTrips(d)).catch(err => console.warn('[bay3d] rail timetables', err));   // (v1117: each train's origin, destination and ETA)   // (v1116: each train on her track)
+  // (only the Bay's railroads need one: New York's and Boston's say themselves where each train's bound, and it was asked for and missed there)
+  if (REG.railTrips) getJSON(`./data/rail/${REG.rail}-trips.json`).then(d => rail.setTrips(d)).catch(err => console.warn('[bay3d] rail timetables', err));   // (v1117: each train's origin, destination and ETA)   // (v1116: each train on her track)
   // the tunnel she's in, when riding a train underground (v1149): Cab, Ahead, Side and Behind look round her in it
   subway = AC.makeSubway({ scene, rail, platforms: REG.rail ? () => getJSON(`./data/rail/${REG.rail}-platforms.json`) : null });   // (v1152: the real platforms, fetched at the first station)
 }
@@ -3865,8 +4197,9 @@ if (NYCLIVE) {
   if (sb && WANT_AC && !EMPTY) {
     sb.hidden = false;
     const places = () => [
-      ...LIBRARIES.map(L => ({ name: libLabel(L), kind: 'Library: go inside', go: () => goLibrary(L) })),
+      ...HERE_IN().map(L => ({ name: libLabel(L), kind: `${L.kind || 'Library'}: go inside`, go: () => goLibrary(L) })),
       ...townList.map(t => ({ name: t.name, kind: 'Neighbourhood', go: () => goTown(t) })),
+      ...(REG.sights || []).map(([name, kind, lat, lon, dist, az]) => ({ name, kind, tags: /rock/.test(kind) ? 'rock rocks central park rocks' : 'central park', go: () => { markCurrent(null); flyTo({ x: wx(lon), z: wz(lat), dist, tilt: 58 * DEG, az: az * DEG }, 3200); } })),
       ...(bridges?.places || []).map(b => ({ name: b.name, kind: 'Bridge', go: () => { markCurrent(null); flyTo(bridgeView(b), 3200); } })),
       ...placesGJ.features.filter(f => f.geometry?.type === 'Point' && f.properties?.name && inBay(f.geometry.coordinates)).map(f => ({ name: f.properties.name, kind: 'Place', lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] })),
     ];
@@ -4112,7 +4445,16 @@ function fillMoverCard() {
 }
 // the tap: the live vessel nearest it on the screen, within a finger's width of her or her name
 const _tp = new THREE.Vector3();
+function birdNear(cx, cy) {   // (on the screen: where, if that's on her)
+  if (!bird?.F.shown || ground) return null; const r = renderer.domElement.getBoundingClientRect(); let best = null, bd = 1e9;
+  for (const b of birds) {   // (the nearest to the finger, of those it's on)
+    const p = b.group.position, d = camera.position.distanceTo(p), R = 7 * b.group.scale.x / d * r.height / 2 / Math.tan(camera.fov * DEG / 2); _tp.copy(p).project(camera); if (_tp.z > 1) continue;
+    const x = r.left + (_tp.x + 1) / 2 * r.width, y = r.top + (1 - _tp.y) / 2 * r.height, o = Math.hypot(x - cx, y - cy); if (o < Math.max(20, R) && o < bd) { bd = o; best = { x, y, b }; }
+  }
+  return best;
+}
 function tapAt(cx, cy) {
+  { const n = birdNear(cx, cy); if (n) { rideBird(n.b, false); return; } }   // (v1345) a Birdseye helicopter: alongside her
   if (window.__meTap?.(cx, cy)) return;   // (v1210) the blue pillar: down to street level there
   if (picking && pickAt) { pickAt(cx, cy); return; }
   { const rc = renderer.domElement.getBoundingClientRect(), p = air.at(cx, cy, camera, rc, 26); if (p) { toggleCard(p); return; }   // (a tap on an aircraft: her card, v1104; her label until the next, v1101)
@@ -4180,7 +4522,7 @@ const knTxt = kn => `${kn.toFixed(kn < 10 ? 1 : 0)} kn`;
 const agoMin = t => Math.round((Date.now() - t) / 60e3);
 function updateBuoyF() {
   if (!buoyF) return;
-  buoyF.g.scale.setScalar(clamp(view.dist / 400, 1, 80));
+  buoyF.g.scale.setScalar(capTall(clamp(view.dist / 400, 1, 80), 6));
   const R = buoyFeed.reading, top = topCurrent(R), deep = strongest(R), L = view.dist * 0.15;
   buoyF.tips = [];
   const draw = (line, c, y) => {
@@ -4268,7 +4610,7 @@ tide?.start();
 const ft1 = v => `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)} ft`;
 function updateGauge() {
   if (!gauge) return;
-  gauge.g.scale.setScalar(clamp(view.dist / 400, 1, 80));
+  gauge.g.scale.setScalar(capTall(clamp(view.dist / 400, 1, 80), 7));
   gauge.g.position.y = Math.max(heightAt(GAUGE.lon, GAUGE.lat), 0);
 }
 // "above"/"below predicted", or "as predicted" within a couple of inches
@@ -4913,7 +5255,7 @@ function updateLabels() {
     cand = [];
     for (const t of townList) {
       const d = Math.hypot(t.x - view.x, t.z - view.z);
-      if ((view.dist > 2500 || d > 3500) && d < Math.max(view.dist * 2.5, 4000)) cand.push({ text: t.short, x: t.x, y: t.y, z: t.z, cls: 'town', pri: 0, town: t });
+      if ((view.dist > 2500 || d > 3500) && d < Math.max(view.dist * 2.5, 4000)) cand.push({ text: t.short, x: t.x, y: t.y, z: t.z, cls: 'town', pri: t.near ? 0.5 : 0, town: t });   // (a `near` district's name gives way to the helicopters')
     }
     for (const m of myMarks) {   // My places (v1071): from farther off than the chart's names, and a tap flies there
       const d = Math.hypot(m.x - view.x, m.z - view.z);
@@ -4928,7 +5270,8 @@ function updateLabels() {
       const d = Math.hypot(l.x - view.x, l.z - view.z);
       if (d < Math.max(view.dist * 2.5, 6000)) cand.push({ text: l.name, x: l.x, y: l.y, z: l.z, cls: 'lake tap', pri: 0.3 + d / 1e6, click: l.click });
     }
-    for (const l of [...(moored?.labels || []), ...(eyeWheel?.labels || []), ...(landmarks?.labels || [])]) {   // the moored ships' names, close in (v1321), and the London Eye's (v1331)
+    if (!eye && view.dist < 40000) for (const b of birds) if (b.F.shown && Math.hypot(b.F.x - view.x, b.F.z - view.z) < Math.max(view.dist * 2.5, 4000)) cand.push({ text: b.label, x: b.F.x, y: b.F.y + 3 * b.group.scale.x, z: b.F.z, cls: 'wpt tap', pri: 0.05, click: () => rideBird(b, false) });
+    for (const l of [...(moored?.labels || []), ...(eyeWheel?.labels || []), ...(landmarks?.labels || []), ...(parkBridges?.labels || [])]) {   // the moored ships' names, close in (v1321), and the London Eye's (v1331)
       const d = Math.hypot(l.x - view.x, l.z - view.z);
       if (d < 3000 && view.dist < l.far) cand.push({ text: l.text, x: l.x, y: l.y, z: l.z, cls: '', pri: 0.46 + d / 1e6 });
     }
@@ -5056,24 +5399,30 @@ const meDot = (() => {
   }
   function upAgain() {
     if (!ground) return;
-    endRoute(); endPoem(); for (const I of INTERIORS) { I.inside.visible = false; for (const m of I.panes || []) m.visible = true; } const prev = ground.prev; ground = null; eye = null; gbar.hidden = true; walkKeys.clear(); droneMesh.visible = false;
+    eyeWheel?.board(null); if (birdOn()) { bird.hover(false); bird.look = bird.farTo = bird.far0 = null; bird.seat(false); document.body.classList.remove('heliseat'); birdTour = null; birdSay?.stop?.(); } endRoute(); endPoem(); for (const I of INTERIORS) { I.inside.visible = false; for (const m of I.panes || []) m.visible = true; } const prev = ground.prev; ground = null; eye = null; gbar.hidden = true; walkKeys.clear(); droneMesh.visible = false;
     document.getElementById('labels').style.visibility = ''; document.body.classList.remove('atground');
     camera.fov = 50; camera.near = 1; camera.updateProjectionMatrix();
     Object.assign(view, prev); clampView(); placeCamera();
   }
   const gbar = document.createElement('div'); gbar.id = 'groundbar'; gbar.hidden = true;
   gbar.innerHTML = '<b id="groundtxt">At street level</b><span class="gmode"><button type="button" data-m="walk" title="On foot, at eye height">🚶 Walk</button><button type="button" data-m="drone" title="A drone over the street, the camera behind it">🚁 Drone</button><button type="button" data-m="fly" title="Fly a drone yourself, anywhere, over land or water, at any height">🕹 Fly</button></span><span class="gfly" hidden><button type="button" data-k="ArrowLeft" title="Turn left (←)">↶</button><button type="button" data-k="ArrowUp" title="Fly ahead (↑)">⬆</button><button type="button" data-k="ArrowDown" title="Back (↓)">⬇</button><button type="button" data-k="ArrowRight" title="Turn right (→)">↷</button><button type="button" data-k="Up" title="Higher (W)">▲ Up</button><button type="button" data-k="Down" title="Lower (S)">▼ Down</button><em id="gheight"></em></span>'
-    + '<span class="gspd"><button type="button" data-d="-1" title="Slower (-)">−</button><em id="gspeed"></em><button type="button" data-d="1" title="Faster (+)">+</button></span><span id="ghelp"></span><button type="button" class="door" hidden title="Walk in at its front door (or walk up its steps to it)"></button><button type="button" class="inside" title="Go straight inside a building you can walk into, by town (nearest first)">🏛 Inside…</button><button type="button" class="walkto" title="Type an address or a place, and walk there along the sidewalks">📍 Walk to…</button><button type="button" class="stop" hidden>■ Stop</button><button type="button" class="back">◀ Back up</button>';
+    + '<span class="gspd"><button type="button" data-d="-1" title="Slower (-)">−</button><em id="gspeed"></em><button type="button" data-d="1" title="Faster (+)">+</button></span><span id="ghelp"></span><button type="button" class="hhold" hidden></button><button type="button" class="hlook" hidden title="Turn her nose to it"></button><button type="button" class="hview" hidden></button><button type="button" class="htalk" hidden></button><button type="button" class="htours" hidden title="Helicopter tours">🚁 Tours</button><button type="button" class="river" hidden></button><button type="button" class="flyout" hidden title="Out over the river by drone, from this capsule">🚁 Fly out</button><button type="button" class="door" hidden title="Walk in at its front door (or walk up its steps to it)"></button><button type="button" class="inside" title="Go straight inside a building you can walk into, by town (nearest first)">🏛 Inside…</button><button type="button" class="walkto" title="Type an address or a place, and walk there along the sidewalks">📍 Walk to…</button><button type="button" class="stop" hidden>■ Stop</button><button type="button" class="back">◀ Back up</button>';
   gbar.querySelector('.back').addEventListener('click', upAgain);
-  for (const b of gbar.querySelectorAll('.gmode button')) b.addEventListener('click', () => { if (!ground) return; ground.mode = b.dataset.m; ground.turnTo = null; ground.pending = null; walkKeys.clear(); if (b.dataset.m === 'walk') { if (heightAt(eye.lon, eye.lat) <= 0.4 || inBuilding(wx(eye.lon), wz(eye.lat))) { ground.mode = 'fly'; say(heightAt(eye.lon, eye.lat) <= 0.4 ? 'That\'s water: fly over land to walk' : 'That\'s a roof: fly over the street to walk', innerWidth / 2 + 120, 120); } else eye.pitch = 4; } if (b.dataset.m === 'fly') { if (eye.inside) goOutside(); ground.flyY = null; ground.v = null; } syncGbar(); b.blur(); });
+  for (const b of gbar.querySelectorAll('.gmode button')) b.addEventListener('click', () => { if (!ground) return; ground.mode = b.dataset.m; ground.turnTo = null; ground.pending = null; ground.out = ground.river = null; walkKeys.clear(); if (b.dataset.m === 'walk') { if (heightAt(eye.lon, eye.lat) <= 0.4 || inBuilding(wx(eye.lon), wz(eye.lat))) { ground.mode = 'fly'; say(heightAt(eye.lon, eye.lat) <= 0.4 ? 'That\'s water: fly over land to walk' : 'That\'s a roof: fly over the street to walk', innerWidth / 2 + 120, 120); } else eye.pitch = 4; } if (b.dataset.m === 'fly') { if (eye.inside) goOutside(); ground.flyY = null; ground.v = null; } syncGbar(); b.blur(); });
   for (const b of gbar.querySelectorAll('.gfly button')) {   // (held)
     const off = () => walkKeys.delete(b.dataset.k);
-    b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); walkKeys.add(b.dataset.k); }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, off); b.addEventListener('contextmenu', e => e.preventDefault());
+    b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); walkKeys.add(b.dataset.k); if (b.dataset.k === 'ArrowDown') walkKeys.tap = true; }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, off); b.addEventListener('contextmenu', e => e.preventDefault());
   }
   for (const b of gbar.querySelectorAll('.gspd button')) b.addEventListener('click', () => { setGroundSpeed(+b.dataset.d); b.blur(); });
   gbar.querySelector('.walkto').addEventListener('click', e => { e.currentTarget.blur(); openWalkTo(); });
+  gbar.querySelector('.hhold').addEventListener('click', e => { e.currentTarget.blur(); hoverBird(); }); gbar.querySelector('.hlook').addEventListener('click', e => { e.currentTarget.blur(); lookBird(); });
+  gbar.querySelector('.hview').addEventListener('click', e => { e.currentTarget.blur(); if (birdOn()) seatBird(!eye.heli.seat); });
+  gbar.querySelector('.htalk').addEventListener('click', e => { e.currentTarget.blur(); birdTalk = !birdTalk; try { localStorage.setItem('audiochart-bay3d-birdtalk', birdTalk ? '1' : '0'); } catch (_) {} if (!birdTalk) birdSay?.stop?.(); syncGbar(); });
+  gbar.querySelector('.htours').addEventListener('click', e => openTours(e.currentTarget));
+  gbar.querySelector('.river').addEventListener('click', e => { e.currentTarget.blur(); if (!ground) return; if (ground.river) { ground.river = null; ground.v = null; syncGbar(); } else followRiver(); });
+  gbar.querySelector('.flyout').addEventListener('click', e => { e.currentTarget.blur(); if (eye?.pod) flyFromPod(eye.pod.i, eye.az, eye.pitch); });
   gbar.querySelector('.inside').addEventListener('click', e => openInsideMenu(e.currentTarget));
-  gbar.querySelector('.door').addEventListener('click', e => { const b = e.currentTarget; b.blur(); if (eye?.inside) goOutside(); else if (b.door) goInside(b.door); });
+  gbar.querySelector('.door').addEventListener('click', e => { const b = e.currentTarget; b.blur(); if (eye?.pod) stepOff(); else if (eye?.inside) goOutside(); else if (b.door) goInside(b.door); });
   gbar.querySelector('.stop').addEventListener('click', e => { e.currentTarget.blur(); endRoute(); });
   // ── 📍 Walk to… (v1214, asked: "I should be able to put in address and 'walk there on the sidewalk'"): 🔍 Search's box
   // (search3d.js: the stations, the chart's places, OpenStreetMap's addresses), then the way there along the streets
@@ -5082,7 +5431,7 @@ const meDot = (() => {
   // the street signs as ever, and the distance left in the bar. An arrow key, ■ Stop or Esc gives you back the controls.
   let routeMod = null, routeG = null, routeKey = '', routeLine = null, walkNote = '';
   function openWalkTo() {
-    import('./search3d.js').then(m => m.openSearch({ button: gbar.querySelector('.walkto'), box: OVERVIEW, places: () => [...LIBRARIES.map(L => ({ ...L, name: libLabel(L), kind: 'Library: its door' })), ...placesGJ.features.filter(f => f.geometry?.type === 'Point' && f.properties?.name && inBay(f.geometry.coordinates)).map(f => ({ name: f.properties.name, kind: 'Place', lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }))],
+    import('./search3d.js').then(m => m.openSearch({ button: gbar.querySelector('.walkto'), box: OVERVIEW, places: () => [...HERE_IN().map(L => ({ ...L, name: libLabel(L), kind: `${L.kind || 'Library'}: its door` })), ...placesGJ.features.filter(f => f.geometry?.type === 'Point' && f.properties?.name && inBay(f.geometry.coordinates)).map(f => ({ name: f.properties.name, kind: 'Place', lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }))],
       go: r => walkTo(r), platformsUrl: REG.rail ? `./data/rail/${REG.rail}-platforms.json` : null })).catch(err => console.warn('[bay3d] walk to', err));
   }
   async function walkTo(r) {
@@ -5130,8 +5479,21 @@ const meDot = (() => {
   const farTxt = m => m < 300 ? `${Math.round(m * 3.281 / 10) * 10} ft` : `${(m / 1609.34).toFixed(m < 16000 ? 1 : 0)} mi`;
   function syncGbar() {
     if (!ground) return;
+    for (const c of ['.hhold', '.hlook', '.hview', '.htalk', '.htours']) gbar.querySelector(c).hidden = !birdOn();
+    if (birdOn()) {   // (v1345)
+      const F = bird.F, nb = nextUp(F), S = eye.heli.seat, q = c => gbar.querySelector(c); for (const c of ['.gmode', '.walkto', '.inside', '.stop', '.flyout', '.river', '.door']) q(c).hidden = true; q('.gfly').hidden = false; droneMesh.visible = false;
+      q('#groundtxt').textContent = birdTour ? birdTour.name : bird.T ? `${bird.col} helicopter` : 'Birdseye helicopter'; q('#gheight').textContent = `${Math.round((F.y - bird.base) * 3.281 / 5) * 5} ft up`; q('#gspeed').textContent = F.hold ? 'Hovering' : `${mph(HSPD[F.speed])} mph`;
+      const L = F.hold && nextLook(); q('.hhold').textContent = F.hold ? '▶ Fly on' : '✋ Hover'; q('.hhold').title = F.hold ? 'Carry on along the way (space bar)' : 'Stop here and look round (space bar)'; q('.hlook').hidden = !L; if (L) q('.hlook').textContent = `👁 Look at ${L.name.replace('H M S', 'HMS')}`;
+      q('.hview').textContent = S ? '👁 From outside' : '💺 Passenger seat'; q('.hview').title = S ? 'Fly alongside her' : 'Sit beside the pilot'; q('.htalk').hidden = !birdTour; q('.htalk').textContent = birdTalk ? '🔊' : '🔇'; q('.htalk').title = birdTalk ? 'Stop naming the sights aloud' : 'Name the sights aloud';
+      q('#ghelp').textContent = F.hold ? `${bird.looked?.length ? `${bird.looked.at(-1).name.replace(/^the /, 'The ').replace('H M S', 'HMS')} · ` : ''}drag to look round · W and S height · ↑↓ edge along · ←→ ${bird.C.open ? 'left and right' : 'nearer a bank'}` : bird.sight ? bird.sight.text : bird.done && bird.done > performance.now() - 8000 ? 'The end of the tour: she carries on ' + (bird.C.land ? 'over the city' : bird.C.open ? 'along the shore' : 'along the river') : `${nb ? `Next: ${nb[2]} · ` : ''}drag to look round · W and S height · ←→ ${bird.C.open ? 'left and right' : 'nearer a bank'}${birdTour ? '' : ' · ↓ turn about'}`; return;
+    }
     const m = ground.mode, ms = (m === 'fly' ? FLY_SPEEDS : GROUND_SPEEDS)[ground.speed[m]];
-    gbar.querySelector('.gfly').hidden = m !== 'fly'; gbar.querySelector('#gheight').textContent = `${Math.round(ground.flyH * 3.281)} ft up`; gbar.querySelector('.walkto').hidden = gbar.querySelector('.inside').hidden = m === 'fly'; if (m === 'fly') gbar.querySelector('#groundtxt').textContent = 'Flying'; else if (gbar.querySelector('#groundtxt').textContent === 'Flying') gbar.querySelector('#groundtxt').textContent = 'At street level';
+    gbar.querySelector('.gfly').hidden = m !== 'fly'; gbar.querySelector('#gheight').textContent = `${Math.round(ground.flyH * 3.281)} ft up`; gbar.querySelector('.walkto').hidden = gbar.querySelector('.inside').hidden = m === 'fly'; if (m === 'fly') gbar.querySelector('#groundtxt').textContent = 'Flying'; else if (/^(Flying|Along the )/.test(gbar.querySelector('#groundtxt').textContent)) gbar.querySelector('#groundtxt').textContent = 'At street level';
+    const pod = eye?.pod; gbar.querySelector('.gmode').hidden = !!pod; gbar.querySelector('.flyout').hidden = !pod; const rb = gbar.querySelector('.river'), Rv = ground.river; rb.hidden = !!pod || m !== 'fly' || !course || course.open || (!Rv && !ground.out && courseNear(wx(eye.lon), wz(eye.lat)).d > 1500); if (!rb.hidden) { const rn = (!Rv && course.reaches && reachAt(courseNear(wx(eye.lon), wz(eye.lat)).s)) || course.name; rb.textContent = Rv ? '■ Fly free' : `🌊 Follow the ${rn}`; rb.title = Rv ? 'Leave the river and steer her yourself' : `She flies along the ${rn} by herself, over its bridges; you look round`; }
+    if (pod) {   // (v1338)
+      const k = eyeWheel.rate; for (const c of ['.gfly', '.walkto', '.inside', '.stop']) gbar.querySelector(c).hidden = true; droneMesh.visible = false;
+      gbar.querySelector('#gspeed').textContent = k === 1 ? 'Real speed' : `${k}× real speed`; gbar.querySelector('#ghelp').textContent = `Once round in ${k < 31 ? `${30 / k} min` : `${1800 / k} s`} · drag to look round · ↑↓ walk about · ←→ turn · scroll to zoom`; return;
+    }
     const R = ground.route;
     gbar.querySelector('.stop').hidden = !R; gbar.querySelector('.stop').textContent = R?.arrived ? '✓ Done' : '■ Stop';
     for (const b of gbar.querySelectorAll('.gmode button')) b.classList.toggle('on', b.dataset.m === m);
@@ -5139,6 +5501,7 @@ const meDot = (() => {
     const P = ground.pending;
     if (walkNote || R) { gbar.querySelector('#ghelp').textContent = walkNote || (R.arrived ? `You've arrived: ${R.name}` : `${m === 'drone' ? 'Flying' : 'Walking'} to ${R.name} · ${farTxt(R.len - R.s)} to go · an arrow key takes over`); droneMesh.visible = m === 'drone'; return; }
     if (eye?.inside) { gbar.querySelector('#ghelp').textContent = (eye.inside.book ? 'Tap the floor or a window to walk there · tap the glowing book to open it · ' : 'Tap the floor or a window to walk there · ') + '↑↓ walk · ←→ turn · drag to look round · out by the door'; droneMesh.visible = false; return; }
+    if (Rv) { const nb = nextBridge(Rv); gbar.querySelector('#groundtxt').textContent = `Along the ${course.name}`; gbar.querySelector('#ghelp').textContent = `${nb ? `Next: ${nb[2]} · ` : ''}drag to look round · − and + speed · W and S height · ←→ nearer a bank · ↓ turn about`; droneMesh.visible = false; return; }
     if (m === 'fly') { gbar.querySelector('#ghelp').textContent = '↑↓ ahead, back · ←→ turn · W S height · Shift faster · drag to look round and down'; droneMesh.visible = false; return; }
     gbar.querySelector('#ghelp').textContent = m === 'drone' ? (P ? `Turning ${P.delta < 0 ? 'left' : 'right'}${P.name ? ` at ${P.name}` : ' at the corner'} · ↑ to get there` : '↑ fly ahead · ← → turn at the corner · ↓ turn round · drag: height') : '↑↓ walk · ←→ turn · Shift faster · drag to look round';
     droneMesh.visible = m === 'drone';
@@ -5157,7 +5520,7 @@ const meDot = (() => {
   })();
   for (const ev of ['pointerdown', 'wheel', 'touchstart']) gbar.addEventListener(ev, e => e.stopPropagation(), { passive: true });
   document.body.appendChild(gbar);
-  addEventListener('keydown', e => { if (e.key === 'Escape' && ground && !(e.target instanceof HTMLInputElement)) { if (ground.route) ground.endRoute(); else upAgain(); e.preventDefault(); } });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && ground && !(e.target instanceof HTMLInputElement)) { if (ground.route) ground.endRoute(); else if (ground.river) { ground.river = null; ground.v = null; syncGbar(); } else upAgain(); e.preventDefault(); } });
   // a tap within reach of the pillar as drawn, top to bottom, on the screen
   window.__meTap = (cx, cy) => {
     if (!fix || ground || !pillar.visible) return false;
@@ -5183,15 +5546,55 @@ const meDot = (() => {
     if (ground) return false;   // (something else stood you down meanwhile)
     view.az = az;   // (looking on the way the view was)
     goGround({ lon, lat, x, z, exact });
-    if (ground) { ground.mode = mode; if (mode === 'walk') eye.pitch = 4; if (mode === 'fly') { ground.flyH = Math.max(30, roofAt(x, z) - Math.max(0, heightAt(lon, lat) || 0) + 10); eye.pitch = -8; eye.az = ((az / DEG) % 360 + 360) % 360; } syncGbar(); }
+    if (ground) { ground.mode = mode; if (mode === 'walk') eye.pitch = 4; if (mode === 'fly') { ground.flyH = Math.max(30, roofAt(x, z) - Math.max(0, heightAt(lon, lat) || 0) + 10); eye.pitch = -8; eye.az = ((az / DEG) % 360 + 360) % 360; if (isWater(x, z) && courseNear(x, z).d < 250) followRiver(); } syncGbar(); }
     return !!ground;
+  }
+  // ── aboard the London Eye (v1338) ── the capsule under a point of the screen, if the wheel's near enough to pick one
+  function boardBird(seat, b = bird) {   // (v1345) with a Birdseye helicopter: beside the pilot, or alongside her
+    if (!b) return false; if (nest.on) leaveRide(); if (follow) stopFollow(); fly?.pause(); if (ground) upAgain(); setBird(b); b.range(b.C.lo, b.C.hi); const F = b.F;
+    goGround({ x: F.x, z: F.z, lon: lonOf(F.x), lat: latOf(F.z), exact: true }); if (!ground) return false;
+    ground.mode = 'fly'; ground.v = null; walkKeys.clear(); birdTour = null; bird.done = 0; eye = { lon: lonOf(F.x), lat: latOf(F.z), az: F.az, pitch: 0, h: 1.7, fov: 62, heli: { seat, far: 30 } }; seatBird(seat); signT = 0; syncGbar(); return true;
+  }
+  function podNear(cx, cy) {
+    if (!eyeWheel?.built || !eyeWheel.group.visible) return null;
+    const r = renderer.domElement.getBoundingClientRect(), k = r.height / 2 / Math.tan(camera.fov * DEG / 2); let best = null;
+    for (let i = 0; i < 32; i++) {
+      A.copy(eyeWheel.podAt(i)); const far = A.distanceTo(camera.position), px = 4 / far * k; A.project(camera); if (A.z > 1 || px < 2.5) continue;
+      const x = r.left + (A.x + 1) / 2 * r.width, y = r.top + (1 - A.y) / 2 * r.height, d = Math.hypot(x - cx, y - cy);
+      if (d < clamp(px * 1.3, 14, 200) && d / px < (best?.d ?? Infinity)) best = { i, x, y, d: d / px, far };
+    }
+    return best;
+  }
+  function ridePod(i) {
+    if (ground) upAgain(); const p = eyeWheel.podAt(i).clone(), at = { x: p.x, z: p.z, lon: lonOf(p.x), lat: latOf(p.z), exact: true };
+    goGround(at); if (!ground) return false;
+    ground.mode = 'walk'; eyeWheel.board(i);
+    eye.pod = { i, x: -2.6, z: 0 }; eye.az = Math.sin(eyeWheel.turn + i * Math.PI / 16) < -0.35 ? 256 : 232; eye.pitch = -5; eye.fov = 66;   // (at the river end, facing Westminster; on the wheel's north side turned a little off its rim)
+    signT = 0; syncGbar(); return true;
+  }
+  // (v1341, asked: "a drone next to the little man in the menu so we can adopt the drone POV and fly out of the ferris wheel")
+  // by drone from capsule i: out at its river end and 24 m clear, on the way you were looking (over the river, if that was
+  // back through the wheel), then hers to fly. From 🚁 Fly out aboard, or the drone dropped on a capsule.
+  function flyFromPod(i, az = null, pitch = -8) {
+    const out = (270 + eyeWheel.bearing) % 360, a = eyeWheel.podAt(i, -4.8, 0.6, 0).clone(), b = eyeWheel.podAt(i, -29, 0.6, 0).clone();
+    if (!ground) goGround({ x: a.x, z: a.z, lon: lonOf(a.x), lat: latOf(a.z), exact: true }); if (!ground) return false;
+    eyeWheel.board(null); walkKeys.clear(); const off = az == null ? 0 : ((az - out + 540) % 360) - 180;
+    eye = { lon: lonOf(a.x), lat: latOf(a.z), az: Math.abs(off) < 80 ? (out + off + 360) % 360 : out, pitch: clamp(pitch, -30, 15), h: 1.7, fov: 62 };
+    Object.assign(ground, { mode: 'fly', v: null, turnTo: null, pending: null, flyY: a.y, flyH: a.y, out: { x: a.x, y: a.y, z: a.z, dx: b.x - a.x, dz: b.z - a.z, t: 0, river: true } });
+    signT = 0; syncGbar(); return true;
+  }
+  function stepOff() {   // onto the bank behind the wheel, looking back up at it
+    if (!eye?.pod) return; const b = eyeWheel.bearing * DEG, g = eyeWheel.group.position; let to = null;
+    for (let d = 20; d < 160 && !to; d += 3) { const x = g.x + Math.cos(b) * d, z = g.z + Math.sin(b) * d; if (heightAt(lonOf(x), latOf(z)) > 0.4 && !inBuilding(x, z)) to = { x, z }; }
+    if (!to) { upAgain(); return; }
+    eyeWheel.board(null); walkKeys.clear(); eye = { lon: lonOf(to.x), lat: latOf(to.z), az: (270 + eyeWheel.bearing) % 360, pitch: 30, h: 1.7, fov: 62 }; ground.mode = 'walk'; signT = 0; syncGbar();
   }
   // ── 🧍 Drop a walker (v1261, asked: "like on google maps there should be a way to drop the figure of a person on land
   // somewhere, to get that perspective"): a brass figure waits over the little locator map; drag it onto the view and let
   // go over land, and you're stood just there at eye height, looking the way the view was (a street only if you dropped
   // it on one), with street level's controls as ever: drag to look round, the arrow keys to walk, ◀ Back up. Over the
   // water it turns red and won't stand. A click on it, not a drag, says what it's for.
-  const peg = document.createElement('div'); peg.id = 'pegman'; peg.title = 'Drag me onto the land to stand there and look around';
+  const peg = document.createElement('div'); peg.id = 'pegman'; peg.title = REG.eye ? 'Drag me onto the land to stand there and look around, into a capsule of the London Eye to ride it, or onto the Birdseye helicopter for the passenger seat' : 'Drag me onto the land to stand there and look around';
   peg.innerHTML = '<svg viewBox="0 0 24 40" width="22" height="36"><circle cx="12" cy="6" r="5"/><path d="M5 14 Q12 10 19 14 L18 26 L15 26 L14.5 38 L9.5 38 L9 26 L6 26 Z"/></svg>';
   const pst = document.createElement('style');
   pst.textContent = `#pegman { position: fixed; z-index: 31; width: 40px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 8px;
@@ -5202,6 +5605,7 @@ const meDot = (() => {
     #pegfly { position: fixed; z-index: 40; pointer-events: none; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; }
     #pegfly i { width: 18px; height: 6px; border-radius: 50%; background: rgba(0,0,0,0.45); margin-top: -2px; }
     #pegfly.wet svg { fill: #d9534f; } #pegfly.wet i { background: rgba(217,83,79,0.5); }
+    #pegfly.pod svg { fill: #63d08a; } #pegfly.pod i { visibility: hidden; }
     #pegfly b { position: absolute; top: 100%; margin-top: 6px; white-space: nowrap; font: 600 12px system-ui, sans-serif; color: #fff; background: rgba(11,22,38,0.85); padding: 3px 8px; border-radius: 5px; }
     #pegfly b:empty { display: none; }
     #pegnote { position: fixed; z-index: 41; font: 600 12px system-ui, sans-serif; color: #fff; background: rgba(11,22,38,0.9); padding: 6px 10px; border-radius: 6px; max-width: 230px; pointer-events: none; }`;
@@ -5246,18 +5650,25 @@ const meDot = (() => {
     e.preventDefault(); e.stopPropagation();
     const x0 = e.clientX, y0 = e.clientY; let fly = null, hit = null, queued = false, lx = x0, ly = y0;
     peg.setPointerCapture?.(e.pointerId);
-    const look = () => { queued = false; if (!fly) return; hit = landAt(lx, ly);
+    const look = () => { queued = false; if (!fly) return;
+      const hb = air ? null : birdNear(lx, ly); if (hb) { fly.classList.add('pod'); fly.classList.remove('wet'); fly.style.left = hb.x + 'px'; fly.style.top = (hb.y + 12) + 'px'; fly.querySelector('b').textContent = 'Let go to take the passenger seat'; queued = true; requestAnimationFrame(look); return; }   // (v1345)
+      const pod = podNear(lx, ly); fly.classList.toggle('pod', !!pod);   // (v1338: over a capsule of the London Eye, he's in it)
+      fly.style.left = (pod ? pod.x : lx) + 'px'; fly.style.top = (pod ? pod.y + (air ? 8 : 12) : ly) + 'px';
+      if (pod) { fly.classList.remove('wet'); fly.querySelector('b').textContent = air ? 'Let go to fly out from this capsule' : 'Let go to ride in this capsule'; queued = true; requestAnimationFrame(look); return; }   // (v1339: kept on it as the wheel turns)
+      hit = landAt(lx, ly);
       fly.classList.toggle('wet', air ? !!hit && !inRegion(hit.lon, hit.lat) : !!hit && !hit.land); fly.querySelector('b').textContent = air ? (hit ? 'Fly from here' : '') : !hit ? '' : hit.land ? '' : hit.roof ? 'On a roof: drop it in the street' : 'In the water: drop it on land'; };
     const mv = ev => {
       lx = ev.clientX; ly = ev.clientY;
       if (!fly && Math.hypot(lx - x0, ly - y0) > 6) { fly = document.createElement('div'); fly.id = 'pegfly'; fly.innerHTML = peg.innerHTML.replace('width="22" height="36"', 'width="26" height="42"') + '<i></i><b></b>'; document.body.appendChild(fly); peg.style.opacity = '0.35'; }
-      if (fly) { fly.style.left = lx + 'px'; fly.style.top = ly + 'px'; if (!queued) { queued = true; requestAnimationFrame(look); } }
+      if (fly) { if (!fly.classList.contains('pod')) { fly.style.left = lx + 'px'; fly.style.top = ly + 'px'; } if (!queued) { queued = true; requestAnimationFrame(look); } }
     };
     const up = ev => {
       peg.removeEventListener('pointermove', mv); peg.removeEventListener('pointerup', up); peg.removeEventListener('pointercancel', up); peg.style.opacity = '';
       if (!fly) { const r = peg.getBoundingClientRect(); say(air ? 'Drag me anywhere, the river too, and let go: then fly' : 'Drag me onto the land, where you\'d like to stand and look around', r.left, r.top - 52); return; }
       fly.remove(); fly = null;
       if (ev.type === 'pointercancel') return;
+      { const n = !air && birdNear(ev.clientX, ev.clientY); if (n) { rideBird(n.b, true); return; } }
+      const pod = podNear(ev.clientX, ev.clientY); if (pod) { if (air) flyFromPod(pod.i); else ridePod(pod.i); return; }
       const h = landAt(ev.clientX, ev.clientY);
       if (!h) return;
       if (air) { groundAt(h.lon, h.lat, 'fly', true).then(ok => { if (!ok) say('That\'s off this map: drop me nearer', ev.clientX, ev.clientY + 12); }); return; }
@@ -5266,7 +5677,7 @@ const meDot = (() => {
     };
     peg.addEventListener('pointermove', mv); peg.addEventListener('pointerup', up); peg.addEventListener('pointercancel', up);
   });
-  window.__meDot = { groundAt, landAt, get fix() { return fix; }, set: (lon, lat) => set(lon, lat, 10), ground: () => { goGround(); return !!ground; }, up: upAgain, get atGround() { return !!ground; }, get state() { return ground; }, walkTo: r => walkTo(r), inB: (x, z) => inBuilding(x, z), get where() { return eye && ground ? { x: wx(eye.lon), z: wz(eye.lat), az: eye.az, inWall: inBuilding(wx(eye.lon), wz(eye.lat)) } : null; } };   // (testing)
+  window.__meDot = { boardBird, podNear, ridePod, flyFromPod, stepOff, get eye() { return eye; }, groundAt, landAt, get fix() { return fix; }, set: (lon, lat) => set(lon, lat, 10), ground: () => { goGround(); return !!ground; }, up: upAgain, get atGround() { return !!ground; }, get state() { return ground; }, walkTo: r => walkTo(r), inB: (x, z) => inBuilding(x, z), get where() { return eye && ground ? { x: wx(eye.lon), z: wz(eye.lat), az: eye.az, inWall: inBuilding(wx(eye.lon), wz(eye.lat)) } : null; } };   // (testing)
   return function update() {
     if (!fix || ground || (nest.on && nest.mode === 'helm') || subway.active) { pillar.visible = false; return; }
     base = Math.max(0, heightAt(fix.lon, fix.lat) || 0);
@@ -5281,7 +5692,8 @@ const meDot = (() => {
   };
 })();
 function updateLiveMarks() {
-  const flash = performance.now() < flashUntil, far = !nest.on && view.dist > 4000;
+  const flash = performance.now() < flashUntil, far = !nest.on && view.dist > 4000,
+    farV = far || (!nest.on && !eye && view.dist > 2000);   // (vessels' dots from closer in: v1353, now they aren't drawn big there)
   marksEl.classList.toggle('flash', flash);
   // the chart's zoom level for this view (app.js _bay3dZoomOf): 14 or closer, dots instead of rings (v1027); with
   // LIVE_RINGS off (v1034), dots at every height
@@ -5290,9 +5702,12 @@ function updateLiveMarks() {
   if (live.length && !flashedOnce) { flashedOnce = true; flashLive(6000, false); } else if (!liveFeed.on) flashedOnce = false;   // (again each time Live comes on)
   const W = sceneEl.clientWidth, H = sceneEl.clientHeight;
   let n = 0;
-  if (far || flash) for (const v of live) {
-    if (!v.on || (nest.on && nest.v === v)) continue;
-    v3.set(v.x, v.ashore ? Math.max(0, heightAt(v.A.lon, v.A.lat)) : 2, v.z);
+  // (v1353) your own boat and the timetable's ferries too, now that they're near life size on a tilted map
+  const plain = farV ? [...traffic, own].filter(v => v.kind ? v.on : v.boat.group.visible) : [];
+  if (farV || flash) for (const v of plain.length ? [...live, ...plain] : live) {
+    const ais = v.kind === 'ais';
+    if ((v !== own && !v.on) || (nest.on && nest.v === v)) continue;
+    v3.set(v.x, ais && v.ashore ? Math.max(0, heightAt(v.A.lon, v.A.lat)) : 2, v.z);
     // close enough to see her plainly: just the boat, no ring, even on ✨ Find (v1024, requested: "When we zoom in
     // past a certain level we should just see the boat, and not the blue circle")
     if (v3.distanceTo(camera.position) < RING_NEAR) continue;
@@ -5302,8 +5717,8 @@ function updateLiveMarks() {
     if (!el) { el = document.createElement('i'); marksEl.appendChild(el); markPool[n] = el; el.addEventListener('click', () => el._v && isLive(el._v) && toggleCard(el._v)); }
     // underway, a flashing blue ring (v1021; a brighter green from v1013): making 0.5 kn or more, and not
     // reporting herself at anchor or moored
-    const uw = !v.ashore && (v.A.sog ?? 0) >= 0.5 && v.A.status !== 1 && v.A.status !== 5;
-    el._v = v; el.className = (follow === v ? 'fol' : '') + (uw ? ' uw' : '');
+    const uw = ais ? !v.ashore && (v.A.sog ?? 0) >= 0.5 && v.A.status !== 1 && v.A.status !== 5 : v === own ? !!own.wakeOn : !!v.st?.moving;
+    el._v = v; el.className = (follow === v || v === own ? 'fol' : '') + (uw ? ' uw' : ''); el.style.background = '';   // (no train's colour left on it)
     el.style.left = (p.x + 1) / 2 * W + 'px'; el.style.top = (1 - p.y) / 2 * H + 'px'; el.hidden = false;
     n++;
   }
@@ -5397,7 +5812,7 @@ window.__rose = () => roseAz;   // (testing)
 
 function resize() {
   const w = sceneEl.clientWidth, h = sceneEl.clientHeight;
-  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  setCrisp(); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
 }
 new ResizeObserver(resize).observe(sceneEl); resize();
 
@@ -5937,9 +6352,14 @@ const clock = new THREE.Clock();
 }
 // ── The overview map (v1062; overview2d.js), lower right: a tap there flies you to it (pausing a flyover) ──
 try {
-  makeOverview({ el: document.getElementById('ovmap'), rid: RID, box: REG.bay, view, wx, wz, lonOf, latOf, heliAt: () => fly?.heliAt(),
+  makeOverview({ el: document.getElementById('ovmap'), rid: RID, box: REG.bay, view, wx, wz, lonOf, latOf, heliAt: () => fly?.heliAt() || (birdOn() ? bird.F : null),
     onPick: (x, z) => { fly?.pause(); anim = null; flyTo({ x, z, dist: view.dist, tilt: view.tilt, az: view.az }, 1800); } });
 } catch (err) { console.warn('[bay3d] overview map', err); }
+pondsP?.then(P => { if (!P) return;
+  parkWater = P[0].makeParkWater({ scene, J: P[1], wx, wz, ground: drawnGround, sky, ripples: water.material.uniforms.normalSampler.value, light: () => dl, shade: SHADE, canopy: () => parkTrees?.U, hide: [water] }); try { updateCredit(); } catch (_) {}
+  // (the sea's own mirror goes easy while a pond's is drawn: from in the park it's a sliver at the horizon)
+  const sea = water.onBeforeRender; water.onBeforeRender = (...a) => { if (!parkWater.mirroring || pondFrame % 6 === 0 || camera.position.y > 400) sea(...a); };
+}).catch(err => console.warn('[bay3d] park water', err));
 let t = 0, lastCheck = -1, fpsN = 0, fpsT = performance.now(); window.__fps = 0;
 // Going easy when idle (v1050, requested: "make it go easy when idle"): with no touch, mouse or key for 4 s, and
 // nothing flying, following or riding, the scene is drawn 12 times a second instead of 60; the ships and cars
@@ -5948,7 +6368,7 @@ let lastInput = performance.now();
 const woke = () => { lastInput = performance.now(); };
 for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart']) addEventListener(ev, woke, { passive: true, capture: true });
 const IDLE_MS = 4000, IDLE_STEP = 1000 / 12;
-const busy = () => !!(eye?.goal || drag || anim || follow || nest.on || fly?.on() || picking || walkKeys.size || ground?.turnTo != null || !!(ground?.v && (ground.v.go || ground.v.up || ground.v.turn)) || (ground?.route && !ground.route.arrived)) || performance.now() - lastInput < IDLE_MS;
+const busy = () => !!(eye?.goal || ground?.out || ground?.river || eye?.heli || (eye?.pod && eyeWheel.rate > 1) || drag || anim || follow || nest.on || fly?.on() || picking || walkKeys.size || ground?.turnTo != null || !!(ground?.v && (ground.v.go || ground.v.up || ground.v.turn)) || (ground?.route && !ground.route.arrived)) || performance.now() - lastInput < IDLE_MS;
 const nextFrame = () => busy() ? requestAnimationFrame(frame) : setTimeout(() => requestAnimationFrame(frame), IDLE_STEP - 16);
 function frame(now) {
   if (++fpsN === 60) { window.__fps = Math.round(60000 / (performance.now() - fpsT)); fpsN = 0; fpsT = performance.now(); }
@@ -5961,7 +6381,7 @@ function frame(now) {
   // off (eyeCamera's view.dist, for the tiles), so the buses, trains and planes thought you far and swelled to be seen
   if (!nest.on) { if (eye) eyeCamera(); else { clampView(); placeCamera(); } }
   fly?.place(dt);   // the tour's helicopter, in front of the camera (v1048)
-  if (t - lastCheck > 0.4) { lastCheck = t; syncTip(); updateTiles(); updatePatches(); updateDetail(); updateTowns(); updateMarks(); updateHazards(); tracks?.update(view.x, view.z, view.dist); freeway?.near(view.x, view.z, view.dist); }
+  if (t - lastCheck > 0.4) { lastCheck = t; syncTip(); updateTiles(); updatePatches(); parkRocks?.update(ground && eye ? { x: wx(eye.lon), z: wz(eye.lat), dist: view.dist, foot: true } : view); updateDetail(); updateTowns(); updateMarks(); updateHazards(); tracks?.update(view.x, view.z, view.dist); freeway?.near(view.x, view.z, view.dist); }
   // the wrecks blink (v932, requested): a bright orange glow, on for 0.6 s in every 1.2 s
   if (hazards.meshes.wreck) hazards.meshes.wreck.m.material.emissive.setHex(t % 1.2 < 0.6 ? 0xff6a1a : 0x000000);
   if (!drag && !anim) updateTrees(); else if (t - (TREES.lastMove || 0) > 0.25) { TREES.lastMove = t; updateTrees(); }
@@ -5976,12 +6396,13 @@ function frame(now) {
   bridges?.update(dt);   // the cars on them (v1043)
   moored?.update(camera.position);   // (v1321)
   eyeWheel?.update(camera.position);   // (v1331)
-  landmarks?.update(camera.position);   // (v1333)
+  banks?.update(camera.position); landmarks?.update(camera.position);   // (v1333)
   freeway?.update(dt);   // and on the freeways (v1145)
   updateLive(dt); air.update(dt, camera); rail.update(dt, camera); for (const ap of airports) ap.update(t);
   updateWaypoints();
   updateOwn(dt);
   updateWakes(dt);
+  stepBird(dt);   // (v1345)
   if (nest.on) nestCamera();   // after every vessel has moved, yours too
   if (eye) { stepWalk(dt); eyeCamera(); }   // (v1205) a walker's eye, over all
   if (nest.on || !rcEl?.hidden) drawRideChart();
@@ -5989,9 +6410,12 @@ function frame(now) {
     night: env.C.time === 'night', boat: (own.ext || own.r) ? own : null, scale: d => clamp(d / 35, 3, 8), nearWater });
   syncFollowHud(); updateFixLines(); updateVector(); updateBuoyF(); updateGauge(); updateCurrents(); updateRadar(); updateClouds();
   if (follow && !anim && !nest.on) { const k = Math.min(1, dt * 4); view.x += (follow.x - view.x) * k; view.z += (follow.z - view.z) * k; }
+  if (parkWater) { pondFrame++; parkWater.update(camera, dt, { wind: clamp(0.35 + env.W.speed * 0.6, 0.4, 1.4), show: view.dist < DETAIL_BELOW * 2 && !subway.active }); if (!subway.active) parkWater.before(renderer, scene, camera); }   // (v1344)
+  stepCrisp(busy());
   if (subway.active) subway.render(renderer, camera); else renderer.render(scene, camera);
   { const gv = nest.on ? (nest.mode === 'drone' ? nest.v : null) : follow;   // (v1150) her ghost, from the Drone or following her, while she's underground
     if (gv?.kind === 'rail' && gv.under && !subway.active) subway.ghost(renderer, camera, gv); }
+  if (arriving.length) arriving.shift().visible = true;
   updateLabels(); updateLiveMarks(); meDot(); updateStreetSigns(performance.now()); updateReadout();
   nextFrame();
 }
@@ -6001,8 +6425,9 @@ function frame(now) {
 wxPanel = weatherPanel({ host: document.getElementById('scale'), panelParent: document.body, where: () => [lonOf(view.x), latOf(view.z)], pick: c => { if ('time' in c) simClock.light = false; applyConditions(c); } });
 applyConditions(startConditions(params));
 statusEl.hidden = true;
-requestAnimationFrame(frame);
+warm(scene).then(() => requestAnimationFrame(frame));
 window.__bay3d = {   // for AudioChart (returning to the chart where you were) and for testing
+  get parkWater() { return parkWater; }, get parkBridges() { return parkBridges; }, drawnGround,
   // Clear Screen on the chart (v953): drop the route's waypoints and line, as the chart drops its routes
   clearRoute: () => { showRoute('', false); clearPins(); },
   dropPin,
@@ -6021,6 +6446,7 @@ window.__bay3d = {   // for AudioChart (returning to the chart where you were) a
   rideTest: (re, mode = 'helm') => { if (/^bowdoin$/i.test(re)) { ride(bowdoin, mode); return 'bowdoin'; } const r = new RegExp(re, 'i'), all = [...traffic, ...live].filter(v => (v.kind === "ais" ? vGroup(v).visible : !!v.st) && r.test(`${v.kind} ${v.model || ''} ${v.what || ''} ${v.A?.name || v.F?.name || ''}`));
     all.sort((a, b) => ((b.A?.sog ?? 5) > 1.5) - ((a.A?.sog ?? 5) > 1.5) || (b.reach ?? 999) - (a.reach ?? 999)); const v = all[0]; if (!v) return null; ride(v, mode); return `${v.kind} ${v.model || ''} ${v.A?.name || v.F?.name || ''}`; },
   nestInfo: () => { const v = nest.v; if (!v) return null; const g = vGroup(v), b = new THREE.Box3().setFromObject(g); return { mode: nest.mode, pitch: nest.pitch, helm: g.userData.helm, L: vLen(v), vis: g.visible, scale: g.scale.x, box: [b.min.y, b.max.y, b.min.z, b.max.z].map(n => +n.toFixed(1)), cam: camera.position.y.toFixed(1), bow: document.querySelector('#cockpit .whbow') ? 1 : 0 }; },
+  heightAt: (lon, lat) => heightAt(lon, lat),   // (the land's height: design/sf/build_city_course.py, v1355)
   waterAt: (lon, lat) => isWater(wx(lon), wz(lat)),   // (for testing the chart's water, v1020)
   getView: () => ({ lat: latOf(view.z), lon: lonOf(view.x), dist: view.dist, az: view.az / DEG, tilt: view.tilt / DEG, following: follow === own }),
   // where your boat is on screen, [x, y] in this page's pixels, or null (for testing and the demo video)

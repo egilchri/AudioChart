@@ -13,7 +13,7 @@ const RAG = 0xd6c8a8, RAG2 = 0xcbbd9e, PALE = 0xe9e2d0, LEAD = 0x98a1aa, DARK = 
 const PORT = 0xded9cc, PORTL = 0xf2eee3, GRAN = 0xa8a294, BLUE = 0x5b9fc6, WHITE = 0xeef2f4, CONC = 0xb4b0a6;
 
 // faces into two buffers: stone (a rubble texture over the vertex colour) and plain
-function mason() {
+export function mason() {
   const buf = () => ({ p: [], n: [], c: [], u: [] }), B = { stone: buf(), plain: buf() }, C = new THREE.Color();
   const tri = (T, a, b, c, col, out) => {
     let ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const L = Math.hypot(nx, ny, nz); if (L < 1e-7) return; nx /= L; ny /= L; nz /= L;
@@ -76,7 +76,7 @@ const area = p => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; retur
 
 // rubble in rough courses, near white, to lie over a stone's colour (5 m to the tile)
 let RUBBLE = null;
-function rubble() {
+export function rubble() {
   if (RUBBLE) return RUBBLE;
   const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   g.fillStyle = '#cbc6bb'; g.fillRect(0, 0, N, N);
@@ -210,23 +210,24 @@ function londonBridge() {
   return [M, S];
 }
 
-export function makeLandmarks({ wx, wz, castleData }) {
+export function makeLandmarks({ wx, wz, castleData, docks = [] }) {
   const group = new THREE.Group(); group.name = "London's landmarks";
   const stone = () => new THREE.MeshLambertMaterial({ vertexColors: true, map: rubble(), side: THREE.DoubleSide, emissive: 0xffe2b4, emissiveIntensity: 0, emissiveMap: rubble() }), plain = em => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: em, emissiveIntensity: 0 });
-  const mk = { castle: { stone: stone(), plain: plain(0xffe2b4) }, bridge: { stone: stone(), plain: plain(0xffe2b4) }, iron: { plain: plain(0xf4f8ff) }, lb: { stone: stone(), plain: plain(0xffe2b4) }, under: { plain: plain(0xe0302c) } };
+  const mk = { castle: { stone: stone(), plain: plain(0xffe2b4) }, bridge: { stone: stone(), plain: plain(0xffe2b4) }, iron: { plain: plain(0xf4f8ff) }, lb: { stone: stone(), plain: plain(0xffe2b4) }, under: { plain: plain(0xe0302c) }, docks: { stone: stone(), plain: plain(0xf0f2f4) } };
   // (the light falls on the thing's own colour: a dark window or a slate roof stays dark in it)
   for (const m of Object.values(mk)) for (const q of Object.values(m)) q.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= vColor.rgb;'); };
   const list = [
     { name: 'Tower of London', lon: -0.0761, lat: 51.5081, brg: 0, y: 58, make: () => castleData ? castle(castleData).meshes(mk.castle) : [] },
     { name: 'Tower Bridge', lon: -0.0754 + 2.35 / 69290, lat: 51.5055 + 1.6 / 111260, brg: 22.7, y: 0, make: () => { const [M, I] = towerBridge(); return [...M.meshes(mk.bridge), ...I.meshes(mk.iron)]; } },
     { name: 'London Bridge', lon: -0.0877095, lat: 51.507928, brg: 11.2, y: 0, make: () => { const [M, S] = londonBridge(); return [...M.meshes(mk.lb), ...S.meshes(mk.under)]; } },
+    ...docks,   // (v1357: the O2 and the Barrier)
   ].map(o => { const g = new THREE.Group(); g.position.set(wx(o.lon), 0, wz(o.lat)); g.rotation.y = -o.brg * DEG; g.visible = false; group.add(g); return { ...o, g, built: false }; });
   const tint = new THREE.Color();
   return { group, labels: list.filter(o => o.y).map(o => ({ text: o.name, x: o.g.position.x, y: o.y, z: o.g.position.z, far: 2600 })),
     night(k) { k = Math.min(1, k); const set = (m, v) => { for (const q of Object.values(m)) { q.userData.night ??= q.emissive.getHex(); q.emissive.set(0xe6ddcc).lerp(tint.set(q.userData.night), k); q.emissiveIntensity = 0.12 + (v - 0.12) * k; } };   // (by day a little light of its own, so pale stone in shade stays pale)
-      set(mk.castle, 0.42); set(mk.bridge, 0.6); set(mk.iron, 0.85); set(mk.lb, 0.1); set(mk.under, 0.8); },
+      set(mk.castle, 0.42); set(mk.bridge, 0.6); set(mk.iron, 0.85); set(mk.lb, 0.1); set(mk.under, 0.8); set(mk.docks, 0.4); },
     update(cam) {   // each built when first within reach, one to a frame
       let one = false;
-      for (const o of list) { const d = Math.hypot(o.g.position.x - cam.x, cam.y, o.g.position.z - cam.z), near = d < 14000; if (near && !o.built && !one) { one = o.built = true; for (const m of o.make()) o.g.add(m); } o.g.visible = near && o.built; }
+      for (const o of list) { const d = Math.hypot(o.g.position.x - cam.x, cam.y, o.g.position.z - cam.z), near = d < 14000; if (near && !o.built && !one) { one = o.built = true; for (const m of o.make(mk)) o.g.add(m); } o.g.visible = near && o.built; }
     } };
 }

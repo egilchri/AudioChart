@@ -1,5 +1,324 @@
 # Changelog
 
+## v1362 — Boston: the State House, the Custom House Tower and the USS Constitution (Ted's Birdseye only)
+
+- Boston's landmarks, till now plain blocks, the Constitution among them as an apartment house (`www/js/bostonlandmarks3d.js`).
+- The State House: Bulfinch's brick front with its columns and gilt dome, the white wings, the yellow-brick annex behind.
+- The Custom House Tower: the old Greek temple at its foot, the loggia, the four clocks, the copper balcony and the pyramid.
+- The Constitution at her pier, her yards crossed and no sails set, on her own outline and heading.
+- Outlines are OpenStreetMap's, heights published, off the lidar or scaled from photographs; the file's head says which. Run
+  `design/boston/tag_landmarks.py` after rebuilding Boston's buildings.
+
+## v1361 — London: a fourth helicopter, over the city from Kensington Gardens to the Tower (Ted's Birdseye only)
+
+- A green helicopter flies it to and fro, nearly six miles each way: Kensington Palace, the Serpentine, Wellington Arch, Buckingham
+  Palace, Trafalgar Square, the British Museum, St Paul's and the Tower of London. She keeps about 380 ft above the ground, and at
+  least 35 m over any roof within reach. Click her, or take "Over the city to the Tower" from 🚁 Tours. The course over land is San Francisco's (v1355);
+  its line is `design/london/build_city_course.py`.
+- What she passes close by and was plain: the Albert Memorial, Wellington Arch with its horses, and Trafalgar Square, a patch of
+  grass till now, with its paving, fountains, lions and Nelson (`londondocks3d.js`). The Royal Albert Hall is brick, not cream.
+
+## v1360 — New York: a fourth helicopter, up the middle of Manhattan and over Central Park (Ted's Birdseye only)
+
+- The green one, "Up Manhattan to Central Park": the Brooklyn Bridge, City Hall, SoHo, Washington Square, the Flatiron, past the Empire
+  State Building 220 m off, Bryant Park, Fifth Avenue by Rockefeller Center, and the park from end to end, 7 miles. Her course is over
+  the land, as San Francisco's is (v1355), never less than 35 m over the tops near her: `design/nyc/build_manhattan_course.py`.
+
+## v1359 — Three helicopters over New York, and one goes round the Statue of Liberty (Ted's Birdseye only)
+
+- Asked, of London and New York: "Maybe more helicopters, which would lead to more improvements?" New York has three in the air, as
+  San Francisco does (v1354): red up the East River, blue up the Hudson and yellow round the harbor. Click one, or 🚁 Tours, to go along.
+- New tour, "Round the Statue of Liberty": from off the Battery past Governors Island, straight at Liberty's face, close by her and
+  behind, round Ellis Island, by the old Jersey Central terminal and back to the foot of Manhattan. Its course is its own (`courses`, v1355),
+  over the water, 229 m from her at the nearest: `design/nyc/build_harbor_course.py`.
+- The Statue of Liberty was a plain block 37 m tall. She's herself now, 93 m to the torch, on her pedestal and Fort Wood's star, facing
+  as the State's aerial photograph has her, floodlit at night (`liberty3d.js`; her folds and features are by eye), and her
+  island's mall and lawn are open ground, not woods.
+- Riverside Church, on the Hudson tour, was one block raised nearly to its tower's top, nave and all. It has its 119.5 m tower and a
+  low gabled nave now (`riverside3d.js`; the nave's height and the stonework are by eye).
+- Ellis Island's main hall has its great windows and four copper-capped towers, and the hospital's roofs are terracotta, not black;
+  its lawns, forecourt and paved lots are clear of trees.
+
+## v1358 — Boston: 4,700 buildings more, Fenway among them, and none drawn twice (Ted's Birdseye only)
+
+- Asked for as "Repairs first", from a look round Boston as it was.
+- 3,200 buildings had been missing from Boston's districts, Trinity Church, the Copley library, One Dalton and Logan's Terminals B
+  and E among them. Any whose outline OpenStreetMap keeps in pieces was left out: `design/buildings/build_town.py` asked for its map
+  without them. Fixed there; `design/buildings/add_missing.py` adds them to a city already built, from the lidar round them alone.
+- A new district, Fenway and Longwood, 1,479 buildings. Fenway Park has stands, in plain brick, and no longer a wood on its outfield
+  (`clear` in `www/js/regions3d.js`: a region's places with no trees).
+- 361 buildings and 58 piers were in two districts' files, or twice in one, and drawn twice: downtown's speckled towers.
+- A courtyard, or a tower standing up through a bigger building, no longer counts toward that building's roof height.
+- Not yet: the landmarks are plain blocks still (the State House, the Custom House Tower, the Constitution), and courtyards are roofed over.
+
+## v1357 — London: three helicopters, the embankments, and Docklands' landmarks (Ted's Birdseye only)
+
+- Asked: "Maybe more helicopters, which would lead to more improvements?" Three are in the air over the Thames at once: the red from
+  Westminster to Tower Bridge, the blue from Tower Bridge to Greenwich, the yellow from Battersea up to Kew. Click one to ride.
+- The riverbanks were satellite smears in steps of twenty metres. An embankment now stands on the river's own outline
+  (OpenStreetMap's): a granite wall, parapet and paved walk from Putney down, lamps from Westminster to the Tower, a grassy
+  bank and towpath above Putney (`londonbanks3d.js`, `design/london/build_embankment.py`).
+- The ground between the buildings, brown and black smears from a ten-metre satellite photo, is drawn close to as paving or grass,
+  whichever the photo's colour says (`cityShader` in `terrain3d.js`; London only).
+- Two bare stretches on the way to Kew have their 19,000 buildings and their streets: Putney to Wandsworth, and Chiswick to Kew
+  (`ldn-wandsworth`, `ldn-kew`; `ONLY=` in `build_osm_buildings.py` writes a new tile without disturbing the tagged ones).
+- Named on the tours but plain blocks till now: the O2 and the Thames Barrier (`londondocks3d.js`). Tate Modern's
+  chimney has lost its windows.
+
+## v1355 — San Francisco: a fourth helicopter, over the city from the Bay Bridge to Ocean Beach (Ted's Birdseye only)
+
+- Asked: "Now I want a new helicopter from the Bay bridge area straight back over the city to that beach on the west side."
+- A green helicopter flies it to and fro, 7.5 miles each way: over downtown, past City Hall and Alamo Square, along the Panhandle
+  and Golden Gate Park. Click her, or take "Over the city to Ocean Beach" from 🚁 Tours. She keeps about 390 ft above the ground,
+  higher over the towers, so the hills pass under her; all the helicopters' bars now show height above the ground.
+- Four sights she passes, till now a flat photo: City Hall with its dome, the de Young Museum and its turning copper tower, the
+  Academy of Sciences under its garden, and the Dutch Windmill (`www/js/sfcity3d.js`: OpenStreetMap's outlines, published heights).
+- And the houses under her, which had been a photo laid flat: 28,198 of them in 11 districts, from western SoMa and Civic Center to
+  the Haight, and the Richmond and the Sunset either side of the park. They're from the city's own building map, each at its
+  measured height (2010), roofs in the aerial photo's colours (`design/sf/build_city_houses.py`). Each district is in memory only
+  while you're near it (`near` in `www/data/buildings/index.json`).
+- For the next city: a tour can have a course of its own over land (`courses` in `www/js/tours3d.js`, `design/sf/build_city_course.py`).
+
+## v1354 — San Francisco: three helicopters in the air, and you choose which to ride (Ted's Birdseye only)
+
+- Asked: "Can we have 2 or 3 helicopters simultaneously, so we can visually choose which one to hitch a ride on?" A red, a blue and
+  a yellow one now fly at once over San Francisco, each to and fro on her own tour, her colour and tour on her label.
+- Click one, or her label, to fly alongside her; drop the little man on her to sit beside the pilot. You join her tour where she
+  is, its sights named from there. ↓ turns her about. 🚁 Tours lists the ones in the air too.
+- Where two meet, one climbs over the other. London and New York keep their one helicopter for now ("If we like that in one city, we
+  should propagate it"): a `fleet` line in `www/js/tours3d.js` gives a city its own.
+
+## v1353 — San Francisco's tours: the ballpark, the Palace, Sutro Tower, truer bridges, and houses on the hills (Ted's Birdseye only)
+
+- Asked: "work on improving the detail and quality of what we see as we fly along these tours."
+- Four more districts of buildings, 10,800 of them, where the tours had passed bare hillsides: Nob Hill and Russian Hill, Pacific
+  Heights and Cow Hollow, the Presidio and Crissy Field, and Sea Cliff, Lands End and the Outer Richmond.
+- The Golden Gate's towers with their stepped legs, fluted struts, crossed braces and the south tower's fender, and a brighter
+  orange all along; the Bay Bridge's with their crosses, in a paler grey. Both have cables with some thickness.
+- Oracle Park (its photo had lain flat on the ground), the Palace of Fine Arts with its colonnades, Sutro Tower on its hill, the
+  Cliff House, and Alcatraz's lighthouse and water tower. Their outlines are OpenStreetMap's; their parts simplified, by hand.
+- Downtown's towers in glass, stone and granite; they had been yellow, green and pink like the Victorians. Seven low buildings that
+  had taken the height of the tower next door are low again, the Transit Center among them.
+- The tours name Oracle Park, the Palace of Fine Arts and the Cliff House as she comes to them.
+- Reported, from the helicopter and then from the tilted map: masts hundreds of metres tall over the Marin hills. The live boats were
+  drawn bigger the farther off they were, up to 79 times. From the helicopter, a drone, the street or the London Eye every vessel is
+  now life size, in every city. On the map nothing is enlarged past about 20 m of height as seen (boats, ships, buoys, lights,
+  tide gauge); only toward straight down do they still grow, where height doesn't show. The dots mark vessels from closer in, and
+  your own boat and the timetable's ferries have one too.
+- New: `www/js/sfshore3d.js`, `design/sf/tag_shore.py`, `www/data/buildings/sf-{nob-hill,pacific-heights,presidio,lands-end}.json`.
+
+## v1352 — New York's skyline, and the landmarks its helicopter tours pass (Ted's Birdseye only)
+
+- Asked: "work on improving the detail and quality of what we see as we fly along these tours."
+- The Intrepid is a ship now, not a block: her hull, island and flight deck with two dozen aircraft where the State's aerial
+  photograph has them, the shuttle's pavilion, Concorde on the pier and the submarine Growler alongside.
+- The Empire State Building, the Chrysler Building with its steel crown and One World Trade Center have their own shapes and heights,
+  lit at night. The United Nations was one slab 150 m tall over the whole campus: it's the Secretariat, the low conference building
+  and the General Assembly with its sagging roof. (The towers' steps are by eye.)
+- New York's and New Jersey's towers of 27 m and up: walls by their year and use from the city's records, glass curtain wall or
+  masonry, and the setbacks of 1916-61. The wall is a likely one for the year, not a record of the real one; Jersey's, and towers
+  the city's file hasn't got, are a mix. (London's walls, v1318 and v1350.)
+- Up the Hudson names the Empire State Building a mile sooner, where she's ahead across Chelsea and not off to the side.
+- `www/js/nyclandmarks3d.js`, `www/data/landmarks/new-york.json`; `design/nyc/tag_landmarks.py`, then `design/nyc/tower_walls.py`, after
+  a rebuild of the building tiles.
+
+## v1350 — A crisper picture, and the helicopter hovers (Ted's Birdseye only)
+
+- Reported, of London from the helicopter: "It's not very crisp, and it's like I'm looking through a screen door." Two causes:
+- The scene was never drawn at more than 1.25 dots a CSS pixel (since v844): half what a Retina screen has with the page zoomed to
+  125%, each dot stretched over four. Now it's the screen's own, up to 2.5 and 8 million dots in all, in every city. Where that
+  makes the picture jerk it halves the dots, and halves them again; if that doesn't help, back it goes. Phones and tablets as before.
+- London's windows were painted all black or not at all in each dot, however far off, so a distant wall was a black mesh. Each now
+  takes its true share of the dot, so far walls smooth into their own brick, stone or glass (`stripe()` in `terrain3d.js`).
+
+And the Birdseye helicopter hovers:
+
+- Asked: "When I get to the London Eye, I want to be able to pause and look at it." ✋ Hover, or the space bar, stops her where she is
+  in a few seconds; ▶ Fly on, or the space bar again, and she carries on, her tour too. − from her slowest speed stops her as well.
+- Hovering, 👁 Look at the London Eye turns her nose to it, from the passenger seat or outside; again, and it's the next nearest
+  sight. ↑ ↓ edge her along, ← → nearer a bank, W and S change her height, and dragging looks round, as ever.
+- In every scene she flies in: London, San Francisco and New York.
+
+And London's bridges, as you fly the river tours:
+
+- They were flat slabs on plain posts. From Kew to London Bridge each now has its own form: stone arches or iron ones, piers,
+  parapets, towers, chains and cables, and its own paint (Westminster green, Lambeth red, Albert's towers and stays), with the
+  Hungerford footbridges and the Millennium Bridge (`londonbridges3d.js`, loaded for London only; Tower Bridge was done in v1333).
+
+## v1349 — A helicopter tour up the Hudson (Ted's Birdseye only)
+
+- Asked: "Build the Hudson". 🚁 Tours in New York has "Up the Hudson": from the Battery past Lower Manhattan, Hoboken, Hudson Yards
+  and the Intrepid, along Riverside Park and under the Palisades, over the George Washington Bridge. Seven or eight minutes,
+  fourteen sights named on screen and aloud.
+- One course takes in both rivers now, joined off the Battery, so left to herself she flies from above the George Washington
+  Bridge round the foot of Manhattan to Hell Gate, and back. Her panel, and the drone's "Follow the ...", say which river.
+- One World Trade Center is now called the new tower, opened in 2014, so nobody takes it for the one lost in 2001.
+- `design/nyc/build_course.py` (was `build_east_river.py`); `reaches` in the course file (instead of `where`), and a sight can say
+  where on the course it's named (`tours3d.js`).
+
+## v1348 — A helicopter tour of New York's East River bridges (Ted's Birdseye only)
+
+- Asked: "Build East River", from five tours proposed for New York. The Birdseye helicopter now flies there by herself, and
+  🚁 Tours has "East River Bridges": from off the Battery under the towers of Lower Manhattan, over the Brooklyn, Manhattan,
+  Williamsburg and Queensboro Bridges, up the west side of Roosevelt Island, over the Triborough and Hell Gate. Six minutes,
+  from the passenger seat or from outside, eighteen sights named on screen and aloud.
+- Her course is the middle of the water between the chart's two shores, and high enough to clear every bridge's towers.
+- The drone can follow the East River too.
+- Fixed, in every city: a tour begun in the first minute after the page opened named none of its sights until the minute was up.
+- New: `design/nyc/build_east_river.py`, `www/data/rivers/new-york-harbor.json`. A course can say what she calls it (`where`).
+
+## v1347 — Helicopter tours of San Francisco (Ted's Birdseye only)
+
+- Asked: "Start San Francisco" (the Birdseye helicopter's tours: v1345). She flies San Francisco's shore all the time now: Mission
+  Bay, over the Bay Bridge, the Embarcadero, round Alcatraz, over the Golden Gate, Lands End and Ocean Beach, and back.
+- 🚁 Tours has four: Ferry Building to the Golden Gate, the waterfront, Crissy Field to Ocean Beach, and the whole shore. From the
+  passenger seat or from outside, sixteen sights named as she comes to them.
+- She crosses each bridge at the middle of a span, at least 14 m over its cables, and ← → take her no more than 180 m off her line,
+  well clear of the towers. Her panel's "Next" names the next sight, and how far off it is.
+- Oracle Park, the Palace of Fine Arts, the Cliff House and Sutro Tower aren't drawn yet, so she doesn't name them.
+- The drone's "Follow the Thames" stays a river's: San Francisco's course (`course: true`) is the helicopter's alone.
+- New: `design/sf/build_course.py`, `www/data/rivers/sf-bay.json`.
+
+## v1346 — Bow Bridge over Central Park's Lake, and New York loads without freezing (Ted's Birdseye only)
+
+- Asked: "Bow Bridge first". There had been open water where it crosses. Its line and width are OpenStreetMap's; the rise of its
+  deck, and its height over the water, lidar's; its parts from the Central Park Conservancy's photographs: the low cream-painted
+  iron arch, rings within rings along the railing, scrollwork in the corners, battered brownstone piers, eight planted urns.
+- Its boards are grey pine, laid lengthwise: a guess from the Gothic Bridge's, which had the same kind of decking replaced.
+- On foot you can walk across it: up and over its hump, kept between the railings. It shows in the Lake's mirror.
+- The banks at its ends stood 2 m too low in the 10 m survey: now at lidar's height, so the path meets the boards.
+- Fixed: a black line along the park's shores; half the banks' faces were lit as if from below (since v1344).
+- 🔍 Search finds Bow Bridge.
+- New: `www/js/parkbridges3d.js`; `banks` in `www/data/parkwater/central-park.json` (`design/parks/build_waters.py`).
+
+And New York comes in without freezing the page:
+
+- New York froze for seconds at a time as she loaded: her districts, streets, tracks, trees and ground were each built in one
+  go. They're now built a few milliseconds at a time between frames, the nearest first, and a district is shown a piece at a
+  time. The same buildings, streets and ground, to the last corner. (Trees guessed from the photos may stand a few metres
+  from where they did.)
+- Finding the water from the chart, reading the photos and the trees' masks are done off the page's own thread. Shaders are
+  made ready before a thing is first drawn, and the park's rocks and trees are no longer all redone at every change round them.
+- New York and Boston no longer ask for a train timetable that never existed. Only San Francisco Bay's railroads have one.
+- New: `www/js/slice.js` (long jobs in short turns), `www/js/groundwork.js` (the worker), and `design/tools/longtasks/`, which
+  measures the freezes and checks what's built against another copy of the site.
+
+## v1345 — The Birdseye helicopter flies the Thames, with a seat for you, and a menu of tours (Ted's Birdseye only)
+
+- Asked: "Add a helicopter I can see flying along the river. And of course, the ability to sit in the passenger seat of that
+  helicopter". "We can call it the Birdseye helicopter": the red one of the Penobscot Bay flyovers, logo and all. In London she
+  flies the Thames all the time, Kew to the Thames Barrier and back, over every bridge, banking round the bends.
+- Tap her, or her name, to fly alongside: drag to look round her, scroll to come nearer. 💺 Passenger seat, or the little man
+  dropped on her, sits you beside the pilot: the river ahead, a window at your feet, and instruments that show what she's doing.
+  Her cabin is a design of our own, not a real type's.
+- − and + set her speed, W and S her height, ← → bring her nearer a bank, ↓ turns her about.
+- Asked: "For each scene (London, SF, Boston, New York, etc) we can design a menu of tours". 🚁 Tours, along the top. London has
+  four: Westminster to Tower Bridge, Battersea to the Thames Barrier, Tower Bridge to Greenwich, Battersea up to Kew, each from
+  the seat or from outside, the sights named as she comes to them, aloud too unless you mute them (🔊). The other scenes' menus
+  have their bridges tour, for now: a new one is an entry in `www/js/tours3d.js` and a course for her to fly.
+- New: `www/js/birdheli3d.js`, `www/js/tours3d.js`.
+
+## v1344 — Central Park's Lake is water, and so are its other ponds (Ted's Birdseye only)
+
+- Asked: "start on the Lake". It had been the ground photo's flat brown. The Lake, the Reservoir, Harlem Meer, the Pond, Turtle Pond,
+  Conservatory Water, the Pool and Azalea Pond now have their real shores and islands (OpenStreetMap) at their real levels (lidar).
+- The water is murky olive, as photographs have it, and mirrors the trees, sky and buildings, smeared by ripples and puffs of wind.
+  The pond nearest you gets a true mirror image; the others mirror the sky and the treetops.
+- On the banks, 1,582 shrubs and clumps of sedge, each where the city's lidar has it, as high, and its own green.
+- The mirror leaves out what's over 1.5 km off, and the sea's own mirror rests meanwhile: no slower than before.
+- 🔍 Search now finds the Reservoir and Harlem Meer too.
+- New: `www/js/parkwater3d.js`, `www/data/parkwater/`, `design/parks/build_waters.py`.
+
+## v1343 — San Francisco's skyline: the Ferry Building, the Pyramid, Coit Tower, Salesforce Tower (Ted's Birdseye only)
+
+- Asked: "let's look at ways to spruce up San Francisco". All four had been plain blocks with a street's windows, and the Ferry
+  Building a slab as tall as its clock from end to end. Each now stands on its own footprint at its published height, its parts
+  measured from photographs.
+- The Ferry Building: its long arcade, the pavilion's three great arches, the skylight down its roof, PORT OF SAN FRANCISCO to be
+  read from the bay, and the clock tower stage by stage. Its four clocks tell the bay's time.
+- The Transamerica Pyramid: 48 floors of quartz panels on slanting legs, its two wings from the 29th floor, the aluminium spire.
+- Coit Tower: fluted concrete, its two tiers of arches, the topmost open to the sky. Salesforce Tower: rounded, drawing in to its crown.
+- By night: lit windows, the clock tower and Coit Tower floodlit, Salesforce Tower's crown alight.
+- Two pier decks were at the height of what stands over them: the one round the Ferry Building at its roof's (17.6 m), one by the
+  Bay Bridge at 58.9 m. Both are at 3.1 m now.
+- New: `www/js/sflandmarks3d.js`, `design/sf/tag_landmarks.py` (run after `design/buildings/build_buildings.py`); look page
+  `design/pending/sf-look/landmarks.html`. Only for a bay with `landmarks: 'sf'` in regions3d.js.
+
+## v1342 — Central Park's trees made again, to look real (Ted's Birdseye only)
+
+- Reported: "The trees in Central Park are super fake looking". They were: one bright green, clumps of painted cards on bare
+  poles, and no shade. Where they stand, how high and how wide is as it was (lidar).
+- Each tree has its own green now, from its crown in the USDA's summer photo. Pale olive crowns are drawn as London planes (a guess
+  from the colour, not a survey).
+- Near ones are grown: a trunk whose limbs fork toward the light, with sprays of maple, pin oak, elm or fir leaves on the twigs.
+  Farther off, a picture of that same tree from the side you see it, with its depth and slopes, so crowns run into one another.
+- The sun is traced through the canopy: trees shade each other and the ground, and leaves glow against the light.
+- The ground under them is summer's: the sharp close-up photo is from before the leaves came out, so its bare earth is
+  turned to grass where the summer photo is green.
+
+## v1341 — Fly out of the London Eye by drone (Ted's Birdseye only)
+
+- Asked: "have a drone next to the little man in the menu so we can adopt the drone POV and fly out of the ferris wheel". In a
+  capsule, 🚁 Fly out takes you out of its river end and clear of the wheel, looking the way you were; then the drone's yours.
+- The drone beside the little man can be dropped on a capsule too, and flies out from there.
+- Asked: "a helicopter to fly along the river. Or a drone. The point is, it should be easy to stay on the river". The drone now
+  flies the Thames by herself, Kew to Erith: round its bends, up over its 25 bridges and down again. You choose the speed, the
+  height, where to look and which bank to keep to; ↓ turns her about, ■ Fly free gives you the controls. She takes the river up as
+  she leaves the wheel, or when dropped on the Thames; 🌊 Follow the Thames puts her back on it.
+- New: `www/data/rivers/london.json` (OpenStreetMap's line), `design/london/build_river.py`.
+
+## v1339 — The London Eye visibly turns (Ted's Birdseye only)
+
+- Asked: "can we have the ferris wheel actually turning?". It was, at the real wheel's pace, half an hour round, which looks like
+  standing still. It now goes round in two minutes, 15 times the real speed, seen from outside and from a capsule.
+- Riding, − and + still choose: real speed, 5, 15 or 60 times. The wheel keeps the speed you chose after you step off.
+- Dragged onto a capsule, the little man stays on it as the wheel turns.
+
+## v1338 — Ride the London Eye (Ted's Birdseye only)
+
+- Asked: "drag the little man into a London Eye ferris wheel car and switch to a POV of looking out from that car". Drag him
+  over the wheel: he turns green on the nearest capsule; let go and you're aboard it, looking out over the river to Westminster.
+- Drag to look round, ↑↓ to walk about the capsule, scroll to zoom. The bar says how high you are and whether you're going up
+  or down. It turns as it does, half an hour round; + hurries it to 5, 15 or 60 times that. 🚪 Step off, or ◀ Back up.
+- The capsule's inside is from photographs: its two white arches and solid ceiling, the ribbed glass ends, rails, slatted
+  oval bench, the doors at the east end. Its small fittings' sizes are by eye; no other passengers aboard yours.
+
+## v1337 — Central Park's trees, each where it stands (Ted's Birdseye only)
+
+- Asked: "start on the trees, and how do I find the rocks?". The round-ball trees were guesses, some of them in the Lake. Now
+  14,443 trees measured from New York City's lidar: where each stands, how high, how wide. None in water, on a road or a path.
+- Trunks, limbs and clumps of leaves in six shapes (round, elm, plane, conifer, blossom, pin oak). About 280 have their kind from
+  the city's tree survey or OpenStreetMap, the Mall's are its elms, 67 read as evergreen in the leaf-off photo; every
+  other kind is a guess from size, not surveyed.
+- 🔍 Search knows the park's rocks: "rock", "rocks" or "central park" lists them; also the Ramble, the Mall, the Lake, the North Woods.
+- The park's close-up ground photo (early spring's): its navy shadows and brown grass brought nearer to summer.
+- New: `www/js/parktrees3d.js`, `www/data/trees/`, `design/parks/fetch_canopy.py`, `design/parks/build_trees.py`. Only for a bay
+  with `parkTrees` in regions3d.js.
+
+## v1336 — Inside the British Museum: the hall, the Great Court and Room 4 (Ted's Birdseye only)
+
+- Asked: "Museum galleries". In at the great door (🏛 Inside… or 🚪 Go in, at street level): the entrance hall under its painted
+  ceiling; the Great Court, its glass roof bar by bar, the Reading Room's drum and the stairs round it, the four porticoes; and
+  through the west one to Room 4, Egyptian sculpture: the Rosetta Stone, Ramesses II, Amenhotep III, Sekhmet, the false door of
+  Ptahshepses, coffins, columns, reliefs, to the Assyrian gates at its south end. Each main piece has its label.
+- Walls from OpenStreetMap's outlines and Baedeker's 1915 plan; looks from photographs on Wikimedia Commons (reference only, none
+  is shipped). By eye: where most pieces stand, plinths, heights over 5 m; the hall's walls are the great staircase's scheme. The
+  hieroglyphs, demotic and reliefs are drawn to look like carving, not copied sign for sign. No visitors; the stairs aren't climbed.
+- Statues are shaped as solids and meshed when you first go in, one at a time (`www/js/sculpt3d.js`); rooms `www/js/museumrooms3d.js`.
+- 🏛 Inside… and the searches list only the region you're in (London's listed Maine's libraries).
+
+## v1335 — Central Park's rock formations, from lidar and photographs (Ted's Birdseye only)
+
+- Asked: "Let's drill down on Central park and make it super realistic. Let's start with the rock formations". The 10 m ground
+  had smoothed them all into lawn. Now 44,000 m² of the park's bedrock, Umpire Rock to the North Woods: outlines from
+  OpenStreetMap, shapes from USGS's 1 m lidar, cracks and colour from New York State's 15 cm leaf-off photos.
+- Manhattan schist: thin steep layers running southwest to northeast (measured from the photos), joints, rust, pale veins, lichen,
+  moss, mica close to. The low ledges finer than the lidar's metre are the renderer's, not surveyed.
+- Walkers stand on the rock; no trees grow out of bare rock.
+- The park's ground close up uses the State's photo too: early spring's, so brown under the trees.
+- New: `www/js/parkrocks3d.js`, `www/data/rocks/`, `design/parks/build_rocks.py`; test drivers in `design/pending/central-park/`.
+  Only for a bay with `parkRocks` in regions3d.js.
+
 ## v1334 — The British Museum, from photographs (Ted's Birdseye only)
 
 - Asked: "And after that, the British Museum?". Smirke's south front with its 44 Ionic columns, each where OpenStreetMap has it;
