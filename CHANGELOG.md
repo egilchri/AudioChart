@@ -12,6 +12,9 @@
 - Downtown's towers in glass, stone and granite; they had been yellow, green and pink like the Victorians. Seven low buildings that
   had taken the height of the tower next door are low again, the Transit Center among them.
 - The tours name Oracle Park, the Palace of Fine Arts and the Cliff House as she comes to them.
+- Reported, from the helicopter west of the Golden Gate: masts hundreds of feet tall over the Marin hills. The live boats were
+  drawn bigger the farther off they were, up to 79 times, which is meant for the map from high up. From the helicopter, a drone,
+  the street or the London Eye every vessel is now life size, in every city; the map draws them as before.
 - New: `www/js/sfshore3d.js`, `design/sf/tag_shore.py`, `www/data/buildings/sf-{nob-hill,pacific-heights,presidio,lands-end}.json`.
 
 ## v1352 — New York's skyline, and the landmarks its helicopter tours pass (Ted's Birdseye only)
