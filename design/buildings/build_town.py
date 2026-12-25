@@ -15,7 +15,7 @@ depth = sys.argv[7] if len(sys.argv) > 7 else '9'
 W, S, E, N = map(float, bbox.split(','))
 work = os.environ.get('WORK') or os.path.join(HERE, 'work', tid); os.makedirs(work, exist_ok=True)
 env = {**os.environ, 'BBOX': bbox, 'TOWN': name, 'EPT': ept, 'MAXH': maxh, 'PALETTE': palette}
-UA = {'User-Agent': 'AudioChart building build (github.com/egilchri/AudioChart)'}
+UA = {'User-Agent': 'building-footprint-build/1.0'}
 
 def fetch(url, data=None, tries=4):
     for k in range(tries):
@@ -50,13 +50,13 @@ if not os.path.exists(osm) and os.environ.get('FOOTPRINTS') == 'nyc':
     json.dump({'elements': els}, open(osm, 'w'))
 if not os.path.exists(osm):
     q = (f'[out:json][timeout:180];(way["building"]({S},{W},{N},{E});relation["building"]["type"="multipolygon"]({S},{W},{N},{E});'
-         f'way["man_made"~"pier|breakwater"]({S},{W},{N},{E}););out geom tags;')
+         f'way["man_made"~"pier|breakwater"]({S},{W},{N},{E}););out geom;')   # (not `out geom tags`: that leaves out a relation's members, and with them its outline)
     srv = os.environ.get('OVERPASS_URL', 'https://overpass-api.de/api/interpreter')
     J = json.loads(fetch(srv, urllib.parse.urlencode({'data': q}).encode()))
     # a multipolygon building (how most of a city's big ones are mapped): each outer ring as a way of its own, with the
     # relation's tags (courtyards are left roofed over). A ring is often mapped in pieces, end to end (a row of houses
-    # sharing walls, Trinity Church, Logan's Terminal B): joined first. Until 2026-12-25 those were dropped, some 3,200
-    # of them in Boston
+    # sharing walls, Trinity Church, Logan's Terminal B): joined first. Until 2026-12-25 the
+    # query left the pieces out, and some 3,200 buildings in Boston were dropped
     def rings(ways):
         ways, out = [list(w) for w in ways], []
         while ways:
@@ -70,8 +70,9 @@ if not os.path.exists(osm):
         return out
     els = [e for e in J['elements'] if e['type'] == 'way']
     for r in (e for e in J['elements'] if e['type'] == 'relation'):
-        for k, ring in enumerate(rings(m['geometry'] for m in r.get('members', []) if m.get('role') == 'outer' and m.get('geometry'))):
-            els.append({'type': 'way', 'id': f"r{r['id']}_{k}", 'tags': r.get('tags', {}), 'geometry': ring})
+        of = lambda role: rings(m['geometry'] for m in r.get('members', []) if m.get('role') == role and m.get('geometry'))
+        for k, ring in enumerate(of('outer')):
+            els.append({'type': 'way', 'id': f"r{r['id']}_{k}", 'tags': r.get('tags', {}), 'geometry': ring, 'inner': of('inner')})
     json.dump({'elements': els}, open(osm, 'w'))
 print('osm', len(json.load(open(osm))['elements']), 'ways')
 
