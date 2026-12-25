@@ -19,6 +19,7 @@ export async function makeBridges(rid, heightAt, eye) {
   let J;
   try { const r = await fetch(`./data/bridges/${rid}.json`); if (!r.ok) return null; J = await r.json(); } catch (_) { return null; }
   let own = null; const laid = []; if (rid === 'london') try { own = await import('./londonbridges3d.js'); } catch (_) {}   // (v1350: the Thames's, each as itself: here only its deck, its road and its cars)
+  const lf = rid === 'boston-harbor' ? await import('./longfellow.js').catch(() => null) : null;   // (v1363: the Longfellow, modelled whole in bostonlandmarks2.js; here only her cars and her rails' height)
   const group = new THREE.Group(), mats = new Map(), labels = new Map();
   const mat = c => { if (!mats.has(c)) mats.set(c, new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.25 })); return mats.get(c); };
   const lineMat = c => new THREE.LineBasicMaterial({ color: new THREE.Color(c).multiplyScalar(0.8) });
@@ -29,7 +30,9 @@ export async function makeBridges(rid, heightAt, eye) {
   const roads = [];   // [deck points, bridge] for the traffic
   const railDecks = [], roadDecks = [];   // (v1126) the rail bridges' deck tops, for the drawn tracks to lie on
   const places = new Map();   // the big ones, as places to fly to (v1047): by name, the longest part of each
+  if (lf) { const L = lf.lay(wx, wz); railDecks.push(L.rail); roads.push(...L.roads); places.set(L.place.name, L.place); }
   for (const B of J.bridges) {
+    if (lf && B.name === 'Longfellow Bridge') continue;
     const mine = own?.dressed(B); if (mine) { B.piers = []; B.towers = []; B.cables = []; B.depth = mine.kind === 'blade' ? 0.5 : 1.3; B.color = mine.face ?? mine.col; }
     const P = B.pts.map(([lon, lat, h]) => ({ x: wx(lon), z: wz(lat), h, lon, lat }));
     // the heights: the ends on the ground, any unknown run between them ramped from the ground to the first height
@@ -202,7 +205,7 @@ function makeTraffic(roads, eye, uk = false) {
     for (let ln = 0; ln < lanes; ln++) {
       // forward lanes on the right of the line (its +normal side), the others back the other way on the left
       const fwd = oneWay || ln < lanes / 2, k = oneWay ? ln - (lanes - 1) / 2 : fwd ? ln + 0.5 : -(ln - lanes / 2 + 0.5);
-      const off = k * Math.min(LANE, (B.w - (uk ? 0.4 : 1.5)) / lanes) * (uk ? -1 : 1), v = (uk ? 7.5 + Math.random() * 2 : 21 + Math.random() * 6) * (fwd ? 1 : -1);
+      const off = k * Math.min(LANE, (B.w - (uk ? 0.4 : 1.5)) / lanes) * (uk ? -1 : 1), v = (B0.v ? B0.v + Math.random() * 2 : uk ? 7.5 + Math.random() * 2 : 21 + Math.random() * 6) * (fwd ? 1 : -1);
       for (let s = Math.random() * 30; s < L; s += 22 + Math.random() * 45) {
         let car = pickVehicle(); if (uk) for (let t = 0; t < 9 && /semi|artic|trailer/.test(car.kind); t++) car = pickVehicle();
         list.push({ road, off, v, s, ...car });   // (v1149: modelled, vehicles3d.js; v1150: in FHWA's shares)

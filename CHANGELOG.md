@@ -1,5 +1,17 @@
 # Changelog
 
+## v1363 — Boston: the Hancock, Old North Church, the Longfellow Bridge and Fenway Park (Ted's Birdseye only)
+
+- Four more plain blocks modelled from photographs and measurements (`www/js/bostonlandmarks2.js`).
+- The Hancock: mirror glass that takes the sky's colour above and the city's below, notched down its ends, its masts on the roof.
+  It had been drawn too broad, the low building beside it raised to the tower's own height.
+- Old North: the brick church, its tower, and the white steeple stage by stage to the weathervane.
+- The Longfellow: eleven steel arches, their piers, the four stone towers, two roadways with cars and the Red Line between them at
+  her true height (she was six flat strips 4.5 m up). `www/js/longfellow.js` has her line and heights.
+- Fenway Park: the field, the seats, the Green Monster, the roofs, boards and light towers, heights off the USGS's lidar.
+- The Custom House's four clocks have hands, and tell the bay's time.
+- `design/boston/look.html` shows one landmark alone, for checking without loading the city.
+
 ## v1362 — Boston: the State House, the Custom House Tower and the USS Constitution (Ted's Birdseye only)
 
 - Boston's landmarks, till now plain blocks, the Constitution among them as an apartment house (`www/js/bostonlandmarks3d.js`).

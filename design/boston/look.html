@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><title>Boston's landmarks alone</title><style>body{margin:0;background:#9db8cc}</style>
+<!-- One landmark on a flat ground, without the city: look.html?id=fenway&x=&y=&z= (where to look, in its own frame) &az=&tilt=&d=&night=1 -->
+<script type="importmap">{ "imports": { "three": "../../www/js/lib/three/three.module.min.js", "onnxruntime-web/wasm": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.wasm.min.js" } }</script>
+<script type="module">
+import * as THREE from 'three'; import { makeLandmarks } from '../../www/js/bostonlandmarks3d.js';
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); document.body.append(r.domElement);
+const all = await (await fetch('../../www/data/landmarks/boston.json')).json(), D = Math.PI / 180;
+window.show = q => { const n = +q.night || 0, scene = new THREE.Scene(); scene.background = new THREE.Color(n ? 0x0b1220 : 0xa9c3d6);
+  const o = all.find(a => a.id === q.id), L = makeLandmarks({ wx: () => 0, wz: () => 0, data: [{ ...o, lon: 0, lat: 0, ang: 0 }], clock: () => 640 }); scene.add(L.group);
+  const sun = new THREE.DirectionalLight(0xfff4e0, n ? 0.15 : 2.6); sun.position.set(-0.5, 1, 0.75); scene.add(sun, new THREE.HemisphereLight(0xcfe2ff, 0x6b6f5a, n ? 0.12 : 1.25));
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshLambertMaterial({ color: q.id === 'longfellow' || q.id === 'constitution' ? 0x24405a : 0x6d7264 })); g.rotation.x = -Math.PI / 2; g.position.y = q.id === 'fenway' ? 2.2 : 0; scene.add(g);
+  const cam = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 1, 6000), t = new THREE.Vector3(+q.x || 0, +q.y || 0, +q.z || 0), a = (+q.az || 0) * D, i = (+q.tilt || 60) * D, d = +q.d || 200;   // (az: looking toward, clockwise from -z)
+  cam.position.set(t.x - Math.sin(a) * Math.sin(i) * d, t.y + o.g * 1 + Math.cos(i) * d, t.z + Math.cos(a) * Math.sin(i) * d); cam.lookAt(t.x, t.y + o.g, t.z); g.position.y += q.id === 'fenway' ? 0 : o.g; L.night(n); L.update({ x: 0, y: 0, z: 0 }); L.update({ x: 0, y: 0, z: 0 }); r.render(scene, cam); return r.info.render.triangles; };
+const q = Object.fromEntries(new URLSearchParams(location.search)); if (q.id) show(q); window.ready = true;
+</script>

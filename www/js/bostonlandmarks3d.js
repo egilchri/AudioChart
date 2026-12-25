@@ -1,5 +1,5 @@
 // Boston's landmarks (v1362), in place of the plain blocks that stood for them: the State House, the Custom House Tower and the
-// USS Constitution at her pier. Outlines are OpenStreetMap's, mapped part by part (www/data/landmarks/boston.json, written by
+// USS Constitution at her pier; from v1363 the Hancock, Old North, the Longfellow and Fenway Park too (bostonlandmarks2.js). Outlines are OpenStreetMap's, mapped part by part (www/data/landmarks/boston.json, written by
 // design/boston/tag_landmarks.py, which also takes the plain blocks out of the building tiles). Heights: the State House's pinecone
 // 155 ft and the tower's tip 496 ft as published; the tower's cornice off the USGS's lidar; the State House's cornices, ridges and
 // dome scaled from an aerial photograph on Wikimedia Commons, the tower's upper stages from its published cross section and
@@ -9,56 +9,9 @@
 // Fetched only for a bay with `landmarks: 'boston'` in regions3d.js. Each in its own frame, as nyclandmarks3d.js: x along `ang`
 // (degrees north of east), y up from `g`, z to the right of x (toward its front, for the two buildings).
 import * as THREE from 'three';
-const DEG = Math.PI / 180, TAU = Math.PI * 2;
-
-function kit() {
-  const B = {}, C = new THREE.Color();
-  const K = {
-    tri(k, a, b, c, col, out) {
-      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], L = Math.hypot(...n); if (L < 1e-7) return;
-      if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) { [b, c] = [c, b]; n.forEach((x, i) => { n[i] = -x; }); }
-      const T = B[k] ??= { p: [], n: [], c: [] }; C.set(col); for (const q of [a, b, c]) { T.p.push(...q); T.n.push(n[0] / L, n[1] / L, n[2] / L); T.c.push(C.r, C.g, C.b); }
-    },
-    quad(k, a, b, c, d, col, out) { K.tri(k, a, b, c, col, out); K.tri(k, a, c, d, col, out); },
-    prism(P, y0, y1, col, roof = null, P1 = P) {   // upright (or leaning in to P1) walls round an outline, and its lid
-      let A = 0; P.forEach(([x, z], i) => { const [X, Z] = P[(i + 1) % P.length]; A += x * Z - X * z; }); const s = Math.sign(A);
-      P.forEach((a, i) => { const j = (i + 1) % P.length, b = P[j], c = P1[j], d = P1[i]; K.quad('plain', [a[0], y0, a[1]], [b[0], y0, b[1]], [c[0], y1, c[1]], [d[0], y1, d[1]], col, [(b[1] - a[1]) * s, 0.01, -(b[0] - a[0]) * s]); });
-      if (roof != null) for (const t of THREE.ShapeUtils.triangulateShape(P1.map(p => new THREE.Vector2(...p)), [])) K.tri('plain', ...t.map(i => [P1[i][0], y1, P1[i][1]]), roof, [0, 1, 0]);
-    },
-    box(x, z, y0, y1, hx, hz, col, roof = col, turn = 0) { const c = Math.cos(turn), s = Math.sin(turn); K.prism([[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].map(([a, b]) => [x + a * c - b * s, z + a * s + b * c]), y0, y1, col, roof); },
-    turn(k, x, z, R, n, col) { for (let i = 0; i < n; i++) { const a = i * TAU / n, b = a + TAU / n, m = a + TAU / n / 2; for (let j = 0; j + 1 < R.length; j++) { const [r, y] = R[j], [q, h] = R[j + 1], P = (t, w, v) => [x + Math.cos(t) * w, v, z + Math.sin(t) * w], dy = h - y, dr = q - r; K.quad(k, P(a, r, y), P(b, r, y), P(b, q, h), P(a, q, h), col, [Math.cos(m) * dy, -dr, Math.sin(m) * dy]); } } },
-    rod(a, b, r0, r1, col, n = 6, k = 'plain') {
-      const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), u = Math.abs(d.y) > 0.95 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0); u.cross(d).normalize(); const v = d.clone().cross(u);
-      const at = (e, i, r) => { const t = i * TAU / n, c = Math.cos(t) * r, s = Math.sin(t) * r; return [e[0] + u.x * c + v.x * s, e[1] + u.y * c + v.y * s, e[2] + u.z * c + v.z * s]; };
-      for (let j = 0; j < n; j++) { const o = at([0, 0, 0], j + 0.5, 1); K.quad(k, at(a, j, r0), at(a, j + 1, r0), at(b, j + 1, r1), at(b, j, r1), col, o); }
-    },
-    // on the wall from a to b ([x, z]), facing out: a pane centred u metres along, w wide, y0 to y1, arched above that if `arch`
-    wall(a, b, out) {
-      const L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], q = Math.hypot(...out), n = [out[0] / q, out[1] / q], o = [n[0], 0, n[1]], P = (u, y, e) => [a[0] + d[0] * u + n[0] * e, y, a[1] + d[1] * u + n[1] * e];
-      const F = { L, P, pane(u, w, y0, y1, col, k = 'window', e = 0.1, arch = false) { const h = w / 2; K.quad(k, P(u - h, y0, e), P(u + h, y0, e), P(u + h, y1, e), P(u - h, y1, e), col, o); if (arch) for (let i = 0; i < 6; i++) { const s = i * Math.PI / 6, t = s + Math.PI / 6; K.tri(k, P(u, y1, e), P(u + Math.cos(s) * h, y1 + Math.sin(s) * h, e), P(u + Math.cos(t) * h, y1 + Math.sin(t) * h, e), col, o); } },
-        frame(u, w, y0, y1, trim, glass, arch = false, t = 0.22) { F.pane(u, w + t * 2, y0 - t, y1 + (arch ? 0 : t), trim, 'plain', 0.06, arch); F.pane(u, w, y0, y1, glass, 'window', 0.12, arch); } };
-      return F;
-    },
-    band(P, y0, y1, e, col) { K.prism(grow(P, e), y0, y1, col, col); },
-    meshes: mats => Object.entries(B).map(([k, T]) => { const g = new THREE.BufferGeometry(); for (const [a, q] of [['position', 'p'], ['normal', 'n'], ['color', 'c']]) g.setAttribute(a, new THREE.Float32BufferAttribute(T[q], 3)); g.computeBoundingSphere(); return new THREE.Mesh(g, mats[k] || mats.plain); }),
-  };
-  return K;
-}
-const rect = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
-const area = P => P.reduce((A, [x, z], i) => { const [X, Z] = P[(i + 1) % P.length]; return A + x * Z - X * z; }, 0) / 2;
-// an outline pushed out by e metres (in, if negative), its corners mitred
-function grow(P, e) {
-  const s = Math.sign(area(P)), N = P.length;
-  return P.map((p, i) => { const a = P[(i + N - 1) % N], b = P[(i + 1) % N], l = Math.hypot(p[0] - a[0], p[1] - a[1]) || 1, m = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1, n = [(p[1] - a[1]) / l * s, -(p[0] - a[0]) / l * s], q = [(b[1] - p[1]) / m * s, -(b[0] - p[0]) / m * s], k = e / Math.max(0.35, 1 + n[0] * q[0] + n[1] * q[1]); return [p[0] + (n[0] + q[0]) * k, p[1] + (n[1] + q[1]) * k]; });
-}
-// every wall of an outline, longer than `min`, with its outward side
-function walls(K, P, min, f) { const s = Math.sign(area(P)); P.forEach((a, i) => { const b = P[(i + 1) % P.length]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) >= min) f(K.wall(a, b, [(b[1] - a[1]) * s, -(b[0] - a[0]) * s]), a, b); }); }
-// a gable or hipped roof over a box, its ridge along x ('x') or z; `hip` how far the ridge stops short of each end
-function roof(K, x0, x1, z0, z1, y0, y1, along, hip, col, end = col) {
-  const f = (u, y, w) => along === 'x' ? [u, y, w] : [w, y, u], [a, b, c, d] = along === 'x' ? [x0, x1, z0, z1] : [z0, z1, x0, x1], m = (c + d) / 2;
-  for (const s of [c, d]) K.quad('plain', f(a, y0, s), f(b, y0, s), f(b - hip, y1, m), f(a + hip, y1, m), col, f(0, 1, Math.sign(s - m) * 0.5));
-  for (const [e, q] of [[a, a + hip], [b, b - hip]]) K.tri('plain', f(e, y0, c), f(e, y0, d), f(q, y1, m), end, f(Math.sign(e - (a + b) / 2), hip ? 1 : 0, 0));
-}
+import { kit, rect, grow, walls, roof, TAU } from './landmarkkit3d.js';
+import { hancock, oldNorth, longfellow, fenway, glassMaterial } from './bostonlandmarks2.js';
+const DEG = Math.PI / 180;
 
 // ── the State House (Bulfinch, 1798; Brigham's yellow-brick annex, 1895; the white marble wings, 1917): y 0 is its front terrace
 const BRICK = 0x9c4a38, WHITE = 0xeceae2, STONE = 0xb9b8b2, SLATE = 0x6d7075, LEAF = 0xf0c65a, GLASS = 0x39444c, MARBLE = 0xdfddd5, BUFF = 0xcdb287, TEAL = 0x7fa39a;
@@ -106,7 +59,7 @@ function stateHouse({ annex, west, east }) {
 // ── the Custom House (Ammi Young, 1849) and the tower Peabody and Stearns stood on it (1915): y 0 the street, 151.2 m to its tip
 const GRANITE = 0xcbc7ba, GRAN2 = 0xb4b0a4, GRAN3 = 0xdcd8cc, CLOCK = 0x4e565b, CUPRO = 0x6fa58f;
 function customHouse() {
-  const K = kit(), HX = 13, HZ = 10, WX = 12.4;
+  const K = kit(), HX = 13, HZ = 10, WX = 12.4; K.hands = [];
   // the old Greek temple: a podium, engaged columns all round, a pediment at each end of its long granite roof
   for (const s of [-1, 1]) {
     const a = s * 9.5, b = s * 19.3, e = s * 21.9, z0 = Math.min(a, e), z1 = Math.max(a, e);
@@ -143,6 +96,7 @@ function customHouse() {
     const n = 32, y0 = 114, ring = (r, col, k, e) => { for (let i = 0; i < n; i++) { const a = i * TAU / n, b = a + TAU / n; const o = F.P(0, 0, 1), q = F.P(0, 0, 0); K.tri(k, F.P(h, y0, e), F.P(h + Math.cos(a) * r, y0 + Math.sin(a) * r, e), F.P(h + Math.cos(b) * r, y0 + Math.sin(b) * r, e), col, [o[0] - q[0], 0, o[2] - q[2]]); } };
     ring(3.55, GRAN2, 'plain', 0.12); ring(3.35, CLOCK, 'clock', 0.18); ring(1.9, GRAN3, 'clock', 0.22); ring(1.55, CLOCK, 'clock', 0.26);
     for (let i = 0; i < 12; i++) { const a = i * TAU / 12, c = Math.cos(a), s = Math.sin(a); K.rod(F.P(h + c * 2.25, y0 + s * 2.25, 0.3), F.P(h + c * 3, y0 + s * 3, 0.3), 0.1, 0.13, 0xf0ead8, 4, 'clock'); }
+    { const c = F.P(h, y0, 0.36), o = F.P(h, y0, 1.36); K.hands.push([c, Math.atan2(o[0] - c[0], o[2] - c[2])]); }
     for (const q of [-1, 1]) for (const y of [104.5, 110, 115.5]) F.pane(h + q * 6.6, 0.55, y, y + 1.9, GLASS);
   });
   // the balcony, its copper rail, the stage above and the pyramid
@@ -202,20 +156,30 @@ function constitution() {
   return K;
 }
 
-export function makeLandmarks({ wx, wz, data }) {
+export function makeLandmarks({ wx, wz, data, clock = () => 0 }) {
   const group = new THREE.Group(); group.name = "Boston's landmarks"; const mats = [];
   const M = (day, night, glow, o = {}) => { const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: 0xffffff, ...o }); m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= diffuseColor.rgb;'); }; m.userData = { day, night, glow: new THREE.Color(glow) }; mats.push(m); return m; };
+  // (v1363) a clock's two hands, turned to the bay's own time in update()
+  const turning = []; let shown = -1;
+  const hands = ([p, ry], mat) => { const g = new THREE.Group(); g.position.set(...p); g.rotation.y = ry; const H = [[1.75, 0.3], [2.75, 0.2]].map(([l, w], i) => { const K = kit(); K.quad('clock', [-w / 2, -0.45, i * 0.06], [w / 2, -0.45, i * 0.06], [w * 0.3, l, i * 0.06], [-w * 0.3, l, i * 0.06], 0xf4eedc, [0, 0, 1]); const m = K.meshes({ clock: mat })[0]; g.add(m); return m; }); turning.push(H); shown = -1; return g; };
+  // a painted board: [text, middle, facing, width, height, ground, letters]
+  const sign = ([text, p, ry, w, h, bg, fg]) => { const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w); const x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height); x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; const T = text.split('\n'), z = Math.min(c.height / T.length * 0.72, 900 / Math.max(...T.map(t => t.length))); x.font = `bold ${z}px Georgia, serif`; T.forEach((t, i) => x.fillText(t, 256, c.height * (i + 0.5) / T.length)); const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; const m = new THREE.MeshLambertMaterial({ map, emissiveMap: map, emissive: 0xffffff }); m.userData = { day: 0.08, night: 0.8, glow: new THREE.Color(0xffffff) }; mats.push(m); const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); q.position.set(...p); q.rotation.y = ry; return q; };
   const MAKE = {
     statehouse: p => stateHouse(p).meshes({ plain: M(0.08, 0.34, 0xffe8c8), window: M(0, 9, 0xffc77a), gold: M(0.32, 1.1, 0xffe6a8) }),
-    customhouse: () => customHouse().meshes({ plain: M(0.08, 0.42, 0xffe2bc), window: M(0, 9, 0xffc77a), clock: M(0.1, 1.5, 0xfff0d0) }),
+    customhouse: () => { const K = customHouse(), P = { plain: M(0.08, 0.42, 0xffe2bc), window: M(0, 9, 0xffc77a), clock: M(0.1, 1.5, 0xfff0d0) }; return [...K.meshes(P), ...K.hands.map(h => hands(h, P.clock))]; },
+    hancock: p => { const G = glassMaterial(); mats.push(G); return hancock(p).meshes({ plain: M(0.06, 0.2, 0xffe8c8), glass: G, lamp: M(0.1, 2, 0xff5a4a) }); },
+    oldnorth: () => oldNorth().meshes({ plain: M(0.08, 0.36, 0xffe8c8), window: M(0, 7, 0xffc77a), white: M(0.1, 0.62, 0xfff0d8), gold: M(0.3, 1, 0xffe6a8) }),
+    longfellow: () => longfellow().meshes({ plain: M(0.06, 0.24, 0xffe2bc), lamp: M(0.1, 2.2, 0xffd9a0) }),
+    fenway: p => { const K = fenway(p); return [...K.meshes({ plain: M(0.07, 0.3, 0xfff2dc), field: M(0.05, 0.34, 0xffffff), window: M(0, 7, 0xffd9a0), lamp: M(0.15, 2.4, 0xffffff) }), ...K.signs.map(s => sign(s))]; },
     constitution: () => constitution().meshes({ plain: M(0.12, 0.26, 0xffe8c8), window: M(0, 7, 0xffc77a), flag: M(0.2, 0.3, 0xffffff) }),
   };
   const list = data.map(o => { const g = new THREE.Group(); g.position.set(wx(o.lon), o.g, wz(o.lat)); g.rotation.y = o.ang * DEG; g.visible = false; group.add(g); return { ...o, grp: g, built: false }; });
   const white = new THREE.Color(1, 1, 1); let dark = 0;
-  const light = () => { for (const m of mats) { const { day, night, glow } = m.userData; m.emissive.copy(white).lerp(glow, dark); m.emissiveIntensity = day + (night - day) * dark; } };
-  return { group, labels: list.map(o => ({ text: o.name, x: o.grp.position.x, y: o.g + o.y, z: o.grp.position.z, far: 2600 })),
+  const light = () => { for (const m of mats) { if (m.userData.dark) { m.userData.dark(dark); continue; } const { day, night, glow } = m.userData; m.emissive.copy(white).lerp(glow, dark); m.emissiveIntensity = day + (night - day) * dark; } };
+  return { group, labels: list.map(o => { const c = o.at || 0; return { text: o.name, x: o.grp.position.x + Math.cos(o.ang * DEG) * c, y: o.g + o.y, z: o.grp.position.z - Math.sin(o.ang * DEG) * c, far: 2600 }; }),
     night(k) { dark = Math.min(1, Math.max(0, k)); light(); },
     update(cam) {   // each built when first within reach, one to a frame
       let one = false; for (const o of list) { const near = Math.hypot(o.grp.position.x - cam.x, cam.y, o.grp.position.z - cam.z) < (o.reach || 30000); if (near && !o.built && !one) { one = o.built = true; for (const m of MAKE[o.id](o.p)) o.grp.add(m); light(); } o.grp.visible = near && o.built; }
+      const t = clock(); if (turning.length && Math.abs(t - shown) > 0.2) { shown = t; for (const [h, m] of turning) { h.rotation.z = -(t / 720) * TAU; m.rotation.z = -(t / 60) * TAU; } }
     } };
 }
