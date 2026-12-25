@@ -1,5 +1,17 @@
 # Changelog
 
+## v1358 — Boston: 4,700 buildings more, Fenway among them, and none drawn twice (Ted's Birdseye only)
+
+- Asked for as "Repairs first", from a look round Boston as it was. (v1355 to v1357 are San Francisco's, New York's and London's.)
+- 3,200 buildings had been missing from Boston's districts, Trinity Church, the Copley library, One Dalton and Logan's Terminals B
+  and E among them. Any whose outline OpenStreetMap keeps in pieces was left out: `design/buildings/build_town.py` asked for its map
+  without them. Fixed there; `design/buildings/add_missing.py` adds them to a city already built, from the lidar round them alone.
+- A new district, Fenway and Longwood, 1,479 buildings. Fenway Park has stands, in plain brick, and no longer a wood on its outfield
+  (`clear` in `www/js/regions3d.js`: a region's places with no trees).
+- 361 buildings and 58 piers were in two districts' files, or twice in one, and drawn twice: downtown's speckled towers.
+- A courtyard, or a tower standing up through a bigger building, no longer counts toward that building's roof height.
+- Not yet: the landmarks are plain blocks still (the State House, the Custom House Tower, the Constitution), and courtyards are roofed over.
+
 ## v1354 — San Francisco: three helicopters in the air, and you choose which to ride (Ted's Birdseye only)
 
 - Asked: "Can we have 2 or 3 helicopters simultaneously, so we can visually choose which one to hitch a ride on?" A red, a blue and
