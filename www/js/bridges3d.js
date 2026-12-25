@@ -30,7 +30,7 @@ export async function makeBridges(rid, heightAt, eye) {
   const roads = [];   // [deck points, bridge] for the traffic
   const railDecks = [], roadDecks = [];   // (v1126) the rail bridges' deck tops, for the drawn tracks to lie on
   const places = new Map();   // the big ones, as places to fly to (v1047): by name, the longest part of each
-  if (lf) { const L = lf.lay(wx, wz); railDecks.push(L.rail); roads.push(...L.roads); places.set(L.place.name, L.place); }
+  if (lf) { const L = lf.lay(wx, wz); railDecks.push(L.rail); roads.push(...L.roads); for (const [P] of L.roads) roadDecks.push(Object.assign(P.map(p => ({ x: p.x, z: p.z, h: p.h })), { along: true })); places.set(L.place.name, L.place); }
   for (const B of J.bridges) {
     if (lf && B.name === 'Longfellow Bridge') continue;
     const mine = own?.dressed(B); if (mine) { B.piers = []; B.towers = []; B.cables = []; B.depth = mine.kind === 'blade' ? 0.5 : 1.3; B.color = mine.face ?? mine.col; }

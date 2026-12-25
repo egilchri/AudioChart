@@ -2,7 +2,7 @@
 // Outlines are OpenStreetMap's. The Hancock: 790 ft (240.8 m) as published, checked against the USGS's lidar, masts from a photograph.
 // Old North: 21 by 15 m and 175 ft (53.3 m) as published, every stage of the steeple scaled from a photograph taken level with it, the
 // church from the Historic American Buildings Survey's. The Longfellow: eleven steel arches between piers placed off the USDA's aerial
-// photo, the four towers' tops off the lidar, the rest scaled from photographs. Fenway: every height off the USGS's 2021 lidar (field,
+// photo, the four towers' tops off the lidar, the rest scaled from photographs, her colours as restored in 2018. Fenway: every height off the USGS's 2021 lidar (field,
 // roofs, decks, boards, light towers), its plan from OpenStreetMap and the aerial photo; the seats under the decks, which neither can
 // see, follow photographs. Windows, colours and ironwork simplified by hand. Not surveyed. Frames as in bostonlandmarks3d.js.
 import * as THREE from 'three';
@@ -25,7 +25,7 @@ export function glassMaterial() {
         vec2 g = vec2(dot(vWP, T) / 1.52, vWP.y / 3.86), w = fwidth(g), l = smoothstep(vec2(0.05), vec2(0.0), min(fract(g), 1.0 - fract(g)) - w * 0.4) * clamp(1.0 - w * 2.2, 0.0, 1.0);
         c *= 1.0 - 0.55 * max(l.x, l.y); c *= 0.96 + 0.08 * hh(floor(g)) * clamp(1.0 - w.y * 2.0, 0.0, 1.0);
         vec2 b = vec2(floor(g.x / 4.0), floor(g.y)); float on = step(0.62, hh(b)) * step(0.3, hh(vec2(b.y, 3.0)));
-        totalEmissiveRadiance += c * (1.0 - uDark * 0.93) + uDark * on * vec3(1.0, 0.76, 0.46) * 0.7 * (1.0 - 0.7 * l.x); }`);
+        totalEmissiveRadiance += c * (1.0 - uDark * 0.93) + uDark * on * vec3(1.0, 0.70, 0.38) * 0.3 * (1.0 - 0.7 * l.x); }`);
   };
   m.userData = { dark: k => { u.uDark.value = k; } }; return m;
 }
@@ -70,36 +70,42 @@ export function oldNorth() {
 
 // ── the Longfellow (Wheelwright and Jackson, 1907): x from Cambridge to Boston, z to the south, y above the sea
 export function longfellow() {
-  const K = kit(), STEEL = 0x6e6454, IRON = 0x3d3b37, ST = 0xaaa393, ST2 = 0x97907f, N = -11.4, S = 20.4, TA = 0.9, TB = 8.4;   // (z: her north edge, her south edge, the tracks between)
+  const K = kit(), STEEL = 0x8b9a8b, POST = 0x36433d, BUFF = 0xa58f5c, IRON = 0x2d2f2e, ST = 0xb7b5ab, ST2 = 0xa3a197, N = -11.4, S = 20.4, TA = 0.9, TB = 8.4;   // (z: her north edge, her south edge, the tracks between)
   const PIERS = [46, 87, 131, 176, 227, 285, 359, 419, 470, 517, 557, 598], big = s => s === 285 || s === 359, half = s => big(s) ? 7.4 : 2.7;
   // the deck in strips: pavement, roadway, the rails' bed, roadway, pavement
   const strip = (z0, z1, y, a, b, col, up = 0) => { const n = Math.ceil((b - a) / 6); for (let i = 0; i < n; i++) { const p = a + (b - a) * i / n, q = a + (b - a) * (i + 1) / n; K.quad('plain', [p, y(p) + up, z0], [q, y(q) + up, z0], [q, y(q) + up, z1], [p, y(p) + up, z1], col, [0, 1, 0]); } };
   const side = (z, y, lo, hi, a, b, col) => { const n = Math.ceil((b - a) / 6); for (const o of [z]) for (let i = 0; i < n; i++) { const p = a + (b - a) * i / n, q = a + (b - a) * (i + 1) / n; K.quad('plain', [p, y(p) + lo, o], [q, y(q) + lo, o], [q, y(q) + hi, o], [p, y(p) + hi, o], col, [0, 0, z < 5 ? -1 : 1]); } };
   strip(N, N + 2.9, roadY, 0, 642, 0xa9a69c, 0.18); strip(N + 2.9, TA, roadY, 0, 642, 0x515356); strip(TB, S - 3.2, roadY, 0, 642, 0x515356); strip(S - 3.2, S, roadY, 0, 642, 0xa9a69c, 0.18); strip(TA, TB, railY, 0, 642, 0x4a4138, -0.12);
   for (const z of [N + 4.4, S - 4.9]) strip(z - 0.07, z + 0.07, roadY, 0, 642, 0xe4e2d8, 0.05); for (const c of [-4.2, 13]) for (let s = 6; s < 636; s += 9) strip(c - 0.07, c + 0.07, roadY, s, s + 3, 0xe4e2d8, 0.05);
-  strip(N, S, s => roadY(s) - 1.3, 0, 642, STEEL); for (const [z, q] of [[N, -1], [S, 1]]) { side(z, roadY, -1.3, 0.3, 0, 642, STEEL); }
+  strip(N, S, s => roadY(s) - 1.3, 0, 642, POST); for (const z of [N, S]) side(z, roadY, -1.1, 0.3, 0, 642, BUFF);
   for (const z of [TA, TB]) { side(z, railY, -4, 0.2, 520, 642, ST); for (const h of [0.7, 1.35]) for (let s = 0; s < 642; s += 12) K.rod([s, railY(s) + h, z], [Math.min(642, s + 12), railY(Math.min(642, s + 12)) + h, z], 0.05, 0.05, IRON, 4); for (let s = 0; s <= 642; s += 3) K.box(s, z, railY(s), railY(s) + 1.4, 0.05, 0.05, IRON); }
-  for (const z of [N, S]) { for (const h of [0.35, 1.25]) for (let s = 0; s < 642; s += 6) K.rod([s, roadY(s) + h, z], [s + 6, roadY(s + 6) + h, z], h > 1 ? 0.09 : 0.06, h > 1 ? 0.09 : 0.06, IRON, 4); for (let s = 0; s <= 642; s += 1.5) K.box(s, z, roadY(s) + 0.2, roadY(s) + 1.25, s % 6 ? 0.045 : 0.13, 0.05, IRON); }
+  for (const z of [N, S]) { for (const h of [0.35, 1.25]) for (let s = 0; s < 642; s += 6) K.rod([s, roadY(s) + h, z], [s + 6, roadY(s + 6) + h, z], h > 1 ? 0.09 : 0.06, h > 1 ? 0.09 : 0.06, BUFF, 4); for (let s = 0; s <= 642; s += 1.5) K.box(s, z, roadY(s) + 0.2, roadY(s) + 1.25, s % 6 ? 0.045 : 0.13, 0.05, BUFF); }
   // eleven steel arches, their posts carrying the deck
   for (let i = 0; i + 1 < PIERS.length; i++) {
     const a = PIERS[i] + half(PIERS[i]), b = PIERS[i + 1] - half(PIERS[i + 1]), m = (a + b) / 2, crown = roadY(m) - 1.9, spring = Math.min(crown - 1.6, big(PIERS[i]) || big(PIERS[i + 1]) ? 2.4 : 2), y = s => { const u = (s - m) / (b - a) * 2; return crown - (crown - spring) * u * u; }, n = Math.round((b - a) / 3);
     for (let r = 0; r < 8; r++) {
       const z = N + 0.5 + r * (S - N - 1) / 7, edge = r === 0 || r === 7;
-      for (let j = 0; j < n; j++) { const p = a + (b - a) * j / n, q = a + (b - a) * (j + 1) / n, d = 0.55, P = [[p, y(p) - d], [q, y(q) - d], [q, y(q) + d], [p, y(p) + d]]; for (const w of [-0.24, 0.24]) K.quad('plain', ...P.map(([x, h]) => [x, h, z + w]), STEEL, [0, 0, w]); K.quad('plain', [p, y(p) - d, z - 0.3], [q, y(q) - d, z - 0.3], [q, y(q) - d, z + 0.3], [p, y(p) - d, z + 0.3], STEEL, [0, -1, 0]); if (j && (edge || j % 2)) { const h = roadY(p) - 1.3; if (h - y(p) > 0.7) K.box(p, z, y(p), h, 0.17, 0.17, STEEL); } }
+      for (let j = 0; j < n; j++) { const p = a + (b - a) * j / n, q = a + (b - a) * (j + 1) / n, d = 0.55, P = [[p, y(p) - d], [q, y(q) - d], [q, y(q) + d], [p, y(p) + d]]; for (const w of [-0.24, 0.24]) K.quad('plain', ...P.map(([x, h]) => [x, h, z + w]), STEEL, [0, 0, w]); K.quad('plain', [p, y(p) - d, z - 0.3], [q, y(q) - d, z - 0.3], [q, y(q) - d, z + 0.3], [p, y(p) - d, z + 0.3], STEEL, [0, -1, 0]); if (j && (edge || j % 2)) { const h = roadY(p) - 1.3; if (h - y(p) > 0.7) K.box(p, z, y(p), h, 0.17, 0.17, POST); } }
     }
   }
   // the piers: rounded noses up to the deck; the abutments; the two great ones with a ship's prow each side and their towers
   const nose = (s, hw, out, grow_ = 0) => { const P = []; for (const [z, d] of [[N - out + hw, -1], [S + out - hw, 1]]) for (let i = 0; i <= 8; i++) { const a = (d < 0 ? Math.PI : 0) + i * Math.PI / 8; P.push([s + Math.cos(a) * (hw + grow_), z + Math.sin(a) * (hw + grow_)]); } return P; };
   for (const s of PIERS) {
     const top = roadY(s);
-    if (!big(s)) { const e = s === 46 || s === 598, hw = e ? 3.4 : 2.7, P = nose(s, hw, e ? 4 : 3.6); K.prism(nose(s, hw, e ? 4 : 3.6, 0.7), -8, 1.6, ST2, ST2, P); K.prism(P, 1.6, top - 1.4, ST, ST);
-      for (const [z, d] of [[N, -1], [S, 1]]) { const c = z + d * (e ? 0.6 : 0.9), O = (r, k = 1) => { const Q = []; for (let i = 0; i < 8; i++) { const a = (i + 0.5) * TAU / 8; Q.push([s + Math.cos(a) * r, c + Math.sin(a) * r * k]); } return Q; }; K.prism(O(2.9), top - 1.4, top + 1.3, ST, ST2); K.prism(O(3.1), top + 1.3, top + 1.55, ST, ST2); if (e) { K.prism(O(2.1), top + 1.5, top + 5.2, ST, ST2); K.prism(O(2.4), top + 5.2, top + 5.6, ST, ST2); K.turn('plain', s, c, [[2, top + 5.6], [1.2, top + 6.6], [0, top + 7]], 8, ST2); } } continue; }
+    if (!big(s)) {   // (square stone uprights, each on a round domed foot in the water; small lantern-like towers at the two ends)
+      const e = s === 46 || s === 598, hw = e ? 3 : 2.3; K.prism(rect(s - hw, s + hw, N - 1.6, S + 1.6), -8, top - 1.3, ST, ST);
+      for (const [z, d] of [[N, -1], [S, 1]]) {
+        const c = z + d * 0.4, Q = h => rect(s - h, s + h, c - 1.6, c + 1.6); K.prism(Q(hw), top - 1.5, top + 1.2, ST, ST2); K.prism(grow(Q(hw), 0.18), top + 1, top + 1.3, ST2, ST2);
+        if (!e) K.turn('plain', s, z + d * 2.4, [[4.3, -8], [4.3, 0.9], [3.9, 1], [3.8, 2.6], [3.3, 3.7], [2.2, 4.7], [0.9, 5.2], [0, 5.3]], 18, ST2);
+        else { const O = r => Array.from({ length: 8 }, (_, i) => [s + Math.cos((i + 0.5) * TAU / 8) * r, c + Math.sin((i + 0.5) * TAU / 8) * r]); K.prism(O(1.9), top + 1.2, top + 4.8, ST, ST2, O(1.8)); K.prism(O(2.1), top + 4.8, top + 5.2, ST, ST2); K.turn('plain', s, c, [[1.75, top + 5.2], [1.1, top + 6.2], [0, top + 6.6]], 8, ST2); }
+      }
+      continue; }
     for (const [z, d] of [[N, -1], [S, 1]]) {
       const Z = v => z + d * v, P = [[s - 8, Z(-0.5)], [s - 7.4, Z(6.5)], [s, Z(13)], [s + 7.4, Z(6.5)], [s + 8, Z(-0.5)]], C = 14.3; K.prism(grow(P, 1), -8, 1.5, ST2, ST2, grow(P, 0.5)); K.prism(grow(P, 0.35), 1.5, C - 1.6, ST, null, P); K.prism(grow(P, 0.3), C - 1.6, C - 1.1, ST2, ST2); K.prism(P, C - 1.1, C, ST, ST2);
       // the carved prow of a Viking ship on the upstream and downstream points, simplified
       for (const e of [-1, 1]) { const at = (u, y) => [s + e * u, y, Z(13.45 - u * 0.86)]; K.quad('plain', at(0, 3.6), at(2.6, 4.3), at(3.2, 7.2), at(0, 6.4), 0xbab3a3, [e, 0, d]); K.quad('plain', at(0, 8), at(1.5, 8.2), at(1.5, 11), at(0, 11.4), 0x8d8676, [e, 0, d]); } K.rod([s, 3.2, Z(13.3)], [s, 12.8, Z(13.4)], 0.5, 0.35, 0xbab3a3, 6);
       const c = Z(4.2), O = r => { const Q = []; for (let i = 0; i < 8; i++) { const a = (i + 0.5) * TAU / 8; Q.push([s + Math.cos(a) * r, c + Math.sin(a) * r]); } return Q; };
-      K.prism(O(3.85), C, C + 1, ST, ST2); K.prism(O(3.6), C + 1, 22.2, ST, null, O(3.35)); K.prism(O(3.75), 22.2, 22.8, ST2, ST2); K.prism(O(3.2), 22.8, 25.3, 0xc2bcae); K.prism(O(3.45), 25.3, 25.7, ST, ST); walls(K, O(3.36), 0, F => { F.pane(F.L / 2, 0.55, 18, 19.8, 0x23262a, 'plain', 0.22); F.pane(F.L / 2, 0.75, 23.6, 24.6, 0x23262a, 'plain', 0.02); });
+      K.prism(O(3.85), C, C + 1, ST, ST2); K.prism(O(3.6), C + 1, 22.2, ST, null, O(3.35)); K.prism(O(3.75), 22.2, 22.8, ST2, ST2); K.prism(O(3.2), 22.8, 25.3, 0xc2bcae); K.prism(O(3.45), 25.3, 25.7, ST, ST); walls(K, O(3.36), 0, F => { F.pane(F.L / 2, 0.55, 18, 19.8, 0x23262a, 'plain', 0.16); F.pane(F.L / 2, 0.55, 23.4, 24.8, 0x23262a, 'plain', 0.02); });
       K.turn('plain', s, c, [[3.05, 25.7], [2.85, 26.2], [2.1, 26.9], [0.9, 27.35], [0.42, 27.4], [0.42, 27.9], [0.16, 28.1], [0, 28.4]], 16, 0xb8b6ac);
     }
   }
