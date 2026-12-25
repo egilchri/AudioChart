@@ -12,7 +12,8 @@ KX, KY = 111320 * math.cos(math.radians(51.5)), 111260; M = lambda x, y, z=None:
 G = []
 for f in json.load(open(sys.argv[1]))['features']:
     g = shape(f['geometry']); p = f['properties']
-    if p.get('name') or g.area * 1e6 < 60: continue   # (the river's own long pieces: not its islands, creeks and ponds)
+    if p.get('name') or g.area * 1e6 < 60 and p.get('osm_way_id') != '30917227': continue   # (that one the river off Greenwich, a short piece: left out, a wall stood across the Thames)
+    # (the river's own long pieces: not its islands, creeks and ponds)
     G.append(transform(M, g).buffer(0.5))
 river = unary_union(G); a, b = -0.300, 0.045
 clip = box(a * KX, 51.44 * KY, b * KX, 51.53 * KY); R = river.intersection(clip); out = []

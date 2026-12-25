@@ -15,6 +15,8 @@ Outside the United States, so no USGS 3DEP, NAIP or lidar. Run from a scratch fo
    Streets: `STYLE=uk python3 ../streets/build_streets.py ldn-westminster ...`. Bridges: `python3 build_bridges.py water.geojson br.json`.
    Then the **moored ships** (v1321): `python3 build_moored.py b1.json ... b7.json rel.json` writes www/data/moored/london.json and takes the ships out of the tiles.
    **Landmarks** (v1332): `python3 fill_pools.py` after build_dem.py, `python3 tag_landmarks.py` after build_osm_buildings.py (it rewrites the tiles).
+   **More districts** (v1357): `ONLY=ldn-kew,ldn-wandsworth python3 build_osm_buildings.py ...` writes just those tiles, then their streets.
+   **Embankments** (v1357): `python3 build_embankment.py river.geojson`.
    Then the **London Eye** (v1331): `python3 build_eye.py` takes its parts out of the Westminster tile (www/js/londoneye3d.js draws it).
    Then the **Tower, Tower Bridge and London Bridge** (v1333): `python3 build_landmarks.py` (www/js/londonlandmarks3d.js draws them).
 5. **Photos**: EOX Sentinel-2 cloudless 2024 WMS (CORS open), regions3d.js `photoWms`; credit line in `credit`.

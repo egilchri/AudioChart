@@ -1790,7 +1790,7 @@ if (REG.landmarks === 'sf' && !EMPTY) import('./sflandmarks3d.js').then(m => { l
   .catch(err => console.warn('[bay3d] landmarks', err));
 else if (REG.landmarks === 'nyc' && !EMPTY) Promise.all([import('./nyclandmarks3d.js'), getJSON('./data/landmarks/new-york.json')]).then(([m, data]) => { landmarks = m.makeLandmarks({ wx, wz, data }); scene.add(landmarks.group); landmarks.night(env.lightsK); })   // (the Intrepid, the Empire State and Chrysler Buildings, One World Trade Center, the United Nations)
   .catch(err => console.warn('[bay3d] landmarks', err));
-else if (REG.landmarks && !EMPTY) Promise.all([import('./londonlandmarks3d.js'), getJSON('./data/landmarks/tower-of-london.json').catch(() => null)]).then(([m, castleData]) => { landmarks = m.makeLandmarks({ wx, wz, castleData }); scene.add(landmarks.group); landmarks.night(env.lightsK); })
+else if (REG.landmarks && !EMPTY) Promise.all([import('./londonlandmarks3d.js'), getJSON('./data/landmarks/tower-of-london.json').catch(() => null), import('./londondocks3d.js').catch(() => null)]).then(([m, castleData, dk]) => { landmarks = m.makeLandmarks({ wx, wz, castleData, docks: dk?.DOCKS }); scene.add(landmarks.group); landmarks.night(env.lightsK); })
   .catch(err => console.warn('[bay3d] landmarks', err));
 const navs = navGJ.features.filter(f => f.geometry?.type === 'Point' && inBay(f.geometry.coordinates));
 const BUOY_T = ['BOYLAT', 'BCNLAT', 'BOYSAW', 'BOYSPP', 'BOYCAR', 'BOYISD'];

@@ -1,5 +1,19 @@
 # Changelog
 
+## v1357 — London: three helicopters, the embankments, and Docklands' landmarks (Ted's Birdseye only)
+
+- Asked: "Maybe more helicopters, which would lead to more improvements?" Three are in the air over the Thames at once: the red from
+  Westminster to Tower Bridge, the blue from Tower Bridge to Greenwich, the yellow from Battersea up to Kew. Click one to ride.
+- The riverbanks were satellite smears in steps of twenty metres. An embankment now stands on the river's own outline
+  (OpenStreetMap's): a granite wall, parapet and paved walk from Putney down, lamps from Westminster to the Tower, a grassy
+  bank and towpath above Putney (`londonbanks3d.js`, `design/london/build_embankment.py`).
+- The ground between the buildings, brown and black smears from a ten-metre satellite photo, is drawn close to as paving or grass,
+  whichever the photo's colour says (`cityShader` in `terrain3d.js`; London only).
+- Two bare stretches on the way to Kew have their 19,000 buildings and their streets: Putney to Wandsworth, and Chiswick to Kew
+  (`ldn-wandsworth`, `ldn-kew`; `ONLY=` in `build_osm_buildings.py` writes a new tile without disturbing the tagged ones).
+- Named on the tours but plain blocks till now: the O2 and the Thames Barrier (`londondocks3d.js`). Tate Modern's
+  chimney has lost its windows.
+
 ## v1354 — San Francisco: three helicopters in the air, and you choose which to ride (Ted's Birdseye only)
 
 - Asked: "Can we have 2 or 3 helicopters simultaneously, so we can visually choose which one to hitch a ride on?" A red, a blue and
