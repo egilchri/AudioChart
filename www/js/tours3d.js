@@ -11,6 +11,7 @@ export const TOURS = {
   london: {
     start: [-0.1246, 51.4950],   // (where she is when you open the scene: on her way down to Westminster)
     range: [[-0.2870, 51.4869], [0.0480, 51.4960]],   // (and the stretch she flies by herself: Kew to just past the Barrier)
+    fleet: [['sights', [-0.1246, 51.4950], 1], ['docklands', [-0.0560, 51.5040], 1], ['kew', [-0.1840, 51.4660], 1]],   // (v1357)
     tours: [
       { id: 'sights', name: 'Westminster to Tower Bridge', about: 'Parliament, the London Eye, St Paul\'s, the Tower', from: [-0.1262, 51.4860], to: [-0.0690, 51.5045], y: 105, speed: 1 },
       { id: 'east', name: 'Battersea to the Thames Barrier', about: 'All of central London, Canary Wharf and Greenwich', from: [-0.1795, 51.4697], to: [0.0420, 51.4965], y: 140, speed: 2 },

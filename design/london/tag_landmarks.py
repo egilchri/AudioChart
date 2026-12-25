@@ -44,3 +44,7 @@ parts = [{'p': b['p'], 'e': b['e'], **({'mh': b['mh']} if b.get('mh') else {})} 
 for b in M: b.pop('parts', None); b.pop('lbl', None); b['lm'] = 'by'
 main.update(lm='britishmuseum', n='British Museum', lbl=1, parts=parts)
 save(f, d); print('British Museum:', len(M), 'buildings,', sum(map(col, M)), 'columns,', len(parts), 'parts')
+
+# Tate Modern's chimney (v1357): plain brick, no windows
+f = 'ldn-city.json'; d = json.load(open(os.path.join(D, f))); T = [b for b in near(d['buildings'], -0.0993, 51.5079, 12) if b['e'] == 99]; assert len(T) == 1, len(T)
+T[0]['nw'] = 1; T[0]['wc'] = T[0]['rc'] = [176, 138, 106]; save(f, d); print("Tate Modern's chimney")
