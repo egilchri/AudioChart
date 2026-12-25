@@ -539,8 +539,8 @@ async function birdInit() {
     while (!window.__bay3d) await new Promise(r => setTimeout(r, 200));   // (the river's line can come in before the rest of this page has run)
     const s = ([lon, lat], C = course) => courseNear(wx(lon), wz(lat), C).s, sightsOn = (list, C) => list.map(([name, lon, lat, say, at]) => ({ name, say, x: wx(lon), z: wz(lat), s: s(at || [lon, lat], C) }));
     course.sights = sightsOn(L.sights, course); [course.lo, course.hi] = L.range.map(q => s(q)).sort((a, b) => a - b);
-    const over = {};   // (v1355) courses of their own, over the land: { sights, … } by name, their lines in data/rivers/<name>.json
-    for (const [id, q] of Object.entries(L.courses || {})) { try { const C = over[id] = makeCourse(await (await fetch(`./data/rivers/${id}.json`)).json(), true); C.land = true; C.sights = sightsOn(q.sights, C); C.lo = 60; C.hi = C.len - 60; } catch (err) { console.warn('[bay3d] course', id, err); } }
+    const over = {};   // (v1355) courses of their own, over the land: { sights, … } by name, their lines in data/rivers/<name>.json (or over other water, with no `ground`: New York's harbor, v1356)
+    for (const [id, q] of Object.entries(L.courses || {})) { try { const C = over[id] = makeCourse(await (await fetch(`./data/rivers/${id}.json`)).json(), true); C.land = !!C.ground; C.sights = sightsOn(q.sights, C); C.lo = 60; C.hi = C.len - 60; } catch (err) { console.warn('[bay3d] course', id, err); } }
     TOUR_LIST = L.tours.filter(q => !q.course || over[q.course]).map(q => { const C = over[q.course] || course; return { ...q, C, s0: s(q.from, C), s1: s(q.to, C) }; });
     const make = (C, at, colour) => { const b = m.makeBirdHeli({ scene, course: C, at: d => courseAt(d, C), turn: turnTo, isWater: C.land ? () => true : isWater, start: s(at, C), lo: C.lo, hi: C.hi, colour }); b.C = C; b.lit(env.lightsK); return b; };
     if (!L.fleet) { const b = make(course, L.start); b.T = null; b.label = '🚁 Birdseye helicopter'; birds = [b]; }

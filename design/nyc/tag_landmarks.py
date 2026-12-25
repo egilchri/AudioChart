@@ -30,4 +30,11 @@ lon, lat, ang = x - 2 / KX, y + 52 / KY, 61.2
 out.append(dict(id='un', name='United Nations', lon=round(lon, 6), lat=round(lat, 6), ang=ang, g=b['g'], y=40, reach=9000, p=frame([(x + e / KX, y + n / KY) for e, n in G], lon, lat, ang))); save(f, d)
 f = 'nyc-lower-manhattan.json'; d = load(f); b = one(d['buildings'], 'One World Trade Center'); b.update(lm='by', e=417, r=417); save(f, d)
 out.append(dict(id='wtc', name='One World Trade Center', lon=-74.013189, lat=40.713, ang=17.5, g=b['g'], y=550))
+f = 'liberty-ellis.json'; d = load(f); L = d['buildings']   # (v1356)
+b = one(L, 'Statue of Liberty'); b.update(lm='by', e=8.7, r=8.7); lon, lat, ang = -74.04452, 40.68926, -57.5
+out.append(dict(id='liberty', name='Statue of Liberty', lon=lon, lat=lat, ang=ang, g=b['g'], y=103, p=frame(b['p'], lon, lat, ang)))
+b = one(L, 'Ellis Island Immigration Museum'); b['lm'] = 'by'; out.append(dict(id='ellis', name='Ellis Island', lon=-74.03944, lat=40.6991, ang=-43, g=b['g'], y=50, reach=9000))
+for b in L:   # (the rest of Ellis Island: brick under terracotta tile, as in the State's aerial photograph; its lidar roofs were read near black)
+    if any(k in (b.get('n') or '') for k in ('Ward', 'Hospital', 'Staff House', 'Laboratory', 'Mortuary', 'Kitchen', 'Recreation Building', 'Powerhouse', 'Ferry Building')): b['rc'] = [172, 96, 72]; b['wc'] = [170, 104, 84]
+save(f, d)
 os.makedirs(os.path.join(R, 'landmarks'), exist_ok=True); json.dump(out, open(os.path.join(R, 'landmarks/new-york.json'), 'w'), separators=(',', ':')); print(len(out), 'landmarks')

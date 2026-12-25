@@ -33,9 +33,17 @@ export const TOURS = {
   'new-york-harbor': {
     start: [-74.0160, 40.6975],   // (off the Battery, in the opening shot)
     range: [[-73.9385, 40.8715], [-73.9090, 40.7930]],
+    // (v1356, asked: "Maybe more helicopters") three in the air; the harbor's has a course of its own, over the water: design/nyc/build_harbor_course.py
+    fleet: [['east', [-74.0130, 40.6975], 1], ['hudson', [-74.0230, 40.7080], 1], ['nyc-harbor', [-74.0260, 40.6945], 1]],
+    courses: { 'nyc-harbor': { sights: [
+      ['Governors Island', -74.0168, 40.6912, 'an Army post for nearly two hundred years'], ['the Statue of Liberty', -74.04452, 40.68926, 'a gift from France, dedicated in 1886', [-74.0360, 40.6888]],
+      ['Ellis Island', -74.03944, 40.6991, 'where twelve million immigrants landed'], ['the old Jersey Central railroad terminal', -74.0354, 40.7077, 'where many of them took a train west'],
+      ['One World Trade Center', -74.0131, 40.7130, 'the new tower, opened in 2014, the tallest building in the country'], ['the Battery', -74.0168, 40.7032, 'where the Dutch settled in the sixteen twenties'],
+    ] } },
     tours: [
       { id: 'east', name: 'East River Bridges', about: 'Six great bridges, the Midtown skyline, Roosevelt Island, Hell Gate', from: [-74.0215, 40.6966], to: [-73.9180, 40.7870], y: 115, speed: 2 },
       { id: 'hudson', name: 'Up the Hudson', about: 'Lower Manhattan, Hudson Yards, the Intrepid, Riverside Church, the George Washington Bridge', from: [-74.0235, 40.7000], to: [-73.9415, 40.8655], y: 125, speed: 2 },
+      { id: 'nyc-harbor', course: 'nyc-harbor', name: 'Round the Statue of Liberty', about: 'The harbor, Liberty, Ellis Island, and back to the foot of Manhattan', from: [-74.0165, 40.6961], to: [-74.0200, 40.6995], y: 85, speed: 1 },
     ],
     sights: [
       ['Governors Island', -74.0168, 40.6912, 'an Army post for nearly two hundred years'], ['One World Trade Center', -74.0131, 40.7130, 'the new tower, opened in 2014, the tallest building in the country', [-74.0007, 40.7029]],

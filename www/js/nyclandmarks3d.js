@@ -1,11 +1,12 @@
 // New York's landmarks along the helicopter tours (tours3d.js), in place of the plain blocks that stood for them: the Intrepid
 // with her aircraft, the Concorde and the submarine Growler; the Empire State and Chrysler Buildings, One World Trade Center and
-// the United Nations' General Assembly. Each on its own OpenStreetMap footprint and to its published height; the Intrepid's
+// the United Nations' General Assembly; the Statue of Liberty and Ellis Island (liberty3d.js, v1356). Each on its own OpenStreetMap footprint and to its published height; the Intrepid's
 // outline is the map's and the places of what's on her deck are off New York State's aerial photograph (orthos.its.ny.gov). The
 // steps of the two towers' shapes are by eye. design/nyc/tag_landmarks.py takes the plain blocks out of the building tiles.
 // Fetched only for a bay with `landmarks: 'nyc'` in regions3d.js. Each in its own frame: x along `ang` (degrees north of east),
 // y up from the ground, z to the right of x.
 import * as THREE from 'three';
+import { liberty, ellisHall } from './liberty3d.js';
 
 const DEG = Math.PI / 180, TAU = Math.PI * 2;
 const rand = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -159,6 +160,8 @@ export function makeLandmarks({ wx, wz, data }) {
     esb: () => empireState().meshes({ plain: plain(), esb: lit(2.9, 3.75, esbWall), beacon: M({}, 0.15, 1.1) }),
     chrysler: P => chrysler(P).meshes({ plain: plain(), chr: lit(2.7, 3.6, chrWall), steel: M({}, 0.2, 0.5, 0xdfe8ff), gold: M({ emissive: 0xffffff }, 0, 6, 0xfff2c0) }),
     wtc: () => oneWTC().meshes({ plain: M({}, 0.12, 0.3), wtc: lit(3, 4.1, glassWall, 0.7), beacon: M({}, 0.2, 1.4) }),
+    liberty: P => liberty(kit(), P, { plain: M({}, 0.1, 0.55, 0xffeccc), verdigris: M({}, 0.12, 0.85, 0xe6fff2), gold: M({}, 0.35, 1.6, 0xfff0c0), window: M({ emissive: 0xffffff }, 0, 4, 0xffe9b0) }),
+    ellis: () => ellisHall(kit(), { plain: M({}, 0.1, 0.4, 0xffe2bc), window: M({ emissive: 0xffffff }, 0, 3, 0xffc77a) }),
     un: P => unAssembly(P).meshes({ plain: M({}, 0.1, 0.35, 0xffe8c8) }),
   };
   const list = data.map(o => { const g = new THREE.Group(); g.position.set(wx(o.lon), o.g, wz(o.lat)); g.rotation.y = o.ang * DEG; g.visible = false; group.add(g); return { ...o, grp: g, built: false }; });
