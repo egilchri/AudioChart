@@ -7,6 +7,7 @@
 // out of the building tiles. Each in its own frame: x along its front to the right as you face it, y up, z out toward you.
 import * as THREE from 'three';
 import { shore, clearings } from './sfshore3d.js';
+import { city, cityClearings } from './sfcity3d.js';
 import { CLEARINGS, LIGHTHOUSES } from './landmarks3d.js';
 
 const DEG = Math.PI / 180, TAU = Math.PI * 2;
@@ -238,8 +239,9 @@ export function makeLandmarks({ wx, wz, clock }) {
     { name: 'Coit Tower', lon: -122.40583769, lat: 37.80237339, out: 195, g: 87.36, y: 70, make() { const a = this.out * DEG, P = COIT.map(([e, n]) => [e * -Math.cos(a) + n * Math.sin(a), e * Math.sin(a) + n * Math.cos(a)]); return coit(P).meshes({ plain: M({}, 0.1, 0.75, 0xfff0d6), dim: M({}, 0.02, 0.9, 0xffc070) }); } },
     { name: 'Salesforce Tower', lon: -122.39693245, lat: 37.78977569, out: 225, g: 4.78, y: 332, make: () => salesforce().meshes({ plain: M({}, 0.1, 0.12), sf: lit(sfTex(), sfTex(true), 0.8), crown: M({ map: crownTex() }, 0.1, 0.95, 0x9fc4ff), glass: glass(0.6) }) },
     ...shore(kit, M, glass),   // (the bridges' towers, Oracle Park, the Palace of Fine Arts, Sutro Tower, the Cliff House)
+    ...city(kit, M, glass),   // (v1355: City Hall, the de Young, the Academy of Sciences, the Dutch Windmill)
   ].map(o => { const g = new THREE.Group(); g.position.set(wx(o.lon), o.g, wz(o.lat)); g.rotation.y = Math.PI - o.out * DEG; g.visible = false; group.add(g); return Object.assign(o, { grp: g, built: false }); });
-  CLEARINGS.push(...clearings(wx, wz)); globalThis.__landmarkIn?.();   // (no trees on the outfield)
+  CLEARINGS.push(...clearings(wx, wz), ...cityClearings(wx, wz)); globalThis.__landmarkIn?.();   // (no trees on the outfield)
   LIGHTHOUSES.push({ x: wx(-122.4223), z: wz(37.82625), y: 41.4 + 23 });   // (Alcatraz's: the chart's plain tower steps aside for it)
   const white = new THREE.Color(1, 1, 1); let dark = 0, shown = -1;
   const light = () => { for (const m of mats) { const { day, night, glow } = m.userData; m.emissive.copy(white).lerp(glow, dark); m.emissiveIntensity = day + (night - day) * dark; } };

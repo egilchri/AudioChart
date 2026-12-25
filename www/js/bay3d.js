@@ -492,13 +492,14 @@ function stepFly(dt) {
 // her round. ground.river: { s: metres along it, v: her speed along it, dir, side: metres to her right of its middle, y: the height
 // you've asked for, az: her heading, ex, ez: what's left of the way in to it }
 let course = null;
+const makeCourse = (J, open) => ({ name: J.name, reaches: J.reaches, open, side: J.side, step: J.step, bridges: J.bridges, ground: J.ground, clear: J.clear, P: J.pts.map(([lon, lat]) => [wx(lon), wz(lat)]), len: (J.pts.length - 1) * J.step });
 // (v1347) San Francisco's isn't a river's (`course: true`): the helicopter's alone, over open water, and no more than `side` to
 // either side of it, clear of the bridges' towers
-if ((REG.river || REG.course) && !EMPTY) fetch(`./data/rivers/${RID}.json`).then(r => r.ok ? r.json() : null).then(J => { if (J) { course = { name: J.name, reaches: J.reaches, open: !REG.river, side: J.side, step: J.step, bridges: J.bridges, P: J.pts.map(([lon, lat]) => [wx(lon), wz(lat)]), len: (J.pts.length - 1) * J.step }; birdInit(); } }).catch(err => console.warn('[bay3d] river', err));
-const courseAt = s => { const i = clamp(s / course.step, 0, course.P.length - 1.001), k = Math.floor(i), f = i - k, a = course.P[k], b = course.P[k + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
-const courseAz = (s, dir) => { const a = courseAt(s - 45 * dir), b = courseAt(s + 45 * dir); return (Math.atan2(b[0] - a[0], -(b[1] - a[1])) / DEG + 360) % 360; };
+if ((REG.river || REG.course) && !EMPTY) fetch(`./data/rivers/${RID}.json`).then(r => r.ok ? r.json() : null).then(J => { if (J) { course = makeCourse(J, !REG.river); birdInit(); } }).catch(err => console.warn('[bay3d] river', err));
+const courseAt = (s, C = course) => { const i = clamp(s / C.step, 0, C.P.length - 1.001), k = Math.floor(i), f = i - k, a = C.P[k], b = C.P[k + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
+const courseAz = (s, dir, C = course) => { const a = courseAt(s - 45 * dir, C), b = courseAt(s + 45 * dir, C); return (Math.atan2(b[0] - a[0], -(b[1] - a[1])) / DEG + 360) % 360; };
 const turnTo = (a, b) => ((b - a + 540) % 360) - 180;   // (from bearing a to b, the short way)
-function courseNear(x, z) { let best = 0, bd = Infinity; if (course) course.P.forEach((p, i) => { const d = Math.hypot(p[0] - x, p[1] - z); if (d < bd) { bd = d; best = i; } }); return { s: best * (course?.step || 0), d: bd }; }
+function courseNear(x, z, C = course) { let best = 0, bd = Infinity; if (C) C.P.forEach((p, i) => { const d = Math.hypot(p[0] - x, p[1] - z); if (d < bd) { bd = d; best = i; } }); return { s: best * (C?.step || 0), d: bd }; }
 function followRiver() {
   const G = ground; if (!course || course.open || !G || G.mode !== 'fly' || !eye) return false;
   const x = wx(eye.lon), z = wz(eye.lat), s = clamp(courseNear(x, z).s, 60, course.len - 60), p = courseAt(s), dir = Math.abs(turnTo(eye.az, courseAz(s, 1))) <= 90 ? 1 : -1;
@@ -523,27 +524,30 @@ function stepRiver(dt) {
   eye.lon = lonOf(x); eye.lat = latOf(z); G.flyY = Math.max(R.y, floor); G.flyH = G.flyY - Math.max(0, heightAt(eye.lon, eye.lat) || 0);
   if (performance.now() - (G.synced || 0) > 250) { G.synced = performance.now(); G.sync?.(); }
 }
-const reachAt = s => course.reaches?.filter(q => s >= q[0]).pop()?.[1];   // (v1349) which river, where her course takes in more than one: New York's
+const reachAt = (s, C = course) => C.reaches?.filter(q => s >= q[0]).pop()?.[1];   // (v1349) which river, where her course takes in more than one: New York's
 const nextBridge = R => { let b = null; for (const q of course.bridges) if ((q[0] - R.s) * R.dir > 0 && (!b || Math.abs(q[0] - R.s) < Math.abs(b[0] - R.s))) b = q; return b; };
 // ── The Birdseye helicopter (v1345, asked: "Add a helicopter I can see flying along the river. And of course, the ability to sit
 // in the passenger seat") ── birdheli3d.js: up and down the course all the time. A tap on her, or 🚁 Tours, and you fly
 // alongside; the little man dropped on her sits you beside the pilot. eye.heli { seat, far }; tours: tours3d.js.
 // (v1354, asked: "Can we have 2 or 3 helicopters simultaneously, so we can visually choose which one to hitch a ride on?") birds: all of
 // them, each flying one tour to and fro in her own colour; bird: the one you're with, or were last.
-const BIRD_COLS = [['Red', 0xc8202a], ['Blue', 0x1f5fb5], ['Yellow', 0xe5a812]];
-let birds = [], birdLo = 0, birdHi = 0;
+const BIRD_COLS = [['Red', 0xc8202a], ['Blue', 0x1f5fb5], ['Yellow', 0xe5a812], ['Green', 0x2c8f45]];
+let birds = [];   // (b.C: the course she flies, b.lo, b.hi: how much of it)
 let bird = null, birdTour = null, TOUR_LIST = null, birdSay = null; const HSPD = [13.4, 27, 40, 54, 67];
 async function birdInit() {
   try {
     const [m, T] = await Promise.all([import('./birdheli3d.js'), import('./tours3d.js')]), L = T.TOURS[RID]; if (!L) return;
     while (!window.__bay3d) await new Promise(r => setTimeout(r, 200));   // (the river's line can come in before the rest of this page has run)
-    const s = ([lon, lat]) => courseNear(wx(lon), wz(lat)).s;
-    TOUR_LIST = L.tours.map(q => ({ ...q, s0: s(q.from), s1: s(q.to) })); course.sights = L.sights.map(([name, lon, lat, say, at]) => ({ name, say, x: wx(lon), z: wz(lat), s: s(at || [lon, lat]) }));
-    birdLo = Math.min(...L.range.map(s)); birdHi = Math.max(...L.range.map(s));
-    if (!L.fleet) { const b = m.makeBirdHeli({ scene, course, at: courseAt, turn: turnTo, isWater, start: s(L.start), lo: birdLo, hi: birdHi }); b.T = null; b.label = '🚁 Birdseye helicopter'; b.lit(env.lightsK); birds = [b]; }
-    else birds = L.fleet.map(([id, at, way], i) => {
-      const T = TOUR_LIST.find(q => q.id === id), [col, colour] = BIRD_COLS[i], b = m.makeBirdHeli({ scene, course, at: courseAt, turn: turnTo, isWater, start: s(at), lo: birdLo, hi: birdHi, colour });
-      b.T = T; b.col = col; b.y0 = T.y + 12 * i; b.label = `🚁 ${col} · ${T.name}`; b.go(s(at), way * Math.sign(T.s1 - T.s0), b.y0, 1); b.lit(env.lightsK); return b;
+    const s = ([lon, lat], C = course) => courseNear(wx(lon), wz(lat), C).s, sightsOn = (list, C) => list.map(([name, lon, lat, say, at]) => ({ name, say, x: wx(lon), z: wz(lat), s: s(at || [lon, lat], C) }));
+    course.sights = sightsOn(L.sights, course); [course.lo, course.hi] = L.range.map(q => s(q)).sort((a, b) => a - b);
+    const over = {};   // (v1355) courses of their own, over the land: { sights, … } by name, their lines in data/rivers/<name>.json
+    for (const [id, q] of Object.entries(L.courses || {})) { try { const C = over[id] = makeCourse(await (await fetch(`./data/rivers/${id}.json`)).json(), true); C.land = true; C.sights = sightsOn(q.sights, C); C.lo = 60; C.hi = C.len - 60; } catch (err) { console.warn('[bay3d] course', id, err); } }
+    TOUR_LIST = L.tours.filter(q => !q.course || over[q.course]).map(q => { const C = over[q.course] || course; return { ...q, C, s0: s(q.from, C), s1: s(q.to, C) }; });
+    const make = (C, at, colour) => { const b = m.makeBirdHeli({ scene, course: C, at: d => courseAt(d, C), turn: turnTo, isWater: C.land ? () => true : isWater, start: s(at, C), lo: C.lo, hi: C.hi, colour }); b.C = C; b.lit(env.lightsK); return b; };
+    if (!L.fleet) { const b = make(course, L.start); b.T = null; b.label = '🚁 Birdseye helicopter'; birds = [b]; }
+    else birds = L.fleet.filter(([id]) => TOUR_LIST.some(q => q.id === id)).map(([id, at, way], i) => {
+      const T = TOUR_LIST.find(q => q.id === id), [col, colour] = BIRD_COLS[i], b = make(T.C, at, colour);
+      b.T = T; b.col = col; b.y0 = T.y + (T.C.land ? 0 : 12 * i); b.label = `🚁 ${col} · ${T.name}`; b.go(s(at, T.C), way * Math.sign(T.s1 - T.s0), b.y0, 1); return b;
     });
     setBird(birds[0]); lblTick = 0;
   } catch (err) { console.warn('[bay3d] helicopter', err); }
@@ -554,8 +558,8 @@ function setBird(b) { bird = window.__bird = b; }
 function idleBird(b, dt) {
   if (!b.T) { b.update(dt); return; }   // (a city with just the one: up and down the whole course)
   const F = b.F, a = Math.min(b.T.s0, b.T.s1), z = Math.max(b.T.s0, b.T.s1); F.speed = 1;
-  if (F.s >= a && F.s <= z) b.range(a, z); else { b.range(birdLo, birdHi); if ((F.s < a) !== (F.dir > 0)) b.about(); }   // (left off her tour: back to it)
-  let y = b.y0; for (const o of birds) { if (o === b || !(birdOn() && o === bird) && birds.indexOf(o) > birds.indexOf(b)) continue; if (Math.hypot(o.F.x - F.x, o.F.z - F.z) < 900) y = Math.max(y, o.F.y + 45); }
+  if (F.s >= a && F.s <= z) b.range(a, z); else { b.range(b.C.lo, b.C.hi); if ((F.s < a) !== (F.dir > 0)) b.about(); }   // (left off her tour: back to it)
+  let y = b.y0; for (const o of birds) { if (o === b || !(birdOn() && o === bird) && birds.indexOf(o) > birds.indexOf(b)) continue; if (Math.hypot(o.F.x - F.x, o.F.z - F.z) < 900) y = Math.max(y, o.F.y + 45 - b.base); }
   F.want += clamp(y - F.want, -8 * dt, 20 * dt); b.update(dt);
 }
 // aboard one that's already on her way: the rest of her tour, its sights named as she comes to them
@@ -563,7 +567,7 @@ function rideBird(b, seat) {
   if (birdOn() && b === bird) { seatBird(seat); return true; }
   if (!window.__meDot?.boardBird(seat, b)) return false;
   if (!b.T) return true;   // (no tour: she goes where she was going)
-  for (const q of course.sights) q.seen = -1e9; bird.F.speed = b.T.speed; if (Math.abs(tourEnd(b) - b.F.s) < 400) b.about();
+  for (const q of b.C.sights) q.seen = -1e9; bird.F.speed = b.T.speed; if (Math.abs(tourEnd(b) - b.F.s) < 400) b.about();
   birdTour = { ...b.T, joined: true, dir: b.F.dir, s1: tourEnd(b) }; if (birdSay) birdSay(`${b.T.name}.`); else birdVoice(); ground.sync?.(); return true;
 }
 const tourEnd = b => b.F.dir > 0 ? Math.max(b.T.s0, b.T.s1) : Math.min(b.T.s0, b.T.s1);
@@ -574,9 +578,10 @@ function stepBird(dt) {
     b.F.shown = !fly?.on(); if (!on || b !== bird) idleBird(b, dt);   // (a flyover is one of them)
     b.group.scale.setScalar(on ? 1 : clamp(camera.position.distanceTo(b.group.position) / 180, 1, 8));   // (big enough to find from up in the map's sky)
   }
-  if (!on) { bird.look = bird.sight = null; bird.front = bird.down = false; return; }
+  if (!on) { bird.look = bird.sight = null; bird.front = bird.down = walkKeys.tap = false; return; }
   const has = k => walkKeys.has(k) ? 1 : 0, F = bird.F, a0 = F.az;
-  if (has('ArrowDown') && !bird.down && (!birdTour || birdTour.joined) && !F.hold) { bird.about(); if (birdTour) { birdTour.dir = F.dir; birdTour.s1 = tourEnd(bird); } } bird.down = !!has('ArrowDown');
+  const down = has('ArrowDown') || walkKeys.tap; walkKeys.tap = false;   // (v1355: a quick tap counts, let go before a slow frame saw it)
+  if (down && !bird.down && (!birdTour || birdTour.joined) && !F.hold) { bird.about(); if (birdTour) { birdTour.dir = F.dir; birdTour.s1 = tourEnd(bird); } } bird.down = !!has('ArrowDown');
   bird.update(dt, birdOn() ? { fast: has('ArrowUp') || walkKeys.shiftHeld, right: has('ArrowRight') - has('ArrowLeft'), up: has('Up') - has('Down'), edge: has('ArrowUp') - has('ArrowDown') } : {}, birdInfo);
   if (birdOn()) eye.az = (eye.az + turnTo(a0, F.az) + 360) % 360;   // (you go round with her)
   if (bird.look) {   // (v1350) and your head to the front, toward what she's turned to see, till you drag
@@ -597,7 +602,7 @@ const bearingTo = q => (Math.atan2(q.x - bird.F.x, -(q.z - bird.F.z)) / DEG + 36
 // over the water, and turns her nose to one sight after another, the nearest first
 function hoverBird(on = !bird.F.hold) { if (!birdOn()) return; bird.front = !on && !!bird.look; bird.hover(on); bird.look = null; bird.looked = []; bird.first = on ? bird.sight?.q : null; if (!on && bird.far0) { bird.farTo = bird.far0; bird.far0 = null; } if (on) bird.done = 0; ground.sync?.(); }
 function nextLook() {
-  const F = bird.F, S = (course.sights || []).map(q => ({ q, d: Math.hypot(q.x - F.x, q.z - F.z) })).filter(o => o.d < 1200 && o.d > 40).sort((a, b) => a.d - b.d).slice(0, 5).map(o => o.q);
+  const F = bird.F, S = (bird.C.sights || []).map(q => ({ q, d: Math.hypot(q.x - F.x, q.z - F.z) })).filter(o => o.d < 1200 && o.d > 40).sort((a, b) => a.d - b.d).slice(0, 5).map(o => o.q);
   if (bird.first && S.includes(bird.first) && !bird.looked?.includes(bird.first)) return bird.first;   // (the one she's just named)
   return S.find(q => !bird.looked?.includes(q)) || S.find(q => q !== bird.looked?.at(-1)) || null;
 }
@@ -605,19 +610,20 @@ function lookBird() { const q = birdOn() && bird.F.hold && nextLook(); if (!q) r
 const birdFar = m => m < 950 ? `${Math.round(m / 50) * 50} m` : `${(m / 1609.34).toFixed(1)} miles`;
 // what's next: a river's bridges; over open water, the sights
 function nextUp(F) {
-  if (!course.open) return nextBridge(F);
-  let b = null; for (const q of course.sights || []) { const d = (q.s - F.s) * F.dir; if (d > 0 && (!b || d < b.d)) b = { d, q }; }
+  const C = bird.C;
+  if (!C.open) return nextBridge(F);
+  let b = null; for (const q of C.sights || []) { const d = (q.s - F.s) * F.dir; if (d > 0 && (!b || d < b.d)) b = { d, q }; }
   return b && [b.q.s, 0, b.q.name.replace(/^the /, 'The '), Math.hypot(b.q.x - F.x, b.q.z - F.z)];   // (how far off it is itself, not along her way)
 }
-function birdInfo() { const nb = nextUp(bird.F); return { where: reachAt(bird.F.s) || (course.open ? course.name : `River ${course.name}`), next: nb?.[2] || '', far: nb ? birdFar(nb[3] ?? Math.abs(nb[0] - bird.F.s)) : '' }; }
+function birdInfo() { const C = bird.C, nb = nextUp(bird.F); return { where: reachAt(bird.F.s, C) || (C.open ? C.name : `River ${C.name}`), next: nb?.[2] || '', far: nb ? birdFar(nb[3] ?? Math.abs(nb[0] - bird.F.s)) : '' }; }
 // the sights, as she comes to them: named in the bar, and said on a tour
 function birdSights() {
-  if (!birdOn()) { bird.sight = null; return; } const F = bird.F, now = performance.now();
-  if (bird.sight && (now - bird.sight.t > 9000 || (now - bird.sight.t > 5000 && course.sights.some(q => q !== bird.sight.q && near(q))))) bird.sight = null;
+  if (!birdOn()) { bird.sight = null; return; } const F = bird.F, C = bird.C, now = performance.now();
+  if (bird.sight && (now - bird.sight.t > 9000 || (now - bird.sight.t > 5000 && C.sights.some(q => q !== bird.sight.q && near(q))))) bird.sight = null;
   function near(q) { const d = (q.s - F.s) * F.dir; return d > 60 && d < Math.max(420, Math.abs(F.v) * 9) && !(q.seen > now - 60000); }
-  if (F.hold) for (const q of course.sights) if (q.seen > now - 60000) q.seen = now;   // (hovering, a sight she's named isn't named again)
-  if (bird.sight) return; const q = course.sights.filter(near).sort((a, b) => (a.s - b.s) * F.dir)[0]; if (!q) return;
-  q.seen = now; const on = Math.hypot(q.x - courseAt(q.s)[0], q.z - courseAt(q.s)[1]) < 60, [ax, az] = courseAt(q.s), h = courseAz(q.s, F.dir) * DEG, right = (q.x - ax) * Math.cos(h) + (q.z - az) * Math.sin(h) > 0;
+  if (F.hold) for (const q of C.sights) if (q.seen > now - 60000) q.seen = now;   // (hovering, a sight she's named isn't named again)
+  if (bird.sight) return; const q = C.sights.filter(near).sort((a, b) => (a.s - b.s) * F.dir)[0]; if (!q) return;
+  q.seen = now; const on = Math.hypot(q.x - courseAt(q.s, C)[0], q.z - courseAt(q.s, C)[1]) < 60, [ax, az] = courseAt(q.s, C), h = courseAz(q.s, F.dir, C) * DEG, right = (q.x - ax) * Math.cos(h) + (q.z - az) * Math.sin(h) > 0;
   bird.sight = { q, t: now, text: `${on ? 'Ahead' : right ? 'On the right' : 'On the left'}: ${q.name.replace('H M S', 'HMS')}` };
   if (birdTour) birdSay?.(`${on ? 'Ahead,' : right ? 'On the right,' : 'On the left,'} ${q.name}${q.say ? `, ${q.say}` : ''}.`); ground?.sync?.();
 }
@@ -625,7 +631,7 @@ let birdTalk = true; try { birdTalk = localStorage.getItem('audiochart-bay3d-bir
 function birdVoice() { if (birdSay) return; import('./tts.js').then(t => { birdSay = x => { if (birdTalk) try { t.say(x); } catch (_) {} }; birdSay.stop = () => { try { t.stop(); } catch (_) {} }; if (birdTour) birdSay(`${birdTour.name}.`); }).catch(() => {}); }
 function boardBird(seat) { return window.__meDot?.boardBird(seat); }
 function startTour(T, seat) {
-  if (!bird) return; birdSay?.stop?.(); const dir = T.s1 > T.s0 ? 1 : -1; if (!birdOn()) setBird(birds.find(b => b.T.id === T.id) || bird); bird.range(birdLo, birdHi); bird.go(T.s0, dir, T.y, T.speed); for (const q of course.sights) q.seen = -1e9; bird.sight = null;
+  if (!bird) return; birdSay?.stop?.(); const dir = T.s1 > T.s0 ? 1 : -1; if (!birdOn() || bird.C !== T.C) { if (birdOn()) window.__meDot.up(); setBird(birds.find(b => b.T?.id === T.id) || birds.find(b => b.C === T.C) || bird); } bird.range(bird.C.lo, bird.C.hi); bird.go(T.s0, dir, T.y, T.speed); for (const q of T.C.sights) q.seen = -1e9; bird.sight = null;
   if (!birdOn()) boardBird(seat); else seatBird(seat); if (!birdOn()) return; eye.az = bird.F.az; eye.pitch = seat ? -8 : -12;
   birdTour = { ...T, dir }; if (birdSay) birdSay(`${T.name}.`); else birdVoice(); ground.sync?.();
 }
@@ -735,7 +741,7 @@ addEventListener('keydown', e => {
     }
     if (e.key === ' ' && birdOn()) { if (!e.repeat) hoverBird(); e.preventDefault(); return; }   // (v1350)
     if (ground.mode === 'fly' && flyKey(e.key)) { walkKeys.add(flyKey(e.key)); e.preventDefault(); return; }
-    if (/^Arrow/.test(e.key)) { walkKeys.add(e.key); e.preventDefault(); return; }
+    if (/^Arrow/.test(e.key)) { walkKeys.add(e.key); if (e.key === 'ArrowDown' && !e.repeat) walkKeys.tap = true; e.preventDefault(); return; }
     if (e.key === '+' || e.key === '=' || e.key === '-') { setGroundSpeed(e.key === '-' ? -1 : 1); e.preventDefault(); return; }
   }
   if (e.target !== document.body) return;
@@ -1630,15 +1636,17 @@ function streetsShown(t) {
   const [w, s, e, n] = t.data.bbox, x = clamp(view.x, wx(w), wx(e)), z = clamp(view.z, wz(n), wz(s));
   return Math.hypot(x - view.x, z - view.z) < 2500;
 }
+// (v1355: index.json's `near`, metres: a district of plain houses, thousands of them, is in only close by, and let go whole
+// once she's past: over San Francisco they'd all be in memory at once)
 function updateTowns() {
   const want = [];
   for (const t of townList) {
     if (t.streets) t.streets.visible = streetsShown(t);
     const d = Math.hypot(t.x - view.x, t.z - view.z);
-    if (t.state === 'idle' && d < 5000 && view.dist < 9000) want.push([d, t]);
-    else if ((t.state === 'ready' || t.state === 'loading') && (d > 9000 || view.dist > 16000)) {
+    if (t.state === 'idle' && d < (t.near || 5000) && view.dist < (t.near ? 5000 : 9000)) want.push([d, t]);
+    else if ((t.state === 'ready' || t.state === 'loading') && (d > (t.near ? t.near * 1.6 : 9000) || view.dist > (t.near ? 8000 : 16000))) {
       if (t.group) { scene.remove(t.group); disposeGroup(t.group); t.group = null; t.streets = null; t.lanes = null; }
-      t.state = 'idle'; updateCredit();
+      t.state = 'idle'; if (t.near) t.data = t.roofs = t.foot = null; updateCredit();
     }
   }
   // (the nearest first, three at a time: a dozen of New York's unpacked and built at once was gigabytes, and a small Mac's
@@ -5240,7 +5248,7 @@ function updateLabels() {
     cand = [];
     for (const t of townList) {
       const d = Math.hypot(t.x - view.x, t.z - view.z);
-      if ((view.dist > 2500 || d > 3500) && d < Math.max(view.dist * 2.5, 4000)) cand.push({ text: t.short, x: t.x, y: t.y, z: t.z, cls: 'town', pri: 0, town: t });
+      if ((view.dist > 2500 || d > 3500) && d < Math.max(view.dist * 2.5, 4000)) cand.push({ text: t.short, x: t.x, y: t.y, z: t.z, cls: 'town', pri: t.near ? 0.5 : 0, town: t });   // (a `near` district's name gives way to the helicopters')
     }
     for (const m of myMarks) {   // My places (v1071): from farther off than the chart's names, and a tap flies there
       const d = Math.hypot(m.x - view.x, m.z - view.z);
@@ -5396,7 +5404,7 @@ const meDot = (() => {
   for (const b of gbar.querySelectorAll('.gmode button')) b.addEventListener('click', () => { if (!ground) return; ground.mode = b.dataset.m; ground.turnTo = null; ground.pending = null; ground.out = ground.river = null; walkKeys.clear(); if (b.dataset.m === 'walk') { if (heightAt(eye.lon, eye.lat) <= 0.4 || inBuilding(wx(eye.lon), wz(eye.lat))) { ground.mode = 'fly'; say(heightAt(eye.lon, eye.lat) <= 0.4 ? 'That\'s water: fly over land to walk' : 'That\'s a roof: fly over the street to walk', innerWidth / 2 + 120, 120); } else eye.pitch = 4; } if (b.dataset.m === 'fly') { if (eye.inside) goOutside(); ground.flyY = null; ground.v = null; } syncGbar(); b.blur(); });
   for (const b of gbar.querySelectorAll('.gfly button')) {   // (held)
     const off = () => walkKeys.delete(b.dataset.k);
-    b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); walkKeys.add(b.dataset.k); }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, off); b.addEventListener('contextmenu', e => e.preventDefault());
+    b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); walkKeys.add(b.dataset.k); if (b.dataset.k === 'ArrowDown') walkKeys.tap = true; }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, off); b.addEventListener('contextmenu', e => e.preventDefault());
   }
   for (const b of gbar.querySelectorAll('.gspd button')) b.addEventListener('click', () => { setGroundSpeed(+b.dataset.d); b.blur(); });
   gbar.querySelector('.walkto').addEventListener('click', e => { e.currentTarget.blur(); openWalkTo(); });
@@ -5467,10 +5475,10 @@ const meDot = (() => {
     for (const c of ['.hhold', '.hlook', '.hview', '.htalk', '.htours']) gbar.querySelector(c).hidden = !birdOn();
     if (birdOn()) {   // (v1345)
       const F = bird.F, nb = nextUp(F), S = eye.heli.seat, q = c => gbar.querySelector(c); for (const c of ['.gmode', '.walkto', '.inside', '.stop', '.flyout', '.river', '.door']) q(c).hidden = true; q('.gfly').hidden = false; droneMesh.visible = false;
-      q('#groundtxt').textContent = birdTour ? birdTour.name : bird.T ? `${bird.col} helicopter` : 'Birdseye helicopter'; q('#gheight').textContent = `${Math.round(F.y * 3.281 / 5) * 5} ft up`; q('#gspeed').textContent = F.hold ? 'Hovering' : `${mph(HSPD[F.speed])} mph`;
+      q('#groundtxt').textContent = birdTour ? birdTour.name : bird.T ? `${bird.col} helicopter` : 'Birdseye helicopter'; q('#gheight').textContent = `${Math.round((F.y - bird.base) * 3.281 / 5) * 5} ft up`; q('#gspeed').textContent = F.hold ? 'Hovering' : `${mph(HSPD[F.speed])} mph`;
       const L = F.hold && nextLook(); q('.hhold').textContent = F.hold ? '▶ Fly on' : '✋ Hover'; q('.hhold').title = F.hold ? 'Carry on along the way (space bar)' : 'Stop here and look round (space bar)'; q('.hlook').hidden = !L; if (L) q('.hlook').textContent = `👁 Look at ${L.name.replace('H M S', 'HMS')}`;
       q('.hview').textContent = S ? '👁 From outside' : '💺 Passenger seat'; q('.hview').title = S ? 'Fly alongside her' : 'Sit beside the pilot'; q('.htalk').hidden = !birdTour; q('.htalk').textContent = birdTalk ? '🔊' : '🔇'; q('.htalk').title = birdTalk ? 'Stop naming the sights aloud' : 'Name the sights aloud';
-      q('#ghelp').textContent = F.hold ? `${bird.looked?.length ? `${bird.looked.at(-1).name.replace(/^the /, 'The ').replace('H M S', 'HMS')} · ` : ''}drag to look round · W and S height · ↑↓ edge along · ←→ ${course.open ? 'left and right' : 'nearer a bank'}` : bird.sight ? bird.sight.text : bird.done && bird.done > performance.now() - 8000 ? 'The end of the tour: she carries on along the ' + (course.open ? 'shore' : 'river') : `${nb ? `Next: ${nb[2]} · ` : ''}drag to look round · W and S height · ←→ ${course.open ? 'left and right' : 'nearer a bank'}${birdTour ? '' : ' · ↓ turn about'}`; return;
+      q('#ghelp').textContent = F.hold ? `${bird.looked?.length ? `${bird.looked.at(-1).name.replace(/^the /, 'The ').replace('H M S', 'HMS')} · ` : ''}drag to look round · W and S height · ↑↓ edge along · ←→ ${bird.C.open ? 'left and right' : 'nearer a bank'}` : bird.sight ? bird.sight.text : bird.done && bird.done > performance.now() - 8000 ? 'The end of the tour: she carries on ' + (bird.C.land ? 'over the city' : bird.C.open ? 'along the shore' : 'along the river') : `${nb ? `Next: ${nb[2]} · ` : ''}drag to look round · W and S height · ←→ ${bird.C.open ? 'left and right' : 'nearer a bank'}${birdTour ? '' : ' · ↓ turn about'}`; return;
     }
     const m = ground.mode, ms = (m === 'fly' ? FLY_SPEEDS : GROUND_SPEEDS)[ground.speed[m]];
     gbar.querySelector('.gfly').hidden = m !== 'fly'; gbar.querySelector('#gheight').textContent = `${Math.round(ground.flyH * 3.281)} ft up`; gbar.querySelector('.walkto').hidden = gbar.querySelector('.inside').hidden = m === 'fly'; if (m === 'fly') gbar.querySelector('#groundtxt').textContent = 'Flying'; else if (/^(Flying|Along the )/.test(gbar.querySelector('#groundtxt').textContent)) gbar.querySelector('#groundtxt').textContent = 'At street level';
@@ -5536,7 +5544,7 @@ const meDot = (() => {
   }
   // ── aboard the London Eye (v1338) ── the capsule under a point of the screen, if the wheel's near enough to pick one
   function boardBird(seat, b = bird) {   // (v1345) with a Birdseye helicopter: beside the pilot, or alongside her
-    if (!b) return false; if (nest.on) leaveRide(); if (follow) stopFollow(); fly?.pause(); if (ground) upAgain(); setBird(b); b.range(birdLo, birdHi); const F = b.F;
+    if (!b) return false; if (nest.on) leaveRide(); if (follow) stopFollow(); fly?.pause(); if (ground) upAgain(); setBird(b); b.range(b.C.lo, b.C.hi); const F = b.F;
     goGround({ x: F.x, z: F.z, lon: lonOf(F.x), lat: latOf(F.z), exact: true }); if (!ground) return false;
     ground.mode = 'fly'; ground.v = null; walkKeys.clear(); birdTour = null; bird.done = 0; eye = { lon: lonOf(F.x), lat: latOf(F.z), az: F.az, pitch: 0, h: 1.7, fov: 62, heli: { seat, far: 30 } }; seatBird(seat); signT = 0; syncGbar(); return true;
   }
@@ -6431,6 +6439,7 @@ window.__bay3d = {   // for AudioChart (returning to the chart where you were) a
   rideTest: (re, mode = 'helm') => { if (/^bowdoin$/i.test(re)) { ride(bowdoin, mode); return 'bowdoin'; } const r = new RegExp(re, 'i'), all = [...traffic, ...live].filter(v => (v.kind === "ais" ? vGroup(v).visible : !!v.st) && r.test(`${v.kind} ${v.model || ''} ${v.what || ''} ${v.A?.name || v.F?.name || ''}`));
     all.sort((a, b) => ((b.A?.sog ?? 5) > 1.5) - ((a.A?.sog ?? 5) > 1.5) || (b.reach ?? 999) - (a.reach ?? 999)); const v = all[0]; if (!v) return null; ride(v, mode); return `${v.kind} ${v.model || ''} ${v.A?.name || v.F?.name || ''}`; },
   nestInfo: () => { const v = nest.v; if (!v) return null; const g = vGroup(v), b = new THREE.Box3().setFromObject(g); return { mode: nest.mode, pitch: nest.pitch, helm: g.userData.helm, L: vLen(v), vis: g.visible, scale: g.scale.x, box: [b.min.y, b.max.y, b.min.z, b.max.z].map(n => +n.toFixed(1)), cam: camera.position.y.toFixed(1), bow: document.querySelector('#cockpit .whbow') ? 1 : 0 }; },
+  heightAt: (lon, lat) => heightAt(lon, lat),   // (the land's height: design/sf/build_city_course.py, v1355)
   waterAt: (lon, lat) => isWater(wx(lon), wz(lat)),   // (for testing the chart's water, v1020)
   getView: () => ({ lat: latOf(view.z), lon: lonOf(view.x), dist: view.dist, az: view.az / DEG, tilt: view.tilt / DEG, following: follow === own }),
   // where your boat is on screen, [x, y] in this page's pixels, or null (for testing and the demo video)

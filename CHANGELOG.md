@@ -2,7 +2,7 @@
 
 ## v1358 — Boston: 4,700 buildings more, Fenway among them, and none drawn twice (Ted's Birdseye only)
 
-- Asked for as "Repairs first", from a look round Boston as it was. (v1355 to v1357 are San Francisco's, New York's and London's.)
+- Asked for as "Repairs first", from a look round Boston as it was. (v1356 and v1357 are kept for New York and London.)
 - 3,200 buildings had been missing from Boston's districts, Trinity Church, the Copley library, One Dalton and Logan's Terminals B
   and E among them. Any whose outline OpenStreetMap keeps in pieces was left out: `design/buildings/build_town.py` asked for its map
   without them. Fixed there; `design/buildings/add_missing.py` adds them to a city already built, from the lidar round them alone.
@@ -11,6 +11,20 @@
 - 361 buildings and 58 piers were in two districts' files, or twice in one, and drawn twice: downtown's speckled towers.
 - A courtyard, or a tower standing up through a bigger building, no longer counts toward that building's roof height.
 - Not yet: the landmarks are plain blocks still (the State House, the Custom House Tower, the Constitution), and courtyards are roofed over.
+
+## v1355 — San Francisco: a fourth helicopter, over the city from the Bay Bridge to Ocean Beach (Ted's Birdseye only)
+
+- Asked: "Now I want a new helicopter from the Bay bridge area straight back over the city to that beach on the west side."
+- A green helicopter flies it to and fro, 7.5 miles each way: over downtown, past City Hall and Alamo Square, along the Panhandle
+  and Golden Gate Park. Click her, or take "Over the city to Ocean Beach" from 🚁 Tours. She keeps about 390 ft above the ground,
+  higher over the towers, so the hills pass under her; all the helicopters' bars now show height above the ground.
+- Four sights she passes, till now a flat photo: City Hall with its dome, the de Young Museum and its turning copper tower, the
+  Academy of Sciences under its garden, and the Dutch Windmill (`www/js/sfcity3d.js`: OpenStreetMap's outlines, published heights).
+- And the houses under her, which had been a photo laid flat: 28,198 of them in 11 districts, from western SoMa and Civic Center to
+  the Haight, and the Richmond and the Sunset either side of the park. They're from the city's own building map, each at its
+  measured height (2010), roofs in the aerial photo's colours (`design/sf/build_city_houses.py`). Each district is in memory only
+  while you're near it (`near` in `www/data/buildings/index.json`).
+- For the next city: a tour can have a course of its own over land (`courses` in `www/js/tours3d.js`, `design/sf/build_city_course.py`).
 
 ## v1354 — San Francisco: three helicopters in the air, and you choose which to ride (Ted's Birdseye only)
 
