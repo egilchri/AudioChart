@@ -58,12 +58,19 @@ export const TOURS = {
   'sf-bay': {
     start: [-122.3808, 37.7780],   // (coming up to the Bay Bridge, in the opening shot)
     range: [[-122.3795, 37.7655], [-122.5190, 37.7690]],
-    fleet: [['waterfront', [-122.3808, 37.7780], 1], ['gate', [-122.4000, 37.8080], 1], ['shore', [-122.3880, 37.7975], 1]],
+    fleet: [['waterfront', [-122.3808, 37.7780], 1], ['gate', [-122.4000, 37.8080], 1], ['shore', [-122.3880, 37.7975], 1], ['city', [-122.3900, 37.7870], 1]],
+    // (v1355) a course of its own, over the land: design/sf/build_city_course.py. Its heights are above the ground
+    courses: { 'sf-bay-city': { sights: [
+      ['the Bay Bridge', -122.3870, 37.7885, 'opened in 1936'], ['Salesforce Tower', -122.39693, 37.78978, 'the tallest building in the city'], ['City Hall', -122.41927, 37.77929, 'its dome is taller than the one on the Capitol in Washington'],
+      ['Alamo Square', -122.4347, 37.7763, 'with its row of painted Victorian houses'], ['the Panhandle', -122.4460, 37.7722, 'the way in to Golden Gate Park'], ['Sutro Tower', -122.4528, 37.7552, 'on its hill to the south'],
+      ['Golden Gate Park', -122.4560, 37.7712, 'three miles long, planted on sand dunes'], ['the Academy of Sciences', -122.4661, 37.7699, 'under a garden for a roof'], ['the de Young Museum', -122.4687, 37.7715, 'its copper tower twisting as it rises'], ['the Dutch Windmill', -122.5094, 37.7705, 'built in 1903 to water the park'], ['Ocean Beach', -122.5112, 37.7697, 'on the open Pacific'],
+    ] } },
     tours: [
       { id: 'gate', name: 'Ferry Building to the Golden Gate', about: 'Coit Tower, Pier 39, round Alcatraz, over the bridge', from: [-122.3839, 37.7936], to: [-122.4893, 37.8115], y: 115, speed: 2 },
       { id: 'waterfront', name: 'The waterfront', about: 'Oracle Park, the Bay Bridge, downtown, Fisherman\'s Wharf', from: [-122.3798, 37.7690], to: [-122.4168, 37.8200], y: 110, speed: 1 },
       { id: 'ocean', name: 'Crissy Field to Ocean Beach', about: 'The Palace of Fine Arts, over the Golden Gate, Lands End, the Cliff House', from: [-122.4440, 37.8113], to: [-122.5192, 37.7705], y: 120, speed: 2 },
       { id: 'shore', name: 'The whole shore', about: 'Mission Bay to the Pacific, by both bridges and Alcatraz', from: [-122.3795, 37.7660], to: [-122.5192, 37.7705], y: 140, speed: 3 },
+      { id: 'city', course: 'sf-bay-city', name: 'Over the city to Ocean Beach', about: 'Downtown, City Hall, Alamo Square, Golden Gate Park', from: [-122.3830, 37.7896], to: [-122.5145, 37.7697], y: 120, speed: 2 },
     ],
     sights: [
       ['Chase Center', -122.38742, 37.7679, 'home of the Golden State Warriors'], ['Oracle Park', -122.38965, 37.77844, 'home of the Giants'], ['the Bay Bridge', -122.3833, 37.79308, 'opened in 1936'], ['Salesforce Tower', -122.39693, 37.78978, 'the tallest building in the city'],

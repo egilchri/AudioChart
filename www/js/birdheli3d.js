@@ -127,6 +127,9 @@ export function makeBirdHeli({ scene, course, at, turn, isWater, start = 0, lo =
   const lamp = (c, x, y, z, r = 0.07) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshBasicMaterial({ color: c })); m.position.set(x, y, z); out.group.add(m); return m; };
   lamp(0xff3a30, -1.27, -0.1, -0.6); lamp(0x37e06a, 1.27, -0.1, -0.6); lamp(0xffffff, 0, 1.0, 7.38); const beacon = lamp(0xff2a20, 0, -1.22, 0.3, 0.11);
   const F = { s: clamp(start, lo, hi), dir: 1, v: 0, w: 0, az: 0, side: 0, want: 130, y: 130, up: 0, roll: 0, pitch: 0, speed: 2, x: 0, z: 0, lo, hi, shown: true, hold: false, face: null };   // (hold, face: v1350, hovering, her nose toward a bearing)
+  // (v1355) over land: `ground`, the land's height along the course, which her height is measured from; `clear`, the least she may fly
+  // at, over the roofs either side. Both every `step` metres
+  const along = (A, s) => { if (!A) return 0; const i = clamp(s / course.step, 0, A.length - 1.001), k = Math.floor(i); return A[k] + (A[k + 1] - A[k]) * (i - k); }, base = () => along(course.ground, F.s);
   let room = null, inside = false, pan = null, mRoom = null, night = 0, drawn = 0, t = 0;
   const aim = () => { const a = at(clamp(F.s - 90 * F.dir, 0, course.len)), b = at(clamp(F.s + 170 * F.dir, 0, course.len)); return (Math.atan2(b[0] - a[0], -(b[1] - a[1])) / DEG + 360) % 360; };
   const place = () => {   // (over the river's line, its corners rounded off)
@@ -137,8 +140,9 @@ export function makeBirdHeli({ scene, course, at, turn, isWater, start = 0, lo =
   F.az = aim(); place(); put();
   const H = { group, F, name: 'Birdseye helicopter', get seated() { return inside; }, lit: k => { night = k; if (mRoom) mRoom.emissiveIntensity = 0.55 - 0.42 * Math.min(1, k); },
     // off to a place on the course: at s, facing dir, at height y
-    go(s, dir, y, speed) { F.hold = false; F.face = null; F.s = clamp(s, lo, hi); F.dir = dir; F.side = 0; F.az = aim(); F.want = F.y = y; F.up = F.w = F.roll = 0; F.speed = speed; F.v = dir * HELI_SPEEDS[speed]; place(); put(); },
+    go(s, dir, y, speed) { F.hold = false; F.face = null; F.s = clamp(s, lo, hi); F.dir = dir; F.side = 0; F.az = aim(); F.want = y; F.y = Math.max(y + base(), along(course.clear, F.s)); F.up = F.w = F.roll = 0; F.speed = speed; F.v = dir * HELI_SPEEDS[speed]; place(); put(); },
     about() { F.dir = -F.dir; F.side = -F.side; },
+    get base() { return base(); },
     range(a, b) { lo = F.lo = a; hi = F.hi = b; },   // (v1354) the stretch she keeps to; give it only when she's on it
     seat(on) {
       inside = on; out.group.visible = !on; if (room) room.visible = on; if (!on || room) return;
@@ -160,8 +164,8 @@ export function makeBirdHeli({ scene, course, at, turn, isWater, start = 0, lo =
       if (k.right) { const most = course.side || 1e6, w = clamp(F.side + k.right * clamp(v * 0.5, 8, 22) * dt, -most, most); if (Math.abs(w) < Math.abs(F.side) || isWater(F.cx + F.rx * (w + Math.sign(w) * 25), F.cz + F.rz * (w + Math.sign(w) * 25))) F.side = w; }
       if (F.side && !isWater(F.cx + F.rx * (F.side + Math.sign(F.side) * 25), F.cz + F.rz * (F.side + Math.sign(F.side) * 25))) F.side -= Math.sign(F.side) * Math.min(Math.abs(F.side), Math.max(12, v * 0.6) * dt);
       F.want = clamp(F.want + (k.up || 0) * clamp(F.want * 0.35, 6, 40) * dt, 20, 600);
-      let floor = 0; for (const [s, c] of course.bridges || []) { const d = Math.abs(F.s - s); if (d < 520) { const u = clamp((520 - d) / 420, 0, 1); floor = Math.max(floor, (c + 14) * u * u * (3 - 2 * u)); } }
-      const vy = clamp((Math.max(F.want, floor) - F.y) * 0.9, -12, 14); F.up += (vy - F.up) * Math.min(1, dt * 2.5); F.y = Math.max(F.y + F.up * dt, Math.min(floor, F.y + 20 * dt));
+      const look = course.clear ? 60 * F.dir : 0; let floor = course.clear ? Math.max(along(course.clear, F.s), along(course.clear, F.s + look), along(course.clear, F.s + 2 * look)) : 0; for (const [s, c] of course.bridges || []) { const d = Math.abs(F.s - s); if (d < 520) { const u = clamp((520 - d) / 420, 0, 1); floor = Math.max(floor, (c + 14) * u * u * (3 - 2 * u)); } }
+      const vy = clamp((Math.max(F.want + base(), floor) - F.y) * 0.9, -12, 14); F.up += (vy - F.up) * Math.min(1, dt * 2.5); F.y = Math.max(F.y + F.up * dt, Math.min(floor, F.y + 20 * dt));
       place(); put(); group.visible = F.shown;
       out.rotor.rotation.y += dt * 34; out.tail.rotation.x += dt * 60; disc.rotation.y += dt * 9; beacon.visible = t % 1.1 < 0.12;
       if (inside && pan && t - drawn > 0.12) { drawn = t; pan.draw({ v, y: F.y, up: F.up, az: F.az, roll: F.roll, pitch: F.pitch, ...(info?.() || {}) }); }

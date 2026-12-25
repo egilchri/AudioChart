@@ -1,5 +1,16 @@
 # Changelog
 
+## v1355 — San Francisco: a fourth helicopter, over the city from the Bay Bridge to Ocean Beach (Ted's Birdseye only)
+
+- Asked: "Now I want a new helicopter from the Bay bridge area straight back over the city to that beach on the west side."
+- A green helicopter flies it to and fro, 7.5 miles each way: over downtown, past City Hall and Alamo Square, along the Panhandle
+  and Golden Gate Park. Click her, or take "Over the city to Ocean Beach" from 🚁 Tours. She keeps about 390 ft above the ground,
+  higher over the towers, so the hills pass under her; all the helicopters' bars now show height above the ground.
+- Four sights she passes, till now a flat photo: City Hall with its dome, the de Young Museum and its turning copper tower, the
+  Academy of Sciences under its garden, and the Dutch Windmill (`www/js/sfcity3d.js`: OpenStreetMap's outlines, published heights).
+- Still flat: the houses from Civic Center to the Haight, and either side of the park. They need more building districts.
+- For the next city: a tour can have a course of its own over land (`courses` in `www/js/tours3d.js`, `design/sf/build_city_course.py`).
+
 ## v1354 — San Francisco: three helicopters in the air, and you choose which to ride (Ted's Birdseye only)
 
 - Asked: "Can we have 2 or 3 helicopters simultaneously, so we can visually choose which one to hitch a ride on?" A red, a blue and
