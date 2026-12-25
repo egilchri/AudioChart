@@ -1,6 +1,6 @@
 // New York's landmarks along the helicopter tours (tours3d.js), in place of the plain blocks that stood for them: the Intrepid
 // with her aircraft, the Concorde and the submarine Growler; the Empire State and Chrysler Buildings, One World Trade Center and
-// the United Nations' General Assembly; the Statue of Liberty and Ellis Island (liberty3d.js, v1356). Each on its own OpenStreetMap footprint and to its published height; the Intrepid's
+// the United Nations' General Assembly; the Statue of Liberty and Ellis Island (liberty3d.js, v1359). Each on its own OpenStreetMap footprint and to its published height; the Intrepid's
 // outline is the map's and the places of what's on her deck are off New York State's aerial photograph (orthos.its.ny.gov). The
 // steps of the two towers' shapes are by eye. design/nyc/tag_landmarks.py takes the plain blocks out of the building tiles.
 // Fetched only for a bay with `landmarks: 'nyc'` in regions3d.js. Each in its own frame: x along `ang` (degrees north of east),

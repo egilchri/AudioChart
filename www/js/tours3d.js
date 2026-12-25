@@ -11,6 +11,7 @@ export const TOURS = {
   london: {
     start: [-0.1246, 51.4950],   // (where she is when you open the scene: on her way down to Westminster)
     range: [[-0.2870, 51.4869], [0.0480, 51.4960]],   // (and the stretch she flies by herself: Kew to just past the Barrier)
+    fleet: [['sights', [-0.1246, 51.4950], 1], ['docklands', [-0.0560, 51.5040], 1], ['kew', [-0.1840, 51.4660], 1]],   // (v1357)
     tours: [
       { id: 'sights', name: 'Westminster to Tower Bridge', about: 'Parliament, the London Eye, St Paul\'s, the Tower', from: [-0.1262, 51.4860], to: [-0.0690, 51.5045], y: 105, speed: 1 },
       { id: 'east', name: 'Battersea to the Thames Barrier', about: 'All of central London, Canary Wharf and Greenwich', from: [-0.1795, 51.4697], to: [0.0420, 51.4965], y: 140, speed: 2 },
@@ -33,7 +34,7 @@ export const TOURS = {
   'new-york-harbor': {
     start: [-74.0160, 40.6975],   // (off the Battery, in the opening shot)
     range: [[-73.9385, 40.8715], [-73.9090, 40.7930]],
-    // (v1356, asked: "Maybe more helicopters") three in the air; the harbor's has a course of its own, over the water: design/nyc/build_harbor_course.py
+    // (v1359, asked: "Maybe more helicopters") three in the air; the harbor's has a course of its own, over the water: design/nyc/build_harbor_course.py
     fleet: [['east', [-74.0130, 40.6975], 1], ['hudson', [-74.0230, 40.7080], 1], ['nyc-harbor', [-74.0260, 40.6945], 1]],
     courses: { 'nyc-harbor': { sights: [
       ['Governors Island', -74.0168, 40.6912, 'an Army post for nearly two hundred years'], ['the Statue of Liberty', -74.04452, 40.68926, 'a gift from France, dedicated in 1886', [-74.0415, 40.6845]],

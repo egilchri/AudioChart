@@ -1,4 +1,4 @@
-// Riverside Church, by Grant's Tomb (nyclandmarks3d.js; v1356): its tower 119.5 m (392 ft), and the nave behind it, a third as high. In
+// Riverside Church, by Grant's Tomb (nyclandmarks3d.js; v1359): its tower 119.5 m (392 ft), and the nave behind it, a third as high. In
 // the plain blocks the whole church was one outline, raised nearly to the tower's top. On its own footprint, x along the nave
 // from the tower, z toward Claremont Avenue; the tower's height is published, the nave's and the stonework's shapes are by eye.
 export function riversideChurch(K, mats) {

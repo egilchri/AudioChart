@@ -1,6 +1,6 @@
 # Changelog
 
-## v1356 — Three helicopters over New York, and one goes round the Statue of Liberty (Ted's Birdseye only)
+## v1359 — Three helicopters over New York, and one goes round the Statue of Liberty (Ted's Birdseye only)
 
 - Asked, of London and New York: "Maybe more helicopters, which would lead to more improvements?" New York has three in the air, as
   San Francisco does (v1354): red up the East River, blue up the Hudson and yellow round the harbor. Click one, or 🚁 Tours, to go along.
@@ -14,6 +14,32 @@
   low gabled nave now (`riverside3d.js`; the nave's height and the stonework are by eye).
 - Ellis Island's main hall has its great windows and four copper-capped towers, and the hospital's roofs are terracotta, not black;
   its lawns, forecourt and paved lots are clear of trees.
+
+## v1358 — Boston: 4,700 buildings more, Fenway among them, and none drawn twice (Ted's Birdseye only)
+
+- Asked for as "Repairs first", from a look round Boston as it was.
+- 3,200 buildings had been missing from Boston's districts, Trinity Church, the Copley library, One Dalton and Logan's Terminals B
+  and E among them. Any whose outline OpenStreetMap keeps in pieces was left out: `design/buildings/build_town.py` asked for its map
+  without them. Fixed there; `design/buildings/add_missing.py` adds them to a city already built, from the lidar round them alone.
+- A new district, Fenway and Longwood, 1,479 buildings. Fenway Park has stands, in plain brick, and no longer a wood on its outfield
+  (`clear` in `www/js/regions3d.js`: a region's places with no trees).
+- 361 buildings and 58 piers were in two districts' files, or twice in one, and drawn twice: downtown's speckled towers.
+- A courtyard, or a tower standing up through a bigger building, no longer counts toward that building's roof height.
+- Not yet: the landmarks are plain blocks still (the State House, the Custom House Tower, the Constitution), and courtyards are roofed over.
+
+## v1357 — London: three helicopters, the embankments, and Docklands' landmarks (Ted's Birdseye only)
+
+- Asked: "Maybe more helicopters, which would lead to more improvements?" Three are in the air over the Thames at once: the red from
+  Westminster to Tower Bridge, the blue from Tower Bridge to Greenwich, the yellow from Battersea up to Kew. Click one to ride.
+- The riverbanks were satellite smears in steps of twenty metres. An embankment now stands on the river's own outline
+  (OpenStreetMap's): a granite wall, parapet and paved walk from Putney down, lamps from Westminster to the Tower, a grassy
+  bank and towpath above Putney (`londonbanks3d.js`, `design/london/build_embankment.py`).
+- The ground between the buildings, brown and black smears from a ten-metre satellite photo, is drawn close to as paving or grass,
+  whichever the photo's colour says (`cityShader` in `terrain3d.js`; London only).
+- Two bare stretches on the way to Kew have their 19,000 buildings and their streets: Putney to Wandsworth, and Chiswick to Kew
+  (`ldn-wandsworth`, `ldn-kew`; `ONLY=` in `build_osm_buildings.py` writes a new tile without disturbing the tagged ones).
+- Named on the tours but plain blocks till now: the O2 and the Thames Barrier (`londondocks3d.js`). Tate Modern's
+  chimney has lost its windows.
 
 ## v1355 — San Francisco: a fourth helicopter, over the city from the Bay Bridge to Ocean Beach (Ted's Birdseye only)
 

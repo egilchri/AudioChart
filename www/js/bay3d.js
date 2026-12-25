@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { Water } from './lib/three/Water.js';
 import { makeWakes } from './wake3d.js';
-import { PHOTO_SOURCES, REGION3D, LON0, LAT0, MX, MY, wx, wz, readDem, readTopobathy, photo, finePhoto, DETAIL, detailPhoto, showDetail, addCanopyAway, photoTexture, gridMesh, gridMeshJob, cliffDemJob, photoMat, shoreShader, shoreRocks, buildTown, buildTownJob, disposeGroup, spruce, broadleaf, TOWN_NIGHT } from './terrain3d.js';
+import { PHOTO_SOURCES, REGION3D, LON0, LAT0, MX, MY, wx, wz, readDem, readTopobathy, photo, finePhoto, DETAIL, detailPhoto, showDetail, addCanopyAway, photoTexture, gridMesh, gridMeshJob, cliffDemJob, photoMat, shoreShader, shoreRocks, buildTown, buildTownJob, disposeGroup, spruce, broadleaf, TOWN_NIGHT, cityShader } from './terrain3d.js';
 import { sliced, Floats } from './slice.js';
 import { ask } from './groundwork.js';   // (long work in short slices, so the page never holds still for it)
 import { sunPos, SUN, makeSky, makeEnv, glowSprite, flashFor, flashOn, sectorColour, weatherPanel, startConditions, makeTrimmer, cycleLook } from './weather3d.js';
@@ -119,6 +119,7 @@ const destOf = a => AC ? AC.destOf(a) : null, originOf = a => AC ? AC.originOf(a
 const OVERVIEW = REG.overview;
 const BROADLEAF = REG.trees === 'broadleaf';   // (v1032: a city's trees, and only plainly green cells; terrain3d.js addCanopy)
 const BAY = REG.bay;
+for (const [lon, lat, r] of REG.clear || []) CLEARINGS.push({ x: wx(lon), z: wz(lat), r });   // (a region's own places with no trees: Fenway Park)
 const WHOLE = { ...REG.whole, tilt: 40 * DEG, az: 0 };
 const MIN_DIST = 120, MAX_DIST = 140000;
 // The chart's water (v1020, SF Bay): USGS's elevation sets the Bay's inland water (the Oakland Estuary, the
@@ -340,6 +341,7 @@ function graded(mat) {
   mat.customProgramCacheKey = () => 'graded';
   return mat;
 }
+const paved = mat => REG.paved ? cityShader(mat) : mat;   // (after seabed: graded() starts the shader's changes afresh)
 function seabed(mat) {
   if (!EMPTY) return graded(mat);
   mat.onBeforeCompile = sh => {
@@ -539,7 +541,7 @@ async function birdInit() {
     while (!window.__bay3d) await new Promise(r => setTimeout(r, 200));   // (the river's line can come in before the rest of this page has run)
     const s = ([lon, lat], C = course) => courseNear(wx(lon), wz(lat), C).s, sightsOn = (list, C) => list.map(([name, lon, lat, say, at]) => ({ name, say, x: wx(lon), z: wz(lat), s: s(at || [lon, lat], C) }));
     course.sights = sightsOn(L.sights, course); [course.lo, course.hi] = L.range.map(q => s(q)).sort((a, b) => a - b);
-    const over = {};   // (v1355) courses of their own, over the land: { sights, … } by name, their lines in data/rivers/<name>.json (or over other water, with no `ground`: New York's harbor, v1356)
+    const over = {};   // (v1355) courses of their own, over the land: { sights, … } by name, their lines in data/rivers/<name>.json (or over other water, with no `ground`: New York's harbor, v1359)
     for (const [id, q] of Object.entries(L.courses || {})) { try { const C = over[id] = makeCourse(await (await fetch(`./data/rivers/${id}.json`)).json(), true); C.land = !!C.ground; C.sights = sightsOn(q.sights, C); C.lo = 60; C.hi = C.len - 60; } catch (err) { console.warn('[bay3d] course', id, err); } }
     TOUR_LIST = L.tours.filter(q => !q.course || over[q.course]).map(q => { const C = over[q.course] || course; return { ...q, C, s0: s(q.from, C), s1: s(q.to, C) }; });
     const make = (C, at, colour) => { const b = m.makeBirdHeli({ scene, course: C, at: d => courseAt(d, C), turn: turnTo, isWater: C.land ? () => true : isWater, start: s(at, C), lo: C.lo, hi: C.hi, colour }); b.C = C; b.lit(env.lightsK); return b; };
@@ -871,7 +873,7 @@ LOAD.start('photo', null, `0 of ${ovPieces.length}`);
   for (const P of ovPieces) P.photoP.then(() => step(true), () => step(false)); }
 for (const P of ovPieces) P.photoP.then(async ph => {
   ph.tex = await photoTexture(ph, renderer, ANISO, -3e6, ov, null, BROADLEAF);
-  const mat = seabed(photoMat(ph, ANISO)), m2 = await sliced(gridMeshJob(ov, ph, OV_STRIDE, ovPieces.length > 1 ? ownPhoto(mat) : mat, yOf), 0);
+  const mat = paved(seabed(photoMat(ph, ANISO))), m2 = await sliced(gridMeshJob(ov, ph, OV_STRIDE, ovPieces.length > 1 ? ownPhoto(mat) : mat, yOf), 0);
   P.ph = ph; P.mat = m2.material; ovMats.add(P.mat);
   scene.remove(P.mesh); P.mesh.geometry.dispose(); P.mesh = m2; scene.add(m2);
   for (const T of tiles) if (T.state === 'ready') sinkOverview(T, true, P);
@@ -952,7 +954,7 @@ async function loadTile(T) {
       // nor the city bays (SF, New York, Boston), where low ground is filled land and streets, not ledge and weed
       const SHORE = !EMPTY && !REG.armchair && !REG.belowSea;
       const box = { west: ph.west, east: ph.east, south: ph.south, north: ph.north }; 
-      const mat = treeShade(detailPhoto(ownPhoto(SHORE ? shoreShader(seabed(photoMat(ph, ANISO))) : seabed(photoMat(ph, ANISO)))));
+      const mat = treeShade(detailPhoto(ownPhoto(SHORE ? shoreShader(seabed(photoMat(ph, ANISO))) : paved(seabed(photoMat(ph, ANISO))))));
       const full = await sliced(gridMeshJob(dem, ph, 1, mat, yOf), near, still), coarse = full && await sliced(gridMeshJob(dem, ph, 4, mat, yOf), near, still);
       if (coarse) await warm(full);
       if (!coarse || !still()) { full?.geometry.dispose(); coarse?.geometry.dispose(); mat.map.dispose(); mat.dispose(); return; }
@@ -1169,7 +1171,7 @@ function* treeSpots(T, dem) {
     if (dem.elev[i] <= 0.6 || dem.canopy[i] < 0.45 || dem.rock?.[i] > 0.25) continue;   // (none on a cliff's face: v1191)
     const lon = dem.west + (x + rnd()) * dem.dx, lat = dem.north - (y + rnd()) * dem.dy;
     if (lon < T.w || lon >= T.e || lat < T.s || lat >= T.n) continue;   // the overlap belongs to the neighbour
-    if (NO_TREES.some(R => inRing(R, lon, lat))) { rnd(); rnd(); rnd(); rnd(); rnd(); rnd(); continue; }   // (v1356: open ground the photo's green would wood over)
+    if (NO_TREES.some(R => inRing(R, lon, lat))) { rnd(); rnd(); rnd(); rnd(); rnd(); rnd(); continue; }   // (v1359: open ground the photo's green would wood over)
     if (parkTrees?.covers(wx(lon), wz(lat))) { rnd(); rnd(); rnd(); rnd(); rnd(); rnd(); continue; }   // (a park with its own trees, each where it stands)
     if (trackNear?.(wx(lon), wz(lat), BROADLEAF ? 13 : 9) || roadNear?.(wx(lon), wz(lat), BROADLEAF ? 7 : 4)) { rnd(); rnd(); rnd(); rnd(); rnd(); rnd(); continue; }   // (v1163: a city's round crowns, up to 7 m across, kept off the track too: a cab looked into them)
     if (BROADLEAF) {   // a city's trees (v1032): shorter, round crowns, a lighter green
@@ -1793,11 +1795,13 @@ if (REG.eye && !EMPTY) import('./londoneye3d.js').then(m => { eyeWheel = m.makeE
   .catch(err => console.warn('[bay3d] London Eye', err));
 // ── The Tower of London, Tower Bridge, London Bridge (v1333; londonlandmarks3d.js) ──
 let landmarks = null;
+let banks = null;   // (v1357: the Thames's embankments, londonbanks3d.js)
+if (REG.paved && !EMPTY) Promise.all([import('./londonbanks3d.js'), getJSON('./data/rivers/london-banks.json')]).then(([m, J]) => { banks = m.makeBanks({ J, wx, wz }); scene.add(banks.group); banks.night(env.lightsK); }).catch(err => console.warn('[bay3d] banks', err));
 if (REG.landmarks === 'sf' && !EMPTY) import('./sflandmarks3d.js').then(m => { landmarks = m.makeLandmarks({ wx, wz, clock: () => clockMin() }); scene.add(landmarks.group); landmarks.night(env.lightsK); })   // (v1343: the Ferry Building, the Pyramid, Coit Tower, Salesforce Tower)
   .catch(err => console.warn('[bay3d] landmarks', err));
 else if (REG.landmarks === 'nyc' && !EMPTY) Promise.all([import('./nyclandmarks3d.js'), getJSON('./data/landmarks/new-york.json')]).then(([m, data]) => { landmarks = m.makeLandmarks({ wx, wz, data }); scene.add(landmarks.group); landmarks.night(env.lightsK); })   // (the Intrepid, the Empire State and Chrysler Buildings, One World Trade Center, the United Nations)
   .catch(err => console.warn('[bay3d] landmarks', err));
-else if (REG.landmarks && !EMPTY) Promise.all([import('./londonlandmarks3d.js'), getJSON('./data/landmarks/tower-of-london.json').catch(() => null)]).then(([m, castleData]) => { landmarks = m.makeLandmarks({ wx, wz, castleData }); scene.add(landmarks.group); landmarks.night(env.lightsK); })
+else if (REG.landmarks && !EMPTY) Promise.all([import('./londonlandmarks3d.js'), getJSON('./data/landmarks/tower-of-london.json').catch(() => null), import('./londondocks3d.js').catch(() => null)]).then(([m, castleData, dk]) => { landmarks = m.makeLandmarks({ wx, wz, castleData, docks: dk?.DOCKS }); scene.add(landmarks.group); landmarks.night(env.lightsK); })
   .catch(err => console.warn('[bay3d] landmarks', err));
 const navs = navGJ.features.filter(f => f.geometry?.type === 'Point' && inBay(f.geometry.coordinates));
 const BUOY_T = ['BOYLAT', 'BCNLAT', 'BOYSAW', 'BOYSPP', 'BOYCAR', 'BOYISD'];
@@ -1950,7 +1954,7 @@ const glows = litNavs.filter(l => l.fl).map(l => {
 let wxPanel = null, aboveFog = null;
 function applyConditions(next = {}) {
   env.apply(next);
-  TOWN_NIGHT.value = env.lightsK; bridges?.night(env.lightsK); moored?.night(env.lightsK); eyeWheel?.night(env.lightsK); for (const b of birds) b.lit(env.lightsK); landmarks?.night(env.lightsK); freeway?.night(env.lightsK);
+  TOWN_NIGHT.value = env.lightsK; bridges?.night(env.lightsK); moored?.night(env.lightsK); eyeWheel?.night(env.lightsK); for (const b of birds) b.lit(env.lightsK); landmarks?.night(env.lightsK); banks?.night(env.lightsK); freeway?.night(env.lightsK);
   blanket.flat.material.color.copy(env.fogC); blanket.skin.material.color.copy(env.fogC).lerp(new THREE.Color(0xffffff), env.night ? 0.05 : 0.35);
   aboveFog = null;   // re-decide the sky in the next frame
   wxPanel?.sync(env.C, env.W);
@@ -6390,7 +6394,7 @@ function frame(now) {
   bridges?.update(dt);   // the cars on them (v1043)
   moored?.update(camera.position);   // (v1321)
   eyeWheel?.update(camera.position);   // (v1331)
-  landmarks?.update(camera.position);   // (v1333)
+  banks?.update(camera.position); landmarks?.update(camera.position);   // (v1333)
   freeway?.update(dt);   // and on the freeways (v1145)
   updateLive(dt); air.update(dt, camera); rail.update(dt, camera); for (const ap of airports) ap.update(t);
   updateWaypoints();

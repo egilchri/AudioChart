@@ -104,6 +104,7 @@
   {"file": "qn-long-island-city.json", "name": "Long Island City and Astoria", "bbox": [-73.965, 40.74, -73.9, 40.78]},
   {"file": "bos-downtown.json", "name": "Downtown Boston and the North End", "bbox": [-71.07, 42.348, -71.045, 42.368]},
   {"file": "bos-back-bay.json", "name": "Back Bay and Beacon Hill", "bbox": [-71.095, 42.345, -71.07, 42.362]},
+  {"file": "bos-fenway.json", "name": "Fenway and Longwood", "bbox": [-71.105, 42.33, -71.085, 42.352]},
   {"file": "bos-south-end.json", "name": "The South End", "bbox": [-71.085, 42.33, -71.06, 42.345]},
   {"file": "bos-seaport.json", "name": "The Seaport and South Boston", "bbox": [-71.06, 42.33, -71.025, 42.355]},
   {"file": "bos-charlestown.json", "name": "Charlestown", "bbox": [-71.075, 42.368, -71.05, 42.385]},
@@ -133,5 +134,7 @@
   {"file": "ldn-fulham.json", "name": "Fulham, Putney and Barnes, London", "bbox": [-0.26, 51.472, -0.19, 51.4975]},
   {"file": "ldn-royal-docks.json", "name": "Canning Town, Silvertown and the Royal Docks, London", "bbox": [0.013, 51.4975, 0.08, 51.523]},
   {"file": "ldn-charlton.json", "name": "The Greenwich Peninsula and Charlton, London", "bbox": [0.013, 51.472, 0.08, 51.4975]},
-  {"file": "ldn-lewisham.json", "name": "New Cross, Brockley and Lewisham, London", "bbox": [-0.06, 51.455, 0.013, 51.472]}
+  {"file": "ldn-lewisham.json", "name": "New Cross, Brockley and Lewisham, London", "bbox": [-0.06, 51.455, 0.013, 51.472]},
+  {"file": "ldn-kew.json", "name": "Kew, Chiswick and Mortlake, London", "bbox": [-0.316, 51.468, -0.26, 51.498]},
+  {"file": "ldn-wandsworth.json", "name": "Putney, Wandsworth and Battersea, London", "bbox": [-0.24, 51.452, -0.15, 51.472]}
 ]

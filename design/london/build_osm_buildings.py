@@ -151,14 +151,22 @@ TILES = [('ldn-kensington', 'Kensington and Notting Hill', [-0.19, 51.4975, -0.1
          ('ldn-fulham', 'Fulham, Putney and Barnes', [-0.26, 51.472, -0.19, 51.4975]),
          ('ldn-royal-docks', 'Canning Town, Silvertown and the Royal Docks', [0.013, 51.4975, 0.08, 51.523]),
          ('ldn-charlton', 'The Greenwich Peninsula and Charlton', [0.013, 51.472, 0.08, 51.4975]),
-         ('ldn-lewisham', 'New Cross, Brockley and Lewisham', [-0.06, 51.455, 0.013, 51.472])]
+         ('ldn-lewisham', 'New Cross, Brockley and Lewisham', [-0.06, 51.455, 0.013, 51.472]),
+         ('ldn-kew', 'Kew, Chiswick and Mortlake', [-0.316, 51.468, -0.26, 51.498]),   # (v1357: these two within 1.2 km of the river)
+         ('ldn-wandsworth', 'Putney, Wandsworth and Battersea', [-0.24, 51.452, -0.15, 51.472])]
+RIVER = {'ldn-kew', 'ldn-wandsworth'}; CP = np.array([xy({'lon': a, 'lat': b}) for a, b in json.load(open(os.path.join(HERE, '../../www/data/rivers/london.json')))['pts']])
+B = [b for b in B if not any(w <= b['_c'][0] < e and s <= b['_c'][1] < n for f, _, (w, s, e, n) in TILES if f in RIVER) or np.min(np.hypot(*(CP - xy({'lon': b['_c'][0], 'lat': b['_c'][1]})).T)) < 1200]
+# ONLY=ldn-kew,ldn-wandsworth: just those tiles written, the rest left as they are (tagged since by the scripts after this one)
+ONLY = set(filter(None, os.environ.get('ONLY', '').split(',')))
 IP = os.path.join(OUT, 'index.json'); lines = [l for l in open(IP).read().rstrip().split('\n') if '"ldn-' not in l]; new = []
 for fid, name, (w, s, e, n) in TILES:
+    new.append('  {"file": "%s.json", "name": %s, "bbox": %s}' % (fid, json.dumps(name + ', London'), json.dumps([w, s, e, n])))
+    if ONLY and fid not in ONLY: continue
     L = [{k: v for k, v in b.items() if k != '_c'} for b in B if w <= b['_c'][0] < e and s <= b['_c'][1] < n]
     json.dump({'name': name + ', London', 'bbox': [w, s, e, n], 'credit': 'Buildings © OpenStreetMap contributors (footprints, parts, heights and storeys); ground Ordnance Survey Terrain 50',
                'datum': 'metres; g (ground) from OS Terrain 50 (ODN); e/r (eave/ridge), mh (underside) and z (top at each corner) above g', 'buildings': L, 'piers': []},
               open(os.path.join(OUT, fid + '.json'), 'w'), separators=(',', ':'))
-    new.append('  {"file": "%s.json", "name": %s, "bbox": %s}' % (fid, json.dumps(name + ', London'), json.dumps([w, s, e, n]))); print(fid, len(L))
+    print(fid, len(L))
 # (index.json is laid out by hand, one town a line: the London lines go in before its closing bracket, the rest untouched)
 assert lines[-1].strip() == ']'
 body = lines[:-1]; body[-1] = body[-1].rstrip().rstrip(',') + ','
