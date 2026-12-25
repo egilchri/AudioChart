@@ -64,3 +64,17 @@ for f in ('ldn-charlton.json', 'ldn-royal-docks.json'):
             if b['g'] == 0.8: b['lm'] = 'by'; n += 1
     save(f, d)
 print('The O2, and', n, 'piers of the Barrier')
+
+# The Albert Memorial and Wellington Arch (v1361): modelled in www/js/londondocks3d.js too
+for q, e in (((-0.1777, 51.5024, 12), 11), ((-0.1508, 51.5025, 12), 16)):
+    n = 0
+    for f in ('ldn-kensington.json', 'ldn-westminster.json', 'ldn-chelsea.json'):
+        d = json.load(open(os.path.join(D, f))); H = [b for b in near(d['buildings'], *q) if b['e'] == e]
+        if H: H[0]['lm'] = 'by'; save(f, d); n += len(H)
+    assert n == 1, (q, n)
+print('The Albert Memorial and Wellington Arch')
+
+# The Royal Albert Hall in its red brick, not cream (v1361): its walls as OpenStreetMap leaves them have no colour
+f = 'ldn-kensington.json'; d = json.load(open(os.path.join(D, f))); H = [b for b in near(d['buildings'], -0.1774, 51.50102, 60) if b['g'] == 15.8 and b['e'] < 31]; assert 8 <= len(H) <= 14, len(H)
+for b in H: b['wc'] = [158, 86, 62]
+save(f, d); print("The Royal Albert Hall's brick,", len(H), 'parts')

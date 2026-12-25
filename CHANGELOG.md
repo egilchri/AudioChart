@@ -9,6 +9,15 @@
 - Outlines are OpenStreetMap's, heights published, off the lidar or scaled from photographs; the file's head says which. Run
   `design/boston/tag_landmarks.py` after rebuilding Boston's buildings.
 
+## v1361 — London: a fourth helicopter, over the city from Kensington Gardens to the Tower (Ted's Birdseye only)
+
+- A green helicopter flies it to and fro, nearly six miles each way: Kensington Palace, the Serpentine, Wellington Arch, Buckingham
+  Palace, Trafalgar Square, the British Museum, St Paul's and the Tower of London. She keeps about 380 ft above the ground, and at
+  least 35 m over any roof within reach. Click her, or take "Over the city to the Tower" from 🚁 Tours. The course over land is San Francisco's (v1355);
+  its line is `design/london/build_city_course.py`.
+- What she passes close by and was plain: the Albert Memorial, Wellington Arch with its horses, and Trafalgar Square, a patch of
+  grass till now, with its paving, fountains, lions and Nelson (`londondocks3d.js`). The Royal Albert Hall is brick, not cream.
+
 ## v1360 — New York: a fourth helicopter, up the middle of Manhattan and over Central Park (Ted's Birdseye only)
 
 - The green one, "Up Manhattan to Central Park": the Brooklyn Bridge, City Hall, SoHo, Washington Square, the Flatiron, past the Empire

@@ -11,12 +11,19 @@ export const TOURS = {
   london: {
     start: [-0.1246, 51.4950],   // (where she is when you open the scene: on her way down to Westminster)
     range: [[-0.2870, 51.4869], [0.0480, 51.4960]],   // (and the stretch she flies by herself: Kew to just past the Barrier)
-    fleet: [['sights', [-0.1246, 51.4950], 1], ['docklands', [-0.0560, 51.5040], 1], ['kew', [-0.1840, 51.4660], 1]],   // (v1357)
+    fleet: [['sights', [-0.1246, 51.4950], 1], ['docklands', [-0.0560, 51.5040], 1], ['kew', [-0.1840, 51.4660], 1], ['city', [-0.1525, 51.5026], 1]],   // (v1357; the city's own after)
+    // a course over the land, like San Francisco's: design/london/build_city_course.py. Its heights are above the ground
+    courses: { 'london-city': { sights: [
+      ['Kensington Palace', -0.1877, 51.5050, 'where Queen Victoria was born'], ['the Albert Memorial', -0.1777, 51.5025, ''], ['the Royal Albert Hall', -0.1774, 51.5009, 'opened in 1871'], ['the Serpentine', -0.1650, 51.5055, 'the lake in Hyde Park'],
+      ['Wellington Arch', -0.1508, 51.5025, ''], ['Buckingham Palace', -0.1419, 51.5014, 'the King\'s London home'], ['Trafalgar Square', -0.1281, 51.5080, 'with Nelson on his column'],
+      ['the British Museum', -0.1269, 51.5194, 'with a glass roof over its Great Court'], ['Saint Paul\'s Cathedral', -0.0984, 51.5138, 'built by Christopher Wren'], ['the Monument', -0.0860, 51.5101, 'to the Great Fire of 1666'], ['the Tower of London', -0.0761, 51.5081, 'begun by William the Conqueror'],
+    ] } },
     tours: [
       { id: 'sights', name: 'Westminster to Tower Bridge', about: 'Parliament, the London Eye, St Paul\'s, the Tower', from: [-0.1262, 51.4860], to: [-0.0690, 51.5045], y: 105, speed: 1 },
       { id: 'east', name: 'Battersea to the Thames Barrier', about: 'All of central London, Canary Wharf and Greenwich', from: [-0.1795, 51.4697], to: [0.0420, 51.4965], y: 140, speed: 2 },
       { id: 'docklands', name: 'Tower Bridge to Greenwich', about: 'The Tower, Canary Wharf, the Cutty Sark', from: [-0.0850, 51.5070], to: [-0.0020, 51.4860], y: 120, speed: 2 },
       { id: 'kew', name: 'Battersea up to Kew', about: 'The green river: Fulham, Putney, Hammersmith', from: [-0.1795, 51.4697], to: [-0.2850, 51.4865], y: 105, speed: 2 },
+      { id: 'city', course: 'london-city', name: 'Over the city to the Tower', about: 'Hyde Park, Buckingham Palace, the British Museum, St Paul\'s', from: [-0.1890, 51.5070], to: [-0.0740, 51.5080], y: 115, speed: 1 },
     ],
     sights: [
       ['Kew Gardens', -0.2956, 51.4787, ''], ['Fulham Palace', -0.2158, 51.4709, 'once home to the Bishops of London'], ['Craven Cottage', -0.2217, 51.4749, 'the home of Fulham Football Club'],
