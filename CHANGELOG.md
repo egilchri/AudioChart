@@ -1,5 +1,17 @@
 # Changelog
 
+## v1365 — New York: Midtown's towers in their real shapes, and the Metropolitan Museum's roofs (Ted's Birdseye only)
+
+- 624 buildings in Midtown, till now one plain block to each outline, are built from the pieces OpenStreetMap's mappers drew them
+  in, over 6,000 of them: One Vanderbilt's crown, the Bank of America Tower's slopes and spire, the Solow Building's curve,
+  Rockefeller Center's slabs, the Deutsche Bank Center's twin towers (`design/nyc/tower_parts.py`, run after `tower_walls.py`).
+- Buildings that were missing altogether: the New York Times, 550 Madison, 111 West 57th, the Plaza and others. St Peter's Church
+  is no longer 280 m tall.
+- 53 West 53, the Spiral and 520 Park Avenue, which nobody has mapped in pieces, are shaped by eye (`design/nyc/midtown_shaped.json`).
+- The Metropolitan Museum behind its front was one flat slab. Its wings, courts and glass roofs, the Lehman pyramid, the Sackler
+  Wing and the Roof Garden are traced off the State's aerial photograph; the wings' heights are by eye (`www/js/met3d.js`).
+- The Manhattan helicopter's least heights worked out again over the new tops.
+
 ## v1364 — San Francisco: its own houses, streets, trees and roofs, "mowing the lawn" (Ted's Birdseye only)
 
 - Asked: "systematically fly a drone up the middle of one street, and back on the street parallel to it, and work your way across the
