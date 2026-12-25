@@ -2,6 +2,9 @@
 // a menu of tours"). A scene's tours fly the Birdseye helicopter (birdheli3d.js) along its course (data/rivers/<scene>.json),
 // from one place to another, naming the sights on either side as she comes to them. To give another scene its own: a course
 // for it, `river: true` in regions3d.js (or `course: true`, where it's over open water: San Francisco), and its entry here. Every scene's menu has its bridges tour too (flyover.js).
+// fleet (v1354, asked: "Can we have 2 or 3 helicopters simultaneously, so we can visually choose which one to hitch a ride on?"): one
+// helicopter for each of [the tour she flies to and fro, where she is when you open the scene, 1 on toward its end or -1 back].
+// Without it, one helicopter flies up and down the whole range from `start`. San Francisco first; the other cities if it's liked
 // tours: { id, name, about, from: [lon, lat], to: [lon, lat], y: metres up, speed: index into HELI_SPEEDS }
 // sights: [name, lon, lat, a few words said of it, and where on the course to say it, if not at its nearest: [lon, lat]]; which side it's on is worked out as she flies
 export const TOURS = {
@@ -55,6 +58,7 @@ export const TOURS = {
   'sf-bay': {
     start: [-122.3808, 37.7780],   // (coming up to the Bay Bridge, in the opening shot)
     range: [[-122.3795, 37.7655], [-122.5190, 37.7690]],
+    fleet: [['waterfront', [-122.3808, 37.7780], 1], ['gate', [-122.4000, 37.8080], 1], ['shore', [-122.3880, 37.7975], 1]],
     tours: [
       { id: 'gate', name: 'Ferry Building to the Golden Gate', about: 'Coit Tower, Pier 39, round Alcatraz, over the bridge', from: [-122.3839, 37.7936], to: [-122.4893, 37.8115], y: 115, speed: 2 },
       { id: 'waterfront', name: 'The waterfront', about: 'Oracle Park, the Bay Bridge, downtown, Fisherman\'s Wharf', from: [-122.3798, 37.7690], to: [-122.4168, 37.8200], y: 110, speed: 1 },

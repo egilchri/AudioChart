@@ -1,5 +1,14 @@
 # Changelog
 
+## v1354 — San Francisco: three helicopters in the air, and you choose which to ride (Ted's Birdseye only)
+
+- Asked: "Can we have 2 or 3 helicopters simultaneously, so we can visually choose which one to hitch a ride on?" A red, a blue and
+  a yellow one now fly at once over San Francisco, each to and fro on her own tour, her colour and tour on her label.
+- Click one, or her label, to fly alongside her; drop the little man on her to sit beside the pilot. You join her tour where she
+  is, its sights named from there. ↓ turns her about. 🚁 Tours lists the ones in the air too.
+- Where two meet, one climbs over the other. London and New York keep their one helicopter for now ("If we like that in one city, we
+  should propagate it"): a `fleet` line in `www/js/tours3d.js` gives a city its own.
+
 ## v1353 — San Francisco's tours: the ballpark, the Palace, Sutro Tower, truer bridges, and houses on the hills (Ted's Birdseye only)
 
 - Asked: "work on improving the detail and quality of what we see as we fly along these tours."

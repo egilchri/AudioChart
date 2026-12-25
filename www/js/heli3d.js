@@ -2,9 +2,9 @@
 // videos (design/pending/*-tour/heli.js), flying Bird's-eye's Flyover since v1048 (flyover.js). → {group, rotor, tail}
 import * as THREE from 'three';
 
-export function makeHeli() {
+export function makeHeli(colour = 0xc8202a) {   // (its colour: v1354, to tell one from another)
   const M = c => new THREE.MeshLambertMaterial({ color: c });
-  const red = M(0xc8202a), white = M(0xf4f2ec), dark = M(0x22262a), glass = new THREE.MeshLambertMaterial({ color: 0x8fb8d8, transparent: true, opacity: 0.75 });
+  const red = M(colour), white = M(0xf4f2ec), dark = M(0x22262a), glass = new THREE.MeshLambertMaterial({ color: 0x8fb8d8, transparent: true, opacity: 0.75 });
   const g = new THREE.Group(), add = (geo, m, x, y, z, s) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (s) o.scale.set(...s); g.add(o); return o; };
   const S = new THREE.SphereGeometry(1, 20, 14);
   add(S, red, 0, 0, 0, [1.25, 1.2, 2.6]);                        // cabin

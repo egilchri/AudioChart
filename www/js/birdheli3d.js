@@ -120,8 +120,8 @@ function panel() {
 }
 
 // course: { P, step, len, bridges, name }; at(s) → [x, z] along it; turn(a, b): from bearing a to b, the short way
-export function makeBirdHeli({ scene, course, at, turn, isWater, start = 0, lo = 60, hi = course.len - 60 }) {
-  const group = new THREE.Group(); group.name = 'Birdseye helicopter'; scene.add(group); const out = makeHeli(); group.add(out.group);
+export function makeBirdHeli({ scene, course, at, turn, isWater, start = 0, lo = 60, hi = course.len - 60, colour }) {
+  const group = new THREE.Group(); group.name = 'Birdseye helicopter'; scene.add(group); const out = makeHeli(colour); group.add(out.group);
   const blur = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, map: (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = 'rgba(30,32,34,0.10)'; x.beginPath(); x.arc(128, 128, 127, 0, 7); x.fill(); for (let k = 0; k < 4; k++) for (let i = 0; i < 16; i++) { x.fillStyle = `rgba(20,22,24,${0.012 * i})`; x.beginPath(); x.moveTo(128, 128); x.arc(128, 128, 127, k * Math.PI / 2 + i * 0.022, k * Math.PI / 2 + (i + 1) * 0.022); x.fill(); } return new THREE.CanvasTexture(c); })() });
   const disc = new THREE.Mesh(new THREE.CircleGeometry(5.5, 48).rotateX(-Math.PI / 2), blur); disc.position.set(0, 1.76, -0.2); group.add(disc);
   const lamp = (c, x, y, z, r = 0.07) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshBasicMaterial({ color: c })); m.position.set(x, y, z); out.group.add(m); return m; };
@@ -139,6 +139,7 @@ export function makeBirdHeli({ scene, course, at, turn, isWater, start = 0, lo =
     // off to a place on the course: at s, facing dir, at height y
     go(s, dir, y, speed) { F.hold = false; F.face = null; F.s = clamp(s, lo, hi); F.dir = dir; F.side = 0; F.az = aim(); F.want = F.y = y; F.up = F.w = F.roll = 0; F.speed = speed; F.v = dir * HELI_SPEEDS[speed]; place(); put(); },
     about() { F.dir = -F.dir; F.side = -F.side; },
+    range(a, b) { lo = F.lo = a; hi = F.hi = b; },   // (v1354) the stretch she keeps to; give it only when she's on it
     seat(on) {
       inside = on; out.group.visible = !on; if (room) room.visible = on; if (!on || room) return;
       mRoom = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: 0xfff2e0, emissiveIntensity: 0.55 }); mRoom.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= diffuseColor.rgb;'); };   // (her cabin's own light, in its own colours)
