@@ -6,6 +6,8 @@
   Palace, Trafalgar Square, the British Museum, St Paul's and the Tower of London. She keeps about 380 ft above the ground, and at
   least 35 m over any roof within reach. Click her, or take "Over the city to the Tower" from 🚁 Tours. The course over land is San Francisco's (v1355);
   its line is `design/london/build_city_course.py`.
+- What she passes close by and was plain: the Albert Memorial, Wellington Arch with its horses, and Trafalgar Square, a patch of
+  grass till now, with its paving, fountains, lions and Nelson (`londondocks3d.js`). The Royal Albert Hall is brick, not cream.
 
 ## v1359 — Three helicopters over New York, and one goes round the Statue of Liberty (Ted's Birdseye only)
 
