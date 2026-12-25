@@ -621,7 +621,7 @@ function birdSights() {
   function near(q) { const d = (q.s - F.s) * F.dir; return d > 60 && d < Math.max(420, Math.abs(F.v) * 9) && !(q.seen > now - 60000); }
   if (F.hold) for (const q of C.sights) if (q.seen > now - 60000) q.seen = now;   // (hovering, a sight she's named isn't named again)
   if (bird.sight) return; const q = C.sights.filter(near).sort((a, b) => (a.s - b.s) * F.dir)[0]; if (!q) return;
-  q.seen = now; const on = Math.hypot(q.x - courseAt(q.s, C)[0], q.z - courseAt(q.s, C)[1]) < 60, [ax, az] = courseAt(q.s, C), h = courseAz(q.s, F.dir, C) * DEG, right = (q.x - ax) * Math.cos(h) + (q.z - az) * Math.sin(h) > 0;
+  q.seen = now; const [ax, az] = courseAt(q.s, C), h = courseAz(q.s, F.dir, C) * DEG, far = Math.hypot(q.x - ax, q.z - az), on = far < 60 || (q.x - ax) * Math.sin(h) - (q.z - az) * Math.cos(h) > far * 0.94, right = (q.x - ax) * Math.cos(h) + (q.z - az) * Math.sin(h) > 0;
   bird.sight = { q, t: now, text: `${on ? 'Ahead' : right ? 'On the right' : 'On the left'}: ${q.name.replace('H M S', 'HMS')}` };
   if (birdTour) birdSay?.(`${on ? 'Ahead,' : right ? 'On the right,' : 'On the left,'} ${q.name}${q.say ? `, ${q.say}` : ''}.`); ground?.sync?.();
 }
