@@ -37,7 +37,7 @@ function barrier() {
   // the gates lie on the bed; the sills' machinery bridges the piers under water: nothing between them but the river
   return [M, I];
 }
-// Two the city tour passes close by (v1360). The Albert Memorial, 54 m: steps, a podium with a white frieze and a marble group at each
+// Two the city tour passes close by (v1361). The Albert Memorial, 54 m: steps, a podium with a white frieze and a marble group at each
 // corner, four clustered piers, a gabled canopy, a spire with gilded angels, and the Prince in gilt under it, facing south (+z)
 function albert() {
   const M = mason(), I = mason(), G = 22.2, GRAN = 0x9c948a, MARB = 0xeae6dc, GOLD = 0xd9a92e, LEAD = 0x5d6a72, PINK = 0xa77d70, BLUE = 0x3f5f86;

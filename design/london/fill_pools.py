@@ -3,7 +3,7 @@
 import os, numpy as np
 from osgeo import gdal
 gdal.UseExceptions(); f = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../www/data/dem/london/USGS_13_n52w001.tif')
-# (Trafalgar Square's fountains the same: v1360, londondocks3d.js)
+# (Trafalgar Square's fountains the same: v1361, londondocks3d.js)
 POOLS = [(-0.1420, 51.50135, -0.1392, 51.50235, 5.8), (-0.1290, 51.5075, -0.1272, 51.5085, 9.7)]
 d = gdal.OpenEx(f, gdal.OF_RASTER | gdal.OF_UPDATE, open_options=['IGNORE_COG_LAYOUT_BREAK=YES']);   # (in place: its overviews are build_dem.py's own, not to be remade)
 gt = d.GetGeoTransform(); b = d.GetRasterBand(1)

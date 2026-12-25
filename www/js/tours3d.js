@@ -42,16 +42,23 @@ export const TOURS = {
     start: [-74.0160, 40.6975],   // (off the Battery, in the opening shot)
     range: [[-73.9385, 40.8715], [-73.9090, 40.7930]],
     // (v1359, asked: "Maybe more helicopters") three in the air; the harbor's has a course of its own, over the water: design/nyc/build_harbor_course.py
-    fleet: [['east', [-74.0130, 40.6975], 1], ['hudson', [-74.0230, 40.7080], 1], ['nyc-harbor', [-74.0260, 40.6945], 1]],
+    fleet: [['east', [-74.0130, 40.6975], 1], ['hudson', [-74.0230, 40.7080], 1], ['nyc-harbor', [-74.0260, 40.6945], 1], ['nyc-manhattan', [-73.9995, 40.7240], 1]],
     courses: { 'nyc-harbor': { sights: [
       ['Governors Island', -74.0168, 40.6912, 'an Army post for nearly two hundred years'], ['the Statue of Liberty', -74.04452, 40.68926, 'a gift from France, dedicated in 1886', [-74.0415, 40.6845]],
       ['Ellis Island', -74.03944, 40.6991, 'where twelve million immigrants landed', [-74.0423, 40.6946]], ['the old Jersey Central railroad terminal', -74.0354, 40.7077, 'where many of them took a train west'],
       ['One World Trade Center', -74.0131, 40.7130, 'the new tower, opened in 2014, the tallest building in the country', [-74.0261, 40.7093]], ['the Battery', -74.0168, 40.7032, 'where the Dutch settled in the sixteen twenties'],
+    ] }, 'nyc-manhattan': { sights: [   // (v1360) over the land: design/nyc/build_manhattan_course.py
+      ['the Brooklyn Bridge', -73.9985, 40.7068, 'opened in 1883'], ['City Hall', -74.0060, 40.7127, 'in use since 1812'], ['SoHo', -74.0003, 40.7230, 'known for its cast iron fronts'],
+      ['Washington Square', -73.9975, 40.7308, 'with its marble arch'], ['the Flatiron Building', -73.9897, 40.7411, 'finished in 1902'],
+      ['the Empire State Building', -73.9857, 40.7484, 'opened in 1931', [-73.9892, 40.7460]], ['Bryant Park', -73.9836, 40.7536, 'behind the Public Library'], ['Rockefeller Center', -73.9787, 40.7587, 'built in the Depression'],
+      ['Saint Patrick\'s Cathedral', -73.9760, 40.7585, ''], ['Central Park', -73.9731, 40.7672, 'two and a half miles long, and every bit of it laid out by hand', [-73.9742, 40.7635]], ['the Lake', -73.9727, 40.7760, 'with Bow Bridge across it', [-73.9724, 40.7708]],
+      ['the Metropolitan Museum of Art', -73.9632, 40.7794, ''], ['the Reservoir', -73.9625, 40.7856, 'more than a mile and a half around'], ['the Harlem Meer', -73.9522, 40.7965, 'at the top of the park', [-73.9573, 40.7925]],
     ] } },
     tours: [
       { id: 'east', name: 'East River Bridges', about: 'Six great bridges, the Midtown skyline, Roosevelt Island, Hell Gate', from: [-74.0215, 40.6966], to: [-73.9180, 40.7870], y: 115, speed: 2 },
       { id: 'hudson', name: 'Up the Hudson', about: 'Lower Manhattan, Hudson Yards, the Intrepid, Riverside Church, the George Washington Bridge', from: [-74.0235, 40.7000], to: [-73.9415, 40.8655], y: 125, speed: 2 },
       { id: 'nyc-harbor', course: 'nyc-harbor', name: 'Round the Statue of Liberty', about: 'The harbor, Liberty, Ellis Island, and back to the foot of Manhattan', from: [-74.0165, 40.6961], to: [-74.0200, 40.6995], y: 85, speed: 1 },
+      { id: 'nyc-manhattan', course: 'nyc-manhattan', name: 'Up Manhattan to Central Park', about: 'SoHo, the Empire State Building, Fifth Avenue, and the park end to end', from: [-73.9977, 40.7036], to: [-73.9541, 40.7961], y: 120, speed: 2 },
     ],
     sights: [
       ['Governors Island', -74.0168, 40.6912, 'an Army post for nearly two hundred years'], ['One World Trade Center', -74.0131, 40.7130, 'the new tower, opened in 2014, the tallest building in the country', [-74.0007, 40.7029]],

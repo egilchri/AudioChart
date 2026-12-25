@@ -1,6 +1,6 @@
 # Changelog
 
-## v1360 — London: a fourth helicopter, over the city from Kensington Gardens to the Tower (Ted's Birdseye only)
+## v1361 — London: a fourth helicopter, over the city from Kensington Gardens to the Tower (Ted's Birdseye only)
 
 - A green helicopter flies it to and fro, nearly six miles each way: Kensington Palace, the Serpentine, Wellington Arch, Buckingham
   Palace, Trafalgar Square, the British Museum, St Paul's and the Tower of London. She keeps about 380 ft above the ground, and at
@@ -8,6 +8,12 @@
   its line is `design/london/build_city_course.py`.
 - What she passes close by and was plain: the Albert Memorial, Wellington Arch with its horses, and Trafalgar Square, a patch of
   grass till now, with its paving, fountains, lions and Nelson (`londondocks3d.js`). The Royal Albert Hall is brick, not cream.
+
+## v1360 — New York: a fourth helicopter, up the middle of Manhattan and over Central Park (Ted's Birdseye only)
+
+- The green one, "Up Manhattan to Central Park": the Brooklyn Bridge, City Hall, SoHo, Washington Square, the Flatiron, past the Empire
+  State Building 220 m off, Bryant Park, Fifth Avenue by Rockefeller Center, and the park from end to end, 7 miles. Her course is over
+  the land, as San Francisco's is (v1355), never less than 35 m over the tops near her: `design/nyc/build_manhattan_course.py`.
 
 ## v1359 — Three helicopters over New York, and one goes round the Statue of Liberty (Ted's Birdseye only)
 
