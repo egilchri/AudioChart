@@ -129,6 +129,7 @@ export const REGIONS3D = {
     hero: { lon: -71.054, lat: 42.356, dist: 3600, az: 300, tilt: 74 },   // (v1165: the opening shot: downtown from over the harbor)
     belowSea: true, dryPits: 40000,   // (the Pike's trench and the filled Back Bay and South End read at or under sea level: land, not water; bay3d.js)
     chartWater: [-71.12, 42.2, -70.75, 42.48],   // (the chart's land tells the flats from the land: bay3d.js)
+    clear: [[-71.0973, 42.3466, 105]],   // (no trees on the outfield at Fenway Park: the photo's grass read as woods; bay3d.js)
     trees: 'broadleaf',
     tz: 'America/New_York',
     armchair: true,

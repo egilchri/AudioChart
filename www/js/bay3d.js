@@ -119,6 +119,7 @@ const destOf = a => AC ? AC.destOf(a) : null, originOf = a => AC ? AC.originOf(a
 const OVERVIEW = REG.overview;
 const BROADLEAF = REG.trees === 'broadleaf';   // (v1032: a city's trees, and only plainly green cells; terrain3d.js addCanopy)
 const BAY = REG.bay;
+for (const [lon, lat, r] of REG.clear || []) CLEARINGS.push({ x: wx(lon), z: wz(lat), r });   // (a region's own places with no trees: Fenway Park)
 const WHOLE = { ...REG.whole, tilt: 40 * DEG, az: 0 };
 const MIN_DIST = 120, MAX_DIST = 140000;
 // The chart's water (v1020, SF Bay): USGS's elevation sets the Bay's inland water (the Oakland Estuary, the

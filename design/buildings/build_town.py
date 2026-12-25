@@ -53,13 +53,25 @@ if not os.path.exists(osm):
          f'way["man_made"~"pier|breakwater"]({S},{W},{N},{E}););out geom tags;')
     srv = os.environ.get('OVERPASS_URL', 'https://overpass-api.de/api/interpreter')
     J = json.loads(fetch(srv, urllib.parse.urlencode({'data': q}).encode()))
-    # a multipolygon building (how most of a city's big ones are mapped): each closed outer ring as a way of its own,
-    # with the relation's tags (courtyards are left roofed over)
+    # a multipolygon building (how most of a city's big ones are mapped): each outer ring as a way of its own, with the
+    # relation's tags (courtyards are left roofed over). A ring is often mapped in pieces, end to end (a row of houses
+    # sharing walls, Trinity Church, Logan's Terminal B): joined first. Until 2026-12-25 those were dropped, some 3,200
+    # of them in Boston
+    def rings(ways):
+        ways, out = [list(w) for w in ways], []
+        while ways:
+            r = ways.pop(0)
+            while r[0] != r[-1]:
+                for i, w in enumerate(ways):
+                    if w[0] == r[-1]: r += w[1:]; ways.pop(i); break
+                    if w[-1] == r[-1]: r += w[::-1][1:]; ways.pop(i); break
+                else: break
+            if len(r) >= 4 and r[0] == r[-1]: out.append(r)
+        return out
     els = [e for e in J['elements'] if e['type'] == 'way']
     for r in (e for e in J['elements'] if e['type'] == 'relation'):
-        for k, m in enumerate(m for m in r.get('members', []) if m.get('role') == 'outer' and m.get('geometry')):
-            if len(m['geometry']) >= 4 and m['geometry'][0] == m['geometry'][-1]:
-                els.append({'type': 'way', 'id': f"r{r['id']}_{k}", 'tags': r.get('tags', {}), 'geometry': m['geometry']})
+        for k, ring in enumerate(rings(m['geometry'] for m in r.get('members', []) if m.get('role') == 'outer' and m.get('geometry'))):
+            els.append({'type': 'way', 'id': f"r{r['id']}_{k}", 'tags': r.get('tags', {}), 'geometry': ring})
     json.dump({'elements': els}, open(osm, 'w'))
 print('osm', len(json.load(open(osm))['elements']), 'ways')
 
