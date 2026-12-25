@@ -1,5 +1,11 @@
 # Changelog
 
+## v1360 — New York: a fourth helicopter, up the middle of Manhattan and over Central Park (Ted's Birdseye only)
+
+- The green one, "Up Manhattan to Central Park": the Brooklyn Bridge, City Hall, SoHo, Washington Square, the Flatiron, past the Empire
+  State Building 220 m off, Bryant Park, Fifth Avenue by Rockefeller Center, and the park from end to end, 7 miles. Her course is over
+  the land, as San Francisco's is (v1355), never less than 35 m over the tops near her: `design/nyc/build_manhattan_course.py`.
+
 ## v1359 — Three helicopters over New York, and one goes round the Statue of Liberty (Ted's Birdseye only)
 
 - Asked, of London and New York: "Maybe more helicopters, which would lead to more improvements?" New York has three in the air, as
