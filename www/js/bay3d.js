@@ -577,9 +577,10 @@ function stepBird(dt) {
     b.F.shown = !fly?.on(); if (!on || b !== bird) idleBird(b, dt);   // (a flyover is one of them)
     b.group.scale.setScalar(on ? 1 : clamp(camera.position.distanceTo(b.group.position) / 180, 1, 8));   // (big enough to find from up in the map's sky)
   }
-  if (!on) { bird.look = bird.sight = null; bird.front = bird.down = false; return; }
+  if (!on) { bird.look = bird.sight = null; bird.front = bird.down = walkKeys.tap = false; return; }
   const has = k => walkKeys.has(k) ? 1 : 0, F = bird.F, a0 = F.az;
-  if (has('ArrowDown') && !bird.down && (!birdTour || birdTour.joined) && !F.hold) { bird.about(); if (birdTour) { birdTour.dir = F.dir; birdTour.s1 = tourEnd(bird); } } bird.down = !!has('ArrowDown');
+  const down = has('ArrowDown') || walkKeys.tap; walkKeys.tap = false;   // (v1355: a quick tap counts, let go before a slow frame saw it)
+  if (down && !bird.down && (!birdTour || birdTour.joined) && !F.hold) { bird.about(); if (birdTour) { birdTour.dir = F.dir; birdTour.s1 = tourEnd(bird); } } bird.down = !!has('ArrowDown');
   bird.update(dt, birdOn() ? { fast: has('ArrowUp') || walkKeys.shiftHeld, right: has('ArrowRight') - has('ArrowLeft'), up: has('Up') - has('Down'), edge: has('ArrowUp') - has('ArrowDown') } : {}, birdInfo);
   if (birdOn()) eye.az = (eye.az + turnTo(a0, F.az) + 360) % 360;   // (you go round with her)
   if (bird.look) {   // (v1350) and your head to the front, toward what she's turned to see, till you drag
@@ -739,7 +740,7 @@ addEventListener('keydown', e => {
     }
     if (e.key === ' ' && birdOn()) { if (!e.repeat) hoverBird(); e.preventDefault(); return; }   // (v1350)
     if (ground.mode === 'fly' && flyKey(e.key)) { walkKeys.add(flyKey(e.key)); e.preventDefault(); return; }
-    if (/^Arrow/.test(e.key)) { walkKeys.add(e.key); e.preventDefault(); return; }
+    if (/^Arrow/.test(e.key)) { walkKeys.add(e.key); if (e.key === 'ArrowDown' && !e.repeat) walkKeys.tap = true; e.preventDefault(); return; }
     if (e.key === '+' || e.key === '=' || e.key === '-') { setGroundSpeed(e.key === '-' ? -1 : 1); e.preventDefault(); return; }
   }
   if (e.target !== document.body) return;
@@ -1636,15 +1637,17 @@ function streetsShown(t) {
   const [w, s, e, n] = t.data.bbox, x = clamp(view.x, wx(w), wx(e)), z = clamp(view.z, wz(n), wz(s));
   return Math.hypot(x - view.x, z - view.z) < 2500;
 }
+// (v1355: index.json's `near`, metres: a district of plain houses, thousands of them, is in only close by, and let go whole
+// once she's past: over San Francisco they'd all be in memory at once)
 function updateTowns() {
   const want = [];
   for (const t of townList) {
     if (t.streets) t.streets.visible = streetsShown(t);
     const d = Math.hypot(t.x - view.x, t.z - view.z);
-    if (t.state === 'idle' && d < 5000 && view.dist < 9000) want.push([d, t]);
-    else if ((t.state === 'ready' || t.state === 'loading') && (d > 9000 || view.dist > 16000)) {
+    if (t.state === 'idle' && d < (t.near || 5000) && view.dist < (t.near ? 5000 : 9000)) want.push([d, t]);
+    else if ((t.state === 'ready' || t.state === 'loading') && (d > (t.near ? t.near * 1.6 : 9000) || view.dist > (t.near ? 8000 : 16000))) {
       if (t.group) { scene.remove(t.group); disposeGroup(t.group); t.group = null; t.streets = null; t.lanes = null; }
-      t.state = 'idle'; updateCredit();
+      t.state = 'idle'; if (t.near) t.data = t.roofs = t.foot = null; updateCredit();
     }
   }
   // (the nearest first, three at a time: a dozen of New York's unpacked and built at once was gigabytes, and a small Mac's
@@ -5246,7 +5249,7 @@ function updateLabels() {
     cand = [];
     for (const t of townList) {
       const d = Math.hypot(t.x - view.x, t.z - view.z);
-      if ((view.dist > 2500 || d > 3500) && d < Math.max(view.dist * 2.5, 4000)) cand.push({ text: t.short, x: t.x, y: t.y, z: t.z, cls: 'town', pri: 0, town: t });
+      if ((view.dist > 2500 || d > 3500) && d < Math.max(view.dist * 2.5, 4000)) cand.push({ text: t.short, x: t.x, y: t.y, z: t.z, cls: 'town', pri: t.near ? 0.5 : 0, town: t });   // (a `near` district's name gives way to the helicopters')
     }
     for (const m of myMarks) {   // My places (v1071): from farther off than the chart's names, and a tap flies there
       const d = Math.hypot(m.x - view.x, m.z - view.z);
@@ -5402,7 +5405,7 @@ const meDot = (() => {
   for (const b of gbar.querySelectorAll('.gmode button')) b.addEventListener('click', () => { if (!ground) return; ground.mode = b.dataset.m; ground.turnTo = null; ground.pending = null; ground.out = ground.river = null; walkKeys.clear(); if (b.dataset.m === 'walk') { if (heightAt(eye.lon, eye.lat) <= 0.4 || inBuilding(wx(eye.lon), wz(eye.lat))) { ground.mode = 'fly'; say(heightAt(eye.lon, eye.lat) <= 0.4 ? 'That\'s water: fly over land to walk' : 'That\'s a roof: fly over the street to walk', innerWidth / 2 + 120, 120); } else eye.pitch = 4; } if (b.dataset.m === 'fly') { if (eye.inside) goOutside(); ground.flyY = null; ground.v = null; } syncGbar(); b.blur(); });
   for (const b of gbar.querySelectorAll('.gfly button')) {   // (held)
     const off = () => walkKeys.delete(b.dataset.k);
-    b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); walkKeys.add(b.dataset.k); }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, off); b.addEventListener('contextmenu', e => e.preventDefault());
+    b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); walkKeys.add(b.dataset.k); if (b.dataset.k === 'ArrowDown') walkKeys.tap = true; }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, off); b.addEventListener('contextmenu', e => e.preventDefault());
   }
   for (const b of gbar.querySelectorAll('.gspd button')) b.addEventListener('click', () => { setGroundSpeed(+b.dataset.d); b.blur(); });
   gbar.querySelector('.walkto').addEventListener('click', e => { e.currentTarget.blur(); openWalkTo(); });
