@@ -8,21 +8,24 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.graphics.drawable.Icon;
+import android.hardware.GeomagneticField;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
-import android.media.AudioAttributes;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
-import android.speech.tts.TextToSpeech;
 import android.util.Log;
 
-import java.util.ArrayDeque;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.List;
 import java.util.Locale;
 
@@ -39,12 +42,18 @@ public class SailService extends Service implements LocationListener {
     private static final String CHANNEL = "sailing";
     private static final long GPS_LOST_MS = 30_000;
     private static final double MAX_PLAUSIBLE_KN = 30;
+    static final String ACTION_NEXT = "com.egilchri.audiochart.watch.NEXT_WAYPOINT";
+    /** Where send_route.sh puts the route: the app's own external files folder, no permission needed. */
+    static final String ROUTE_FILE = "route.gpx";
 
     /** What the screen shows; read by MainActivity. */
     static final class State {
         boolean running, haveFix, inCoverage = true, gpsLost, dataReady;
         double lat, lon, sogKn, cogDeg = Double.NaN;
         String last = "";
+        String routeLine = "";
+        boolean haveRoute, earbuds;
+        String calloutLabel = "";
     }
 
     interface Listener { void onState(State s); }
@@ -55,16 +64,19 @@ public class SailService extends Service implements LocationListener {
 
     final AnchorWatch anchor = new AnchorWatch();
     private Lookout lookout;
-    private TextToSpeech tts;
-    private boolean ttsReady;
-    private final ArrayDeque<String> pending = new ArrayDeque<>();
+    private ChartData chart;
+    private Route route;
+    private long routeMtime = -1;
+    private Voice voice;
+    private final Callouts callouts = new Callouts();
+    private String lastRouteText;          // the newest waypoint callout, to notice if it was cut off
+    private static final String PREFS = "sailing", PREF_CALLOUT_MIN = "calloutMin";
     private Vibrator vibrator;
     private PowerManager.WakeLock wake;
     private final Handler main = new Handler(Looper.getMainLooper());
 
     private Location prev;            // for course/speed when the fix itself has none
     private long lastFixMs;
-    private boolean coverageSaid;
 
     static void start(Context ctx) { ctx.startForegroundService(new Intent(ctx, SailService.class)); }
     static void stop(Context ctx) { ctx.stopService(new Intent(ctx, SailService.class)); }
@@ -82,6 +94,10 @@ public class SailService extends Service implements LocationListener {
                 .setContentTitle("AudioChart")
                 .setContentText("Watching for hazards")
                 .setContentIntent(open)
+                .addAction(new Notification.Action.Builder(
+                        Icon.createWithResource(this, R.drawable.ic_launcher), "Next waypoint",
+                        PendingIntent.getService(this, 1, new Intent(this, SailService.class).setAction(ACTION_NEXT),
+                                PendingIntent.FLAG_IMMUTABLE)).build())
                 .setOngoing(true)
                 .build();
         startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
@@ -90,16 +106,17 @@ public class SailService extends Service implements LocationListener {
         wake.acquire();
         vibrator = getSystemService(Vibrator.class);
 
-        tts = new TextToSpeech(this, status -> {
-            if (status != TextToSpeech.SUCCESS) { Log.e(TAG, "TTS init failed: " + status); return; }
-            tts.setLanguage(Locale.US);
-            // alarm stream: heard even when media volume is down
-            tts.setAudioAttributes(new AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
-            ttsReady = true;
-            while (!pending.isEmpty()) speakNow(pending.poll());
+        callouts.everyMin = getSharedPreferences(PREFS, MODE_PRIVATE).getInt(PREF_CALLOUT_MIN, Callouts.DEFAULT_MIN);
+        state.calloutLabel = callouts.label();
+        voice = new Voice(this, new Voice.Events() {
+            @Override public void onEarbuds(boolean connected) { earbudsChanged(connected); }
+            @Override public void onCutOff(String text) {
+                if (!text.equals(lastRouteText)) return;
+                Log.i(TAG, "route callout cut off, will repeat");
+                callouts.repeatSoon(SystemClock.elapsedRealtime());
+            }
         });
+        state.earbuds = voice.earbuds();
 
         state.running = true; state.haveFix = false; state.gpsLost = false;
         state.last = "Loading charts…";
@@ -109,9 +126,11 @@ public class SailService extends Service implements LocationListener {
                 ChartData c = ChartData.load(getAssets().open(REGION + ".bin"));
                 main.post(() -> {
                     lookout = new Lookout(c);
+                    chart = c;
                     state.dataReady = true;
                     Log.i(TAG, "charts loaded: " + c.hLon.length + " hazards");
                     say(REGION_NAME + " charts loaded. Waiting for GPS.", false);
+                    checkRoute();
                     startGps();
                 });
             } catch (Exception e) {
@@ -143,8 +162,35 @@ public class SailService extends Service implements LocationListener {
         }
     };
 
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && ACTION_NEXT.equals(intent.getAction())) nextWaypoint();
+        return START_NOT_STICKY;
+    }
+
+    /** Load route.gpx when it first appears or changes (send_route.sh can replace it mid-sail). */
+    private void checkRoute() {
+        if (chart == null) return;
+        File f = new File(getExternalFilesDir(null), ROUTE_FILE);
+        if (!f.exists() || f.lastModified() == routeMtime) return;
+        routeMtime = f.lastModified();
+        try {
+            Route r = Route.parse(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
+            if (r == null) { say("The route file has no waypoints.", false); return; }
+            r.nameWaypoints(chart);
+            r.variationE = route != null ? route.variationE : r.variationE;
+            route = r;
+            state.haveRoute = true;
+            Log.i(TAG, "route loaded: " + r.name + ", " + r.size() + " points");
+            say("Route loaded: " + r.name + ", " + r.size() + (r.size() == 1 ? " waypoint." : " waypoints."), false);
+        } catch (Exception e) {
+            Log.e(TAG, "route load failed", e);
+            say("The route file could not be read.", false);
+        }
+    }
+
     @Override public void onLocationChanged(Location loc) {
         long now = System.currentTimeMillis();
+        checkRoute();
         lastFixMs = now;
         if (state.gpsLost) { state.gpsLost = false; say("GPS back.", false); }
         boolean first = !state.haveFix;
@@ -195,6 +241,19 @@ public class SailService extends Service implements LocationListener {
             }
         }
 
+        if (route != null) {
+            route.variationE = new GeomagneticField((float) state.lat, (float) state.lon, 0, now).getDeclination();
+            String r = route.update(state.lat, state.lon, state.sogKn, state.cogDeg);
+            String why = "waypoint change";
+            // timed callouts pause at anchor and stop at the end of the route
+            if (r == null && !route.finished() && !anchor.armed && callouts.due(SystemClock.elapsedRealtime())) {
+                r = route.next(state.lat, state.lon, state.sogKn, state.cogDeg);
+                why = "timed";
+            }
+            if (r != null) sayRoute(r, why);
+            state.routeLine = route.shortLine(state.lat, state.lon);
+        }
+
         String a = anchor.check(state.lat, state.lon, now);
         if (a != null) say(a, anchor.alarming);
         if (anchor.alarming && !anchor.silenced(now) && a != null) alarmBuzz();
@@ -217,6 +276,46 @@ public class SailService extends Service implements LocationListener {
             s.append(String.format(Locale.US, " Making %.1f knots, course %s true.", state.sogKn, Words.course(state.cogDeg)));
         say(s.toString(), false);
         return s.toString();
+    }
+
+    String nextWaypoint() {
+        checkRoute();
+        String s;
+        if (route == null) s = "No route loaded. Send one from AudioChart.";
+        else if (!state.haveFix) s = "No GPS fix yet.";
+        else {
+            s = route.next(state.lat, state.lon, state.sogKn, state.cogDeg);
+            state.routeLine = route.shortLine(state.lat, state.lon);
+            sayRoute(s, "asked");
+            return s;
+        }
+        say(s, false);
+        return s;
+    }
+
+    /** Say a waypoint callout and start the wait for the next timed one. */
+    private void sayRoute(String text, String why) {
+        Log.i(TAG, "route callout: " + why);
+        lastRouteText = text;
+        callouts.spoken(SystemClock.elapsedRealtime());
+        say(text, false);
+    }
+
+    /** The screen's callout button: step to the next interval. */
+    void changeCallouts() {
+        callouts.everyMin = callouts.nextChoice();
+        callouts.spoken(SystemClock.elapsedRealtime());
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(PREF_CALLOUT_MIN, callouts.everyMin).apply();
+        state.calloutLabel = callouts.label();
+        say(callouts.spokenSetting(), false);
+    }
+
+    private void earbudsChanged(boolean connected) {
+        state.earbuds = connected;
+        say(connected ? "Earbuds connected." : "Earbuds disconnected. Using the watch speaker.", false);
+        // whatever was playing may have been lost with them
+        if (!connected && route != null && !route.finished() && lastRouteText != null)
+            callouts.repeatSoon(SystemClock.elapsedRealtime());
     }
 
     void toggleAnchor() {
@@ -245,12 +344,8 @@ public class SailService extends Service implements LocationListener {
         Log.i(TAG, (urgent ? "SAY!: " : "SAY: ") + text);
         state.last = text;
         if (urgent) alarmBuzz(); else buzz();
-        if (ttsReady) speakNow(text); else pending.add(text);
+        voice.say(text, urgent);
         push();
-    }
-
-    private void speakNow(String text) {
-        tts.speak(text, TextToSpeech.QUEUE_ADD, null, "u" + System.nanoTime());
     }
 
     private void buzz() {
@@ -270,11 +365,12 @@ public class SailService extends Service implements LocationListener {
     @Override public void onDestroy() {
         main.removeCallbacksAndMessages(null);
         getSystemService(LocationManager.class).removeUpdates(this);
-        if (tts != null) { tts.stop(); tts.shutdown(); }
+        if (voice != null) voice.close();
         if (vibrator != null) vibrator.cancel();
         if (wake != null && wake.isHeld()) wake.release();
         instance = null;
         state.running = false; state.haveFix = false;
+        state.haveRoute = false; state.routeLine = "";
         state.last = "Stopped.";
         push();
         super.onDestroy();

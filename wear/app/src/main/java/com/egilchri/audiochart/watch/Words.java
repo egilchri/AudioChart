@@ -41,4 +41,18 @@ final class Words {
     static String course(double deg) {
         return String.format(Locale.US, "%03d", Math.round(((deg % 360) + 360) % 360) % 360);
     }
+
+    private static final String[] DIGITS = {"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"};
+    private static final java.util.regex.Pattern BEARING = java.util.regex.Pattern.compile("\\b(\\d)(\\d)(\\d) (magnetic|true)\\b");
+
+    /** Text as the voice should read it: bearings digit by digit, like the web app ("095 magnetic" -> "zero nine five magnetic"). */
+    static String forSpeech(String text) {
+        java.util.regex.Matcher m = BEARING.matcher(text);
+        StringBuffer out = new StringBuffer();
+        while (m.find()) {
+            m.appendReplacement(out, DIGITS[m.group(1).charAt(0) - '0'] + " " + DIGITS[m.group(2).charAt(0) - '0']
+                    + " " + DIGITS[m.group(3).charAt(0) - '0'] + " " + m.group(4));
+        }
+        return m.appendTail(out).toString();
+    }
 }
