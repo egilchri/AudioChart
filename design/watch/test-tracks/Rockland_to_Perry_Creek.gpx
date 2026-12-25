@@ -1,0 +1,28 @@
+[AC] Water mesh: not found edges
+[AC] Land polygons: 2410
+[AC] land index built in 431ms — 2410 rings, 78224 edges
+[AC] Depth zones: 5737
+[AC] Channels: 5
+[AC] Channel graph index built — 266 nodes, 229 edges
+[AC] Channel graph: 229 edges
+[AC] Soundings: 19856
+[AC] Curated routes: 6
+[query] One-time cache self-heal complete for region "default" — replaced any pre-existing cache with a fresh fetch.
+[query] Loaded offline data from static files (version null)
+[autoRoute] end was charted too shallow — moved 1.55nm to navigable water
+[autoRoute] ring-filter took 348ms — 66 land rings, 796 extra (tidal/hazard) rings in bbox
+[autoRoute] setup took 1600ms — 1112 nodes, 66 land rings in bbox, 796 extra rings
+[autoRoute] A* done — 272 expansions, 1112 nodes, 2899ms total
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="AudioChart">
+  <trk>
+    <name>Rockland to Perry Creek</name>
+    <trkseg>
+    <trkpt lat="44.1023000" lon="-69.1030000"></trkpt>
+    <trkpt lat="44.1035360" lon="-69.1006800"></trkpt>
+    <trkpt lat="44.0978466" lon="-68.9448484"></trkpt>
+    <trkpt lat="44.1010788" lon="-68.9361078"></trkpt>
+    <trkpt lat="44.1169944" lon="-68.9073593"></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

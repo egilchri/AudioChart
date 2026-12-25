@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -24,8 +25,8 @@ import java.util.Locale;
 public class MainActivity extends Activity implements SailService.Listener {
     private static final int NAVY = 0xFF1F3A5F, BLUE = 0xFF4A9EDD, RED = 0xFFC0392B, AMBER = 0xFFE0A030, GREY = 0xFFB0B8C0;
 
-    private TextView title, speed, course, status, last, anchorInfo;
-    private Button silence, startStop, where, anchorBtn, minus, plus;
+    private TextView title, speed, course, wpLine, status, last, voiceLine, anchorInfo;
+    private Button silence, nextWp, callouts, startStop, where, anchorBtn, minus, plus;
     private LinearLayout radiusRow;
     private ScrollView scroll;
 
@@ -43,13 +44,21 @@ public class MainActivity extends Activity implements SailService.Listener {
 
         silence = button("SILENCE", RED, v -> { if (SailService.instance != null) SailService.instance.silenceAnchor(); });
         col.addView(silence);
+        nextWp = button("Next waypoint", BLUE, v -> nextWaypoint());
+        col.addView(nextWp);
         title = text(12, GREY, false); title.setText("AudioChart · " + SailService.REGION_NAME);
         col.addView(title);
         speed = text(34, Color.WHITE, true); col.addView(speed);
         course = text(14, GREY, false); col.addView(course);
+        wpLine = text(14, Color.WHITE, true); col.addView(wpLine);
+        speed.setOnClickListener(v -> nextWaypoint());      // the big number is the easy target
         status = text(14, BLUE, true); col.addView(status);
         last = text(14, Color.WHITE, false); last.setMaxLines(4); col.addView(last);
 
+        voiceLine = text(12, GREY, false); col.addView(voiceLine);
+
+        callouts = button("Callouts", NAVY, v -> { if (SailService.instance != null) SailService.instance.changeCallouts(); });
+        col.addView(callouts);
         startStop = button("Start sailing", BLUE, v -> toggleRunning());
         col.addView(startStop);
         where = button("Where am I?", NAVY, v -> {
@@ -85,6 +94,20 @@ public class MainActivity extends Activity implements SailService.Listener {
         super.onPause();
     }
 
+    private void nextWaypoint() {
+        if (SailService.instance != null) last.setText(SailService.instance.nextWaypoint());
+        else last.setText("Start sailing first.");
+    }
+
+    /** Watches with extra side buttons send these; one press = next waypoint. */
+    @Override public boolean onKeyDown(int keyCode, KeyEvent e) {
+        if (keyCode == KeyEvent.KEYCODE_STEM_1 || keyCode == KeyEvent.KEYCODE_STEM_2 || keyCode == KeyEvent.KEYCODE_STEM_3) {
+            nextWaypoint();
+            return true;
+        }
+        return super.onKeyDown(keyCode, e);
+    }
+
     private void toggleRunning() {
         if (SailService.state.running) { SailService.stop(this); return; }
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
@@ -111,6 +134,15 @@ public class MainActivity extends Activity implements SailService.Listener {
             speed.setText(String.format(Locale.US, "%.1f kn", s.sogKn));
             course.setText(Double.isNaN(s.cogDeg) || s.sogKn < Lookout.MIN_SOG_KN ? "course —" : "course " + Words.course(s.cogDeg) + "° true");
         } else { speed.setText("— kn"); course.setText(""); }
+
+        nextWp.setVisibility(s.running && s.haveRoute ? View.VISIBLE : View.GONE);
+        wpLine.setVisibility(s.running && !s.routeLine.isEmpty() ? View.VISIBLE : View.GONE);
+        wpLine.setText(s.routeLine);
+
+        callouts.setVisibility(s.running && s.haveRoute ? View.VISIBLE : View.GONE);
+        callouts.setText(s.calloutLabel);
+        voiceLine.setVisibility(s.running ? View.VISIBLE : View.GONE);
+        voiceLine.setText(s.earbuds ? "Voice: earbuds" : "Voice: watch speaker");
 
         String st; int col;
         if (!s.running) { st = "Not running"; col = GREY; }
