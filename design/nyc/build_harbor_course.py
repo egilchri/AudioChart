@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""The harbor helicopter's own course (tours3d.js, `courses`), over the water from off the Battery: past Governors Island, round
-the front of the Statue of Liberty and behind her, round Ellis Island, by the old railroad terminal in Jersey City, and across to
+"""The harbor helicopter's own course (tours3d.js, `courses`), over the water from off the Battery: past Governors Island, down
+the harbor and up again straight at the Statue of Liberty's face, close by her and behind, round Ellis Island, by the old railroad terminal in Jersey City, and across to
 the foot of Manhattan again. By eye off the chart, smoothed; its distances from the shores and from her are printed.
   build_harbor_course.py   → www/data/rivers/nyc-harbor.json"""
 import json, math, os
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); KX, KY = 111320 * math.cos(math.radians(40.70)), 111132
-ROUGH = [(-74.0150, 40.6962), (-74.0235, 40.6955), (-74.0310, 40.6920), (-74.0375, 40.6880), (-74.0415, 40.6862), (-74.0455, 40.6860), (-74.0492, 40.6873), (-74.0512, 40.6897), (-74.0505, 40.6925), (-74.0470, 40.6943),
-         (-74.0420, 40.6945), (-74.0372, 40.6955), (-74.0345, 40.6983), (-74.0345, 40.7015), (-74.0338, 40.7045), (-74.0300, 40.7080), (-74.0255, 40.7100), (-74.0212, 40.7085), (-74.0208, 40.7050), (-74.0208, 40.7010), (-74.0195, 40.6985)]
+ROUGH = [(-74.0150, 40.6962), (-74.0235, 40.6945), (-74.0300, 40.6893), (-74.0322, 40.6835), (-74.0333, 40.6800), (-74.0362, 40.6787), (-74.0388, 40.6808), (-74.0412, 40.6843), (-74.0432, 40.6866), (-74.0465, 40.6875), (-74.0492, 40.6893),
+         (-74.0500, 40.6918), (-74.0475, 40.6940), (-74.0425, 40.6945), (-74.0372, 40.6955), (-74.0345, 40.6983), (-74.0345, 40.7015), (-74.0338, 40.7045), (-74.0300, 40.7080), (-74.0255, 40.7100), (-74.0212, 40.7085), (-74.0208, 40.7050), (-74.0208, 40.7010), (-74.0195, 40.6985)]
 M = lambda p: (p[0] * KX, p[1] * KY); dist = lambda a, b: math.hypot(a[0] - b[0], a[1] - b[1])
 def every(P, step):
     out, need = [P[0]], step

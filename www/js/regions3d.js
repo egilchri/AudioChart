@@ -107,6 +107,7 @@ export const REGIONS3D = {
       ['North Woods', 'Central Park', 40.7984, -73.9556, 300, 200], ['The Mall and Literary Walk', 'Central Park', 40.7717, -73.9719, 260, 20], ['The Ramble', 'Central Park', 40.7776, -73.9697, 350, 330], ['Bow Bridge', 'Central Park', 40.77576, -73.97177, 120, 60], ['The Lake', 'Central Park', 40.7763, -73.9721, 500, 330]],
     parkTrees: 'central-park',   // (its trees, each where the lidar has it: www/data/trees/; parktrees3d.js)
     parkWater: 'central-park',   // (its lakes and ponds: www/data/parkwater/, design/parks/build_waters.py; parkwater3d.js)
+    noTrees: [[[-74.04723, 40.69105], [-74.04592, 40.69105], [-74.04529, 40.69085], [-74.04525, 40.69046], [-74.04592, 40.69032], [-74.04607, 40.69013], [-74.04592, 40.68984], [-74.04612, 40.68936], [-74.04718, 40.69039]], [[-74.04573, 40.69026], [-74.04522, 40.6905], [-74.04459, 40.6898], [-74.0451, 40.68949]], [[-74.04539, 40.68955], [-74.04466, 40.6899], [-74.0435, 40.68966], [-74.04348, 40.68925], [-74.04365, 40.6887], [-74.04438, 40.6885], [-74.04551, 40.68903]]],   // (Liberty Island's circle, mall, and fort with its lawn, off the State's aerial photograph, v1356)
     landmarks: 'nyc',   // (the Intrepid and the towers the helicopter tours pass: nyclandmarks3d.js)
     river: 'tour',   // (the East River, for the Birdseye helicopter and the drone: www/data/rivers/, tours3d.js; its ships steer as they always have)
     parkBridges: true,   // (v1346: Bow Bridge, parkbridges3d.js)

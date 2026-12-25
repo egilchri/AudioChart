@@ -852,6 +852,7 @@ const airports = [];   // (the region's airports' ground, v1111: below, once the
 const OV_STRIDE = ov.w * ov.h > 1.2e6 ? 2 : 1;
 const ovMats = new Set();
 for (const P of ovPieces) { P.mesh = gridMesh(ov, P.rect, OV_STRIDE, PLAIN, yOf); scene.add(P.mesh); }
+const NO_TREES = REG.noTrees || [], inRing = (R, x, y) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) if ((R[i][1] > y) !== (R[j][1] > y) && x < (R[j][0] - R[i][0]) * (y - R[i][1]) / (R[j][1] - R[i][1]) + R[i][0]) c = !c; return c; };
 let parkTrees = null;   // (Central Park's own trees: parktrees3d.js, below)
 let parkRocks = null;   // (Central Park's bedrock: parkrocks3d.js, below)
 function heightAt(lon, lat) {
@@ -1167,6 +1168,7 @@ function* treeSpots(T, dem) {
     if (dem.elev[i] <= 0.6 || dem.canopy[i] < 0.45 || dem.rock?.[i] > 0.25) continue;   // (none on a cliff's face: v1191)
     const lon = dem.west + (x + rnd()) * dem.dx, lat = dem.north - (y + rnd()) * dem.dy;
     if (lon < T.w || lon >= T.e || lat < T.s || lat >= T.n) continue;   // the overlap belongs to the neighbour
+    if (NO_TREES.some(R => inRing(R, lon, lat))) { rnd(); rnd(); rnd(); rnd(); rnd(); rnd(); continue; }   // (v1356: open ground the photo's green would wood over)
     if (parkTrees?.covers(wx(lon), wz(lat))) { rnd(); rnd(); rnd(); rnd(); rnd(); rnd(); continue; }   // (a park with its own trees, each where it stands)
     if (trackNear?.(wx(lon), wz(lat), BROADLEAF ? 13 : 9) || roadNear?.(wx(lon), wz(lat), BROADLEAF ? 7 : 4)) { rnd(); rnd(); rnd(); rnd(); rnd(); rnd(); continue; }   // (v1163: a city's round crowns, up to 7 m across, kept off the track too: a cab looked into them)
     if (BROADLEAF) {   // a city's trees (v1032): shorter, round crowns, a lighter green

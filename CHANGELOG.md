@@ -1,5 +1,17 @@
 # Changelog
 
+## v1356 — Three helicopters over New York, and one goes round the Statue of Liberty (Ted's Birdseye only)
+
+- Asked, of London and New York: "Maybe more helicopters, which would lead to more improvements?" New York has three in the air, as
+  San Francisco does (v1354): red up the East River, blue up the Hudson and yellow round the harbor. Click one, or 🚁 Tours, to go along.
+- New tour, "Round the Statue of Liberty": from off the Battery past Governors Island, straight at Liberty's face, close by her and
+  behind, round Ellis Island, by the old Jersey Central terminal and back to the foot of Manhattan. Its course is its own (`courses`, v1355),
+  over the water, 229 m from her at the nearest: `design/nyc/build_harbor_course.py`.
+- The Statue of Liberty was a plain block 37 m tall. She's herself now, 93 m to the torch, on her pedestal and Fort Wood's star, facing
+  as the State's aerial photograph has her, floodlit at night (`liberty3d.js`; her folds and features are by eye), and her
+  island's mall and lawn are open ground, not woods.
+- Ellis Island's main hall has its great windows and four copper-capped towers, and the hospital's roofs are terracotta, not black.
+
 ## v1355 — San Francisco: a fourth helicopter, over the city from the Bay Bridge to Ocean Beach (Ted's Birdseye only)
 
 - Asked: "Now I want a new helicopter from the Bay bridge area straight back over the city to that beach on the west side."
