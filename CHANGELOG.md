@@ -1,11 +1,38 @@
 # Changelog
 
-## Next — London: a fourth helicopter, over the city from Kensington Gardens to the Tower (Ted's Birdseye only)
+## v1360 — London: a fourth helicopter, over the city from Kensington Gardens to the Tower (Ted's Birdseye only)
 
 - A green helicopter flies it to and fro, nearly six miles each way: Kensington Palace, the Serpentine, Wellington Arch, Buckingham
   Palace, Trafalgar Square, the British Museum, St Paul's and the Tower of London. She keeps about 380 ft above the ground, and at
   least 35 m over any roof within reach. Click her, or take "Over the city to the Tower" from 🚁 Tours. The course over land is San Francisco's (v1355);
   its line is `design/london/build_city_course.py`.
+
+## v1359 — Three helicopters over New York, and one goes round the Statue of Liberty (Ted's Birdseye only)
+
+- Asked, of London and New York: "Maybe more helicopters, which would lead to more improvements?" New York has three in the air, as
+  San Francisco does (v1354): red up the East River, blue up the Hudson and yellow round the harbor. Click one, or 🚁 Tours, to go along.
+- New tour, "Round the Statue of Liberty": from off the Battery past Governors Island, straight at Liberty's face, close by her and
+  behind, round Ellis Island, by the old Jersey Central terminal and back to the foot of Manhattan. Its course is its own (`courses`, v1355),
+  over the water, 229 m from her at the nearest: `design/nyc/build_harbor_course.py`.
+- The Statue of Liberty was a plain block 37 m tall. She's herself now, 93 m to the torch, on her pedestal and Fort Wood's star, facing
+  as the State's aerial photograph has her, floodlit at night (`liberty3d.js`; her folds and features are by eye), and her
+  island's mall and lawn are open ground, not woods.
+- Riverside Church, on the Hudson tour, was one block raised nearly to its tower's top, nave and all. It has its 119.5 m tower and a
+  low gabled nave now (`riverside3d.js`; the nave's height and the stonework are by eye).
+- Ellis Island's main hall has its great windows and four copper-capped towers, and the hospital's roofs are terracotta, not black;
+  its lawns, forecourt and paved lots are clear of trees.
+
+## v1358 — Boston: 4,700 buildings more, Fenway among them, and none drawn twice (Ted's Birdseye only)
+
+- Asked for as "Repairs first", from a look round Boston as it was.
+- 3,200 buildings had been missing from Boston's districts, Trinity Church, the Copley library, One Dalton and Logan's Terminals B
+  and E among them. Any whose outline OpenStreetMap keeps in pieces was left out: `design/buildings/build_town.py` asked for its map
+  without them. Fixed there; `design/buildings/add_missing.py` adds them to a city already built, from the lidar round them alone.
+- A new district, Fenway and Longwood, 1,479 buildings. Fenway Park has stands, in plain brick, and no longer a wood on its outfield
+  (`clear` in `www/js/regions3d.js`: a region's places with no trees).
+- 361 buildings and 58 piers were in two districts' files, or twice in one, and drawn twice: downtown's speckled towers.
+- A courtyard, or a tower standing up through a bigger building, no longer counts toward that building's roof height.
+- Not yet: the landmarks are plain blocks still (the State House, the Custom House Tower, the Constitution), and courtyards are roofed over.
 
 ## v1357 — London: three helicopters, the embankments, and Docklands' landmarks (Ted's Birdseye only)
 

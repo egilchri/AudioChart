@@ -107,6 +107,8 @@ export const REGIONS3D = {
       ['North Woods', 'Central Park', 40.7984, -73.9556, 300, 200], ['The Mall and Literary Walk', 'Central Park', 40.7717, -73.9719, 260, 20], ['The Ramble', 'Central Park', 40.7776, -73.9697, 350, 330], ['Bow Bridge', 'Central Park', 40.77576, -73.97177, 120, 60], ['The Lake', 'Central Park', 40.7763, -73.9721, 500, 330]],
     parkTrees: 'central-park',   // (its trees, each where the lidar has it: www/data/trees/; parktrees3d.js)
     parkWater: 'central-park',   // (its lakes and ponds: www/data/parkwater/, design/parks/build_waters.py; parkwater3d.js)
+    noTrees: [[[-74.04723, 40.69105], [-74.04592, 40.69105], [-74.04529, 40.69085], [-74.04525, 40.69046], [-74.04592, 40.69032], [-74.04607, 40.69013], [-74.04592, 40.68984], [-74.04612, 40.68936], [-74.04718, 40.69039]], [[-74.04573, 40.69026], [-74.04522, 40.6905], [-74.04459, 40.6898], [-74.0451, 40.68949]], [[-74.04539, 40.68955], [-74.04466, 40.6899], [-74.0435, 40.68966], [-74.04348, 40.68925], [-74.04365, 40.6887], [-74.04438, 40.6885], [-74.04551, 40.68903]],
+      [[-74.04033, 40.69902], [-74.0404, 40.69945], [-74.0398, 40.69973], [-74.03873, 40.69892], [-74.0392, 40.69857], [-74.03967, 40.69847], [-74.04007, 40.69872]], [[-74.03883, 40.69951], [-74.0386, 40.69963], [-74.03827, 40.69961], [-74.03773, 40.69933], [-74.0381, 40.69902], [-74.03823, 40.69837], [-74.039, 40.69842], [-74.0385, 40.69905], [-74.0388, 40.6992]], [[-74.04297, 40.699], [-74.04127, 40.70034], [-74.04073, 40.70024], [-74.03993, 40.70089], [-74.03867, 40.70001], [-74.03927, 40.69953], [-74.03967, 40.70029], [-74.04033, 40.69994], [-74.04093, 40.69988], [-74.0418, 40.69928], [-74.0427, 40.69882]], [[-74.0412, 40.69958], [-74.041, 40.69968], [-74.03913, 40.69827], [-74.03933, 40.69814]], [[-74.04247, 40.69822], [-74.04207, 40.69852], [-74.04147, 40.69796], [-74.04067, 40.69791], [-74.0402, 40.69781], [-74.03993, 40.69771], [-74.041, 40.697], [-74.04117, 40.69708], [-74.04187, 40.69763]]],   // (open ground, off the State's aerial photographs, v1359: Liberty Island's circle, mall, and fort with its lawn; Ellis Island's forecourt, round lawn and point, paved lots, slipside walk and south lawn)
     landmarks: 'nyc',   // (the Intrepid and the towers the helicopter tours pass: nyclandmarks3d.js)
     river: 'tour',   // (the East River, for the Birdseye helicopter and the drone: www/data/rivers/, tours3d.js; its ships steer as they always have)
     parkBridges: true,   // (v1346: Bow Bridge, parkbridges3d.js)
@@ -129,6 +131,7 @@ export const REGIONS3D = {
     hero: { lon: -71.054, lat: 42.356, dist: 3600, az: 300, tilt: 74 },   // (v1165: the opening shot: downtown from over the harbor)
     belowSea: true, dryPits: 40000,   // (the Pike's trench and the filled Back Bay and South End read at or under sea level: land, not water; bay3d.js)
     chartWater: [-71.12, 42.2, -70.75, 42.48],   // (the chart's land tells the flats from the land: bay3d.js)
+    clear: [[-71.0973, 42.3466, 105]],   // (no trees on the outfield at Fenway Park: the photo's grass read as woods; bay3d.js)
     trees: 'broadleaf',
     tz: 'America/New_York',
     armchair: true,

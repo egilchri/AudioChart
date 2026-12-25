@@ -87,6 +87,13 @@ if os.environ.get('MS'):
 SKIP = {'Rockland Breakwater', 'Rockland Breakwater Lighthouse'}
 # hand-fitted stand-ins (overrides.json) for named buildings whose OSM outline or roof the lidar contradicts
 OVERRIDES = {k: v for k, v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'overrides.json'))).items() if not k.startswith('_')}
+# (outlines as [{lon, lat}, ...]) each that lies inside a much bigger one isn't measured as its roof
+STANDING = [[{'lon': q[0], 'lat': q[1]} for q in b['p']] for f in os.environ.get('STANDING', '').split(':') if f for b in json.load(open(f))['buildings']]
+def within(o, ring):
+    xs, ys = np.array([p['lon'] for p in o]), np.array([p['lat'] for p in o]); rx, ry = [p[0] for p in ring], [p[1] for p in ring]
+    if xs.min() < min(rx) or xs.max() > max(rx) or ys.min() < min(ry) or ys.max() > max(ry): return False
+    size = lambda x, y: (max(x) - min(x)) * (max(y) - min(y))
+    return size(xs, ys) < 0.5 * size(rx, ry) and inside(np.array([xs.mean()]), np.array([ys.mean()]), ring)[0]
 B, PIERS, stats = [], [], {'measured':0,'default':0}
 AT_OVERRIDES = [v for v in OVERRIDES.values() if v.get('match_at')]   # (v1278) for an OSM way with no name: matched by place, its centre within 6 m
 for e in els:
@@ -110,7 +117,7 @@ for e in els:
         # NYC/Brooklyn/SF files then, skipped here since.
         try: layer = float(tags.get('layer', '0').split(';')[0])
         except ValueError: layer = 0
-        if layer < 0 or tags.get('location') in ('underground', 'underwater') or tags.get('station') == 'subway' or tags.get('subway') == 'yes': continue
+        if (layer < 0 and tags.get('location') != 'surface') or tags.get('location') in ('underground', 'underwater') or tags.get('station') == 'subway' or tags.get('subway') == 'yes': continue
         if ll[0] == ll[-1]: ll = ll[:-1]
         if len(ll) < 3: continue
         cx, cy = sum(p[0] for p in ll) / len(ll), sum(p[1] for p in ll) / len(ll)
@@ -119,6 +126,10 @@ for e in els:
         poly = list(zip(mx, my)); pad = 8*k
         Q = pts_in_box(mx.min()-pad, my.min()-pad, mx.max()+pad, my.max()+pad)
         ins = inside(Q[:,0], Q[:,1], poly) if len(Q) else np.zeros(0,bool)
+        # its courtyards aren't its roof: the Prudential's towers, standing in its mall's, had made the mall 114 m tall
+        # (nor are the buildings standing up through it: STANDING, a file of the outlines already in the town)
+        for hole in e.get('inner', []) + [o for o in STANDING if o is not g and len(ll) > 3 and mx.max()-mx.min() > 60*k and within(o, ll)] if len(Q) else []:
+            hx, hy = merc(np.array([p['lon'] for p in hole]), np.array([p['lat'] for p in hole])); ins &= ~inside(Q[:,0], Q[:,1], list(zip(hx, hy)))
         gr = Q[(~ins) & (Q[:,3]==2)][:,2] if len(Q) else np.zeros(0)
         ground = float(np.percentile(gr, 30)) if len(gr) >= 3 else None
         # A Microsoft footprint with no ground anywhere around it is out on the water: the model

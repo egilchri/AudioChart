@@ -119,6 +119,7 @@ const destOf = a => AC ? AC.destOf(a) : null, originOf = a => AC ? AC.originOf(a
 const OVERVIEW = REG.overview;
 const BROADLEAF = REG.trees === 'broadleaf';   // (v1032: a city's trees, and only plainly green cells; terrain3d.js addCanopy)
 const BAY = REG.bay;
+for (const [lon, lat, r] of REG.clear || []) CLEARINGS.push({ x: wx(lon), z: wz(lat), r });   // (a region's own places with no trees: Fenway Park)
 const WHOLE = { ...REG.whole, tilt: 40 * DEG, az: 0 };
 const MIN_DIST = 120, MAX_DIST = 140000;
 // The chart's water (v1020, SF Bay): USGS's elevation sets the Bay's inland water (the Oakland Estuary, the
@@ -540,8 +541,8 @@ async function birdInit() {
     while (!window.__bay3d) await new Promise(r => setTimeout(r, 200));   // (the river's line can come in before the rest of this page has run)
     const s = ([lon, lat], C = course) => courseNear(wx(lon), wz(lat), C).s, sightsOn = (list, C) => list.map(([name, lon, lat, say, at]) => ({ name, say, x: wx(lon), z: wz(lat), s: s(at || [lon, lat], C) }));
     course.sights = sightsOn(L.sights, course); [course.lo, course.hi] = L.range.map(q => s(q)).sort((a, b) => a - b);
-    const over = {};   // (v1355) courses of their own, over the land: { sights, … } by name, their lines in data/rivers/<name>.json
-    for (const [id, q] of Object.entries(L.courses || {})) { try { const C = over[id] = makeCourse(await (await fetch(`./data/rivers/${id}.json`)).json(), true); C.land = true; C.sights = sightsOn(q.sights, C); C.lo = 60; C.hi = C.len - 60; } catch (err) { console.warn('[bay3d] course', id, err); } }
+    const over = {};   // (v1355) courses of their own, over the land: { sights, … } by name, their lines in data/rivers/<name>.json (or over other water, with no `ground`: New York's harbor, v1359)
+    for (const [id, q] of Object.entries(L.courses || {})) { try { const C = over[id] = makeCourse(await (await fetch(`./data/rivers/${id}.json`)).json(), true); C.land = !!C.ground; C.sights = sightsOn(q.sights, C); C.lo = 60; C.hi = C.len - 60; } catch (err) { console.warn('[bay3d] course', id, err); } }
     TOUR_LIST = L.tours.filter(q => !q.course || over[q.course]).map(q => { const C = over[q.course] || course; return { ...q, C, s0: s(q.from, C), s1: s(q.to, C) }; });
     const make = (C, at, colour) => { const b = m.makeBirdHeli({ scene, course: C, at: d => courseAt(d, C), turn: turnTo, isWater: C.land ? () => true : isWater, start: s(at, C), lo: C.lo, hi: C.hi, colour }); b.C = C; b.lit(env.lightsK); return b; };
     if (!L.fleet) { const b = make(course, L.start); b.T = null; b.label = '🚁 Birdseye helicopter'; birds = [b]; }
@@ -623,7 +624,7 @@ function birdSights() {
   function near(q) { const d = (q.s - F.s) * F.dir; return d > 60 && d < Math.max(420, Math.abs(F.v) * 9) && !(q.seen > now - 60000); }
   if (F.hold) for (const q of C.sights) if (q.seen > now - 60000) q.seen = now;   // (hovering, a sight she's named isn't named again)
   if (bird.sight) return; const q = C.sights.filter(near).sort((a, b) => (a.s - b.s) * F.dir)[0]; if (!q) return;
-  q.seen = now; const on = Math.hypot(q.x - courseAt(q.s, C)[0], q.z - courseAt(q.s, C)[1]) < 60, [ax, az] = courseAt(q.s, C), h = courseAz(q.s, F.dir, C) * DEG, right = (q.x - ax) * Math.cos(h) + (q.z - az) * Math.sin(h) > 0;
+  q.seen = now; const [ax, az] = courseAt(q.s, C), h = courseAz(q.s, F.dir, C) * DEG, far = Math.hypot(q.x - ax, q.z - az), on = far < 60 || (q.x - ax) * Math.sin(h) - (q.z - az) * Math.cos(h) > far * 0.94, right = (q.x - ax) * Math.cos(h) + (q.z - az) * Math.sin(h) > 0;
   bird.sight = { q, t: now, text: `${on ? 'Ahead' : right ? 'On the right' : 'On the left'}: ${q.name.replace('H M S', 'HMS')}` };
   if (birdTour) birdSay?.(`${on ? 'Ahead,' : right ? 'On the right,' : 'On the left,'} ${q.name}${q.say ? `, ${q.say}` : ''}.`); ground?.sync?.();
 }
@@ -854,6 +855,7 @@ const airports = [];   // (the region's airports' ground, v1111: below, once the
 const OV_STRIDE = ov.w * ov.h > 1.2e6 ? 2 : 1;
 const ovMats = new Set();
 for (const P of ovPieces) { P.mesh = gridMesh(ov, P.rect, OV_STRIDE, PLAIN, yOf); scene.add(P.mesh); }
+const NO_TREES = REG.noTrees || [], inRing = (R, x, y) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) if ((R[i][1] > y) !== (R[j][1] > y) && x < (R[j][0] - R[i][0]) * (y - R[i][1]) / (R[j][1] - R[i][1]) + R[i][0]) c = !c; return c; };
 let parkTrees = null;   // (Central Park's own trees: parktrees3d.js, below)
 let parkRocks = null;   // (Central Park's bedrock: parkrocks3d.js, below)
 function heightAt(lon, lat) {
@@ -1169,6 +1171,7 @@ function* treeSpots(T, dem) {
     if (dem.elev[i] <= 0.6 || dem.canopy[i] < 0.45 || dem.rock?.[i] > 0.25) continue;   // (none on a cliff's face: v1191)
     const lon = dem.west + (x + rnd()) * dem.dx, lat = dem.north - (y + rnd()) * dem.dy;
     if (lon < T.w || lon >= T.e || lat < T.s || lat >= T.n) continue;   // the overlap belongs to the neighbour
+    if (NO_TREES.some(R => inRing(R, lon, lat))) { rnd(); rnd(); rnd(); rnd(); rnd(); rnd(); continue; }   // (v1359: open ground the photo's green would wood over)
     if (parkTrees?.covers(wx(lon), wz(lat))) { rnd(); rnd(); rnd(); rnd(); rnd(); rnd(); continue; }   // (a park with its own trees, each where it stands)
     if (trackNear?.(wx(lon), wz(lat), BROADLEAF ? 13 : 9) || roadNear?.(wx(lon), wz(lat), BROADLEAF ? 7 : 4)) { rnd(); rnd(); rnd(); rnd(); rnd(); rnd(); continue; }   // (v1163: a city's round crowns, up to 7 m across, kept off the track too: a cab looked into them)
     if (BROADLEAF) {   // a city's trees (v1032): shorter, round crowns, a lighter green
