@@ -10,7 +10,10 @@
 - The Statue of Liberty was a plain block 37 m tall. She's herself now, 93 m to the torch, on her pedestal and Fort Wood's star, facing
   as the State's aerial photograph has her, floodlit at night (`liberty3d.js`; her folds and features are by eye), and her
   island's mall and lawn are open ground, not woods.
-- Ellis Island's main hall has its great windows and four copper-capped towers, and the hospital's roofs are terracotta, not black.
+- Riverside Church, on the Hudson tour, was one block raised nearly to its tower's top, nave and all. It has its 119.5 m tower and a
+  low gabled nave now (`riverside3d.js`; the nave's height and the stonework are by eye).
+- Ellis Island's main hall has its great windows and four copper-capped towers, and the hospital's roofs are terracotta, not black;
+  its lawns, forecourt and paved lots are clear of trees.
 
 ## v1355 — San Francisco: a fourth helicopter, over the city from the Bay Bridge to Ocean Beach (Ted's Birdseye only)
 

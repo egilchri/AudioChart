@@ -37,4 +37,7 @@ b = one(L, 'Ellis Island Immigration Museum'); b['lm'] = 'by'; out.append(dict(i
 for b in L:   # (the rest of Ellis Island: brick under terracotta tile, as in the State's aerial photograph; its lidar roofs were read near black)
     if any(k in (b.get('n') or '') for k in ('Ward', 'Hospital', 'Staff House', 'Laboratory', 'Mortuary', 'Kitchen', 'Recreation Building', 'Powerhouse', 'Ferry Building')): b['rc'] = [172, 96, 72]; b['wc'] = [170, 104, 84]
 save(f, d)
+f = 'nyc-harlem.json'; d = load(f)   # (Riverside Church, v1356: tower and nave are one outline in the city's buildings, unnamed)
+lon, lat, ang = -73.963172, 40.811778, 60.4; b = [b for b in d['buildings'] if (b['r'] > 90 or b.get('lm')) and all(abs(v) < 80 for v in frame(b['p'][:1], lon, lat, ang)[0])]; assert len(b) == 1, len(b)
+b = b[0]; b.update(lm='by', e=36, r=36); save(f, d); out.append(dict(id='riverside', name='Riverside Church', lon=lon, lat=lat, ang=ang, g=b['g'], y=120))
 os.makedirs(os.path.join(R, 'landmarks'), exist_ok=True); json.dump(out, open(os.path.join(R, 'landmarks/new-york.json'), 'w'), separators=(',', ':')); print(len(out), 'landmarks')
