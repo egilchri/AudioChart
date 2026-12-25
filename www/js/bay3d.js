@@ -1817,17 +1817,22 @@ const towerGeo = new THREE.CylinderGeometry(1.0, 1.6, 10, 12); towerGeo.translat
 const towers = new THREE.InstancedMesh(towerGeo, new THREE.MeshLambertMaterial({ color: 0xf0eee6 }), Math.max(1, lightsAshore.length));
 towers.count = lightsAshore.length; towers.frustumCulled = false; scene.add(towers);
 const m4 = new THREE.Matrix4();
+// (v1353) Things drawn bigger from far off, so they can be found, may not stand up over the land for it: seen from the side, none
+// is enlarged past TALL metres of height on the screen. Straight down a mast hardly shows, so there they grow as before.
+const TALL = 20, _tall = new WeakMap(), _tb = new THREE.Box3();
+const capTall = (k, h) => Math.min(k, Math.max(1, TALL / (h * (eye || nest.on ? 1 : Math.max(0.05, Math.sin(view.tilt))))));
+const tallOf = g => { let h = _tall.get(g); if (h == null) { h = Math.max(1, _tb.setFromObject(g).max.y / (g.scale.y || 1)); _tall.set(g, h); } return h; };   // (metres, life size; a vessel's group stands at the water)
 function updateMarks() {   // scale with distance from the camera so they stay visible from up high
-  const cp = camera.position, show = view.dist < 22000;
+  const cp = camera.position, show = view.dist < 22000, most = capTall(25, 2.2), mostL = capTall(12, 10);
   for (const { list, mesh } of buoySets) {
     mesh.visible = show && list.length > 0;
     if (!mesh.visible) continue;
-    list.forEach((b, i) => { const s = clamp(Math.hypot(b.x - cp.x, cp.y, b.z - cp.z) / 700, 1, 25); mesh.setMatrixAt(i, m4.makeScale(s, s, s).setPosition(b.x, 0, b.z)); });
+    list.forEach((b, i) => { let s = clamp(Math.hypot(b.x - cp.x, cp.y, b.z - cp.z) / 700, 1, 25); s = Math.min(s, most); mesh.setMatrixAt(i, m4.makeScale(s, s, s).setPosition(b.x, 0, b.z)); });
     mesh.instanceMatrix.needsUpdate = true;
   }
   lightsAshore.forEach((l, i) => { let s = clamp(Math.hypot(l.x - cp.x, cp.y, l.z - cp.z) / 1500, 1, 12);
     if (s < 2.5 && LIGHTHOUSES.some(L => Math.hypot(L.x - l.x, L.z - l.z) < 40)) s = 0;   // (v1248: near a lighthouse modelled in its town, landmarks3d.js, the plain tower steps aside; far off it still marks the light)
-    towers.setMatrixAt(i, m4.makeScale(s, s, s).setPosition(l.x, l.y, l.z)); });
+    s = Math.min(s, mostL); towers.setMatrixAt(i, m4.makeScale(s, s, s).setPosition(l.x, l.y, l.z)); });
   towers.instanceMatrix.needsUpdate = true;
 }
 
@@ -1959,9 +1964,10 @@ function updateWeather(dt, t) {
 const FLEET_N = params.get('fleet') === '1' ? 40 : 0, BOAT_KN = 5, NMm = 1852;
 // drawn bigger the farther off, as the buoys are; a big boat needs less of it, so a windjammer stays
 // bigger than a daysailer at any range without becoming an island from the heights (v905)
-// (v1353, reported from the helicopter: masts hundreds of feet tall over the hills) only from the map's height: with your eye
-// down among them (on foot, in the helicopter or a drone, on the London Eye) every vessel is life size, near or far
-const boatScale = (boat, d) => eye ? 1 : Math.max(1.6, clamp(d / 250, 1.6, 90) * Math.sqrt(8 / boat.L));
+// (v1353, reported from the helicopter and from the tilted map: masts hundreds of metres tall over the hills) with your eye down
+// among them (on foot, in the helicopter or a drone, on the London Eye) every vessel is life size, near or far; from the map,
+// capTall (above) keeps them low as it tilts, and they grow only toward straight down, where height can't show
+const boatScale = (boat, d) => eye ? 1 : capTall(Math.max(1.6, clamp(d / 250, 1.6, 90) * Math.sqrt(8 / boat.L)), tallOf(boat.group));
 const isWater = (x, z) => heightAt(lonOf(x), latOf(z)) <= 0.3;
 // water there or within ~400 m (the gulls keep to it: v1119)
 const nearWater = (x, z) => isWater(x, z) || [0, 1, 2, 3, 4, 5, 6, 7].some(k => isWater(x + 400 * Math.cos(k * 0.785), z + 400 * Math.sin(k * 0.785)));
@@ -3522,7 +3528,7 @@ function updateTraffic() {
     v.group.position.set(v.x, 0, v.z); v.group.rotation.y = -v.h * DEG;
     for (const w of v.group.userData.wake) w.visible = false;   // (her wake is in the water: updateWakes)
     // drawn a little bigger from far off, as the sailboats are (less: she's big already)
-    v.group.scale.setScalar(eye || (nest.on && nest.v === v) ? 1 : Math.max(1, Math.min(v.kind === 'cruise' ? 3 : 8, Math.hypot(p.x - cp.x, cp.y, p.z - cp.z) / 250 * Math.sqrt(8 / v.L) * 0.6)));
+    v.group.scale.setScalar(eye || (nest.on && nest.v === v) ? 1 : capTall(Math.max(1, Math.min(v.kind === 'cruise' ? 3 : 8, Math.hypot(p.x - cp.x, cp.y, p.z - cp.z) / 250 * Math.sqrt(8 / v.L) * 0.6)), tallOf(v.group)));
     v.label = v.kind === 'ferry' ? `${v.F.says || 'Ferry'} ${st.moving ? 'to ' + st.bound : 'at ' + st.at}` : `${v.V.name[0].toUpperCase() + v.V.name.slice(1)}, ${st.doing}`;
     if (v.kind === 'cruise' && v.on) anyCruise = true;
   }
@@ -3964,7 +3970,7 @@ function updateLive(dt) {
       v.group.scale.setScalar(aboard || (nest.on && d < 1500) ? 1 : boatScale(v.boat, d));
     } else {
       for (const w of v.group.userData.wake || []) w.visible = false;   // (her wake is in the water: updateWakes)
-      v.group.scale.setScalar(aboard || eye ? 1 : Math.max(1, Math.min(v.L > 100 ? 3 : 8, d / 250 * Math.sqrt(8 / v.L) * 0.6)));
+      v.group.scale.setScalar(aboard || eye ? 1 : capTall(Math.max(1, Math.min(v.L > 100 ? 3 : 8, d / 250 * Math.sqrt(8 / v.L) * 0.6)), tallOf(v.group)));
     }
   }
 }
@@ -4463,7 +4469,7 @@ const knTxt = kn => `${kn.toFixed(kn < 10 ? 1 : 0)} kn`;
 const agoMin = t => Math.round((Date.now() - t) / 60e3);
 function updateBuoyF() {
   if (!buoyF) return;
-  buoyF.g.scale.setScalar(clamp(view.dist / 400, 1, 80));
+  buoyF.g.scale.setScalar(capTall(clamp(view.dist / 400, 1, 80), 6));
   const R = buoyFeed.reading, top = topCurrent(R), deep = strongest(R), L = view.dist * 0.15;
   buoyF.tips = [];
   const draw = (line, c, y) => {
@@ -4551,7 +4557,7 @@ tide?.start();
 const ft1 = v => `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)} ft`;
 function updateGauge() {
   if (!gauge) return;
-  gauge.g.scale.setScalar(clamp(view.dist / 400, 1, 80));
+  gauge.g.scale.setScalar(capTall(clamp(view.dist / 400, 1, 80), 7));
   gauge.g.position.y = Math.max(heightAt(GAUGE.lon, GAUGE.lat), 0);
 }
 // "above"/"below predicted", or "as predicted" within a couple of inches
@@ -5633,7 +5639,8 @@ const meDot = (() => {
   };
 })();
 function updateLiveMarks() {
-  const flash = performance.now() < flashUntil, far = !nest.on && view.dist > 4000;
+  const flash = performance.now() < flashUntil, far = !nest.on && view.dist > 4000,
+    farV = far || (!nest.on && !eye && view.dist > 2000);   // (vessels' dots from closer in: v1353, now they aren't drawn big there)
   marksEl.classList.toggle('flash', flash);
   // the chart's zoom level for this view (app.js _bay3dZoomOf): 14 or closer, dots instead of rings (v1027); with
   // LIVE_RINGS off (v1034), dots at every height
@@ -5642,9 +5649,12 @@ function updateLiveMarks() {
   if (live.length && !flashedOnce) { flashedOnce = true; flashLive(6000, false); } else if (!liveFeed.on) flashedOnce = false;   // (again each time Live comes on)
   const W = sceneEl.clientWidth, H = sceneEl.clientHeight;
   let n = 0;
-  if (far || flash) for (const v of live) {
-    if (!v.on || (nest.on && nest.v === v)) continue;
-    v3.set(v.x, v.ashore ? Math.max(0, heightAt(v.A.lon, v.A.lat)) : 2, v.z);
+  // (v1353) your own boat and the timetable's ferries too, now that they're near life size on a tilted map
+  const plain = farV ? [...traffic, own].filter(v => v.kind ? v.on : v.boat.group.visible) : [];
+  if (farV || flash) for (const v of plain.length ? [...live, ...plain] : live) {
+    const ais = v.kind === 'ais';
+    if ((v !== own && !v.on) || (nest.on && nest.v === v)) continue;
+    v3.set(v.x, ais && v.ashore ? Math.max(0, heightAt(v.A.lon, v.A.lat)) : 2, v.z);
     // close enough to see her plainly: just the boat, no ring, even on ✨ Find (v1024, requested: "When we zoom in
     // past a certain level we should just see the boat, and not the blue circle")
     if (v3.distanceTo(camera.position) < RING_NEAR) continue;
@@ -5654,8 +5664,8 @@ function updateLiveMarks() {
     if (!el) { el = document.createElement('i'); marksEl.appendChild(el); markPool[n] = el; el.addEventListener('click', () => el._v && isLive(el._v) && toggleCard(el._v)); }
     // underway, a flashing blue ring (v1021; a brighter green from v1013): making 0.5 kn or more, and not
     // reporting herself at anchor or moored
-    const uw = !v.ashore && (v.A.sog ?? 0) >= 0.5 && v.A.status !== 1 && v.A.status !== 5;
-    el._v = v; el.className = (follow === v ? 'fol' : '') + (uw ? ' uw' : '');
+    const uw = ais ? !v.ashore && (v.A.sog ?? 0) >= 0.5 && v.A.status !== 1 && v.A.status !== 5 : v === own ? !!own.wakeOn : !!v.st?.moving;
+    el._v = v; el.className = (follow === v || v === own ? 'fol' : '') + (uw ? ' uw' : ''); el.style.background = '';   // (no train's colour left on it)
     el.style.left = (p.x + 1) / 2 * W + 'px'; el.style.top = (1 - p.y) / 2 * H + 'px'; el.hidden = false;
     n++;
   }
