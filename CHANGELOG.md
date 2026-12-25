@@ -1,5 +1,15 @@
 # Changelog
 
+## v1363 — San Francisco: its houses look like San Francisco's, "mowing the lawn" (Ted's Birdseye only)
+
+- Asked: "systematically fly a drone up the middle of one street, and back on the street parallel to it, and work your way across the
+  entire grid. As you go, note improvements you can make to make the city that much more realistic."
+- The houses were drawn as Maine's, in clapboard with cottage windows and shingled roofs. Now each of 48,615 buildings knows which of
+  its walls is on a street, on a yard or against its neighbour (`w` in `www/data/buildings/sf-*.json`, from `design/sf/house_walls.py`):
+  garages, entrances, bay windows that stand out and a cornice on the street, plain windows behind, a blank wall where the next house
+  touches, tar roofs behind a parapet. Glass towers are glass. Row houses and office blocks lose pitched roofs they never had.
+- `www/js/terrain3d.js`: wallMat's vHouse 20 and up, and sfWall.
+
 ## v1362 — Boston: the State House, the Custom House Tower and the USS Constitution (Ted's Birdseye only)
 
 - Boston's landmarks, till now plain blocks, the Constitution among them as an apartment house (`www/js/bostonlandmarks3d.js`).

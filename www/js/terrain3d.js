@@ -769,11 +769,51 @@ function wallMat() {
     // them (picked by the wall colour, so all of a house or none), black-green, black or deep blue; and every building
     // stands on a band of grey granite a couple of feet high
     sh.vertexShader = 'attribute float house;\nvarying float vHouse;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vHouse = house;');
-    sh.fragmentShader = `uniform float townNight;\nuniform sampler2D shutTex;\nvarying float vHouse;
+    sh.fragmentShader = `float sfGlass = -1.0;
+uniform float townNight;\nuniform sampler2D shutTex;\nvarying float vHouse;
     // (v1350) how much of a dot w wide, at x, is taken up by the stripe a..b of every unit: a window smaller than a dot greys it, where step() made it all black or none ("like I'm looking through a screen door")
     float stripeTo(float x, float a, float b) { return floor(x) * (b - a) + clamp(fract(x) - a, 0.0, b - a); }
     float stripe(float x, float a, float b, float w) { w = max(w, 0.004); return clamp((stripeTo(x + w * 0.5, a, b) - stripeTo(x - w * 0.5, a, b)) / w, 0.0, 1.0); }\n` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      if (vHouse > 7.5) {   // (v1318) London: 8 masonry (stock brick, stone or stucco by its colour) with sash windows, 9 a glass curtain wall
+      if (vHouse > 19.5) {   // (v1363) San Francisco: 20 + its floors, + 50 a wall on the street, + 100 a blank one, + 150 a bay window's face
+        float hs = vHouse - 20.0, kind = floor((hs + 0.5) / 50.0), fl = floor(hs - kind * 50.0 + 0.5);
+        vec2 uv = vMapUv, w = fract(uv), fw = fwidth(uv); float fx = clamp(fw.x, 0.004, 0.5), fy = clamp(fw.y, 0.004, 0.5), near = 1.0 - smoothstep(0.05, 0.16, max(fx, fy));
+        float hb = fract(sin(dot(vColor.rgb, vec3(12.9, 78.2, 37.7))) * 43758.5453), hw = fract(sin(dot(floor(uv), vec2(12.99, 78.23)) + hb * 40.0) * 43758.55);
+        float wood = step(0.55, hb) * step(fl, 4.5), up = step(1.0, uv.y) * step(uv.y, fl - 0.02);
+        vec3 base = vColor.rgb, trim = hb > 0.8 ? vec3(0.8, 0.77, 0.68) : hb > 0.35 ? vec3(0.78, 0.78, 0.75) : base * 0.62, c = base;
+        c *= 1.0 - 0.14 * wood * near * step(fract(uv.y * 22.0), 0.16);   // (wood siding on nearly half; the rest smooth stucco)
+        c *= 0.97 + 0.06 * fract(sin(dot(floor(uv * vec2(5.0, 4.0)), vec2(7.1, 3.7))) * 917.3) * near;
+        float glass = 0.0, cas = 0.0, bar = 0.0; vec3 gl = mix(vec3(0.05, 0.06, 0.07), vec3(0.17, 0.22, 0.27), clamp(w.y * 1.3 - 0.35, 0.0, 1.0)) * (0.55 + 0.9 * hw); if (hw > 0.72) gl = mix(gl, vec3(0.5, 0.48, 0.42), 0.55 * step(0.5, w.y));   // (the sky in the glass; now and then a blind half down)
+        if (kind < 0.5) {   // the yard side: a plain window to a bay
+          glass = stripe(uv.x, 0.34, 0.66, fx) * stripe(uv.y, 0.3, 0.74, fy); cas = stripe(uv.x, 0.31, 0.69, fx) * stripe(uv.y, 0.26, 0.78, fy); bar = step(abs(w.y - 0.52), 0.016);
+          glass *= step(0.0, uv.y) * step(uv.y, fl); cas *= step(0.0, uv.y) * step(uv.y, fl);
+        } else if (kind < 1.5) {   // the street: a garage and an entrance by turns, windows over them, a cornice
+          float gar = 1.0 - step(0.5, mod(floor(uv.x), 2.0));
+          if (uv.y < 1.0) {
+            if (gar > 0.5) {   // the garage door, panelled
+              float dr = stripe(uv.x, 0.12, 0.88, fx) * step(0.0, uv.y) * (1.0 - smoothstep(0.76 - fy, 0.76 + fy, uv.y)); vec3 dc = hw > 0.66 ? vec3(0.72, 0.71, 0.67) : hw > 0.33 ? vec3(0.16, 0.09, 0.05) : base * 0.55;
+              dc *= 1.0 - 0.3 * near * max(step(fract(uv.y * 5.3), 0.09), step(fract((uv.x - 0.12) * 5.26), 0.05));
+              c = mix(c, trim, stripe(uv.x, 0.08, 0.92, fx) * step(0.0, uv.y) * (1.0 - smoothstep(0.8 - fy, 0.8 + fy, uv.y))); c = mix(c, dc, dr);
+            } else {   // the way in: a dark recess, its door at the back of it, a small window beside
+              float inn = stripe(uv.x, 0.3, 0.66, fx) * step(0.0, uv.y) * (1.0 - smoothstep(0.82 - fy, 0.82 + fy, uv.y)), door = stripe(uv.x, 0.38, 0.58, fx) * step(uv.y, 0.72) * step(0.12, uv.y);
+              c = mix(c, trim, stripe(uv.x, 0.25, 0.71, fx) * step(0.0, uv.y) * (1.0 - smoothstep(0.88 - fy, 0.88 + fy, uv.y)));
+              c = mix(c, base * 0.16, inn); c = mix(c, hw > 0.5 ? vec3(0.12, 0.05, 0.03) : vec3(0.05, 0.07, 0.09), door * near);
+              c = mix(c, vec3(0.42, 0.4, 0.37), inn * step(uv.y, 0.12));   // (its steps)
+            }
+          } else { glass = up * stripe(uv.x, 0.24, 0.76, fx) * stripe(uv.y, 0.24, 0.78, fy); cas = up * stripe(uv.x, 0.19, 0.81, fx) * stripe(uv.y, 0.18, 0.86, fy); bar = max(step(abs(w.x - 0.5), 0.022), step(abs(w.y - 0.56), 0.014)); }
+        } else if (kind > 2.5) {   // a bay window's face
+          glass = up * stripe(uv.x, 0.14, 0.86, fx) * stripe(uv.y, 0.22, 0.8, fy); cas = up * stripe(uv.x, 0.03, 0.97, fx) * stripe(uv.y, 0.17, 0.87, fy); bar = step(abs(w.y - 0.56), 0.014);
+          c = mix(c, base * 0.86, up * stripe(uv.y, 0.02, 0.13, fy) * stripe(uv.x, 0.12, 0.88, fx));   // (the panel under the sill)
+        } else c *= 0.93;
+        c = mix(c, trim, cas); c = mix(c, mix(gl, trim * 0.9, bar * near), glass);
+        if (kind > 0.5 && (kind < 1.5 || kind > 2.5)) {
+          c = mix(c, trim, stripe(uv.y, 0.95, 1.03, fy) * step(0.5, uv.y) * step(uv.y, 1.5) * step(1.5, fl) * 0.85);   // the belt over the garage
+          float t = uv.y - fl; c = mix(c, trim, smoothstep(-0.13 - fy, -0.13 + fy, t)); c = mix(c, trim * 0.45, step(-0.13, t) * step(t, -0.075) * mix(0.5, step(0.45, fract(uv.x * 9.0)), near));   // the cornice, its brackets' shadows under it
+        }
+        c *= 0.8 + 0.2 * smoothstep(-0.3, 0.35, uv.y);   // (dirt and shade at its foot)
+        if (uv.y < 0.0) c = mix(c, vec3(0.3, 0.29, 0.27), 0.7);
+        sfGlass = glass * (1.0 - bar * near);
+        diffuseColor.rgb = c / max(vColor.rgb, vec3(0.03));
+      } else if (vHouse > 7.5) {   // (v1318) London: 8 masonry (stock brick, stone or stucco by its colour) with sash windows, 9 a glass curtain wall
         vec2 uv = vMapUv, w = fract(uv), cell = floor(uv), fw = fwidth(uv); float near = 1.0 - smoothstep(0.25, 0.6, max(fw.x, fw.y));
         float hb = fract(sin(dot(vColor.rgb, vec3(12.9, 78.2, 37.7))) * 43758.5453), hw = fract(sin(dot(cell, vec2(12.99, 78.23)) + hb * 40.0) * 43758.55);
         vec3 c = vColor.rgb;
@@ -854,6 +894,7 @@ function wallMat() {
         float fnd = (1.0 - smoothstep(0.17, 0.2, vMapUv.y)) * step(vHouse, 1.5) + (1.0 - step(0.0, vMapUv.y)) * step(1.5, vHouse);   // (a brick block's shopfront comes down to the sidewalk)
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.2, 0.19) / max(vColor.rgb, vec3(0.05)), fnd); }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       if ((vHouse > 2.5 && vHouse < 5.5) || (vHouse > 6.5 && vHouse < 7.5)) totalEmissiveRadiance *= 0.0;
+      if (sfGlass > -0.5) totalEmissiveRadiance = emissive * sfGlass;
       { float h = fract(sin(dot(floor(vEmissiveMapUv) + vColor.rg * 97.0 + vColor.b * 31.0, vec2(12.9898, 78.233))) * 43758.5453);
         totalEmissiveRadiance *= townNight * step(0.5, h) * (0.7 + 1.2 * h); }`);
   };
@@ -868,7 +909,7 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
   let wall = soup(true), roof = soup(), chim = soup();
   // (v1274) a landmark with userData.ownBody: its body drawn as the others are, but into meshes of its own, handed to it
   // (ownBody(meshes)), so it can hide them (a library you've walked into: its walls out of the way of its windows)
-  const LDN = /, London$/.test(T.name);
+  const LDN = /, London$/.test(T.name), SF = REGION3D === 'sf-bay' && T.buildings.some(b => b.w), SHEDS = /Presidio|piers|Mission Bay/i.test(T.name);
   const town = { wall, roof, chim }, LIST = T.buildings.slice(), lmByName = new Map(); let owning = null;   // (lmByName, v1293: for b.wb)
   function* meshesOf(Gs, into, parts = false) {
     const out = [];
@@ -918,7 +959,27 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
     const L = Math.hypot(bx - ax, bz - az), u1 = L / bay, v0 = (y0 - g) / storey, v1 = (y1 - g) / storey;
     quad(wall, [ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], [0, v0], [u1, v0], [u1, v1], [0, v1], col);
   }
-  let built = 0;
+  // (v1363) San Francisco's walls (b.w, a letter a side: design/sf/house_walls.py): the street's in units of a garage's or
+  // a doorway's width, with bay windows standing out over the garages; the yard's plain; a neighbour's blank
+  const FLAT_UV = [0.06, 0.06];   // (a spot of ROOF_TEX with nothing on it: a tar roof, not shingles)
+  function sfWall(ax, az, bx, bz, y0, y1, g, col, k, fl, up, h) {
+    const L = Math.hypot(bx - ax, bz - az), v = y => (y - g) / storey; if (L < 0.02) return;
+    if (k === '1' && L < 3) k = '0';
+    const n = k === '1' ? Math.max(1, Math.round(L / 3.8)) : 0, o = n && n % 2 === 0 && h > 0.5 ? 1 : 0, u1 = n || L / BAY_M, hv = 20 + fl;
+    curHouse = hv + (k === '1' ? 50 : k === '2' || (k === '0' && L < 2) ? 100 : 0);
+    quad(wall, [ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], [o, v(y0)], [o + u1, v(y0)], [o + u1, v(y1)], [o, v(y1)], col);
+    if (!n || !up || fl < 2) return;
+    const ux = (bx - ax) / L, uz = (bz - az) / L, nx = -uz * SIDE, nz = ux * SIDE, U = L / n, D = 0.85, yb = g + storey * 0.98, at = (a, d) => [ax + ux * a + nx * d, az + uz * a + nz * d];
+    for (let i = 0; i < n; i++) {
+      if ((i + o) % 2) continue;
+      const a = i * U, Q = [at(a + U * 0.1, 0), at(a + U * 0.28, D), at(a + U * 0.72, D), at(a + U * 0.9, 0)];
+      curHouse = hv + 150;
+      for (let j = 0; j < 3; j++) { const [p, q] = [Q[j], Q[j + 1]]; quad(wall, [p[0], yb, p[1]], [q[0], yb, q[1]], [q[0], y1, q[1]], [p[0], y1, p[1]], [i, v(yb)], [i + 1, v(yb)], [i + 1, v(y1)], [i, v(y1)], col); }
+      curHouse = hv + 100; quad(wall, [Q[3][0], yb, Q[3][1]], [Q[2][0], yb, Q[2][1]], [Q[1][0], yb, Q[1][1]], [Q[0][0], yb, Q[0][1]], [0, 0.2], [1, 0.2], [1, 0.2], [0, 0.2], col);   // its underside
+      quad(roof, ...Q.map(q => [q[0], y1 - 0.02, q[1]]).reverse(), FLAT_UV, FLAT_UV, FLAT_UV, FLAT_UV, col);
+    }
+  }
+  let built = 0, SIDE = 1;
   for (let b of LIST) {
     yield* ownDone(); if (++built % 8 === 0) yield;
     // (v1293) b.wb: a block that's part of a landmark you can go inside (Southwest Harbor library's wing): built on its own,
@@ -927,16 +988,17 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
     else if (b.wb) { LIST.push({ wbOf: b }); continue; }
     if (b.ownOf) { owning = b.lg; wall = soup(true); roof = soup(); chim = soup(); b = b.ownOf; }
     else if (b.lm) { const lg = buildLandmark(b, wx, wz); if (lg) { group.add(lg); if (b.n) lmByName.set(b.n, lg); if (lg.userData.ownBody) { LIST.push({ ownOf: b, lg }); continue; } if (!lg.userData.keepBody) continue; } }   // (a steeple keeps its church's body: v1248)   // (v1205) modelled by hand: landmarks3d.js
-    const g = b.g ?? 2.5, foot = b.mh ? g + b.mh : g - 3, eave = g + b.e, ridge = g + b.r;
+    const g = b.g ?? 2.5, foot = b.mh ? g + b.mh : g - 3; let eave = g + b.e, ridge = g + b.r;
     const wc = lin(b.wc, 1.12), rc = lin(b.rc, 1.08);
     let P = b.p.map(([lo, la]) => [wx(lo), wz(la)]);
     // make the ring wind so the outside is on the right of each edge (signed area in x/z)
     let A = 0; for (let i = 0; i < P.length; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % P.length]; A += x1 * z2 - x2 * z1; }
     bay = b.cw ? BAY_M * 3.2 : Math.abs(A) / 2 > 350 ? BAY_M * 2 : BAY_M;   // (cw: a curtain wall, big panes on tall floors: an airport's terminals, v1111)
     storey = b.cw ? STOREY_M * 1.7 : STOREY_M;
-    if (LDN || b.tw) { const H = Math.max(b.e, 2.5); bay = b.cw ? 3 : 2.8; storey = H / Math.max(1, Math.round(H / (b.cw ? 3.9 : 3.2))); }   // (whole floors to its eave)
+    const glassy = SF && b.cw && !b.lm;   // (v1363: San Francisco's glass towers, as London's)
+    if (LDN || b.tw || glassy) { const H = Math.max(b.e, 2.5); bay = b.cw ? 3 : 2.8; storey = H / Math.max(1, Math.round(H / (b.cw ? 3.9 : 3.2))); }   // (whole floors to its eave)
     curHouse = b.bp || b.nw ? 7 : b.sh === 2 ? 6 : b.sh === 3 ? 5.25 : b.sh ? 5 : b.cb ? 4 : b.gr ? 3 : b.bk ? 2 : !b.cw && !b.lm && Math.abs(A) / 2 < 260 && b.e < 9 ? 1 : 0;
-    if ((LDN || b.tw) && !b.nw) curHouse = b.cw ? 9 : 8;   // (v1318: wallMat's London walls; b.tw, v1352: New York's towers, design/nyc/tower_walls.py)
+    if ((LDN || b.tw || glassy) && !b.nw) curHouse = b.cw ? 9 : 8;   // (v1318: wallMat's London walls; b.tw, v1352: New York's towers, design/nyc/tower_walls.py)
     if (b.bp) { bay = BAY_M * 1.25; storey = STOREY_M * 1.2; }   // (v1297, b.bp: plain brick, its own colour, no windows of the texture's: a landmark draws the real ones, Bernard's 1922 library)
     if (b.bk) {   // (v1256) brick, red-brown, a little different block to block; taller floors, wider bays
       const h = Math.abs(Math.sin(P[0][0] * 7.13 + P[0][1] * 3.71) * 43758.5453) % 1;
@@ -945,6 +1007,14 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
     }
     if (b.lm === 'steeple') { bay = BAY_M * 1.5; storey = Math.max(STOREY_M, b.e * 0.92); }   // (v1248) a meeting house: one tall window to a bay, floor to eaves
     if (A < 0) P = P.reverse();
+    const sf = SF && b.w && !b.cw && !b.lm && !b.bp ? (A < 0 ? [...b.w.slice(0, -1)].reverse().join('') + b.w.slice(-1) : b.w) : null, sfA = Math.abs(A) / 2; let form = b.s, sfFl = 0, sfH = 0;
+    if (sf) {
+      sfH = Math.abs(Math.sin(P[0][0] * 12.9898 + P[0][1] * 78.233) * 43758.5453) % 1;
+      if (form === 'gable' && !SHEDS && (b.e > 9.5 || sfA > 260 || sfA < 45 || sf.includes('2'))) { form = 'flat'; eave = ridge = g + (b.e + b.r) / 2; }   // (a row house's or a block's roof is flat behind its cornice)
+      sfFl = Math.max(1, Math.min(48, Math.round((eave - g) / (form === 'gable' && sfA > 900 || SHEDS && sfA > 2500 ? 6.5 : 3.1))));   // (a pier's shed: tall floors)
+      storey = Math.max(eave - g, 2.2) / sfFl;
+      let a2 = 0; for (let i = 0; i < P.length; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % P.length]; a2 += x1 * z2 - x2 * z1; } SIDE = a2 > 0 ? -1 : 1;
+    }
     // (v1318, London, asked: "the more realistic the buildings look the better") a building's part as OpenStreetMap has it:
     // its underside where it starts above the ground (mh: a walkway, a clock's stage), and its top a single slope (z, the
     // top at each corner: the Shard's faces), a point ('pyr') or a dome, from the eave up to the ridge
@@ -964,7 +1034,7 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
       } else cap(i => Z ? Z[i] : ridge);
       continue;
     }
-    if (b.s === 'gable') {
+    if (form === 'gable') {
       // the footprint's minimum-area rectangle; ridge along its long side
       let best = null;
       for (let i = 0; i < P.length; i++) {
@@ -980,10 +1050,10 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
       let ar = 0; for (let i = 0; i < 4; i++) { const [x1, z1] = k[i], [x2, z2] = k[(i + 1) % 4]; ar += x1 * z2 - x2 * z1; }
       if (ar < 0) k.reverse();
       const hv = curHouse, endHv = (b.nwe || b.nwa) && hv === 6 ? 5 : hv, sideHv = b.nwa && hv === 6 ? 5 : hv;   // (v1290, b.nwa: none on its sides either)   // (v1289, b.nwe: no windows of the texture's on its ends; a landmark draws the real ones: Southwest Harbor library's wing)
-      for (let i = 0; i < 4; i++) { const short = Math.abs(Math.hypot(k[(i + 1) % 4][0] - k[i][0], k[(i + 1) % 4][1] - k[i][1]) - (c1 - c0)) < 0.01; curHouse = short ? endHv : sideHv; wallStrip(k[i][0], k[i][1], k[(i + 1) % 4][0], k[(i + 1) % 4][1], foot, eave, g, wc); }
-      curHouse = endHv;
+      for (let i = 0; i < 4; i++) { const short = Math.abs(Math.hypot(k[(i + 1) % 4][0] - k[i][0], k[(i + 1) % 4][1] - k[i][1]) - (c1 - c0)) < 0.01; if (sf) { const m = [(k[i][0] + k[(i + 1) % 4][0]) / 2, (k[i][1] + k[(i + 1) % 4][1]) / 2]; let bj = 0, bd = 1e9; for (let j = 0; j < P.length; j++) { const q = P[(j + 1) % P.length], d = Math.hypot((P[j][0] + q[0]) / 2 - m[0], (P[j][1] + q[1]) / 2 - m[1]) - 0.3 * Math.hypot(q[0] - P[j][0], q[1] - P[j][1]); if (d < bd) { bd = d; bj = j; } } sfWall(k[i][0], k[i][1], k[(i + 1) % 4][0], k[(i + 1) % 4][1], foot, eave, g, wc, sf[bj], sfFl, false, sfH); continue; } curHouse = short ? endHv : sideHv; wallStrip(k[i][0], k[i][1], k[(i + 1) % 4][0], k[(i + 1) % 4][1], foot, eave, g, wc); }
+      curHouse = sf ? 120 + sfFl : endHv;
       // gable ends: triangles on the two short sides
-      const half = (c1 - c0) / 2, cm = (c0 + c1) / 2, rise = ridge - eave, vE = (eave - g) / STOREY_M, vR = (ridge - g) / STOREY_M;
+      const half = (c1 - c0) / 2, cm = (c0 + c1) / 2, rise = ridge - eave, vE = (eave - g) / (sf ? storey : STOREY_M), vR = (ridge - g) / (sf ? storey : STOREY_M);
       for (const a of [a0, a1]) {
         const p = at(a, c0), q = at(a, c1), m = at(a, cm), out = a === a0 ? -1 : 1;
         const [P1, P2] = (out > 0) === (ar >= 0) ? [p, q] : [q, p];
@@ -1045,7 +1115,8 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
         if (hip) hip.eave = Math.max(eave, ridge - (hip.c1 - hip.c0) / 2 * 0.9);
       }
       const eaveW = hip ? hip.eave : eave;
-      for (let i = 0; i < P.length; i++) wallStrip(P[i][0], P[i][1], P[(i + 1) % P.length][0], P[(i + 1) % P.length][1], foot, LDN && !b.nw && b.e > 6 ? eaveW + 0.9 : eaveW, g, wc);   // (v1318: London's parapets, the roof behind them)
+      if (sf) for (let i = 0; i < P.length; i++) { const q = P[(i + 1) % P.length]; sfWall(P[i][0], P[i][1], q[0], q[1], foot, eave + 0.4, g, wc, sf[i], sfFl, sfA < 700 && sfFl < 7, sfH); }   // (0.4: its parapet)
+      else for (let i = 0; i < P.length; i++) wallStrip(P[i][0], P[i][1], P[(i + 1) % P.length][0], P[(i + 1) % P.length][1], foot, LDN && !b.nw && b.e > 6 ? eaveW + 0.9 : eaveW, g, wc);   // (v1318: London's parapets, the roof behind them)
       if (LDN && !b.nw && b.e > 12 && Math.abs(A) / 2 > 260) {   // (v1318) its lift and plant rooms, on a flat roof with the room (their corners all inside it)
         const inP = (x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
         let ux = 1, uz = 0, bl = 0, cx = 0, cz = 0; P.forEach(([x, z], i) => { const [x2, z2] = P[(i + 1) % P.length], L = Math.hypot(x2 - x, z2 - z); cx += x / P.length; cz += z / P.length; if (L > bl) { bl = L; ux = (x2 - x) / L; uz = (z2 - z) / L; } });
@@ -1084,7 +1155,7 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
       }
       const contour = P.map(([x, z]) => new THREE.Vector2(x, z));
       for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(contour, [])) {
-        const t = [P[i], P[j], P[k]].map(([x, z]) => [x, eave, z]), uv = [P[i], P[j], P[k]].map(([x, z]) => [x / SHINGLE_M, z / SHINGLE_M]);
+        const t = [P[i], P[j], P[k]].map(([x, z]) => [x, eave, z]), uv = [P[i], P[j], P[k]].map(([x, z]) => sf ? FLAT_UV : [x / SHINGLE_M, z / SHINGLE_M]);
         tri(roof, t[0], t[1], t[2], uv[0], uv[1], uv[2], rc); tri(roof, t[2], t[1], t[0], uv[2], uv[1], uv[0], rc);
       }
     }
