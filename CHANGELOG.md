@@ -1,5 +1,14 @@
 # Changelog
 
+## v1362 — Boston: the State House, the Custom House Tower and the USS Constitution (Ted's Birdseye only)
+
+- Boston's landmarks, till now plain blocks, the Constitution among them as an apartment house (`www/js/bostonlandmarks3d.js`).
+- The State House: Bulfinch's brick front with its columns and gilt dome, the white wings, the yellow-brick annex behind.
+- The Custom House Tower: the old Greek temple at its foot, the loggia, the four clocks, the copper balcony and the pyramid.
+- The Constitution at her pier, her yards crossed and no sails set, on her own outline and heading.
+- Outlines are OpenStreetMap's, heights published, off the lidar or scaled from photographs; the file's head says which. Run
+  `design/boston/tag_landmarks.py` after rebuilding Boston's buildings.
+
 ## v1360 — New York: a fourth helicopter, up the middle of Manhattan and over Central Park (Ted's Birdseye only)
 
 - The green one, "Up Manhattan to Central Park": the Brooklyn Bridge, City Hall, SoHo, Washington Square, the Flatiron, past the Empire
