@@ -1462,10 +1462,23 @@ async function townStreets(t, T) {
           for (let dx = -R; dx <= R; dx += 2) for (let dz = -R; dz <= R; dz += 2) if (dx * dx + dz * dz <= R * R) C.add(`${Math.floor((x + dx) / 4)},${Math.floor((z + dz) / 4)}`); } } }
     roadCells.push(C); treesDirty = true;
   }
+  if (data.style === 'sf' && !t.sfCells) {   // (v1364) the same for San Francisco, a slice at a time: the photo's trees kept off the streets, which have their own
+    const C = await sliced((function* () { const C = new Set(); let n = 0;
+      for (const r of data.ways) { if (++n % 20 === 0) yield; const R = r.w / 2 + (r.c === 'ser' ? 0.5 : 3.5), P = r.p.map(([lo, la]) => [wx(lo), wz(la)]);
+        for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L, nz = (bx - ax) / L;
+          for (let u = 0; u <= L; u += 3) for (let o = -R; o <= R; o += 3) C.add(`${Math.floor((ax + (bx - ax) * u / L + nx * o) / 4)},${Math.floor((az + (bz - az) * u / L + nz * o) / 4)}`); } }
+      return C; })(), () => 1.5e4, () => !!t.group);
+    if (C) { t.sfCells = true; roadCells.push(C); treesDirty = true; } if (!t.group || t.state !== 'ready') return;
+  }
   const group = t.group, made = await sliced(makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn }), () => 1e4 + Math.hypot(t.x - view.x, t.z - view.z), () => t.group === group);   // (after the buildings)
   if (made && t.group === group) await warm(made.group);
   if (!made) return; if (t.group !== group) { disposeGroup(made.group); return; }
   t.streets = made.group; t.streets.visible = streetsShown(t); t.group.add(t.streets);
+  if (data.style === 'sf') {   // (v1364) San Francisco's street trees and parked cars
+    const { sfStreetsJob } = await import('./sfstreets3d.js'); if (t.group !== group) return;
+    const extra = await sliced(sfStreetsJob({ data, W: made.W, yAt: made.yAt, wx, wz }), () => 2e4 + Math.hypot(t.x - view.x, t.z - view.z), () => t.group === group);
+    if (extra && t.group === group) made.group.add(extra);
+  }
 }
 // (v1194, reported riding a bus: "in cab view sometimes the bus is on the sidewalk or on the wrong side of the street"):
 // a bus's GPS is good to 10-20 m, and she was drawn where it put her, so across the double yellow or on the pavement.
@@ -1905,6 +1918,10 @@ const water = new Water(new THREE.PlaneGeometry(400000, 400000), {
 water.rotation.x = -Math.PI / 2; water.material.uniforms.size.value = 6;
 water.material.fragmentShader = water.material.fragmentShader.replace('float rf0 = 0.3;', 'float rf0 = 0.06;').replace('reflectionSample * 0.9 +', 'reflectionSample * 0.84 +');   // (v1168: a little more of the sky on it, 0.04 and 0.78 before)
 water.material.needsUpdate = true;
+if (REGION3D === 'sf-bay') {   // (v1364) San Francisco's streets, their trees and parked cars aren't drawn in the sea's mirror: none of them stands where it'd show, and it was half the drawing
+  const mirror = water.onBeforeRender;
+  water.onBeforeRender = (...a) => { const off = townList.filter(t => t.streets?.visible); for (const t of off) t.streets.visible = false; mirror(...a); for (const t of off) t.streets.visible = true; };
+}
 scene.add(water);
 // wakes in the water itself (v959, requested: "give Bird's-eye boats the same wake" as the helm view's,
 // wake3d.js), for the nearest dozen boats under way; the old painted foam overlays stay off
