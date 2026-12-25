@@ -45,7 +45,7 @@ export const TOURS = {
       ['Washington Square', -73.9975, 40.7308, 'with its marble arch'], ['the Flatiron Building', -73.9897, 40.7411, 'finished in 1902'],
       ['the Empire State Building', -73.9857, 40.7484, 'opened in 1931', [-73.9892, 40.7460]], ['Bryant Park', -73.9836, 40.7536, 'behind the Public Library'], ['Rockefeller Center', -73.9787, 40.7587, 'built in the Depression'],
       ['Saint Patrick\'s Cathedral', -73.9760, 40.7585, ''], ['Central Park', -73.9731, 40.7672, 'two and a half miles long, and every bit of it laid out by hand', [-73.9742, 40.7635]], ['the Lake', -73.9727, 40.7760, 'with Bow Bridge across it', [-73.9724, 40.7708]],
-      ['the Metropolitan Museum of Art', -73.9632, 40.7794, ''], ['the Reservoir', -73.9625, 40.7856, 'more than a mile and a half around'], ['the Harlem Meer', -73.9522, 40.7965, 'at the top of the park'],
+      ['the Metropolitan Museum of Art', -73.9632, 40.7794, ''], ['the Reservoir', -73.9625, 40.7856, 'more than a mile and a half around'], ['the Harlem Meer', -73.9522, 40.7965, 'at the top of the park', [-73.9573, 40.7925]],
     ] } },
     tours: [
       { id: 'east', name: 'East River Bridges', about: 'Six great bridges, the Midtown skyline, Roosevelt Island, Hell Gate', from: [-74.0215, 40.6966], to: [-73.9180, 40.7870], y: 115, speed: 2 },
