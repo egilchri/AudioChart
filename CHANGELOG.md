@@ -1,5 +1,12 @@
 # Changelog
 
+## Next — London: a fourth helicopter, over the city from Kensington Gardens to the Tower (Ted's Birdseye only)
+
+- A green helicopter flies it to and fro, nearly six miles each way: Kensington Palace, the Serpentine, Wellington Arch, Buckingham
+  Palace, Trafalgar Square, the British Museum, St Paul's and the Tower of London. She keeps about 380 ft above the ground, and at
+  least 35 m over any roof within reach. Click her, or take "Over the city to the Tower" from 🚁 Tours. The course over land is San Francisco's (v1355);
+  its line is `design/london/build_city_course.py`.
+
 ## v1357 — London: three helicopters, the embankments, and Docklands' landmarks (Ted's Birdseye only)
 
 - Asked: "Maybe more helicopters, which would lead to more improvements?" Three are in the air over the Thames at once: the red from
