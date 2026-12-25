@@ -31,9 +31,10 @@ function buildMet(b, wx, wz) {
   const dark = mat([38, 36, 40]), glass = mat([70, 78, 84]), water = mat([120, 160, 180]), spray = mat([235, 240, 245], { transparent: true, opacity: 0.7 });
   // the body: the footprint, extruded to its measured roof
   const P = b.p.map(([lo, la]) => [wx(lo), wz(la)]);
-  const shape = new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z)));
-  const body = new THREE.ExtrudeGeometry(shape, { depth: b.r + 3, bevelEnabled: false }); body.rotateX(-Math.PI / 2); body.translate(0, G - 3, 0);
-  g.add(new THREE.Mesh(body, [roofM, stone]));   // (ExtrudeGeometry's groups: 0 the caps, 1 the sides)
+  // (v1365) its wings, courts and glass roofs are met3d.js's, fetched when it's built; the plain slab only if that fails
+  import('./met3d.js').then(m => { m.metBehind(g, b, wx, wz); g.updateMatrixWorld(true); }).catch(e => { console.warn('[landmark] met', e);
+    const shape = new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z))), body = new THREE.ExtrudeGeometry(shape, { depth: b.r + 3, bevelEnabled: false }); body.rotateX(-Math.PI / 2); body.translate(0, G - 3, 0);
+    g.add(new THREE.Mesh(body, [roofM, stone])); });   // (ExtrudeGeometry's groups: 0 the caps, 1 the sides)
   // the Fifth Avenue front at 82nd Street, facing the avenue (it runs 29° east of north)
   const L = b.front; if (!L) return g;
   const Fe = frame(wx(L[0]), wz(L[1]), 29, G);   // along north-northeast, so out is 119°: toward the avenue
