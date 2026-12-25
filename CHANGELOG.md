@@ -14,6 +14,20 @@
 - Named on the tours but plain blocks till now: the O2 and the Thames Barrier (`londondocks3d.js`). Tate Modern's
   chimney has lost its windows.
 
+## v1355 — San Francisco: a fourth helicopter, over the city from the Bay Bridge to Ocean Beach (Ted's Birdseye only)
+
+- Asked: "Now I want a new helicopter from the Bay bridge area straight back over the city to that beach on the west side."
+- A green helicopter flies it to and fro, 7.5 miles each way: over downtown, past City Hall and Alamo Square, along the Panhandle
+  and Golden Gate Park. Click her, or take "Over the city to Ocean Beach" from 🚁 Tours. She keeps about 390 ft above the ground,
+  higher over the towers, so the hills pass under her; all the helicopters' bars now show height above the ground.
+- Four sights she passes, till now a flat photo: City Hall with its dome, the de Young Museum and its turning copper tower, the
+  Academy of Sciences under its garden, and the Dutch Windmill (`www/js/sfcity3d.js`: OpenStreetMap's outlines, published heights).
+- And the houses under her, which had been a photo laid flat: 28,198 of them in 11 districts, from western SoMa and Civic Center to
+  the Haight, and the Richmond and the Sunset either side of the park. They're from the city's own building map, each at its
+  measured height (2010), roofs in the aerial photo's colours (`design/sf/build_city_houses.py`). Each district is in memory only
+  while you're near it (`near` in `www/data/buildings/index.json`).
+- For the next city: a tour can have a course of its own over land (`courses` in `www/js/tours3d.js`, `design/sf/build_city_course.py`).
+
 ## v1354 — San Francisco: three helicopters in the air, and you choose which to ride (Ted's Birdseye only)
 
 - Asked: "Can we have 2 or 3 helicopters simultaneously, so we can visually choose which one to hitch a ride on?" A red, a blue and
