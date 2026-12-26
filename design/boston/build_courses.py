@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Boston's two helicopter courses (tours3d.js; v1367, asked: "Start the tours"), laid out by hand off the chart, smoothed, set
 down every 40 m:
-  the harbor: over the water, from off Castle Island up the main channel to downtown, the Constitution and the Tobin
+  the harbor: over the water, from off Castle Island up the main channel to downtown,
+    in over the end of the Navy Yard by the Constitution, and on to the Tobin
   the Charles: from the Charlestown Bridge over the Zakim, up the basin to the Harvard Bridge, then south, close by Fenway Park and over the Fens
     With the land's height along it (from the foot of each building near, off the lidar; 0 over the river), which her height is
     measured from, and the least she may fly at: 35 m over the roofs and bridge towers within reach of her (SIDE either way)
@@ -10,7 +11,7 @@ After the building tiles are rebuilt, run it again."""
 import glob, json, math, os
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); KX, KY = 111320 * math.cos(math.radians(42.36)), 111132
 SIDE, STEP, UP = 90, 40, 35
-HARBOR = [(-71.0040, 42.3375), (-71.0120, 42.3425), (-71.0215, 42.3478), (-71.0320, 42.3535), (-71.0400, 42.3563), (-71.0442, 42.3588), (-71.0452, 42.3622), (-71.0453, 42.3650), (-71.0466, 42.3680), (-71.0486, 42.3703), (-71.0480, 42.3726), (-71.0465, 42.3748), (-71.0457, 42.3772), (-71.0464, 42.3798), (-71.0470, 42.3820)]
+HARBOR = [(-71.0040, 42.3375), (-71.0120, 42.3425), (-71.0215, 42.3478), (-71.0320, 42.3535), (-71.0400, 42.3563), (-71.0442, 42.3588), (-71.0452, 42.3622), (-71.0453, 42.3650), (-71.0475, 42.3675), (-71.0510, 42.3692), (-71.0531, 42.3706), (-71.0532, 42.3728), (-71.0500, 42.3746), (-71.0470, 42.3766), (-71.0464, 42.3798), (-71.0470, 42.3820)]
 CHARLES = [(-71.0545, 42.3702), (-71.0600, 42.3692), (-71.0632, 42.36875), (-71.0680, 42.3694), (-71.0725, 42.3680), (-71.0757, 42.3645), (-71.0772, 42.3610), (-71.0800, 42.3575), (-71.0850, 42.3550), (-71.0910, 42.3536), (-71.0970, 42.3535), (-71.1000, 42.3532), (-71.1010, 42.3516),
            (-71.0999, 42.3490), (-71.0980, 42.3447), (-71.0965, 42.3425), (-71.0935, 42.3411), (-71.0905, 42.3400)]
 M = lambda p: (p[0] * KX, p[1] * KY); dist = lambda a, b: math.hypot(a[0] - b[0], a[1] - b[1])

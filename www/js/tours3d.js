@@ -103,7 +103,7 @@ export const TOURS = {
       ['the Marin Headlands', -122.4990, 37.8270, ''], ['Baker Beach', -122.48382, 37.79312, ''], ['Lands End', -122.5055, 37.7880, 'the city\'s wild northwest corner'], ['the Cliff House', -122.51404, 37.77856, 'over Seal Rocks'], ['Ocean Beach', -122.5125, 37.7755, 'on the open Pacific'],
     ],
   },
-  // Boston (v1367, asked: "Start the tours"). Both courses: design/boston/build_courses.py. The harbor's is over the water, the
+  // Boston (v1367, asked: "Start the tours"). Both courses: design/boston/build_courses.py. The harbor's is over the water but for the Navy Yard, the
   // Charles's over land and river both. Only sights that are drawn here, or are the land itself
   'boston-harbor': {
     start: [-71.0320, 42.3535],
@@ -123,7 +123,7 @@ export const TOURS = {
       ['Castle Island', -71.0112, 42.3383, 'where the first fort was built in 1634'], ['Logan Airport', -71.0150, 42.3600, '', [-71.0215, 42.3478]],
       ['the Institute of Contemporary Art', -71.0429, 42.3529, 'on the South Boston waterfront'], ['the federal courthouse', -71.0469, 42.3538, ''],
       ['the Custom House Tower', -71.05357, 42.35905, 'for years the tallest building in the city', [-71.0447, 42.3600]], ['the New England Aquarium', -71.0496, 42.3592, '', [-71.0452, 42.3618]],
-      ['Old North Church', -71.05443, 42.36631, 'where the lanterns were hung for Paul Revere'], ['U S S Constitution', -71.05655, 42.37245, 'Old Ironsides, launched in 1797', [-71.0486, 42.3706]], ['the Bunker Hill Monument', -71.0608, 42.3763, 'two hundred and twenty one feet of granite', [-71.0472, 42.3738]],
+      ['Old North Church', -71.05443, 42.36631, 'where the lanterns were hung for Paul Revere', [-71.0470, 42.3670]], ['U S S Constitution', -71.05655, 42.37245, 'Old Ironsides, launched in 1797', [-71.0526, 42.3703]], ['the Bunker Hill Monument', -71.0608, 42.3763, 'two hundred and twenty one feet of granite', [-71.0527, 42.3734]],
       ['the Tobin Bridge', -71.0500, 42.3826, 'opened in 1950', [-71.0462, 42.3790]],
     ],
   },
