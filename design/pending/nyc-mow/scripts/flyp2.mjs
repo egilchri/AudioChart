@@ -1,12 +1,10 @@
-// the full phase 2 flight, a turn at a time, picking up where the last stopped; two minutes between turns for the other cities
+// what is left to fly (../todo.json: stops by district), a turn at a time, two minutes between turns for the other cities; picks up where it stopped, by the pictures there
 import fs from 'node:fs'; import { spawnSync } from 'node:child_process';
-const R = JSON.parse(fs.readFileSync('nyroute.json')); let L = [['bk-bed-stuy', 188], ['bk-williamsburg', 0], ['qn-long-island-city', 0]];   // (what is left)
-// (all of them, from the start: jersey-city hoboken jc-west nj-weehawken nj-fort-lee bk-heights-dumbo bk-red-hook bk-downtown, then those)
- let bad = 0;
-while (L.length && bad < 6) {
-  const take = []; let n = 0; for (const [d, a] of L) { take.push(`${d}:${a}:${R[d].length}`); n += R[d].length - a; if (n > 420) break; }
-  const o = spawnSync('bash', ['nymow.sh', 'p2full', ...take], { encoding: 'utf8' }).stdout || ''; process.stdout.write(o);
-  const m = o.match(/(?:TIME UP|FROZEN) at (\S+) (\d+)/), done = o.split('\n').map(l => l.match(/^(\S+) \d+ stops,/)?.[1]).filter(Boolean); if (!m && done.length < take.length) bad++;
-  L = L.filter(([d]) => !done.includes(d)); if (m && L[0]?.[0] === m[1]) L[0][1] = +m[2]; if (L.length) await new Promise(r => setTimeout(r, 120e3));
+const S = '/private/tmp/claude-501/s/618649730987/scratchpad', OUT = S + '/mow/p2full2'; fs.mkdirSync(OUT, { recursive: true });
+const T = JSON.parse(fs.readFileSync(S + '/todo.json')), left = () => Object.entries(T).map(([d, L]) => [d, L.filter(i => !fs.existsSync(`${OUT}/${d}_${String(i).padStart(3, '0')}.jpg`))]).filter(x => x[1].length);
+for (let bad = 0, L; (L = left()).length && bad < 6;) {
+  const n0 = L.reduce((a, x) => a + x[1].length, 0); let room = 330; const args = []; for (const [d, l] of L) { if (room < 1) break; const p = l.slice(0, room); room -= p.length; args.push(d + ':' + p.join() + ','); }
+  const r = spawnSync('bash', ['nymow.sh', 'p2full2', ...args], { cwd: S, encoding: 'utf8', maxBuffer: 1e8 }); console.log(r.stdout.slice(-3000), r.stderr.slice(-500));
+  const n1 = left().reduce((a, x) => a + x[1].length, 0); console.log(n1, 'left', new Date().toTimeString().slice(0, 8)); bad = n1 < n0 ? 0 : bad + 1; if (n1) await new Promise(ok => setTimeout(ok, 120e3));
 }
-console.log(L.length ? 'LEFT ' + JSON.stringify(L) : 'ALL FLOWN');
+console.log(left().length ? 'LEFT ' + JSON.stringify(left()).slice(0, 300) : 'ALL FLOWN');
