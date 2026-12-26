@@ -11,8 +11,8 @@
 - v1366 is live and checked. "Start all of it": Brooklyn, Long Island City, New Jersey, 12 districts. Publishing needs the user's yes in the NYC window.
 - Built: walls, frame houses, brownstone rows, porches (www/js/nycwalls3d.js drawOther, PLACES), house_walls.py and fit_streets.py for bk qn nj, parked cars, sidewalks kept off other roads (streets3d.js onRoad), dryPits, grey paving, tower roofs, districts let go at 6500 m, street files asked for again.
 - The route is now 3,157 stops (3,463 before the streets with no houses were taken out).
-- **Flown, 1,915:** jersey-city 66, hoboken 105, jc-west 193, nj-weehawken 336, nj-fort-lee 507, bk-heights-dumbo 134, bk-red-hook 82, bk-downtown 268, all whole; bk-sunset-park 0-223.
-- **Left, 1,242:** bk-sunset-park 224-334, bk-bed-stuy 413, bk-williamsburg 215, qn-long-island-city 503. Carry on with scripts/flyp2.mjs (already set to these); log in flyp2.log, pictures in local/p2full.
+- **Flown, 2,214 (counted from the pictures; the last turn was stopped before it wrote its log):** jersey-city 66, hoboken 105, jc-west 193, nj-weehawken 336, nj-fort-lee 507, bk-heights-dumbo 134, bk-red-hook 82, bk-downtown 268, bk-sunset-park 335, all whole; bk-bed-stuy 0-187.
+- **Left, 943:** bk-bed-stuy 188-412, bk-williamsburg 215, qn-long-island-city 503. Carry on with scripts/flyp2.mjs (already set to these); log in flyp2.log, pictures in local/p2full.
 - None of the p2full pictures has been looked at yet.
 
 ### To look into
