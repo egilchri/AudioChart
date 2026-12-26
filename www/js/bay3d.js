@@ -1410,7 +1410,9 @@ if (!EMPTY) for (const id of REG.airports || []) (async () => {
 })();
 const arriving = [];   // (a district's pieces, one brought in a frame: frame())
 // (a city's walls, roofs and streets are over a gigabyte of numbers, needed only until the graphics card has them: let go then)
-const slim = g => { if (REG.cityWalls) g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.userData.keep) for (const a of [...Object.values(o.geometry.attributes), o.geometry.index]) if (a?.count > 3000) a.onUpload(function () { this.array = null; }); }); return g; };
+const slim = g => { if (REG.cityWalls) g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.geometry.attributes.position?.count > 3000) {
+  o.geometry.computeBoundingBox(); if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();   // (measured first: the Lake's mirror asks how big things are, long after)
+  for (const a of [...Object.values(o.geometry.attributes), o.geometry.index]) a?.onUpload(function () { this.array = null; }); } }); return g; };
 async function loadTown(t) {
   t.state = 'loading'; townsLoading++; const gen = (t.gen = (t.gen || 0) + 1);
   try {
