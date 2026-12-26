@@ -9,6 +9,7 @@
 #   nw     1: no buildings by it (a park's road): no pavements, nobody parked
 #   m      1: a main road (its houses have shops below, a guess unless OpenStreetMap's shops are given)
 #   ct     1: the centre or Canary Wharf: paved to the walls, no front gardens
+#   g      1: not drawn: past the last of the houses we have (build_osm_buildings.py's boxes), where a residential street stands bare
 #   c      a trunk road between houses is a street ('pri'), not an expressway
 # www/data/buildings/ldn-*.json, building by building:
 #   w      one letter for each side of its outline p: 0 a yard, 1 a street, 2 a neighbour, 3 a main road
@@ -29,7 +30,7 @@ SF = [f.replace('buildings', 'streets') for f in BF]; ST = [json.load(open(f)) f
 ways = [r for t in ST for r in t['ways']]
 for r in ways:
     r['w0'] = r.get('w0', r['w']); r['c'] = r.pop('c0', r['c'])
-    for k in ('gl', 'gr', 'pk', 'nw', 'm', 'ct'): r.pop(k, None)
+    for k in ('gl', 'gr', 'pk', 'nw', 'm', 'ct', 'g'): r.pop(k, None)
 # rays from the middle to the walls either side, 12 m apart along each street
 o, e, who = [], [], []
 for k, r in enumerate(ways):
@@ -68,6 +69,13 @@ for k, r in enumerate(ways):
     if r['c'] in ('pri', 'sec', 'ter') and near > .4: r['m'] = 1
     x, y = r['p'][len(r['p']) // 2]
     if -.158 < x < -.068 and 51.4975 < y or -.022 < x < -.009 and 51.499 < y < 51.508: r['ct'] = 1
+# (the gaps in our houses: where homes' own streets have none near. A road is in one if most of such streets about it are bare)
+WL = [shapely.LineString([xy(p) for p in r['p']]) for r in ways]; res = [k for k, r in enumerate(ways) if r['c'] in ('res', 'liv')]
+q, _ = T.query(np.array(WL), predicate='dwithin', distance=60); bare = np.ones(len(ways), bool); bare[q] = False
+RP = np.array([shapely.get_coordinates(WL[k].centroid)[0] for k in res]); RT = shapely.STRtree(shapely.points(RP)); rb = bare[res]
+for k in np.flatnonzero(bare):
+    n = RT.query(WL[k], predicate='dwithin', distance=250)
+    if len(n) >= 3 and rb[n].mean() > .6 or ways[k]['c'] in ('res', 'liv') and len(n) and rb[n].mean() > .6: ways[k]['g'] = 1; ways[k].pop('pk', None); stat['bare'] = stat.get('bare', 0) + 1
 # (the crossing streets' widths at each junction, as they are now)
 at = {}
 for r in ways:

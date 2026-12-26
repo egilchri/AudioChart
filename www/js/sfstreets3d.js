@@ -78,17 +78,17 @@ export function* sfStreetsJob({ data, W, yAt, wx, wz }) {
   return yield* laid(cells, 'street trees and cars');
 }
 // the cells' trees ('t') and cars ('c'), instanced, each full near by and simple further off
-export function* laid(cells, name) {
+export function* laid(cells, name, far = { t: 480, c: 380, gone: 1500 }) {
   const K = kit(), group = new THREE.Group(), m = new THREE.Matrix4(); group.name = name;
   const one = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3(), col = new THREE.Color();
   for (const [id, list] of cells) {
     yield;
     const [set, k] = id.split(','), tree = set === 't', [full, plain] = (tree ? K.trees : K.cars)[+k], mat = tree ? K.leaf : K.paint, n = list.length;
     let cx = 0, cy = 0, cz = 0; for (const [x, y, z] of list) { cx += x / n; cy += y / n; cz += z / n; }
-    const near = new THREE.InstancedMesh(full, mat, n), far = new THREE.InstancedMesh(plain, mat, n);
+    const near = new THREE.InstancedMesh(full, mat, n), plainer = new THREE.InstancedMesh(plain, mat, n);
     list.forEach(([x, y, z, q, sc, c], i) => { near.setMatrixAt(i, m.compose(p.set(x - cx, y - cy, z - cz), q, sc || one)); near.setColorAt(i, col.setRGB(...c)); });
-    far.instanceMatrix = near.instanceMatrix; far.instanceColor = near.instanceColor;
-    const lod = new THREE.LOD(); lod.position.set(cx, cy, cz); lod.addLevel(near, 0); lod.addLevel(far, tree ? 480 : 380); if (!tree) lod.addLevel(new THREE.Object3D(), 1500);
+    plainer.instanceMatrix = near.instanceMatrix; plainer.instanceColor = near.instanceColor;
+    const lod = new THREE.LOD(); lod.position.set(cx, cy, cz); lod.addLevel(near, 0); lod.addLevel(plainer, tree ? far.t : far.c); if (!tree || far.trees) lod.addLevel(new THREE.Object3D(), tree ? far.trees : far.gone);
     group.add(lod);
   }
   return group;

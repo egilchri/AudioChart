@@ -20,7 +20,7 @@ BG = np.array([shapely.make_valid(shapely.Polygon([xy(p) for p in b['p']])) for 
 W = [(k, r) for k, t in enumerate(ST) for r in t['ways']]
 for t in ST: t.pop('trees', None); t.pop('o', None)
 for _, r in W: r.pop('x', None); r.pop('bl', None)
-LN = np.array([shapely.LineString([xy(p) for p in r['p']]) for _, r in W]); svc = np.array([r['c'] in ('ser', 'mot') for _, r in W]); LT = shapely.STRtree(LN)
+LN = np.array([shapely.LineString([xy(p) for p in r['p']]) for _, r in W]); svc = np.array([r['c'] in ('ser', 'mot') or 'g' in r for _, r in W]); LT = shapely.STRtree(LN)
 wide = np.array([r['w'] / 2 for _, r in W])
 
 # crossings

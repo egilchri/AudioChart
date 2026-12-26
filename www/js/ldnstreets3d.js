@@ -64,10 +64,10 @@ export function* cellsJob({ data, bbox: [w, s, e, n], wx, wz }) {
   const x0 = Math.floor(wx(w) / 4) - 50, z0 = Math.floor(wz(n) / 4) - 50, nx = Math.ceil(wx(e) / 4) + 50 - x0, nz = Math.ceil(wz(s) / 4) + 50 - z0, bits = new Uint8Array((nx * nz >> 3) + 1); let k = 0;
   const set = (x, z) => { const i = Math.floor(x / 4) - x0, j = Math.floor(z / 4) - z0; if (i >= 0 && j >= 0 && i < nx && j < nz) { const b = j * nx + i; bits[b >> 3] |= 1 << (b & 7); } };
   for (const r of data.ways) {
-    if (++k % 40 === 0) yield; const R = r.w / 2 + (r.c === 'ser' ? 0.5 : 3.5);
+    if (r.g) continue; if (++k % 40 === 0) yield; const R = r.w / 2 + (r.c === 'ser' ? 0.5 : 3.5);
     for (let i = 1; i < r.p.length; i++) { const ax = wx(r.p[i - 1][0]), az = wz(r.p[i - 1][1]), dx = wx(r.p[i][0]) - ax, dz = wz(r.p[i][1]) - az, L = Math.hypot(dx, dz) || 1; for (let u = 0; u <= L; u += 3) for (let o = -R; o <= R; o += 3) set(ax + dx * u / L - dz / L * o, az + dz * u / L + dx / L * o); }
   }
-  return { has(key) { const c = key.indexOf(','), i = +key.slice(0, c) - x0, j = +key.slice(c + 1) - z0; if (i < 0 || j < 0 || i >= nx || j >= nz) return false; const b = j * nx + i; return (bits[b >> 3] >> (b & 7) & 1) === 1; } };
+  return { at(x, z) { const i = Math.floor(x / 4) - x0, j = Math.floor(z / 4) - z0; if (i < 0 || j < 0 || i >= nx || j >= nz) return false; const b = j * nx + i; return (bits[b >> 3] >> (b & 7) & 1) === 1; } };
 }
 
 // a post of boxes: [half width, half depth, z, y0, y1, colour]
@@ -89,6 +89,7 @@ export function* streetsJob({ data, W, yAt, wx, wz }) {
     const x = wx(w + T[i] / 1e6), z = wz(s + T[i + 1] / 1e6), k = T[i + 2], h = T[i + 3] / 10 * (0.88 + rnd() * 0.24), a = rnd(), b = rnd(), wide = h * (k === 3 ? 0.8 : k === 1 ? 0.85 + a * 0.15 : 0.95);
     put('t', k, x, yAt(x, z, lift.walk), z, new THREE.Quaternion().setFromAxisAngle(Y, rnd() * 6.283), new THREE.Vector3(wide, h, wide), k === 3 ? [0.06 + a * 0.02, 0.11 + b * 0.03, 0.05] : k === 4 && a > 0.8 ? [0.15, 0.07, 0.07] : k === 1 ? [0.115 + a * 0.05, 0.165 + b * 0.045, 0.06 + a * 0.02] : [0.09 + a * 0.05, 0.15 + b * 0.05, 0.05 + a * 0.02]);
   }
+  delete data.trees;   // (planted: the list itself needn't be kept)
   const m = new THREE.Matrix4(), F = new THREE.Vector3(), R = new THREE.Vector3(), U = new THREE.Vector3(); let done = 0;
   for (const { r, Q, N } of W) {
     if (++done % 12 === 0) yield;
@@ -110,5 +111,5 @@ export function* streetsJob({ data, W, yAt, wx, wz }) {
     const t = (v - a.s) / ((b.s - a.s) || 1), l = Math.hypot(N[i].nx, N[i].nz) || 1, g = Math.hypot(b.x - a.x, b.z - a.z) || 1, fx = (b.x - a.x) / g, fz = (b.z - a.z) / g;
     for (const sd of [-1, 1]) { const o = sd * (r.w / 2 + 0.45) / l, u = -sd * 1.9, x = a.x + (b.x - a.x) * t + N[i].nx * o + fx * u * -1, z = a.z + (b.z - a.z) * t + N[i].nz * o + fz * u * -1; put('c', k === 1 ? 3 : 4, x, yAt(x, z, lift.walk), z, new THREE.Quaternion().setFromAxisAngle(Y, Math.atan2(sd * fx, sd * fz)), null, [1, 1, 1]); }
   }
-  return yield* laid(cells, 'street trees and cars');
+  return yield* laid(cells, 'street trees and cars', { t: 300, c: 220, gone: 1000, trees: 2600 });
 }

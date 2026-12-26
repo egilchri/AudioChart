@@ -1228,7 +1228,7 @@ function updateTrees() {
         const keep = d2 < K2 ? 1 : K2 / d2;
         if (A[i + 9] > keep || A[i + 1] < treeFogCut) continue;
         if (CLEARINGS.length && inClearing(A[i], A[i + 2])) continue;   // (v1260: a landmark's lawn)
-        if (roadCells.length) { const k = `${Math.floor(A[i] / 4)},${Math.floor(A[i + 2] / 4)}`; if (roadCells.some(C => C.has(k))) continue; }
+        if (roadCells.length) { let k; if (roadCells.some(C => C.at ? C.at(A[i], A[i + 2]) : C.has(k ??= `${Math.floor(A[i] / 4)},${Math.floor(A[i + 2] / 4)}`))) continue; }
         { const ex = A[i] - view.x, ez = A[i + 2] - view.z; if (ex * ex + ez * ez > R * R) continue; }
         wanted++;
         const near = d2 < NEAR_TREE * NEAR_TREE, mesh = near ? TREES.near : TREES.far, k = near ? nN : nF;
@@ -1663,9 +1663,9 @@ function updateTowns() {
     if (t.streets) t.streets.visible = streetsShown(t);
     const d = Math.hypot(t.x - view.x, t.z - view.z);
     if (t.state === 'idle' && d < (t.near || 5000) && view.dist < (t.near ? 5000 : 9000)) want.push([d, t]);
-    else if ((t.state === 'ready' || t.state === 'loading') && (d > (t.near ? t.near * 1.6 : RID === 'london' ? 6500 : 9000) || view.dist > (t.near ? 8000 : 16000))) {
+    else if ((t.state === 'ready' || t.state === 'loading') && (d > (t.near ? t.near * 1.6 : RID === 'london' ? 5800 : 9000) || view.dist > (t.near ? 8000 : 16000))) {
       if (t.group) { scene.remove(t.group); disposeGroup(t.group); t.group = null; t.streets = null; t.lanes = null; }
-      t.state = 'idle'; if (t.near || RID === 'london') t.data = t.roofs = t.foot = null; updateCredit();
+      t.state = 'idle'; if (t.near || RID === 'london') t.data = t.roofs = t.foot = null; if (RID === 'london') t.streetRaw = t.junctions = null; updateCredit();
     }
   }
   // (the nearest first, three at a time: a dozen of New York's unpacked and built at once was gigabytes, and a small Mac's
@@ -6435,7 +6435,7 @@ function frame(now) {
   if (subway.active) subway.render(renderer, camera); else renderer.render(scene, camera);
   { const gv = nest.on ? (nest.mode === 'drone' ? nest.v : null) : follow;   // (v1150) her ghost, from the Drone or following her, while she's underground
     if (gv?.kind === 'rail' && gv.under && !subway.active) subway.ghost(renderer, camera, gv); }
-  if (arriving.length) arriving.shift().visible = true;
+  for (let k = dt > 0.05 ? 3 : 1; arriving.length && k > 0;) { const m = arriving.shift(); if (m.parent?.parent) { m.visible = true; k--; } }   // (not those of a district let go of since; more at once if frames are slow)
   updateLabels(); updateLiveMarks(); meDot(); updateStreetSigns(performance.now()); updateReadout();
   nextFrame();
 }
