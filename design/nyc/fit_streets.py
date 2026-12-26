@@ -1,6 +1,6 @@
 # Manhattan's streets fitted to their buildings (the "mowing the lawn" pass), after design/streets/build_streets.py:
-#   python3 fit_streets.py [--write]      (needs numpy, shapely; no downloads)
-# adds to each road of ../../www/data/streets/nyc-*.json, for nycstreets3d.js:
+#   python3 fit_streets.py [--write] [nyc|bk|qn|nj ...]     (needs numpy, shapely; no downloads; nyc, Manhattan, if none is given)
+# adds to each road of ../../www/data/streets/*.json, for nycstreets3d.js:
 #   ap: [left, right] metres of paving past the sidewalk, out to the building fronts (measured, wall by wall)
 #   pk: 1 where cars park along its kerbs (by its class and width: a guess)
 #   bl: 1 a bus lane on its right, 2 on both sides (the avenues and streets that have them, by name: from memory, whole length)
@@ -9,16 +9,21 @@ import glob, json, math, os, re, sys
 import numpy as np, shapely
 W = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'www', 'data'); KX, KY = 111320 * math.cos(math.radians(40.75)), 110540
 xy = lambda p: ((p[0] + 73.97) * KX, (p[1] - 40.75) * KY)
-P = [shapely.make_valid(shapely.Polygon([xy(q) for q in b['p']])) for f in glob.glob(f'{W}/buildings/nyc-*.json') for b in json.load(open(f))['buildings'] if len(b.get('p') or []) > 2 and not b.get('mh')]
+AREA = {'nyc': r'nyc-', 'bk': r'bk-', 'qn': r'qn-', 'nj': r'(nj-|jc-|hoboken|jersey-city)'}; AREAS = [a for a in sys.argv[1:] if a in AREA] or ['nyc']
+mine = lambda f: any(re.match(AREA[a], os.path.basename(f)) for a in AREAS)
+# (how far a sidewalk is paved toward the fronts, metres: to the wall in Manhattan and the brownstone and factory districts; a house with a front garden keeps it)
+PAVE = {'nj-fort-lee': 1.2, 'nj-weehawken': 2, 'bk-sunset-park': 2.5, 'qn-long-island-city': 4, 'jc-west': 3, 'bk-bed-stuy': 5, 'bk-downtown': 6}
+P = [shapely.make_valid(shapely.Polygon([xy(q) for q in b['p']])) for f in filter(mine, glob.glob(f'{W}/buildings/*.json')) for b in json.load(open(f))['buildings'] if len(b.get('p') or []) > 2 and not b.get('mh')]
 P = np.array(P); T = shapely.STRtree(P); BUS = re.compile(r'^(1st|2nd|5th|Madison|Lexington) Avenue$'); BUS2 = re.compile(r'^(East|West) (34|125)th Street$')
 key = lambda w: (tuple(w['p'][0]), tuple(w['p'][-1]))
-ELSE = {g: {key(w) for w in json.load(open(g))['ways']} for g in glob.glob(f'{W}/streets/*.json') if re.match(r'(bk|qn|jc|nj|hoboken|jersey)', os.path.basename(g))}
-for f in sorted(glob.glob(f'{W}/streets/nyc-*.json')):
+ELSE = {g: {key(w) for w in json.load(open(g))['ways']} for g in glob.glob(f'{W}/streets/*.json') if re.match(r'(nyc|bk|qn|jc|nj|hoboken|jersey)', os.path.basename(g))}
+for f in sorted(filter(mine, glob.glob(f'{W}/streets/*.json'))):
+    CAP = PAVE.get(os.path.basename(f)[:-5], 9)
     D = json.load(open(f)); o, r, who = [], [], []
     # a road of the next district's, across the river or the line (its own file has it), or a street of houses we don't have (the Bronx's), with no building of ours by it: left out
     own = shapely.STRtree([shapely.Polygon([xy(q) for q in b['p']]) for b in json.load(open(f"{W}/buildings/{os.path.basename(f)}"))['buildings'] if len(b.get('p') or []) > 2])
     near = lambda w: len(own.query(shapely.LineString([xy(q) for q in w['p']]), predicate='dwithin', distance=60)) > 0
-    n0 = len(D['ways']); D['ways'] = [w for w in D['ways'] if len(w['p']) > 1 and (near(w) or not (w['c'] == 'res' or any(key(w) in s for s in ELSE.values())))]; dropped = n0 - len(D['ways'])
+    n0 = len(D['ways']); D['ways'] = [w for w in D['ways'] if len(w['p']) > 1 and (near(w) or not (w['c'] == 'res' or any(key(w) in s for g, s in ELSE.items() if os.path.basename(g) != os.path.basename(f) and (AREAS != ['nyc'] or not os.path.basename(g).startswith('nyc-')))))]; dropped = n0 - len(D['ways'])
     for k, w in enumerate(D['ways']):
         for t in ('ap', 'pk', 'bl'): w.pop(t, None)
         if w['c'] in ('mot', 'ser', 'tru'): continue
@@ -44,10 +49,12 @@ for f in sorted(glob.glob(f'{W}/streets/nyc-*.json')):
     for k, g in S.items():
         w = D['ways'][k]; g = np.array(g); ap = []
         for s in (0, 1):
-            h = g[g[:, s] < 90, s]; e = np.percentile(h, 65) - w['w'] / 2 - 4.2 if len(h) >= 0.45 * len(g) else 0; ap.append(round(float(min(e + .4, 9)), 1) if e > .3 else 0)
+            h = g[g[:, s] < 90, s]; e = np.percentile(h, 65) - w['w'] / 2 - 4.2 if len(h) >= 0.45 * len(g) else 0; ap.append(round(float(min(e + .4, CAP)), 1) if e > .3 else 0)
         if any(ap): w['ap'] = ap; na += 1
         built = (g < 90).mean() > .25; nm = w.get('n', '')
         if built and w['w'] > 7.4 and w['c'] in ('pri', 'sec', 'ter', 'res', 'unc') and nm != 'FDR Drive': w['pk'] = 1; np_ += 1
-        if built and w['w'] > 9 and (BUS.match(nm) or BUS2.match(nm)): w['bl'] = 1 if w.get('o') else 2; nb += 1
-    D['style'] = 'nyc'; print(os.path.basename(f), len(D['ways']), 'roads;', dropped, 'left out; paved out', na, 'parking', np_, 'bus lanes', nb)
+        if AREAS == ['nyc'] and built and w['w'] > 9 and (BUS.match(nm) or BUS2.match(nm)): w['bl'] = 1 if w.get('o') else 2; nb += 1
+    D['style'] = 'nyc'
+    if AREAS != ['nyc']: D['cabs'] = 0.012   # (few yellow cabs park out here)
+    print(os.path.basename(f), len(D['ways']), 'roads;', dropped, 'left out; paved out', na, 'parking', np_, 'bus lanes', nb)
     if '--write' in sys.argv: json.dump(D, open(f, 'w'), separators=(',', ':'), ensure_ascii=False)

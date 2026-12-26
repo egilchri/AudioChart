@@ -6,7 +6,8 @@
 // the walls, heights and streets are the city's. Loaded only for New York (bay3d.js), handed to terrain3d.js (useCity).
 import * as THREE from 'three';
 
-// house = 300 + its floors (up to 99) + 100 × the wall: 0 a yard, 1 a quiet street, 2 blank, 3 a street of shops
+// house = 300 + its floors (up to 99) + 100 × the wall: 0 a yard, 1 a quiet street, 2 blank, 3 a street of shops; 4 and 5
+// a frame house's, clapboard or vinyl: its yard's and its street's (Brooklyn, Queens and New Jersey)
 export const WALL_GLSL = `if (vHouse > 299.5) {
         float hs = vHouse - 300.0, kind = floor((hs + 0.5) / 100.0), fl = floor(hs - kind * 100.0 + 0.5);
         vec2 uv = vMapUv, w = fract(uv), fw = fwidth(uv); float fx = clamp(fw.x, 0.004, 0.5), fy = clamp(fw.y, 0.004, 0.5), near = 1.0 - smoothstep(0.05, 0.18, max(fx, fy));
@@ -24,7 +25,14 @@ export const WALL_GLSL = `if (vHouse > 299.5) {
         c = mix(c, stone, sill * 0.8);
         c = mix(c, mix(gl, vec3(0.2, 0.2, 0.19), bar * near), glass);
         float ac = glass * near * step(0.8, hw2) * step(0.36, w.x) * step(w.x, 0.64) * step(w.y, 0.4) * (1.0 - loft); c = mix(c, vec3(0.42, 0.42, 0.4), ac); glass *= 1.0 - ac;   // (an air conditioner)
-        if (kind > 2.5 && uv.y < 1.0) {   // a shopfront: a shop every two or three bays, its sign or awning, its panes, its door
+        if (kind > 3.5) {   // a frame house: its courses of siding, white casings, a front door
+          c = base * (1.0 - 0.13 * near * step(fract(uv.y * 20.0), 0.16)) * (0.96 + 0.08 * hb);
+          float gw = yes * step(uv.y, fl - 0.04) * step(0.0, uv.y), wy = stripe(uv.y, 0.3, 0.76, fy), box = gw * stripe(uv.x, 0.24, 0.76, fx) * stripe(uv.y, 0.24, 0.82, fy);
+          float door = step(4.5, kind) * step(uv.y, 0.8) * step(abs(mod(floor(uv.x), 3.0) - (hb > 0.5 ? 1.0 : 0.0)), 0.5); vec3 trim = vec3(0.56, 0.55, 0.52); if (dot(base, vec3(0.33)) > 0.5) trim = vec3(0.68, 0.67, 0.64);
+          c = mix(c, trim, box * (1.0 - door)); glass = gw * stripe(uv.x, 0.3, 0.7, fx) * wy * (1.0 - door); bar = step(abs(w.y - 0.53), 0.022); c = mix(c, mix(gl, trim, bar * near), glass);
+          float leaf = door * stripe(uv.x, 0.3, 0.7, fx) * stripe(uv.y, 0.06, 0.78, fy); c = mix(c, trim, door * stripe(uv.x, 0.24, 0.76, fx) * step(0.03, uv.y)); c = mix(c, hw > 0.6 ? vec3(0.16, 0.035, 0.03) : hw > 0.3 ? vec3(0.03, 0.06, 0.05) : vec3(0.08, 0.05, 0.035), leaf);
+          c = mix(c, vec3(0.3, 0.29, 0.27), 1.0 - smoothstep(0.02, 0.05, uv.y));
+        } else if (kind > 2.5 && uv.y < 1.0) {   // a shopfront: a shop every two or three bays, its sign or awning, its panes, its door
           float sx = uv.x / 2.0, shop = fract(sin(floor(sx) * 17.31 + hb * 77.0) * 43758.5), q = fract(sx), s2 = fract(shop * 31.7);
           vec3 sign = s2 > 0.86 ? vec3(0.42, 0.05, 0.04) : s2 > 0.72 ? vec3(0.03, 0.12, 0.07) : s2 > 0.58 ? vec3(0.04, 0.09, 0.24) : s2 > 0.5 ? vec3(0.55, 0.38, 0.06) : s2 > 0.25 ? vec3(0.03, 0.03, 0.032) : vec3(0.42, 0.41, 0.38);
           float bay = stripe(sx, 0.03, 0.97, fx * 0.5), pane = bay * stripe(uv.y, 0.12, 0.7, fy) * step(0.0, uv.y);
@@ -38,7 +46,7 @@ export const WALL_GLSL = `if (vHouse > 299.5) {
           glass = stripe(uv.x, 0.3, 0.7, fx) * stripe(uv.y, 0.28, 0.74, fy) * step(0.0, uv.y); c = mix(c, mix(gl, vec3(0.03), near * step(fract(uv.x * 14.0), 0.22) * low), glass);
           float door = (1.0 - low) * step(abs(mod(floor(uv.x), 8.0) - 3.0), 0.5) * stripe(uv.x, 0.14, 0.86, fx) * step(0.0, uv.y) * step(uv.y, 0.84); c = mix(c, vec3(0.05, 0.045, 0.04) + 0.12 * step(w.y, 0.7) * near * step(0.1, fract(w.x * 3.0)), door); glass = max(glass * (1.0 - door), door * 0.8);
         }
-        if (street > 0.5 && fl > 5.5) c = mix(c, stone, stripe(uv.y, 0.96, 1.05, fy) * step(0.5, uv.y) * step(uv.y, 1.5));
+        if (street > 0.5 && fl > 5.5 && kind < 3.5) c = mix(c, stone, stripe(uv.y, 0.96, 1.05, fy) * step(0.5, uv.y) * step(uv.y, 1.5));
         if (kind > 1.5 && kind < 2.5) c *= 0.9;   // (a party wall: bare brick)
         c *= 0.8 + 0.2 * smoothstep(-0.2, 0.5, uv.y); if (uv.y < 0.0) c = mix(c, vec3(0.27, 0.26, 0.24), 0.7);
         sfGlass = glass * (1.0 - bar * near * step(1.0, uv.y));
@@ -96,14 +104,14 @@ export const roofColour = h => { const L = h < 0.45 ? TAR : h < 0.75 ? SILVER : 
 export const hashAt = hash;
 
 // D: { quad, lin, wall, roof, chim, iron, house(v) } ; b's ring P, outside on SIDE of each edge
-export function drawBuilding(D, { P, k, foot, eave, g, wc, rc, fl, h, area, SIDE }) {
+export function drawBuilding(D, { P, k, foot, eave, g, wc, rc, fl, h, area, SIDE, fr = false, lite = false }) {
   const storey = (eave - g) / fl, v = y => (y - g) / storey, top = eave + (fl > 1 ? 0.9 : 0.4), O = [0, 0], low = fl >= 3 && fl <= 5, tenement = fl >= 4 && fl <= 7;
   const q = (G, a, b, c, d, col) => D.quad(G, d, c, b, a, O, O, O, O, col), iron = D.lin([44, 46, 46]);
   for (let i = 0; i < P.length; i++) {
     const [ax, az] = P[i], [bx, bz] = P[(i + 1) % P.length], L = Math.hypot(bx - ax, bz - az); if (L < 0.02) continue;
     let kind = +k[i] || 0; if (L < 2.2 && kind !== 2) kind = 2;
     const street = kind === 1 || kind === 3, n = Math.max(1, Math.round(L / (street ? 2.5 : 3)));
-    D.house(300 + fl + 100 * kind);
+    D.house(300 + fl + 100 * (fr && kind < 2 ? kind + 4 : kind));
     D.quad(D.wall, [ax, foot, az], [bx, foot, bz], [bx, top, bz], [ax, top, az], [0, v(foot)], [n, v(foot)], [n, v(top)], [0, v(top)], wc);
     if (!street || L < 4) continue;
     const ux = (bx - ax) / L, uz = (bz - az) / L, nx = -uz * SIDE, nz = ux * SIDE, at = (a, d, y) => [ax + ux * a + nx * d, y, az + uz * a + nz * d], hh = hash(ax + bz, az);
@@ -111,10 +119,10 @@ export function drawBuilding(D, { P, k, foot, eave, g, wc, rc, fl, h, area, SIDE
       const o = fl > 7 ? 0.6 : 0.45, y0 = top - 0.95, y1 = top + 0.1, cc = h < 0.3 ? D.lin([74, 66, 58]) : h < 0.5 ? D.lin([64, 78, 68]) : wc.map(x => x * 0.82);
       q(D.chim, at(0, o * 0.55, y0), at(L, o * 0.55, y0), at(L, o, y1), at(0, o, y1), cc); q(D.chim, at(0, o, y1), at(L, o, y1), at(L, 0, y1), at(0, 0, y1), cc.map(x => x * 0.8));
     }
-    if (kind === 1 && low && L > 4.2 && L < 9.5 && area < 330) {   // a stoop, up to the parlour floor, its cheek walls and its door
-      const s = Math.min(1.0, L * 0.17), m = hh > 0.5 ? L * 0.24 : L * 0.76, H = Math.min(1.7, storey * 0.52), E2 = 2.3, st = wc.map(x => x * 0.95), N = 5;
+    if (kind === 1 && low && !fr && L > 4.2 && L < 9.5 && area < 330) {   // a stoop, up to the parlour floor, its cheek walls and its door
+      const s = Math.min(1.0, L * 0.17), m = hh > 0.5 ? L * 0.24 : L * 0.76, H = Math.min(1.7, storey * 0.52), E2 = 2.3, st = wc.map(x => x * 0.95), N = lite ? 3 : 5;
       for (let j = 0; j < N; j++) { const y0 = g + H * j / N, y1 = g + H * (j + 1) / N, d0 = E2 * (1 - j / N), d1 = E2 * (1 - (j + 1) / N); q(D.chim, at(m - s, d0, y0), at(m + s, d0, y0), at(m + s, d0, y1), at(m - s, d0, y1), st); q(D.chim, at(m - s, d0, y1), at(m + s, d0, y1), at(m + s, d1, y1), at(m - s, d1, y1), st.map(x => x * 1.15)); }
-      for (const e of [-1, 1]) { const x = m + e * (s + 0.12), p = [at(x, 0, foot), at(x, E2 + 0.2, foot), at(x, E2 + 0.2, g + 0.75), at(x, 0, g + H + 0.75)]; q(D.chim, ...p, st); q(D.chim, ...[...p].reverse(), st); }
+      for (const e of [-1, 1]) { const x = m + e * (s + 0.12), p = [at(x, 0, foot), at(x, E2 + 0.2, foot), at(x, E2 + 0.2, g + 0.75), at(x, 0, g + H + 0.75)]; if (!lite || e > 0) q(D.chim, ...p, st); if (!lite || e < 0) q(D.chim, ...[...p].reverse(), st); }
       const dy = g + H; q(D.chim, at(m - 0.72, 0.05, dy), at(m + 0.72, 0.05, dy), at(m + 0.72, 0.05, dy + 2.6), at(m - 0.72, 0.05, dy + 2.6), wc.map(x => x * 1.25)); q(D.chim, at(m - 0.5, 0.08, dy), at(m + 0.5, 0.08, dy), at(m + 0.5, 0.08, dy + 2.3), at(m - 0.5, 0.08, dy + 2.3), D.lin(hh > 0.6 ? [44, 30, 24] : hh > 0.3 ? [28, 40, 34] : [90, 30, 26]));
     } else if (tenement && L > 5 && L < 32 && (kind === 3 ? h < 0.62 : h > 0.62 && h < 0.85)) {   // a fire escape down its front
       for (const m of L > 15 ? [L * 0.27, L * 0.73] : [L / 2]) {
@@ -145,4 +153,53 @@ function roofTop(D, P, y, area, fl, h, wc) {
     for (let i = 0; i < N; i++) { const [ax, az] = R(i), [bx, bz] = R(i + 1), f = 0.85 + 0.3 * (i % 2); D.quad(D.chim, [bx, b, bz], [ax, b, az], [ax, t, az], [bx, t, bz], O, O, O, O, W.map(v => v * f)); D.tri(D.chim, [bx + (bx - s[0]) * 0.08, t, bz + (bz - s[1]) * 0.08], [ax + (ax - s[0]) * 0.08, t, az + (az - s[1]) * 0.08], [s[0], t + r * 0.75, s[1]], O, O, O, [0.11, 0.105, 0.1]); }
     for (const [a, c] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) box(s[0] + ux * a * r * 0.62 - uz * c * r * 0.62, s[1] + uz * a * r * 0.62 + ux * c * r * 0.62, 0.22, 0.22, y - 0.05, b, dark);
     box(s[0], s[1], r * 1.7, r * 1.7, b - 0.2, b, dark); } }
+}
+
+// Brooklyn, Long Island City and New Jersey: the same walls, and the frame houses Manhattan hasn't. How many of a
+// district's low houses are frame or brownstone is a judgement, from memory (no record of them here), and so is which:
+// a stretch of a block mostly alike, as they were built.
+//   [its name, frame houses among the flat-roofed, brownstone, brick among the gabled]
+const PLACES = [[/^Brooklyn Heights/, 0.1, 0.55, 0.5], [/^Williamsburg/, 0.5, 0.08, 0.2], [/^Red Hook/, 0.12, 0.5, 0.3], [/^Downtown Brooklyn/, 0.08, 0.6, 0.3], [/^Sunset Park/, 0.22, 0.25, 0.35], [/^Bedford-Stuy/, 0.3, 0.42, 0.15], [/^Long Island City/, 0.28, 0.02, 0.35],
+  [/^Jersey City waterfront/, 0.25, 0.2, 0.25], [/^Hoboken/, 0.12, 0.28, 0.2], [/^Jersey City:/, 0.45, 0.2, 0.15], [/^Weehawken/, 0.55, 0.02, 0.2], [/^Edgewater/, 0.4, 0, 0.25]];
+export const placeOf = name => PLACES.find(p => p[0].test(name)) || null;
+const SIDING = [[204, 202, 195], [198, 189, 166], [152, 156, 158], [138, 150, 162], [150, 158, 140], [182, 168, 144], [122, 102, 84], [206, 192, 152], [124, 74, 64], [170, 172, 170], [214, 212, 206], [108, 116, 122]];
+const LIME = [[182, 172, 150], [168, 158, 138], [190, 182, 162]], SHINGLES = [[74, 72, 70], [92, 86, 80], [86, 74, 64], [62, 64, 68], [112, 106, 98], [80, 82, 80]];
+const of = (L, h, j = 0) => L[Math.floor(h * 997) % L.length].map(v => v * (0.95 + (j * 131 % 1) * 0.1));
+// b as one of them: true if it's drawn
+export function drawOther(D, PL, { P, k, foot, eave, top, g, wc, area, h, SIDE, gable, flat }) {
+  const c = P[0], row = hash(Math.floor(c[0] / 46), Math.floor(c[1] / 46) + 0.5), pick = h < 0.7 ? row : hash(h, 3.1), joined = [...k].filter((d, i) => d === '2' && Math.hypot(P[(i + 1) % P.length][0] - P[i][0], P[(i + 1) % P.length][1] - P[i][1]) > 4).length;
+  const up = top - g;
+  if (gable && !joined && area < 420 && up > 1.5 && up < 13) { const R = rect(P); if (R && area > R.area * 0.72) { drawHouse(D, PL, R, { P, k, foot, g, eave, ridge: g + Math.max(up, eave - g + 0.8), h, area, wc }); return; } }
+  const fl = Math.max(1, Math.min(99, Math.round(up / 3.2))), shed = area < 50 || up < 2.6, works = fl <= 2 && area > 700, fr = !works && !shed && fl <= 3 && area < 360 && pick < PL[1], brown = !fr && fl >= 2 && fl <= 5 && area < 330 && k.includes('1') && pick < PL[1] + PL[2];
+  const [r, gg, b] = wc, red = r > gg * 1.2 && r > b * 1.25, col = fr ? of(SIDING, hash(h, 1.7), h) : brown ? of(BROWN, row, h) : shed ? of(PALE, h, h).map(v => v * 0.75) : red || row < 0.62 ? of(BRICK, fl > 5 ? h : row, h) : row < 0.85 ? of(LIME, h, h) : of(PALE, h, h);
+  drawBuilding(D, { P, k: shed || works ? [...k].map(d => d === '0' ? '2' : d).join('') : k, foot, eave: top, g, wc: D.lin(col, 1.05), fl, h, area, SIDE, fr, lite: true }); flat(D.lin(roofColour(h), 1));
+}
+function rect(P) {   // the smallest rectangle round it, u along its length
+  let best = null;
+  for (let i = 0; i < P.length; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % P.length], L = Math.hypot(x2 - x1, z2 - z1); if (L < 0.5) continue; const ux = (x2 - x1) / L, uz = (z2 - z1) / L; let a0 = 1e9, a1 = -1e9, c0 = 1e9, c1 = -1e9; for (const [x, z] of P) { const a = x * ux + z * uz, c = -x * uz + z * ux; a0 = Math.min(a0, a); a1 = Math.max(a1, a); c0 = Math.min(c0, c); c1 = Math.max(c1, c); } const area = (a1 - a0) * (c1 - c0); if (!best || area < best.area) best = { area, ux, uz, a0, a1, c0, c1 }; }
+  if (best && best.a1 - best.a0 < best.c1 - best.c0) { const { ux, uz, a0, a1, c0, c1 } = best; Object.assign(best, { ux: -uz, uz: ux, a0: c0, a1: c1, c0: -a1, c1: -a0 }); } return best;
+}
+const M = 2.2;   // (terrain3d.js SHINGLE_M)
+function drawHouse(D, PL, { ux, uz, a0, a1, c0, c1 }, { P, k, foot, g, eave, ridge, h, area }) {
+  const at = (a, c) => [a * ux - c * uz, a * uz + c * ux], O = [0, 0], brick = hash(h, 5.3) < PL[3], small = area < 45, wc = D.lin(brick ? of(BRICK, h, h) : of(SIDING, h, hash(h, 2.2)), 1.05), rc = D.lin(of(SHINGLES, hash(h, 7.7), h), 1);
+  eave = Math.max(eave, g + 2.1); ridge = Math.max(ridge, eave + 0.6); const half = (c1 - c0) / 2, cm = (c0 + c1) / 2, fl = Math.max(1, Math.round((eave - g) / 2.9)), storey = (eave - g) / fl, Q = [at(a0, c0), at(a1, c0), at(a1, c1), at(a0, c1)];   // (wound as P is: u, then v to its right in x/z)
+  let front = -1, fw = 0;
+  for (let i = 0; i < 4; i++) {
+    const p = Q[i], q = Q[(i + 1) % 4], L = Math.hypot(q[0] - p[0], q[1] - p[1]), mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2; let bd = 1e9, kd = '0';
+    for (let j = 0; j < P.length; j++) { const e = P[(j + 1) % P.length], l = Math.hypot(e[0] - P[j][0], e[1] - P[j][1]), d = Math.hypot((P[j][0] + e[0]) / 2 - mx, (P[j][1] + e[1]) / 2 - mz) - 0.45 * l; if (d < bd) { bd = d; kd = k[j]; } }
+    const street = kd === '1' || kd === '3', n = Math.max(1, Math.round(L / 2.7)), v = y => (y - g) / storey; if (street && L > fw && !small) { front = i; fw = L; }
+    D.house(300 + fl + 100 * (small ? 2 : brick ? 0 : street ? 5 : 4)); D.quad(D.wall, [p[0], foot, p[1]], [q[0], foot, q[1]], [q[0], eave, q[1]], [p[0], eave, p[1]], [0, v(foot)], [n, v(foot)], [n, v(eave)], [0, v(eave)], wc);
+    if (i % 2) { const m = [mx, mz]; D.house(300 + fl + 200); D.tri(D.wall, [p[0], eave, p[1]], [q[0], eave, q[1]], [m[0], ridge, m[1]], [0, 0.5], [n, 0.5], [n / 2, 0.9], wc);
+      if (ridge - eave > 2.1 && !small) { const s = 0.42, t = (x, y, o) => [mx + (q[0] - p[0]) / L * x + (i === 1 ? ux : -ux) * o, y, mz + (q[1] - p[1]) / L * x + (i === 1 ? uz : -uz) * o], y = eave + (ridge - eave) * 0.18; for (const [w, o, c] of [[0.12, 0.03, [0.55, 0.54, 0.5]], [0, 0.05, [0.05, 0.06, 0.07]]]) D.quad(D.chim, t(-s - w, y - w, o), t(s + w, y - w, o), t(s + w, y + 1.1 + w, o), t(-s - w, y + 1.1 + w, o), O, O, O, O, c); } }   // its attic window
+  }
+  const oh = 0.4, oe = 0.25, drop = (ridge - eave) / half * oh, sl = Math.hypot(half + oh, ridge - eave + drop) / M, rl = (a1 - a0 + 2 * oe) / M, y = eave - drop;
+  for (const s of [-1, 1]) { const e = s < 0 ? c0 - oh : c1 + oh, A = at(a0 - oe, e), B = at(a1 + oe, e), C = at(a1 + oe, cm), E = at(a0 - oe, cm), t = [[A[0], y, A[1]], [B[0], y, B[1]], [C[0], ridge, C[1]], [E[0], ridge, E[1]]], uv = [[0, 0], [rl, 0], [rl, sl], [0, sl]];
+    const o = s < 0 ? [3, 2, 1, 0] : [0, 1, 2, 3]; D.quad(D.roof, ...o.map(i => t[i]), ...o.map(i => uv[i]), rc); }
+  if (small) return;
+  const box = (x, z, w, d, y0, y1, col) => { const c = (s, t) => [x + ux * s * w / 2 - uz * t * d / 2, z + uz * s * w / 2 + ux * t * d / 2], q = [c(-1, -1), c(1, -1), c(1, 1), c(-1, 1)]; for (let i = 0; i < 4; i++) { const [ax, az] = q[i], [bx, bz] = q[(i + 1) % 4]; D.quad(D.chim, [ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], O, O, O, O, col); } D.quad(D.chim, ...[3, 2, 1, 0].map(i => [q[i][0], y1, q[i][1]]), O, O, O, O, col); };
+  if (h < 0.55) { const [x, z] = at(a0 + (a1 - a0) * (0.25 + h), cm + half * 0.3); box(x, z, 0.6, 0.6, ridge - half * 0.6, ridge + 0.8, D.lin([118, 72, 60])); }   // a chimney
+  if (front >= 0 && hash(h, 9.1) < 0.7) {   // its front porch: a deck, a low roof, its posts
+    const p = Q[front], q = Q[(front + 1) % 4], n = [front === 1 ? ux : front === 3 ? -ux : front === 0 ? uz : -uz, front === 1 ? uz : front === 3 ? -uz : front === 0 ? -ux : ux], e = [(q[0] - p[0]) / fw, (q[1] - p[1]) / fw], w = Math.min(fw * 0.94, 8), x = (p[0] + q[0]) / 2 + n[0] * 0.9, z = (p[1] + q[1]) / 2 + n[1] * 0.9, along = front % 2 === 0, put = (dx, dn, a, b, y0, y1, c) => box(x + e[0] * dx + n[0] * dn, z + e[1] * dx + n[1] * dn, along ? a : b, along ? b : a, y0, y1, c), yr = g + Math.min(2.75, storey * 0.95), white = [0.56, 0.55, 0.52];
+    put(0, 0, w, 1.8, foot, g + 0.45, [0.24, 0.23, 0.21]); put(0, 0.1, w + 0.3, 2.1, yr, yr + 0.22, rc); for (const s of [-1, 1]) put(s * (w / 2 - 0.12), 0.78, 0.16, 0.16, g + 0.45, yr, white);
+  }
 }

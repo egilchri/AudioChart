@@ -1460,7 +1460,9 @@ async function loadTown(t) {
 let furnP = null;
 let streetsMod = null;
 async function townStreets(t, T) {
-  const data = await getJSON(`./data/streets/${t.file}`).catch(() => null); if (!data?.ways?.length || !t.group) return;
+  const group0 = t.group, get = () => getJSON(`./data/streets/${t.file}`).catch(e => /^Could not load/.test(e?.message) ? null : undefined); let data = await get();
+  for (const s of [2, 6, 20]) { if (data !== undefined || t.group !== group0) break; await new Promise(ok => setTimeout(ok, s * 1000)); data = await get(); }   // (a fetch dropped: asked again, or the district stood without its streets)
+  if (!data?.ways?.length || !t.group || t.group !== group0) return;
   t.lanes = laneIndex(data);   // (v1194: where the buses drive)
   t.streetRaw = data;   // (v1214: for walking directions, kept)
   t.junctions = junctionsOf(data);   // (v1209: the cross streets, for a followed bus's street signs)

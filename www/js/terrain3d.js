@@ -939,7 +939,7 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
   let wall = soup(true), roof = soup(), chim = soup();
   // (v1274) a landmark with userData.ownBody: its body drawn as the others are, but into meshes of its own, handed to it
   // (ownBody(meshes)), so it can hide them (a library you've walked into: its walls out of the way of its windows)
-  const LDN = /, London$/.test(T.name), SF = REGION3D === 'sf-bay' && T.buildings.some(b => b.w), SHEDS = /Presidio|piers/i.test(T.name), NY = CITY && T.buildings.some(b => b.w), iron = NY ? soup() : null;
+  const LDN = /, London$/.test(T.name), SF = REGION3D === 'sf-bay' && T.buildings.some(b => b.w), SHEDS = /Presidio|piers/i.test(T.name), NY = CITY && T.buildings.some(b => b.w), iron = NY ? soup() : null, PL = NY ? CITY.placeOf(T.name) : null;   // (PL: Brooklyn, Queens, New Jersey)
   const town = { wall, roof, chim }, LIST = T.buildings.slice(), lmByName = new Map(); let owning = null;   // (lmByName, v1293: for b.wb)
   function* meshesOf(Gs, into, parts = false) {
     const out = [];
@@ -1055,7 +1055,7 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
     }
     if (b.lm === 'steeple') { bay = BAY_M * 1.5; storey = Math.max(STOREY_M, b.e * 0.92); }   // (v1248) a meeting house: one tall window to a bay, floor to eaves
     if (A < 0) P = P.reverse();
-    const ny = NY && b.w && !b.cw && !b.lm && !b.nw && (b.s !== 'gable' || Math.abs(A) / 2 > 45) && b.e > 2.5;
+    const ny = NY && b.w && !b.cw && !b.lm && !b.nw && (PL || (b.s !== 'gable' || Math.abs(A) / 2 > 45) && b.e > 2.5);
     const sf = SF && b.w && !b.cw && !b.lm && !b.bp ? (A < 0 ? [...b.w.slice(0, -1)].reverse().join('') + b.w.slice(-1) : b.w) : null, sfA = Math.abs(A) / 2; let form = b.s, sfFl = 0, sfH = 0;
     if (sf) {
       sfH = Math.abs(Math.sin(P[0][0] * 12.9898 + P[0][1] * 78.233) * 43758.5453) % 1;
@@ -1089,8 +1089,10 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
       let a2 = 0; for (let i = 0; i < P.length; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % P.length]; a2 += x1 * z2 - x2 * z1; } SIDE = a2 > 0 ? -1 : 1;
       const w = A < 0 ? [...b.w.slice(0, -1)].reverse().join('') + b.w.slice(-1) : b.w, h = CITY.hashAt(P[0][0], P[0][1]), top = b.s === 'gable' ? g + (b.e + b.r) / 2 : eave, fl = Math.max(1, Math.min(99, Math.round((top - g) / 3.25)));
       const rcN = lin(CITY.roofColour(h), 1), flat = P.map(([x, z]) => new THREE.Vector2(x, z));
-      CITY.drawBuilding({ quad, tri, lin, wall, roof, chim, iron, house: v => { curHouse = v; } }, { P, k: w, foot, eave: top, g, wc: lin(CITY.wallColour(b.wc, h, fl, b.w, Math.abs(A) / 2), 1.05), fl, h, area: Math.abs(A) / 2, SIDE });
-      for (const t of THREE.ShapeUtils.triangulateShape(flat, [])) { const [a, c, d] = t.map(i => [P[i][0], top, P[i][1]]), up = (c[2] - a[2]) * (d[0] - a[0]) - (c[0] - a[0]) * (d[2] - a[2]) > 0; tri(roof, a, up ? c : d, up ? d : c, FLAT_UV, FLAT_UV, FLAT_UV, rcN); }
+      const D = { quad, tri, lin, wall, roof, chim, iron, house: v => { curHouse = v; } }, lay = rcF => { for (const t of THREE.ShapeUtils.triangulateShape(flat, [])) { const [a, c, d] = t.map(i => [P[i][0], top, P[i][1]]), up = (c[2] - a[2]) * (d[0] - a[0]) - (c[0] - a[0]) * (d[2] - a[2]) > 0; tri(roof, a, up ? c : d, up ? d : c, FLAT_UV, FLAT_UV, FLAT_UV, rcF); } };
+      if (PL) { CITY.drawOther(D, PL, { P, k: w, foot, eave, top, g, wc: b.wc, area: Math.abs(A) / 2, h, SIDE, gable: b.s === 'gable', flat: lay }); continue; }
+      CITY.drawBuilding(D, { P, k: w, foot, eave: top, g, wc: lin(CITY.wallColour(b.wc, h, fl, b.w, Math.abs(A) / 2), 1.05), fl, h, area: Math.abs(A) / 2, SIDE });
+      lay(rcN);
       continue;
     }
     if (form === 'gable') {

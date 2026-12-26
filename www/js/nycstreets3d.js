@@ -25,7 +25,7 @@ export function* nycStreetsJob({ data, W, yAt, wx, wz }) {
     if (r.bl) for (const [a, b] of runs(5)) { const e = hw - (r.pk ? 2.5 : 0.4), w = Math.min(3.1, e - 0.6); if (w < 2) continue; strip(B[1], Q, N, e - w, e, a, b, 0.34); if (r.bl === 2) strip(B[1], Q, N, -e, -e + w, a, b, 0.34); }
   }
   yield;
-  const group = yield* sfStreetsJob({ data, W, yAt, wx, wz, cabs: 0.09 }); group.name = 'New York streets';
+  const group = yield* sfStreetsJob({ data, W, yAt, wx, wz, cabs: data.cabs ?? 0.09 }); group.name = 'New York streets';
   for (let i = 0; i < 2; i++) if (B[i].length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(yield* B[i].done(), 3)); yield* normals(g); yield* sphere(g); group.add(new THREE.Mesh(g, mats()[i])); yield; }
   return group;
 }
