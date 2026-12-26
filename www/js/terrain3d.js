@@ -560,7 +560,7 @@ export function broadleaf() {
   const prof = [[0.07, 0], [0.07, 0.32], [0.55, 0.38], [0.92, 0.55], [0.95, 0.7], [0.75, 0.88], [0.4, 0.98], [0.02, 1]];
   const detailed = new THREE.LatheGeometry(prof.map(([r, h]) => new THREE.Vector2(r, h)), 7);
   const simple = new THREE.IcosahedronGeometry(0.75, 0); simple.translate(0, 0.62, 0);
-  if (REGION3D === 'sf-bay') {   // (v1364) a rounded, uneven crown of three clumps, as its street trees' (sfstreets3d.js)
+  if (REGION3D === 'sf-bay' || REGION3D === 'new-york-harbor') {   // (v1364; and New York's) a rounded, uneven crown of three clumps, as its street trees' (sfstreets3d.js)
     const pos = [], add = g => { g = g.index ? g.toNonIndexed() : g; pos.push(...g.attributes.position.array); }, tk = new THREE.CylinderGeometry(0.05, 0.075, 0.5, 5, 1, true); tk.translate(0, 0.25, 0); add(tk);
     for (const [r, x, y, z] of [[0.62, 0, 0.64, 0], [0.45, 0.4, 0.74, 0.2], [0.44, -0.36, 0.72, -0.26]]) { const b = new THREE.IcosahedronGeometry(1, 1), q = b.attributes.position; for (let i = 0; i < q.count; i++) { const X = q.getX(i), Y = q.getY(i), Z = q.getZ(i), k = r * (1 + 0.16 * Math.sin(X * 5.1 + x * 40) * Math.sin(Z * 4.7 + y * 30)); q.setXYZ(i, X * k + x, Y * k * 0.52 + y, Z * k + z); } add(b); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
@@ -767,6 +767,9 @@ const SHUT_TEX = townTex(c => {   // (v1250) the shutters either side of WALL_TE
   c.fillStyle = '#000'; c.fillRect(0, 0, 128, 128);
   c.fillStyle = '#fff'; c.fillRect(27, 33, 12, 60); c.fillRect(89, 33, 12, 60);
 });
+// (New York's own walls and roofs, nycwalls3d.js: handed in by bay3d.js, so nobody else loads them)
+let CITY = null;
+export const useCity = m => { CITY = m; };
 function wallMat() {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, map: WALL_TEX, side: THREE.DoubleSide, emissive: 0xffc77a, emissiveMap: GLASS_TEX });
   m.onBeforeCompile = sh => {
@@ -780,7 +783,7 @@ uniform float townNight;\nuniform sampler2D shutTex;\nvarying float vHouse;
     // (v1350) how much of a dot w wide, at x, is taken up by the stripe a..b of every unit: a window smaller than a dot greys it, where step() made it all black or none ("like I'm looking through a screen door")
     float stripeTo(float x, float a, float b) { return floor(x) * (b - a) + clamp(fract(x) - a, 0.0, b - a); }
     float stripe(float x, float a, float b, float w) { w = max(w, 0.004); return clamp((stripeTo(x + w * 0.5, a, b) - stripeTo(x - w * 0.5, a, b)) / w, 0.0, 1.0); }\n` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      if (vHouse > 19.5) {   // (v1364) San Francisco: 20 + its floors, + 50 a wall on the street, + 100 a blank one, + 150 a bay window's face
+      ${CITY ? CITY.WALL_GLSL : ''}if (vHouse > 19.5) {   // (v1364) San Francisco: 20 + its floors, + 50 a wall on the street, + 100 a blank one, + 150 a bay window's face
         float hs = vHouse - 20.0, kind = floor((hs + 0.5) / 50.0), fl = floor(hs - kind * 50.0 + 0.5);
         vec2 uv = vMapUv, w = fract(uv), fw = fwidth(uv); float fx = clamp(fw.x, 0.004, 0.5), fy = clamp(fw.y, 0.004, 0.5), near = 1.0 - smoothstep(0.05, 0.16, max(fx, fy));
         float hb = fract(sin(dot(vColor.rgb, vec3(12.9, 78.2, 37.7))) * 43758.5453), hw = fract(sin(dot(floor(uv), vec2(12.99, 78.23)) + hb * 40.0) * 43758.55);
@@ -936,7 +939,7 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
   let wall = soup(true), roof = soup(), chim = soup();
   // (v1274) a landmark with userData.ownBody: its body drawn as the others are, but into meshes of its own, handed to it
   // (ownBody(meshes)), so it can hide them (a library you've walked into: its walls out of the way of its windows)
-  const LDN = /, London$/.test(T.name), SF = REGION3D === 'sf-bay' && T.buildings.some(b => b.w), SHEDS = /Presidio|piers/i.test(T.name);
+  const LDN = /, London$/.test(T.name), SF = REGION3D === 'sf-bay' && T.buildings.some(b => b.w), SHEDS = /Presidio|piers/i.test(T.name), NY = CITY && T.buildings.some(b => b.w), iron = NY ? soup() : null;
   const town = { wall, roof, chim }, LIST = T.buildings.slice(), lmByName = new Map(); let owning = null;   // (lmByName, v1293: for b.wb)
   function* meshesOf(Gs, into, parts = false) {
     const out = [];
@@ -948,7 +951,7 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
       geo.setAttribute('color', new THREE.BufferAttribute(yield* G.col.done(), 3));
       if (G.hs) geo.setAttribute('house', new THREE.BufferAttribute(yield* G.hs.done(), 1));
       yield* normals(geo);
-      const mat = map === WALL_TEX ? wallMat() : map === ROOF_TEX && SF ? sfRoofMat() : new THREE.MeshLambertMaterial({ vertexColors: true, ...(map ? { map } : {}) }), n = geo.attributes.position.count;
+      const mat = map === WALL_TEX ? wallMat() : map === 'iron' ? CITY.ironMat() : map === ROOF_TEX && SF ? sfRoofMat() : map === ROOF_TEX && NY ? CITY.roofMat(ROOF_TEX) : new THREE.MeshLambertMaterial({ vertexColors: true, ...(map ? { map } : {}) }), n = geo.attributes.position.count;
       // (parts) a whole district's walls are 25 MB, a freeze to send to the graphics card at one drawing: in pieces, each a
       // view of the same arrays, marked for bay3d.js to bring in one a frame
       for (let o = 0; o < n; o += parts ? PART : n) {
@@ -1051,6 +1054,7 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
     }
     if (b.lm === 'steeple') { bay = BAY_M * 1.5; storey = Math.max(STOREY_M, b.e * 0.92); }   // (v1248) a meeting house: one tall window to a bay, floor to eaves
     if (A < 0) P = P.reverse();
+    const ny = NY && b.w && !b.cw && !b.lm && !b.nw && (b.s !== 'gable' || Math.abs(A) / 2 > 45) && b.e > 2.5;
     const sf = SF && b.w && !b.cw && !b.lm && !b.bp ? (A < 0 ? [...b.w.slice(0, -1)].reverse().join('') + b.w.slice(-1) : b.w) : null, sfA = Math.abs(A) / 2; let form = b.s, sfFl = 0, sfH = 0;
     if (sf) {
       sfH = Math.abs(Math.sin(P[0][0] * 12.9898 + P[0][1] * 78.233) * 43758.5453) % 1;
@@ -1065,7 +1069,9 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
     if (b.mh || b.z || b.s === 'pyr' || b.s === 'dome') {
       const n = P.length, tris = THREE.ShapeUtils.triangulateShape(P.map(([x, z]) => new THREE.Vector2(x, z)), []), uv = p => [(p[0] + p[1] * 0.5) / SHINGLE_M, (p[2] + p[1] * 0.5) / SHINGLE_M];
       const both = (a, c, d, col) => { tri(roof, a, c, d, uv(a), uv(c), uv(d), col); tri(roof, d, c, a, uv(d), uv(c), uv(a), col); };
-      const Z = b.z ? (A < 0 ? [...b.z].reverse() : b.z).map(v => g + v) : null, cap = h => { for (const t of tris) both(...t.map(i => [P[i][0], h(i), P[i][1]]), rc); };
+      const Z = b.z ? (A < 0 ? [...b.z].reverse() : b.z).map(v => g + v) : null, cap = h => { for (const t of tris) { const q3 = t.map(i => [P[i][0], h(i), P[i][1]]), nrm = [(q3[1][1] - q3[0][1]) * (q3[2][2] - q3[0][2]) - (q3[1][2] - q3[0][2]) * (q3[2][1] - q3[0][1]), (q3[1][2] - q3[0][2]) * (q3[2][0] - q3[0][0]) - (q3[1][0] - q3[0][0]) * (q3[2][2] - q3[0][2]), (q3[1][0] - q3[0][0]) * (q3[2][1] - q3[0][1]) - (q3[1][1] - q3[0][1]) * (q3[2][0] - q3[0][0])], hz = Math.hypot(nrm[0], nrm[2]);
+        if (b.cw && NY && hz > Math.abs(nrm[1]) * 1.2) { const W = p => [(p[0] * nrm[2] - p[2] * nrm[0]) / hz / bay, (p[1] - g) / storey]; tri(wall, ...q3, ...q3.map(W), wc); continue; }   // (a tower's sloping glass: its windows, lit at night, not a roof)
+        both(...t.map(i => [P[i][0], h(i), P[i][1]]), rc); } };
       if (b.mh) for (const t of tris) both(...t.map(i => [P[i][0], foot, P[i][1]]), wc);
       for (let i = 0; i < n; i++) {
         const j = (i + 1) % n, [ax, az] = P[i], [bx, bz] = P[j], y0 = Z ? Z[i] : eave, y1 = Z ? Z[j] : eave, u1 = Math.hypot(bx - ax, bz - az) / bay, v = y => (y - g) / storey;
@@ -1076,6 +1082,14 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
         const N = b.s === 'dome' ? 6 : 1, ring = k => { const f = k / N, r = b.s === 'dome' ? Math.cos(f * Math.PI / 2) : 1 - f, y = eave + (ridge - eave) * (b.s === 'dome' ? Math.sin(f * Math.PI / 2) : f); return P.map(([x, z]) => [cx + (x - cx) * r, y, cz + (z - cz) * r]); };
         for (let k = 0; k < N; k++) { const lo = ring(k), hi = ring(k + 1); for (let i = 0; i < n; i++) { const j = (i + 1) % n; both(lo[i], lo[j], hi[j], rc); if (k < N - 1) both(lo[i], hi[j], hi[i], rc); } }
       } else cap(i => Z ? Z[i] : ridge);
+      continue;
+    }
+    if (ny) {   // New York's (nycwalls3d.js)
+      let a2 = 0; for (let i = 0; i < P.length; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % P.length]; a2 += x1 * z2 - x2 * z1; } SIDE = a2 > 0 ? -1 : 1;
+      const w = A < 0 ? [...b.w.slice(0, -1)].reverse().join('') + b.w.slice(-1) : b.w, h = CITY.hashAt(P[0][0], P[0][1]), top = b.s === 'gable' ? g + (b.e + b.r) / 2 : eave, fl = Math.max(1, Math.min(99, Math.round((top - g) / 3.25)));
+      const rcN = lin(CITY.roofColour(h), 1), flat = P.map(([x, z]) => new THREE.Vector2(x, z));
+      CITY.drawBuilding({ quad, tri, lin, wall, roof, chim, iron, house: v => { curHouse = v; } }, { P, k: w, foot, eave: top, g, wc: lin(CITY.wallColour(b.wc, h, fl, b.w, Math.abs(A) / 2), 1.05), fl, h, area: Math.abs(A) / 2, SIDE });
+      for (const t of THREE.ShapeUtils.triangulateShape(flat, [])) { const [a, c, d] = t.map(i => [P[i][0], top, P[i][1]]), up = (c[2] - a[2]) * (d[0] - a[0]) - (c[0] - a[0]) * (d[2] - a[2]) > 0; tri(roof, a, up ? c : d, up ? d : c, FLAT_UV, FLAT_UV, FLAT_UV, rcN); }
       continue;
     }
     if (form === 'gable') {
@@ -1206,7 +1220,7 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
     }
   }
   yield* ownDone();
-  yield* meshesOf([[wall, WALL_TEX], [roof, ROOF_TEX], [chim, null]], group, true);
+  yield* meshesOf([[wall, WALL_TEX], [roof, ROOF_TEX], [chim, null], ...(iron ? [[iron, 'iron']] : [])], group, true);
   // wharves and piers: a plank deck at the lidar's deck height on pilings; breakwaters in granite
   const deckMat = new THREE.MeshLambertMaterial({ color: 0x8a7a64 }), pileMat = new THREE.MeshLambertMaterial({ color: 0x4b4136 }), stoneMat = new THREE.MeshLambertMaterial({ color: 0x8d877f });
   const pileGeo = new THREE.CylinderGeometry(0.18, 0.18, 1, 6), piles = [];

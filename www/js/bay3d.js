@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { Water } from './lib/three/Water.js';
 import { makeWakes } from './wake3d.js';
-import { PHOTO_SOURCES, REGION3D, LON0, LAT0, MX, MY, wx, wz, readDem, readTopobathy, photo, finePhoto, DETAIL, detailPhoto, showDetail, addCanopyAway, photoTexture, gridMesh, gridMeshJob, cliffDemJob, photoMat, shoreShader, shoreRocks, buildTown, buildTownJob, disposeGroup, spruce, broadleaf, TOWN_NIGHT, cityShader } from './terrain3d.js';
+import { PHOTO_SOURCES, REGION3D, LON0, LAT0, MX, MY, wx, wz, readDem, readTopobathy, photo, finePhoto, DETAIL, detailPhoto, showDetail, addCanopyAway, photoTexture, gridMesh, gridMeshJob, cliffDemJob, photoMat, shoreShader, shoreRocks, buildTown, buildTownJob, useCity, disposeGroup, spruce, broadleaf, TOWN_NIGHT, cityShader } from './terrain3d.js';
 import { sliced, Floats } from './slice.js';
 import { ask } from './groundwork.js';   // (long work in short slices, so the page never holds still for it)
 import { sunPos, SUN, makeSky, makeEnv, glowSprite, flashFor, flashOn, sectorColour, weatherPanel, startConditions, makeTrimmer, cycleLook } from './weather3d.js';
@@ -341,7 +341,7 @@ function graded(mat) {
   mat.customProgramCacheKey = () => 'graded';
   return mat;
 }
-const paved = mat => REG.paved ? cityShader(mat) : mat;   // (after seabed: graded() starts the shader's changes afresh)
+const paved = mat => REG.paved || REG.cityGround ? cityShader(mat) : mat;   // (after seabed: graded() starts the shader's changes afresh)
 function seabed(mat) {
   if (!EMPTY) return graded(mat);
   mat.onBeforeCompile = sh => {
@@ -1417,6 +1417,7 @@ async function loadTown(t) {
     await slipsReady; if (t.state !== 'loading' || t.gen !== gen) return;
     const near = pr => slips.some(sl => pr.p.some(([lo, la]) => inSlip(sl, wx(lo), wz(la))));   // (within a slip's piers, v949)
     const mine = () => t.state === 'loading' && t.gen === gen, pri = () => Math.hypot(t.x - view.x, t.z - view.z);   // (the nearest district first)
+    if (REG.cityWalls && T.buildings.some(b => b.w)) { useCity(await import('./nycwalls3d.js')); if (!mine()) return; }   // (New York's brownstones, walk-ups and roofs)
     const group = await sliced(buildTownJob(slips.length ? { ...T, piers: T.piers.filter(pr => !near(pr)) } : T), pri, mine);
     const roofs = group && await sliced(roofGrid(T), pri, mine), foot = roofs && await sliced(footIndex(T), pri, mine);
     if (foot && mine()) await warm(group);
@@ -1462,7 +1463,7 @@ async function townStreets(t, T) {
           for (let dx = -R; dx <= R; dx += 2) for (let dz = -R; dz <= R; dz += 2) if (dx * dx + dz * dz <= R * R) C.add(`${Math.floor((x + dx) / 4)},${Math.floor((z + dz) / 4)}`); } } }
     roadCells.push(C); treesDirty = true;
   }
-  if (data.style === 'sf' && !t.sfCells) {   // (v1364) the same for San Francisco, a slice at a time: the photo's trees kept off the streets, which have their own
+  if ((data.style === 'sf' || data.style === 'nyc') && !t.sfCells) {   // (v1364) the same for San Francisco, a slice at a time: the photo's trees kept off the streets, which have their own
     const C = await sliced((function* () { const C = new Set(); let n = 0;
       for (const r of data.ways) { if (++n % 20 === 0) yield; const R = r.w / 2 + (r.c === 'ser' ? 0.5 : 3.5), P = r.p.map(([lo, la]) => [wx(lo), wz(la)]);
         for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L, nz = (bx - ax) / L;
@@ -1477,6 +1478,11 @@ async function townStreets(t, T) {
   if (data.style === 'sf') {   // (v1364) San Francisco's street trees and parked cars
     const { sfStreetsJob } = await import('./sfstreets3d.js'); if (t.group !== group) return;
     const extra = await sliced(sfStreetsJob({ data, W: made.W, yAt: made.yAt, wx, wz }), () => 2e4 + Math.hypot(t.x - view.x, t.z - view.z), () => t.group === group);
+    if (extra && t.group === group) made.group.add(extra);
+  }
+  if (data.style === 'nyc') {   // Manhattan's paving, bus lanes and parked cars
+    const { nycStreetsJob } = await import('./nycstreets3d.js'); if (t.group !== group) return;
+    const extra = await sliced(nycStreetsJob({ data, W: made.W, yAt: made.yAt, wx, wz }), () => 2e4 + Math.hypot(t.x - view.x, t.z - view.z), () => t.group === group);
     if (extra && t.group === group) made.group.add(extra);
   }
 }

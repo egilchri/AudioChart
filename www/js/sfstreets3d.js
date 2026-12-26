@@ -48,11 +48,12 @@ function kit() {
     leaf: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), paint: new THREE.MeshLambertMaterial({ vertexColors: true }),
   });
 }
+const CAB = [0.8, 0.42, 0.015];   // (New York's: nycstreets3d.js)
 const PAINT = [[0.8, 0.8, 0.79], [0.8, 0.8, 0.79], [0.5, 0.52, 0.54], [0.5, 0.52, 0.54], [0.22, 0.23, 0.25], [0.22, 0.23, 0.25], [0.035, 0.036, 0.04], [0.035, 0.036, 0.04], [0.06, 0.12, 0.27], [0.36, 0.04, 0.04], [0.3, 0.34, 0.3], [0.55, 0.5, 0.42]];
 
 // a job for slice.js's sliced(): → a Group. data: the district's streets file; W: its roads as laid ({ r, Q, N }:
 // streets3d.js); yAt(x, z, up): the ground
-export function* sfStreetsJob({ data, W, yAt, wx, wz }) {
+export function* sfStreetsJob({ data, W, yAt, wx, wz, cabs = 0 }) {
   const K = kit(), group = new THREE.Group(); group.name = 'street trees and cars';
   const cells = new Map(), put = (set, k, x, y, z, q, s, c) => { const id = `${set},${k},${Math.floor(x / CELL)},${Math.floor(z / CELL)}`; (cells.get(id) || cells.set(id, []).get(id)).push([x, y, z, q, s, c]); };
   const Y = new THREE.Vector3(0, 1, 0), rnd = rng(4217), T = data.trees || [], [w, s] = data.o || [0, 0];
@@ -73,7 +74,7 @@ export function* sfStreetsJob({ data, W, yAt, wx, wz }) {
       const p = at(v), l = Math.hypot(p.nx, p.nz) || 1, o = sd * (r.w / 2 - 1.12) / l, x = p.x + p.nx * o, z = p.z + p.nz * o, g = Math.hypot(p.dx, p.dz) || 1, way = sd < 0 && !r.o ? -1 : 1, fx = p.dx / g * way, fz = p.dz / g * way;
       const y0 = yAt(x - fx * 1.4, z - fz * 1.4, 0.3), y1 = yAt(x + fx * 1.4, z + fz * 1.4, 0.3);
       F.set(fx * 2.8, y1 - y0, fz * 2.8).normalize(); R.crossVectors(Y, F).normalize(); U.crossVectors(F, R); m.makeBasis(R, U, F);
-      put('c', rnd() < 0.42 ? 0 : rnd() < 0.6 ? 1 : 2, x, (y0 + y1) / 2 + 0.01, z, new THREE.Quaternion().setFromRotationMatrix(m), null, PAINT[Math.floor(rnd() * PAINT.length)]);
+      put('c', rnd() < 0.42 ? 0 : rnd() < 0.6 ? 1 : 2, x, (y0 + y1) / 2 + 0.01, z, new THREE.Quaternion().setFromRotationMatrix(m), null, cabs && rnd() < cabs ? CAB : PAINT[Math.floor(rnd() * PAINT.length)]);
     }
   }
   const one = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3(), col = new THREE.Color();

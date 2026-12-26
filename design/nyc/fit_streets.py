@@ -1,0 +1,40 @@
+# Manhattan's streets fitted to their buildings (the "mowing the lawn" pass), after design/streets/build_streets.py:
+#   python3 fit_streets.py [--write]      (needs numpy, shapely; no downloads)
+# adds to each road of ../../www/data/streets/nyc-*.json, for nycstreets3d.js:
+#   ap: [left, right] metres of paving past the sidewalk, out to the building fronts (measured, wall by wall)
+#   pk: 1 where cars park along its kerbs (by its class and width: a guess)
+#   bl: 1 a bus lane on its right, 2 on both sides (the avenues and streets that have them, by name: from memory, whole length)
+# and "style": "nyc"
+import glob, json, math, os, re, sys
+import numpy as np, shapely
+W = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'www', 'data'); KX, KY = 111320 * math.cos(math.radians(40.75)), 110540
+xy = lambda p: ((p[0] + 73.97) * KX, (p[1] - 40.75) * KY)
+P = [shapely.make_valid(shapely.Polygon([xy(q) for q in b['p']])) for f in glob.glob(f'{W}/buildings/nyc-*.json') for b in json.load(open(f))['buildings'] if len(b.get('p') or []) > 2 and not b.get('mh')]
+P = np.array(P); T = shapely.STRtree(P); BUS = re.compile(r'^(1st|2nd|5th|Madison|Lexington) Avenue$'); BUS2 = re.compile(r'^(East|West) (34|125)th Street$')
+for f in sorted(glob.glob(f'{W}/streets/nyc-*.json')):
+    D = json.load(open(f)); o, r, who = [], [], []
+    for k, w in enumerate(D['ways']):
+        for t in ('ap', 'pk', 'bl'): w.pop(t, None)
+        if w['c'] in ('mot', 'ser', 'tru'): continue
+        q = [xy(p) for p in w['p']]
+        for a, b in zip(q, q[1:]):
+            L = math.dist(a, b)
+            if L < 4: continue
+            n = ((b[1] - a[1]) / L, -(b[0] - a[0]) / L); m = max(1, int(L // 12))
+            for i in range(m):
+                c = (a[0] + (b[0] - a[0]) * (i + .5) / m, a[1] + (b[1] - a[1]) * (i + .5) / m)
+                for s in (-1, 1): o.append(c); r.append((c[0] + n[0] * 32 * s, c[1] + n[1] * 32 * s)); who.append(k)
+    o, r = np.array(o), np.array(r); G = np.full(len(o), 99.); i, j = T.query(shapely.linestrings(np.stack([o, r], 1)), predicate='intersects'); np.minimum.at(G, i, shapely.distance(shapely.points(o[i]), P[j]))
+    S = {}
+    for k, a, b in zip(who[::2], G[::2], G[1::2]): S.setdefault(k, []).append((a, b))
+    na = np_ = nb = 0
+    for k, g in S.items():
+        w = D['ways'][k]; g = np.array(g); ap = []
+        for s in (0, 1):
+            h = g[g[:, s] < 90, s]; e = np.percentile(h, 65) - w['w'] / 2 - 4.2 if len(h) >= 0.45 * len(g) else 0; ap.append(round(float(min(e + .4, 9)), 1) if e > .3 else 0)
+        if any(ap): w['ap'] = ap; na += 1
+        built = (g < 90).mean() > .25; nm = w.get('n', '')
+        if built and w['w'] > 7.4 and w['c'] in ('pri', 'sec', 'ter', 'res', 'unc') and nm != 'FDR Drive': w['pk'] = 1; np_ += 1
+        if built and w['w'] > 9 and (BUS.match(nm) or BUS2.match(nm)): w['bl'] = 1 if w.get('o') else 2; nb += 1
+    D['style'] = 'nyc'; print(os.path.basename(f), len(D['ways']), 'roads; paved out', na, 'parking', np_, 'bus lanes', nb)
+    if '--write' in sys.argv: json.dump(D, open(f, 'w'), separators=(',', ':'), ensure_ascii=False)
