@@ -44,6 +44,7 @@ def build(region):
         nonlocal s
         if P: s += math.dist(P[-1], p)
         P.append(p)
+    on = lambda i, a: (C[i][0] + math.cos(a) * R[i], C[i][1] + math.sin(a) * R[i]); a, b = on(-1, out[-1]), on(0, back[0]); put(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2))   # (the round begins and ends half way from the last place to the first, so no place is cut in two)
     for i, q in enumerate(Q):
         turn = turns[i]; laps = 0 if 'from' in q else min(range(5), key=lambda k: abs((turn + TAU * k) * R[i] / PACE - q.get('linger', 45)) + (1e6 if turn + TAU * k < math.pi else 0)); turn += TAU * laps
         k = max(2, int(turn * R[i] / 8)); at = lambda a: (C[i][0] + math.cos(a) * R[i], C[i][1] + math.sin(a) * R[i]); put(at(back[i])); s0 = s
