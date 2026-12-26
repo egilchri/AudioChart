@@ -25,6 +25,13 @@ for f in sorted(glob.glob(f'{W}/streets/nyc-*.json')):
                 c = (a[0] + (b[0] - a[0]) * (i + .5) / m, a[1] + (b[1] - a[1]) * (i + .5) / m)
                 for s in (-1, 1): o.append(c); r.append((c[0] + n[0] * 32 * s, c[1] + n[1] * 32 * s)); who.append(k)
     o, r = np.array(o), np.array(r); G = np.full(len(o), 99.); i, j = T.query(shapely.linestrings(np.stack([o, r], 1)), predicate='intersects'); np.minimum.at(G, i, shapely.distance(shapely.points(o[i]), P[j]))
+    # (nor past another roadway: a divided avenue's other half, a street alongside)
+    RL, RW, RK = [], [], []
+    for k, w in enumerate(D['ways']):
+        if len(w['p']) > 1: RL.append(shapely.LineString([xy(p) for p in w['p']])); RW.append(w['w'] / 2); RK.append(k)
+    RL, RW, RK = np.array(RL), np.array(RW), np.array(RK); nmz = [w.get('n') or f'#{k}' for k, w in enumerate(D['ways'])]; RD = np.full(len(o), 99.)
+    st = o + (r - o) * (1.5 / 32); i, j = shapely.STRtree(RL).query(shapely.linestrings(np.stack([st, r], 1)), predicate='intersects'); d = shapely.distance(shapely.points(o[i]), shapely.intersection(shapely.linestrings(np.stack([st[i], r[i]], 1)), RL[j])) - RW[j]
+    np.minimum.at(RD, i, d); G[RD < G] = 98.   # (98: no wall before the next road)
     S = {}
     for k, a, b in zip(who[::2], G[::2], G[1::2]): S.setdefault(k, []).append((a, b))
     na = np_ = nb = 0

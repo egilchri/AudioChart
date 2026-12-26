@@ -41,7 +41,8 @@ for i, b in enumerate(B):
         own.append(i); mid.append(((a[0] + c[0]) / 2, (a[1] + c[1]) / 2)); out.append((dy / l * s, -dx / l * s)); ang.append(math.atan2(dy, dx)); L.append(l)
 own, mid, out, ang, L = map(np.array, (own, mid, out, ang, L)); kind = np.zeros(len(own), int)
 # the neighbours: another building 1.3 m out from the middle of the wall
-pt = shapely.points(mid + out * 1.3); a, b2 = PT.query(pt, predicate='intersects'); touch = own[a] != b2; blank = np.zeros(len(own), bool); blank[a[touch]] = True
+pt = shapely.points(mid + out * 1.3); a, b2 = PT.query(pt, predicate='intersects'); TOP = np.array([b.get('g', 0) + b['e'] for b in B]); HT = np.array([b['e'] for b in B]); touch = (own[a] != b2) & (TOP[b2] > TOP[own[a]] - np.maximum(0.3 * HT[own[a]], 3.5));   # (a low neighbour doesn't blank a tall wall)
+blank = np.zeros(len(own), bool); blank[a[touch]] = True
 # the streets: the nearest line, in front of the wall, going its way, with no other building between
 a, s = ST.query(shapely.points(mid), predicate='dwithin', distance=34.0)
 c = shapely.get_coordinates(shapely.line_interpolate_point(SG[s], shapely.line_locate_point(SG[s], shapely.points(mid[a])))); v = c - mid[a]; d = np.hypot(*v.T) + 1e-6

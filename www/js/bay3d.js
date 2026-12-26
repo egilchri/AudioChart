@@ -1409,6 +1409,8 @@ if (!EMPTY) for (const id of REG.airports || []) (async () => {
   } catch (err) { LOAD.fail('airport', null, 'failed'); console.warn('[bay3d] airport', id, err); }
 })();
 const arriving = [];   // (a district's pieces, one brought in a frame: frame())
+// (a city's walls, roofs and streets are over a gigabyte of numbers, needed only until the graphics card has them: let go then)
+const slim = g => { if (REG.cityWalls) g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.userData.keep) for (const a of [...Object.values(o.geometry.attributes), o.geometry.index]) if (a?.count > 3000) a.onUpload(function () { this.array = null; }); }); return g; };
 async function loadTown(t) {
   t.state = 'loading'; townsLoading++; const gen = (t.gen = (t.gen || 0) + 1);
   try {
@@ -1428,7 +1430,7 @@ async function loadTown(t) {
     t.lmLbl = T.buildings.filter(b => b.lbl).map(b => { const [lo, la] = b.at || b.in?.at || b.ch?.[0]?.[0] || b.p[0]; return { text: b.n, x: wx(lo), y: (b.g || 0) + Math.max(b.r || 0, 4) + 6, z: wz(la) }; });   // (v1260: its landmarks' names, close in)
     t.roofs = roofs;   // (for the ride cameras, v1140)
     t.foot = foot;   // (v1194: a bus's street cameras, wall by wall)
-    for (const m of t.group.children) if (m.userData.part) { m.visible = false; arriving.push(m); }
+    for (const m of t.group.children) if (m.userData.part) { slim(m); m.visible = false; arriving.push(m); }
     t.credit = T.credit || ''; scene.add(t.group); t.state = 'ready'; updateCredit();
     if ((REG.streets && AC?.makeStreets) || t.roads) townStreets(t, T).catch(err => console.warn('[bay3d] streets', t.file, err));   // (v1263: a town with its streets built, index.json "roads": 1, loads only streets3d.js)
   } catch (err) { console.warn('[bay3d] town', t.file, err); if (t.gen === gen) t.state = 'failed'; }
@@ -1474,7 +1476,7 @@ async function townStreets(t, T) {
   const group = t.group, made = await sliced(makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn }), () => 1e4 + Math.hypot(t.x - view.x, t.z - view.z), () => t.group === group);   // (after the buildings)
   if (made && t.group === group) await warm(made.group);
   if (!made) return; if (t.group !== group) { disposeGroup(made.group); return; }
-  t.streets = made.group; t.streets.visible = streetsShown(t); t.group.add(t.streets);
+  t.streets = slim(made.group); t.streets.visible = streetsShown(t); t.group.add(t.streets);
   if (data.style === 'sf') {   // (v1364) San Francisco's street trees and parked cars
     const { sfStreetsJob } = await import('./sfstreets3d.js'); if (t.group !== group) return;
     const extra = await sliced(sfStreetsJob({ data, W: made.W, yAt: made.yAt, wx, wz }), () => 2e4 + Math.hypot(t.x - view.x, t.z - view.z), () => t.group === group);

@@ -98,7 +98,7 @@ export const hashAt = hash;
 // D: { quad, lin, wall, roof, chim, iron, house(v) } ; b's ring P, outside on SIDE of each edge
 export function drawBuilding(D, { P, k, foot, eave, g, wc, rc, fl, h, area, SIDE }) {
   const storey = (eave - g) / fl, v = y => (y - g) / storey, top = eave + (fl > 1 ? 0.9 : 0.4), O = [0, 0], low = fl >= 3 && fl <= 5, tenement = fl >= 4 && fl <= 7;
-  const q = (G, a, b, c, d, col) => D.quad(G, a, b, c, d, O, O, O, O, col), iron = D.lin([44, 46, 46]);
+  const q = (G, a, b, c, d, col) => D.quad(G, d, c, b, a, O, O, O, O, col), iron = D.lin([44, 46, 46]);
   for (let i = 0; i < P.length; i++) {
     const [ax, az] = P[i], [bx, bz] = P[(i + 1) % P.length], L = Math.hypot(bx - ax, bz - az); if (L < 0.02) continue;
     let kind = +k[i] || 0; if (L < 2.2 && kind !== 2) kind = 2;
