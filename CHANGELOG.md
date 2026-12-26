@@ -1,5 +1,17 @@
 # Changelog
 
+## v1369 — The Quality Patrol, over San Francisco, New York, Boston and London (Ted's Birdseye only)
+
+- Asked: "Let's have special helicopters, labelled 'Quality Patrol', who's job is to survey improved scenes."
+- One more helicopter in the air in each city: white, with an orange and white chequered band and an orange tail with her name on it,
+  floodlit at night. She flies round and round five to seven places improved lately, circling each to the left for 25 to 65 seconds, or stopping
+  to hover, facing it, where one side is best. A round is 7 to 14 minutes.
+- Join her by a tap or from 🚁 Tours, aboard or outside. Your head turns to the place she's at, till you drag; the bar, and the
+  voice, say what it is, what was improved and in which version. ↑ moves her on; Hover works as ever.
+- Places are one line each in `design/patrol/<region>.json`; `design/patrol/build_patrol.py` works out her way, 30 m clear of the roofs,
+  landmarks and bridges near it; `patrol: true` in `regions3d.js`; `design/patrol/check.mjs` flies it, measures it and takes pictures.
+  A region without a list has no patrol. Run the builder again after a region's building tiles are rebuilt.
+
 ## v1368 — London: its own houses, streets and roofs, "mowing the lawn" (Ted's Birdseye only)
 
 - Asked: "Have New York and London mow the lawn too." Every named street in the seventeen districts was flown, 1,856 stops, and what

@@ -554,15 +554,16 @@ async function birdInit() {
       b.T = T; b.col = col; b.y0 = T.y + (T.C.land ? 0 : 12 * i); b.label = `🚁 ${col} · ${T.name}`; b.go(s(at, T.C), way * Math.sign(T.s1 - T.s0), b.y0, 1); return b;
     });
     setBird(birds[0]); lblTick = 0;
+    if (REG.patrol) { const b = await (await import('./patrol3d.js')).makePatrol({ region: RID, scene, wx, wz, heightAt, at: courseAt, turn: turnTo }); b.lit(env.lightsK); birds.push(b); lblTick = 0; }   // (v1369) the Quality Patrol, after the rest: she gives way to them
   } catch (err) { console.warn('[bay3d] helicopter', err); }
 }
 window.__birds = { get all() { return birds; }, idle: dt => { for (const b of birds) idleBird(b, dt); } };   // (for testing)
 function setBird(b) { bird = window.__bird = b; }
 // one flying by herself: to and fro along her tour, at an easy speed, and up over any other she meets
 function idleBird(b, dt) {
-  if (!b.T) { b.update(dt); return; }   // (a city with just the one: up and down the whole course)
-  const F = b.F, a = Math.min(b.T.s0, b.T.s1), z = Math.max(b.T.s0, b.T.s1); F.speed = 1;
-  if (F.s >= a && F.s <= z) b.range(a, z); else { b.range(b.C.lo, b.C.hi); if ((F.s < a) !== (F.dir > 0)) b.about(); }   // (left off her tour: back to it)
+  if (!b.T && !b.patrol) { b.update(dt); return; }   // (a city with just the one: up and down the whole course)
+  const F = b.F, a = b.T && Math.min(b.T.s0, b.T.s1), z = b.T && Math.max(b.T.s0, b.T.s1); F.speed = b.patrol?.cruise ?? 1;
+  if (b.patrol) b.patrol.step(dt); else if (F.s >= a && F.s <= z) b.range(a, z); else { b.range(b.C.lo, b.C.hi); if ((F.s < a) !== (F.dir > 0)) b.about(); }   // (left off her tour: back to it)
   let y = b.y0; for (const o of birds) { if (o === b || !(birdOn() && o === bird) && birds.indexOf(o) > birds.indexOf(b)) continue; if (Math.hypot(o.F.x - F.x, o.F.z - F.z) < 900) y = Math.max(y, o.F.y + 45 - b.base); }
   F.want += clamp(y - F.want, -8 * dt, 20 * dt); b.update(dt);
 }
@@ -570,6 +571,7 @@ function idleBird(b, dt) {
 function rideBird(b, seat) {
   if (birdOn() && b === bird) { seatBird(seat); return true; }
   if (!window.__meDot?.boardBird(seat, b)) return false;
+  if (b.patrol) { b.patrol.said = null; birdTour = { name: 'Quality Patrol', joined: true, dir: 1, s1: Infinity }; if (!birdSay) birdVoice(); ground.sync?.(); return true; }   // (v1369: round and round, no end to it)
   if (!b.T) return true;   // (no tour: she goes where she was going)
   for (const q of b.C.sights) q.seen = -1e9; bird.F.speed = b.T.speed; if (Math.abs(tourEnd(b) - b.F.s) < 400) b.about();
   birdTour = { ...b.T, joined: true, dir: b.F.dir, s1: tourEnd(b) }; if (birdSay) birdSay(`${b.T.name}.`); else birdVoice(); ground.sync?.(); return true;
@@ -584,7 +586,7 @@ function stepBird(dt) {
   }
   if (!on) { bird.look = bird.sight = null; bird.front = bird.down = walkKeys.tap = false; return; }
   const has = k => walkKeys.has(k) ? 1 : 0, F = bird.F, a0 = F.az;
-  const down = has('ArrowDown') || walkKeys.tap; walkKeys.tap = false;   // (v1355: a quick tap counts, let go before a slow frame saw it)
+  const down = !bird.patrol && (has('ArrowDown') || walkKeys.tap); walkKeys.tap = false;   // (v1355: a quick tap counts, let go before a slow frame saw it)
   if (down && !bird.down && (!birdTour || birdTour.joined) && !F.hold) { bird.about(); if (birdTour) { birdTour.dir = F.dir; birdTour.s1 = tourEnd(bird); } } bird.down = !!has('ArrowDown');
   bird.update(dt, birdOn() ? { fast: has('ArrowUp') || walkKeys.shiftHeld, right: has('ArrowRight') - has('ArrowLeft'), up: has('Up') - has('Down'), edge: has('ArrowUp') - has('ArrowDown') } : {}, birdInfo);
   if (birdOn()) eye.az = (eye.az + turnTo(a0, F.az) + 360) % 360;   // (you go round with her)
@@ -596,9 +598,22 @@ function stepBird(dt) {
     }
   }
   if (bird.front) { const o = birdOn() && !F.hold && !ground?.drag ? turnTo(F.az, eye.az) : 0; if (Math.abs(o) < 0.5) bird.front = false; else eye.az = (eye.az - o * Math.min(1, dt * 1.8) + 360) % 360; }   // (flying on: eyes front again)
-  birdBack(dt); birdSights();
+  birdBack(dt); if (bird.patrol) patrolView(dt); else birdSights();
   if (birdTour && (F.s - birdTour.s1) * birdTour.dir >= 0) { birdTour = null; bird.done = performance.now(); birdSay?.('That\'s the end of the tour.'); ground?.sync?.(); }
   if (birdOn() && performance.now() - (bird.synced || 0) > 250) { bird.synced = performance.now(); ground?.sync?.(); }
+}
+// (v1369) with the Quality Patrol: your head turned to the place she's circling, till you drag; what it is and what was improved, on the
+// bar all the while and said once
+function patrolView(dt) {
+  if (!birdOn()) { bird.sight = null; return; } const F = bird.F, P = bird.patrol, was = P.stop, q = P.step(dt), H = eye.heli, k = Math.min(1, dt * 1.5);
+  if (was && !q) bird.front = !P.free;
+  if (q !== (bird.sight?.q || null)) { bird.sight = q && { q, t: performance.now(), text: P.text(q) }; ground?.sync?.(); }
+  if (q && P.said !== q && birdSay) { P.said = q; birdSay(P.voice(q)); }
+  if (walkKeys.has('ArrowUp') && !F.hold) P.skip();
+  if (ground?.drag) P.free = true; if (F.hold || P.free) return;
+  const d = q && Math.hypot(q.x - F.x, q.z - F.z), to = q && Math.atan2(q.y + 6 - F.y, d) / DEG;
+  if (q) eye.az = (eye.az + turnTo(eye.az, H.seat ? F.az + clamp(turnTo(F.az, bearingTo(q)), -100, 70) : bearingTo(q) + (q.wait ? 15 : 0)) * k + 360) % 360;   // (from the seat, never round to the back of the cabin while she's still turning; hovering, seen from outside: the place beside her, not hidden behind her)
+  eye.pitch += ((q ? H.seat ? clamp(to + 6, -34, 0) : clamp(to + 11, -40, -4) : H.seat ? -8 : -12) - eye.pitch) * k;   // (from outside, the place just under her, not behind her)
 }
 function birdBack(dt) { if (!birdOn() || bird.farTo == null) return; const H = eye.heli; H.far += (bird.farTo - H.far) * Math.min(1, dt * 1.5); if (Math.abs(bird.farTo - H.far) < 0.3) bird.farTo = null; }
 const bearingTo = q => (Math.atan2(q.x - bird.F.x, -(q.z - bird.F.z)) / DEG + 360) % 360;
@@ -616,7 +631,7 @@ const birdFar = m => m < 950 ? `${Math.round(m / 50) * 50} m` : `${(m / 1609.34)
 function nextUp(F) {
   const C = bird.C;
   if (!C.open) return nextBridge(F);
-  let b = null; for (const q of C.sights || []) { const d = (q.s - F.s) * F.dir; if (d > 0 && (!b || d < b.d)) b = { d, q }; }
+  let b = null; if (bird.patrol) { const q = bird.patrol.next(); b = q && { q }; } else for (const q of C.sights || []) { const d = (q.s - F.s) * F.dir; if (d > 0 && (!b || d < b.d)) b = { d, q }; }
   return b && [b.q.s, 0, inPrint(b.q.name).replace(/^the /, 'The '), Math.hypot(b.q.x - F.x, b.q.z - F.z)];   // (how far off it is itself, not along her way)
 }
 function birdInfo() { const C = bird.C, nb = nextUp(bird.F); return { where: reachAt(bird.F.s, C) || (C.open ? C.name : `River ${C.name}`), next: nb?.[2] || '', far: nb ? birdFar(nb[3] ?? Math.abs(nb[0] - bird.F.s)) : '' }; }
@@ -650,7 +665,7 @@ function openTours(btn) {
   if (bird) {
     head('Helicopter tours');
     for (const T of TOUR_LIST) row(T.name, `${T.about} · ${Math.max(1, Math.round(Math.abs(T.s1 - T.s0) / HSPD[T.speed] / 60))} min`, [['💺 Aboard', 'From the passenger seat', () => startTour(T, true)], ['👁 Outside', 'Flying alongside her', () => startTour(T, false)]]);
-    head(birds[0].T ? 'In the air now' : 'No tour'); for (const b of birds) row(b.T ? `${b.col} helicopter` : 'Join her where she is now', b.T ? `Join her on her way: ${b.T.name}` : `Up and down the ${course.name}`, [['💺 Aboard', 'Sit beside the pilot', () => rideBird(b, true)], ['👁 Outside', 'Fly alongside her', () => rideBird(b, false)]]);
+    head(birds[0].T ? 'In the air now' : 'No tour'); for (const b of birds) row(b.patrol ? 'Quality Patrol' : b.T ? `${b.col} helicopter` : 'Join her where she is now', b.patrol ? `Round the ${b.patrol.places.length} places improved lately. ${b.patrol.stop ? 'Now' : 'Next'}: ${(b.patrol.stop || b.patrol.next()).name}` : b.T ? `Join her on her way: ${b.T.name}` : `Up and down the ${course.name}`, [['💺 Aboard', 'Sit beside the pilot', () => rideBird(b, true)], ['👁 Outside', 'Fly alongside her', () => rideBird(b, false)]]);
   }
   const bt = document.getElementById('bridgetour'); if (bt && !bt.hidden) { head(bird ? 'Flyover' : 'Helicopter tours'); row(bt.textContent.replace(/^✈ /, ''), 'Over the big bridges, one after another', [['▶ Fly', bt.title, () => { if (ground) window.__meDot?.up(); bt.click(); }]]); }
   const r = btn.getBoundingClientRect(); document.body.appendChild(m); m.style.left = `${clamp(r.left, 8, Math.max(8, innerWidth - m.offsetWidth - 8))}px`; m.style.top = `${r.bottom + 6 + m.offsetHeight < innerHeight ? r.bottom + 6 : Math.max(8, r.top - m.offsetHeight - 6)}px`;   // (over the button where there's no room under it: a phone)
@@ -5546,7 +5561,7 @@ const meDot = (() => {
     for (const c of ['.hhold', '.hlook', '.hview', '.htalk', '.htours']) gbar.querySelector(c).hidden = !birdOn();
     if (birdOn()) {   // (v1345)
       const F = bird.F, nb = nextUp(F), S = eye.heli.seat, q = c => gbar.querySelector(c); for (const c of ['.gmode', '.walkto', '.inside', '.stop', '.flyout', '.river', '.door']) q(c).hidden = true; q('.gfly').hidden = false; droneMesh.visible = false;
-      q('#groundtxt').textContent = birdTour ? birdTour.name : bird.T ? `${bird.col} helicopter` : 'Birdseye helicopter'; q('#gheight').textContent = `${Math.round((F.y - bird.base) * 3.281 / 5) * 5} ft up`; q('#gspeed').textContent = F.hold ? 'Hovering' : `${mph(HSPD[F.speed])} mph`;
+      q('#groundtxt').textContent = birdTour ? birdTour.name : bird.T ? `${bird.col} helicopter` : 'Birdseye helicopter'; q('#gheight').textContent = `${Math.round((F.y - bird.base) * 3.281 / 5) * 5} ft up`; q('#gspeed').textContent = F.hold || F.wait ? 'Hovering' : `${mph(F.pace ?? HSPD[F.speed])} mph`;
       const L = F.hold && nextLook(); q('.hhold').textContent = F.hold ? '▶ Fly on' : '✋ Hover'; q('.hhold').title = F.hold ? 'Carry on along the way (space bar)' : 'Stop here and look round (space bar)'; q('.hlook').hidden = !L; if (L) q('.hlook').textContent = `👁 Look at ${L.name.replace('H M S', 'HMS')}`;
       q('.hview').textContent = S ? '👁 From outside' : '💺 Passenger seat'; q('.hview').title = S ? 'Fly alongside her' : 'Sit beside the pilot'; q('.htalk').hidden = !birdTour; q('.htalk').textContent = birdTalk ? '🔊' : '🔇'; q('.htalk').title = birdTalk ? 'Stop naming the sights aloud' : 'Name the sights aloud';
       q('#ghelp').textContent = F.hold ? `${bird.looked?.length ? `${inPrint(bird.looked.at(-1).name).replace(/^the /, 'The ')} · ` : ''}drag to look round · W and S height · ↑↓ edge along · ←→ ${bird.C.open ? 'left and right' : 'nearer a bank'}` : bird.sight ? bird.sight.text : bird.done && bird.done > performance.now() - 8000 ? 'The end of the tour: she carries on ' + (bird.C.land ? 'over the city' : bird.C.open ? 'along the shore' : 'along the river') : `${nb ? `Next: ${nb[2]} · ` : ''}drag to look round · W and S height · ←→ ${bird.C.open ? 'left and right' : 'nearer a bank'}${birdTour ? '' : ' · ↓ turn about'}`; return;

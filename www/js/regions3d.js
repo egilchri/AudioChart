@@ -65,6 +65,7 @@ export const REGIONS3D = {
     whole: { lon: -122.33, lat: 37.78, dist: 55000 },
     hero: { lon: -122.393, lat: 37.791, dist: 4300, az: 248, tilt: 74 },   // (v1165: the opening shot: downtown's towers and the Bay Bridge from over the bay)
     course: true,   // (v1347: the Birdseye helicopter's, over the water: www/data/rivers/, tours3d.js)
+    patrol: true,   // (v1369: the Quality Patrol's round: design/patrol/sf-bay.json, patrol3d.js)
     streets: true,   // (v1364: www/data/streets/sf-*.json, design/sf/build_sf_streets.py)
     landmarks: 'sf',   // (v1343: the Ferry Building, the Transamerica Pyramid, Coit Tower, Salesforce Tower: sflandmarks3d.js)
     chartWater: [-122.62, 37.42, -122.0, 38.17],   // (v1020: the chart's land tells water from land here; bay3d.js)
@@ -88,6 +89,7 @@ export const REGIONS3D = {
   // New York Harbor (v1032, requested: "Manhattan and Brooklyn, etc"): the Lower and Upper Bay, the Hudson to the
   // George Washington Bridge, the East and Harlem Rivers, the Kills, Jamaica Bay. Chart data from the region build.
   'new-york-harbor': {
+    patrol: true,   // (v1369: the Quality Patrol's round: design/patrol/new-york-harbor.json)
     name: 'New York Harbor', city: 'New York', short: 'New York',
     origin: [-74.0, 40.69],
     heliport: { name: 'the Downtown Manhattan Heliport', lon: -74.0089, lat: 40.7011 },   // (where the Flyover's helicopter takes off: v1049)
@@ -124,6 +126,7 @@ export const REGIONS3D = {
   // the Inner Harbor, the Charles and Mystic mouths, the Harbor Islands, Quincy and Hingham Bays to Hull, Winthrop,
   // Nahant and Lynn; Logan in the middle of it. Chart data from the region build (23 ENC cells, boston_only).
   'boston-harbor': {
+    patrol: true,   // (v1369: the Quality Patrol's round: design/patrol/boston-harbor.json)
     name: 'Boston Harbor', city: 'Boston', short: 'Boston',
     origin: [-71.0, 42.34],
     heliport: { name: 'Boston Logan International', lon: -71.0181, lat: 42.3730 },   // (the north cargo ramp)
@@ -147,6 +150,7 @@ export const REGIONS3D = {
   // Outside the United States, so neither 3DEP nor NAIP: its ground is Ordnance Survey's Terrain 50 with OpenStreetMap's
   // water burnt in (www/data/dem/london/, design/london/build_dem.py), its photos Sentinel-2 cloudless (EOX)
   'london': {
+    patrol: true,   // (v1369: the Quality Patrol's round: design/patrol/london.json)
     name: 'London and the Thames', city: 'London', short: 'London',
     origin: [-0.1, 51.5],
     heliport: { name: 'the London Heliport at Battersea', lon: -0.1797, lat: 51.4700 },
