@@ -1,0 +1,13 @@
+{
+"name": "New York",
+"places": [
+{"name": "SoHo", "at": [-74.0000, 40.7235], "what": "shopfronts, fire escapes, and water tanks on the roofs", "v": 1366, "linger": 45, "up": 70, "say": "So-ho"},
+{"name": "Midtown, by Bryant Park", "at": [-73.9837, 40.7536], "what": "towers in their real shapes, with setbacks and crowns", "v": 1365, "linger": 50, "up": 150, "r": 170},
+{"name": "The Metropolitan Museum of Art", "at": [-73.9632, 40.7794], "what": "its wings, courts and glass roofs, in place of one flat slab", "v": 1365, "linger": 50, "up": 75, "r": 170},
+{"name": "Harlem, by Mount Morris Park", "at": [-73.9478, 40.8047], "what": "rows of brownstones with stoops", "v": 1366, "linger": 45, "up": 70},
+{"name": "Riverside Church", "at": [-73.9632, 40.8118], "what": "its tall tower and long nave, in place of a plain block", "v": 1359, "linger": 50, "up": 90, "r": 170},
+{"name": "The Upper West Side", "at": [-73.9697, 40.7925], "what": "brownstones, paved sidewalks and parked cars", "v": 1366, "linger": 45, "up": 70},
+{"name": "The West Village", "at": [-74.0045, 40.7350], "what": "low houses on crooked streets, each wall drawn for the street it faces", "v": 1366, "linger": 45, "up": 70}
+],
+"tall": []
+}
