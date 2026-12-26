@@ -269,6 +269,14 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null, 
     for (const b of [Q[i - 1], Q[i + 1]]) if (b) { const L = Math.hypot(b.x - Q[i].x, b.z - Q[i].z) || 1; list.push({ r, dx: (b.x - Q[i].x) / L, dz: (b.z - Q[i].z) / L }); }
   }
   const byName = new Map(); for (const w of W) if (w.r.o && w.r.n) (byName.get(w.r.n) || byName.set(w.r.n, []).get(w.r.n)).push(w);
+  // (New York, `cells`) where another road's own roadway is: a sidewalk isn't laid across it (slip roads, divided avenues and
+  // skew corners had broken slabs of it over the asphalt)
+  const RG = new Map(), RC = 24, rk = (a, b) => a * 65536 + b; let onRoad = null;
+  if (cells) {
+    let n = 0; for (const { r, Q } of W) { if (++n % 32 === 0) yield; if (r.c === 'ser' || r.c === 'mot' || r.b || r.nw) continue; const h = r.w / 2 - 0.4;
+      for (let i = 1; i < Q.length; i++) { const a = Q[i - 1], b = Q[i], e = [a.x, a.z, b.x, b.z, h, r]; for (let x = Math.floor((Math.min(a.x, b.x) - h) / RC); x <= Math.floor((Math.max(a.x, b.x) + h) / RC); x++) for (let z = Math.floor((Math.min(a.z, b.z) - h) / RC); z <= Math.floor((Math.max(a.z, b.z) + h) / RC); z++) { const k = rk(x, z), l = RG.get(k); if (l) l.push(e); else RG.set(k, [e]); } } }
+    onRoad = (x, z, r) => { for (const [ax, az, bx, bz, h, o] of RG.get(rk(Math.floor(x / RC), Math.floor(z / RC))) || []) { if (o === r) continue; const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), ex = x - ax - dx * t, ez = z - az - dz * t; if (ex * ex + ez * ez < h * h) return true; } return false; };
+  }
   let laid = 0;
   for (const w of W) {
     const { r, Q, N } = w; if (++laid % 4 === 0) yield;
@@ -287,6 +295,7 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null, 
       const o0 = sd < 0 ? -hwL : hw, o1 = sd < 0 && mall ? -mall : sd * (hw + SIDEWALK), cuts = [];
       for (const q of Q) if (q.j) { const out = ends.get(`${q.x},${q.z}`) || [], n = N[Q.indexOf(q)];
         if (out.some(o => o.r !== r && (o.dx * n.nx + o.dz * n.nz) * sd > 0.3)) cuts.push([q.s - q.j / 2, q.s + q.j / 2]); }
+      if (onRoad && !r.b) for (let x = 1; x < L; x += 2) if ([0.6 / SIDEWALK, 0.5, 0.95].some(f => { const p = at(Q, N, x, o0 + (o1 - o0) * f); return onRoad(p.x, p.z, r); })) { const c = cuts.at(-1); if (c && c.x && x - 1 <= c[1] + 0.1) c[1] = x + 1; else cuts.push(Object.assign([x - 1, x + 1], { x: true })); }
       // (v1199, asked: "add curb cuts at the crosswalks") where a crosswalk lands, a ramp down to the roadway, 1.5 m deep and
       // as wide as the crosswalk, its red warning pad at the foot, its sides walled; the kerb broken for it
       const RL = Math.min(1.5, Math.abs(o1 - o0) - 0.4), o0r = o0 + sd * RL, ramps = RL > 0.6 ? crossAt : [];

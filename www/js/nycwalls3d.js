@@ -163,6 +163,8 @@ const PLACES = [[/^Brooklyn Heights/, 0.1, 0.55, 0.5], [/^Williamsburg/, 0.5, 0.
   [/^Jersey City waterfront/, 0.25, 0.2, 0.25], [/^Hoboken/, 0.12, 0.28, 0.2], [/^Jersey City:/, 0.45, 0.2, 0.15], [/^Weehawken/, 0.55, 0.02, 0.2], [/^Edgewater/, 0.4, 0, 0.25]];
 export const placeOf = name => PLACES.find(p => p[0].test(name)) || null;
 const SIDING = [[204, 202, 195], [198, 189, 166], [152, 156, 158], [138, 150, 162], [150, 158, 140], [182, 168, 144], [122, 102, 84], [206, 192, 152], [124, 74, 64], [170, 172, 170], [214, 212, 206], [108, 116, 122]];
+// (Manhattan's brick and brownstone, lighter: out here the streets are wide and the houses low, and a whole borough in the dark ones is a black one)
+const BRICK2 = [[158, 98, 78], [146, 92, 74], [168, 116, 92], [138, 90, 78], [178, 142, 112], [160, 124, 104]], BROWN2 = [[132, 98, 80], [146, 108, 88], [122, 92, 78], [152, 122, 102]];
 const LIME = [[182, 172, 150], [168, 158, 138], [190, 182, 162]], SHINGLES = [[74, 72, 70], [92, 86, 80], [86, 74, 64], [62, 64, 68], [112, 106, 98], [80, 82, 80]];
 const of = (L, h, j = 0) => L[Math.floor(h * 997) % L.length].map(v => v * (0.95 + (j * 131 % 1) * 0.1));
 // b as one of them: true if it's drawn
@@ -171,7 +173,7 @@ export function drawOther(D, PL, { P, k, foot, eave, top, g, wc, area, h, SIDE, 
   const up = top - g;
   if (gable && !joined && area < 420 && up > 1.5 && up < 13) { const R = rect(P); if (R && area > R.area * 0.72) { drawHouse(D, PL, R, { P, k, foot, g, eave, ridge: g + Math.max(up, eave - g + 0.8), h, area, wc }); return; } }
   const fl = Math.max(1, Math.min(99, Math.round(up / 3.2))), shed = area < 50 || up < 2.6, works = fl <= 2 && area > 700, fr = !works && !shed && fl <= 3 && area < 360 && pick < PL[1], brown = !fr && fl >= 2 && fl <= 5 && area < 330 && k.includes('1') && pick < PL[1] + PL[2];
-  const [r, gg, b] = wc, red = r > gg * 1.2 && r > b * 1.25, col = fr ? of(SIDING, hash(h, 1.7), h) : brown ? of(BROWN, row, h) : shed ? of(PALE, h, h).map(v => v * 0.75) : red || row < 0.62 ? of(BRICK, fl > 5 ? h : row, h) : row < 0.85 ? of(LIME, h, h) : of(PALE, h, h);
+  const [r, gg, b] = wc, red = r > gg * 1.2 && r > b * 1.25, col = fr ? of(SIDING, hash(h, 1.7), h) : brown ? of(BROWN2, row, h) : shed ? of(PALE, h, h).map(v => v * 0.75) : red || row < 0.62 ? of(BRICK2, fl > 5 ? h : row, h) : row < 0.85 ? of(LIME, h, h) : of(PALE, h, h);
   drawBuilding(D, { P, k: shed || works ? [...k].map(d => d === '0' ? '2' : d).join('') : k, foot, eave: top, g, wc: D.lin(col, 1.05), fl, h, area, SIDE, fr, lite: true }); flat(D.lin(roofColour(h), 1));
 }
 function rect(P) {   // the smallest rectangle round it, u along its length
@@ -181,7 +183,7 @@ function rect(P) {   // the smallest rectangle round it, u along its length
 }
 const M = 2.2;   // (terrain3d.js SHINGLE_M)
 function drawHouse(D, PL, { ux, uz, a0, a1, c0, c1 }, { P, k, foot, g, eave, ridge, h, area }) {
-  const at = (a, c) => [a * ux - c * uz, a * uz + c * ux], O = [0, 0], brick = hash(h, 5.3) < PL[3], small = area < 45, wc = D.lin(brick ? of(BRICK, h, h) : of(SIDING, h, hash(h, 2.2)), 1.05), rc = D.lin(of(SHINGLES, hash(h, 7.7), h), 1);
+  const at = (a, c) => [a * ux - c * uz, a * uz + c * ux], O = [0, 0], brick = hash(h, 5.3) < PL[3], small = area < 45, wc = D.lin(brick ? of(BRICK2, h, h) : of(SIDING, h, hash(h, 2.2)), 1.05), rc = D.lin(of(SHINGLES, hash(h, 7.7), h), 1);
   eave = Math.max(eave, g + 2.1); ridge = Math.max(ridge, eave + 0.6); const half = (c1 - c0) / 2, cm = (c0 + c1) / 2, fl = Math.max(1, Math.round((eave - g) / 2.9)), storey = (eave - g) / fl, Q = [at(a0, c0), at(a1, c0), at(a1, c1), at(a0, c1)];   // (wound as P is: u, then v to its right in x/z)
   let front = -1, fw = 0;
   for (let i = 0; i < 4; i++) {

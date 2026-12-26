@@ -344,7 +344,7 @@ function graded(mat) {
 // Central Park, its four corners: the ground tiles it shares with the streets round it are the city's outside it
 const PARK_IN = () => { const [A, B, D] = [[-73.9819, 40.7681], [-73.9730, 40.7644], [-73.9583, 40.8003]].map(([lo, la]) => [wx(lo), wz(la)]), v = P => { const x = P[0] - A[0], z = P[1] - A[1], L = x * x + z * z; return `dot(vCityW.xz - vec2(${A[0].toFixed(1)}, ${A[1].toFixed(1)}), vec2(${(x / L).toExponential(6)}, ${(z / L).toExponential(6)}))`; };
   return `step(abs(${v(B)} - 0.5), 0.5) * step(abs(${v(D)} - 0.5), 0.5)`; };
-const paved = mat => REG.paved || REG.cityGround ? cityShader(mat) : mat;   // (after seabed: graded() starts the shader's changes afresh)
+const paved = mat => REG.paved || REG.cityGround ? cityShader(mat, '', !!REG.cityWalls) : mat;   // (after seabed: graded() starts the shader's changes afresh)
 function seabed(mat) {
   if (!EMPTY) return graded(mat);
   mat.onBeforeCompile = sh => {
@@ -1328,7 +1328,7 @@ function updatePatches() {
 // A park's bedrock as it is (asked of Central Park: "make it super realistic. Let's start with the rock formations"): the real
 // outcrops from lidar and photos, in place of the 10 m ground there (parkrocks3d.js; design/parks/build_rocks.py)
 if (REG.parkRocks && !EMPTY && !NYCLIVE) import('./parkrocks3d.js').then(m => m.makeParkRocks({ scene, url: `./data/rocks/${REG.parkRocks}`, tiles, wx, wz, aniso: ANISO,
-  wrap: (map, rock) => { const m2 = new THREE.MeshLambertMaterial({ map }); return treeShade(detailPhoto(ownPhoto(rock || !REG.cityGround ? seabed(m2) : cityShader(seabed(m2), PARK_IN()))), rock); } })).then(p => {
+  wrap: (map, rock) => { const m2 = new THREE.MeshLambertMaterial({ map }); return treeShade(detailPhoto(ownPhoto(rock || !REG.cityGround ? seabed(m2) : cityShader(seabed(m2), PARK_IN(), true))), rock); } })).then(p => {
   parkRocks = p; for (const T of tiles) if (T.spots) p.seat(T.spots, SP); treesDirty = true; try { updateCredit(); } catch (_) {}
 }).catch(err => console.warn('[bay3d] park rocks', err));
 // and its trees (asked: "start on the trees"): each one where the city's lidar has it (parktrees3d.js; design/parks/build_trees.py)
@@ -1691,7 +1691,7 @@ function updateTowns() {
     if (t.streets) showStreets(t);
     const d = Math.hypot(t.x - view.x, t.z - view.z);
     if (t.state === 'idle' && d < (t.near || 5000) && view.dist < (t.near ? 5000 : 9000)) want.push([d, t]);
-    else if ((t.state === 'ready' || t.state === 'loading') && (d > (t.near ? t.near * 1.6 : 9000) || view.dist > (t.near ? 8000 : 16000))) {
+    else if ((t.state === 'ready' || t.state === 'loading') && (d > (t.near ? t.near * 1.6 : REG.cityWalls ? 6500 : 9000) || view.dist > (t.near ? 8000 : 16000))) {
       if (t.group) { scene.remove(t.group); disposeGroup(t.group); t.group = null; t.streets = null; t.lanes = null; }
       t.state = 'idle'; if (t.near) t.data = t.roofs = t.foot = null; updateCredit();
     }

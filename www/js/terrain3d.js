@@ -438,7 +438,8 @@ export function photoMat(t, aniso = 8, opts = {}) {
 // A city's ground from a ten-metre satellite photo (v1357, London): close to, that photo is brown and tan smears, and black where
 // a tree's shade fell. Near the eye each patch is drawn as what its colour says it is, paving and yards or grass, with a grain
 // of its own; from high up, and far off, the photo as it was. The banks' steep edge is kept from going black, the foreshore mud.
-export function cityShader(m, keep = '') {   // keep: where not to (GLSL, 1 there: a park with its own ground)
+export function cityShader(m, keep = '', grey = false) {   // (grey: New York's paving, asphalt and concrete, not London's stone)
+    // keep: where not to (GLSL, 1 there: a park with its own ground)
   const was = m.onBeforeCompile, wasKey = m.customProgramCacheKey;
   m.onBeforeCompile = (sh, r) => {
     was?.call(m, sh, r);
@@ -450,14 +451,14 @@ export function cityShader(m, keep = '') {   // keep: where not to (GLSL, 1 ther
         vec2 q = vCityW.xz; float dd = length(fwidth(q)), near = (1.0 - smoothstep(6.0, 40.0, dd))${keep && ` * (1.0 - (${keep}))`};
         vec3 c = diffuseColor.rgb; float L = dot(c, vec3(0.3, 0.59, 0.11)), veg = smoothstep(0.0, 0.16, (c.g - 0.55 * c.r - 0.45 * c.b) / (L + 0.03));
         float a = ctN(q / 19.0), b = ctN(q / 5.3 + 7.0), g = ctN(q / 1.1 + 3.0), fine = 1.0 - smoothstep(0.3, 1.6, dd), lum = clamp(0.72 + 0.55 * sqrt(L), 0.75, 1.15);
-        vec3 pave = mix(vec3(0.245, 0.235, 0.215), vec3(0.33, 0.315, 0.285), a) * (0.9 + 0.2 * b), grass = mix(vec3(0.105, 0.15, 0.052), vec3(0.165, 0.205, 0.08), a) * (0.88 + 0.24 * b);
+        vec3 pave = mix(${grey ? 'vec3(0.2, 0.202, 0.2), vec3(0.29, 0.288, 0.278)' : 'vec3(0.245, 0.235, 0.215), vec3(0.33, 0.315, 0.285)'}, a) * (0.9 + 0.2 * b), grass = mix(vec3(0.105, 0.15, 0.052), vec3(0.165, 0.205, 0.08), a) * (0.88 + 0.24 * b);
         vec3 k = mix(pave, grass, veg) * lum * (1.0 + fine * (g - 0.5) * 0.22);
         k = mix(vec3(0.17, 0.15, 0.115) * (0.85 + 0.3 * b), k, smoothstep(1.2, 2.8, vCityW.y));
         diffuseColor.rgb = mix(c, k, 0.88 * near);
       }`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       normal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.75 * (1.0 - smoothstep(4.0, 9.0, vCityW.y))));`);
   };
-  m.customProgramCacheKey = () => (wasKey ? wasKey.call(m) : '') + '+city' + (keep && 'k');
+  m.customProgramCacheKey = () => (wasKey ? wasKey.call(m) : '') + '+city' + (keep && 'k') + (grey ? 'g' : '');
   return m;
 }
 // The shore between the tides (v1243, asked: "add more detail to the shoreline of the Fox Islands Thorofare"). The aerial photo
@@ -1036,7 +1037,7 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
     if (b.ownOf) { owning = b.lg; wall = soup(true); roof = soup(); chim = soup(); b = b.ownOf; }
     else if (b.lm) { const lg = buildLandmark(b, wx, wz); if (lg) { group.add(lg); if (b.n) lmByName.set(b.n, lg); if (lg.userData.ownBody) { LIST.push({ ownOf: b, lg }); continue; } if (!lg.userData.keepBody) continue; } }   // (a steeple keeps its church's body: v1248)   // (v1205) modelled by hand: landmarks3d.js
     const g = b.g ?? 2.5, foot = b.mh ? g + b.mh : g - 3; let eave = g + b.e, ridge = g + b.r;
-    const wc = lin(b.wc, 1.12), rc = lin(b.rc, 1.08);
+    const wc = lin(b.wc, 1.12), rc = PL && b.s === 'flat' ? lin(CITY.roofColour(CITY.hashAt(wx(b.p[0][0]), wz(b.p[0][1]))), 1) : lin(b.rc, 1.08);   // (a tower's tar or gravel, not the photo's green)
     let P = b.p.map(([lo, la]) => [wx(lo), wz(la)]);
     // make the ring wind so the outside is on the right of each edge (signed area in x/z)
     let A = 0; for (let i = 0; i < P.length; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % P.length]; A += x1 * z2 - x2 * z1; }
@@ -1179,7 +1180,7 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
       if (sf) sfRoofTop(P, eave, sfA, sfFl, sfH);   // (v1364)
       if (sf) for (let i = 0; i < P.length; i++) { const q = P[(i + 1) % P.length]; sfWall(P[i][0], P[i][1], q[0], q[1], foot, eave + 0.4, g, wc, sf[i], sfFl, sfA < 700 && sfFl < 7, sfH); }   // (0.4: its parapet)
       else for (let i = 0; i < P.length; i++) wallStrip(P[i][0], P[i][1], P[(i + 1) % P.length][0], P[(i + 1) % P.length][1], foot, LDN && !b.nw && b.e > 6 ? eaveW + 0.9 : eaveW, g, wc);   // (v1318: London's parapets, the roof behind them)
-      if (LDN && !b.nw && b.e > 12 && Math.abs(A) / 2 > 260) {   // (v1318) its lift and plant rooms, on a flat roof with the room (their corners all inside it)
+      if ((LDN || PL) && !b.nw && b.e > 12 && Math.abs(A) / 2 > 260) {   // (v1318) its lift and plant rooms, on a flat roof with the room (their corners all inside it)
         const inP = (x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
         let ux = 1, uz = 0, bl = 0, cx = 0, cz = 0; P.forEach(([x, z], i) => { const [x2, z2] = P[(i + 1) % P.length], L = Math.hypot(x2 - x, z2 - z); cx += x / P.length; cz += z / P.length; if (L > bl) { bl = L; ux = (x2 - x) / L; uz = (z2 - z) / L; } });
         const h = Math.abs(Math.sin(P[0][0] * 12.9898 + P[0][1] * 78.233) * 43758.5453) % 1, side = Math.sqrt(Math.abs(A) / 2);
