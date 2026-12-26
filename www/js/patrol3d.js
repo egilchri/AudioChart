@@ -1,6 +1,6 @@
 // The Quality Patrol (v1369, asked: "Let's have special helicopters, labelled 'Quality Patrol', who's job is to survey improved
 // scenes. We can have one quality patrol helicopter per region, for now"). One of birdheli3d.js's helicopters in a livery of her
-// own, going round and round the places improved lately, circling each to the left so it's at the passenger's window, and saying what was
+// own, going round and round the places improved lately, circling each to the left so it's at the passenger's window (or, given a side to see it from, hovering there, facing it), and saying what was
 // done there. The places are one line each in design/patrol/<region>.json; design/patrol/build_patrol.py works her way out from
 // them, clear of the roofs and towers, into data/patrol/<region>.json. A region has one if it says `patrol: true` (regions3d.js).
 import * as THREE from 'three';
@@ -29,13 +29,16 @@ export async function makePatrol({ region, scene, wx, wz, heightAt, at, turn }) 
   C.sights = J.stops.map(p => ({ ...p, name: p.name.replace(/^The /, 'the '), say: '', s: p.s0, x: wx(p.at[0]), z: wz(p.at[1]), y: Math.max(0, heightAt(...p.at) || 0) }));
   const b = makeBirdHeli({ scene, course: C, at: d => at(d, C), turn, isWater: () => true, start: C.sights[0].s0 - 900 + C.len, lo: 0, hi: C.len, colour: WHITE, tail: ORANGE, word: 'QUALITY PATROL' });
   b.C = C; b.label = '🚁 Quality Patrol'; b.y0 = 20; dress(b); b.go(mod(C.sights[0].s0 - 900, C.len), 1, b.y0, CRUISE);   // (y0: the least; C.clear is what holds her up)
-  const F = b.F, P = b.patrol = { cruise: CRUISE, stop: null, free: false, places: C.sights,
+  const F = b.F, P = b.patrol = { cruise: CRUISE, stop: null, free: false, waited: 0, places: C.sights,
     // the place she's circling, if she is; and slow there
-    step() {
-      const s = C.sights.find(p => F.s >= p.s0 - 30 && F.s < p.s1) || null; if (s !== P.stop) { P.stop = s; P.free = false; P.t = performance.now(); P.said = null; }
+    step(dt = 0) {
+      const s = C.sights.find(p => F.s >= p.s0 - 30 && F.s < p.s1) || null; if (s !== P.stop) { P.stop = s; P.free = false; P.said = null; P.waited = 0; }
       const near = C.sights.find(p => { const d = mod(p.s0 - F.s, C.len); return d < 160; }); F.pace = (s || near)?.pace ?? null;
+      if (s?.wait && !F.hold && F.s > s.mid - 12) P.waited += dt;
+      F.wait = !!s?.wait && F.s > s.mid - 12 && P.waited < s.wait; if (F.wait && !F.hold) F.face = (Math.atan2(s.x - F.x, -(s.z - F.z)) * 180 / Math.PI + (b.seated ? 16 : 0) + 360) % 360;   // (from the seat, a little to the right of it, so it's in your own window)
       return s;
     },
+    skip() { P.waited = 1e9; },   // (seen enough of it: on)
     next: () => C.sights.reduce((a, p) => { const d = mod(p.s0 - F.s, C.len); return d > 1 && (!a || d < a.d) && p !== P.stop ? { d, p } : a; }, null)?.p,
     text: p => `${p.name.replace(/^the /, 'The ')}: ${p.what}, new in v${p.v}`,
     voice: p => `${p.say2 || p.name.replace(/^the /, 'The ')}. ${p.what[0].toUpperCase()}${p.what.slice(1)}. New in version ${p.v}.`,
