@@ -1,16 +1,37 @@
 # Changelog
 
-## v1369 — The Quality Patrol, over San Francisco, New York and Boston (Ted's Birdseye only)
+## v1369 — The Quality Patrol, over San Francisco, New York, Boston and London (Ted's Birdseye only)
 
 - Asked: "Let's have special helicopters, labelled 'Quality Patrol', who's job is to survey improved scenes."
 - One more helicopter in the air in each city: white, with an orange and white chequered band and an orange tail with her name on it,
-  floodlit at night. She flies round and round seven places improved lately, circling each to the left for about 50 seconds, or stopping
+  floodlit at night. She flies round and round seven or eight places improved lately, circling each to the left for about 50 seconds, or stopping
   to hover, facing it, where one side is best. A round is 11 to 14 minutes.
 - Join her by a tap or from 🚁 Tours, aboard or outside. Your head turns to the place she's at, till you drag; the bar, and the
   voice, say what it is, what was improved and in which version. ↑ moves her on; Hover works as ever.
 - Places are one line each in `design/patrol/<region>.json`; `design/patrol/build_patrol.py` works out her way, 30 m clear of the roofs,
   landmarks and bridges near it; `patrol: true` in `regions3d.js`; `design/patrol/check.mjs` flies it, measures it and takes pictures.
   A region without a list has no patrol. Run the builder again after a region's building tiles are rebuilt.
+
+## v1368 — London: its own houses, streets and roofs, "mowing the lawn" (Ted's Birdseye only)
+
+- Asked: "Have New York and London mow the lawn too." Every named street in the seventeen districts was flown, 1,856 stops, and what
+  looked wrong was put right by kind.
+- The terraces were flat-topped blocks in one yellow brick. Now each building knows which of its walls is on a street, a yard or its
+  neighbour (`design/london/fit_streets.py`), and gets front doors, bays, shopfronts, slate and tiled roofs, mansards with dormers and
+  chimney stacks on the party walls (`www/js/ldnhouses3d.js`). Stucco in Belgravia, Pimlico, Kensington and Notting Hill where
+  OpenStreetMap gives no colour.
+- The streets are fitted between their buildings, with paved footways, kerbs, double yellow lines, give-way lines and small front
+  gardens (`www/js/ldnstreets3d.js`). Park roads have no pavement or parked cars.
+- 76,914 street trees from the boroughs' own lists (Greater London Authority), by kind and height, each at its place or moved out to the
+  kerb; the lists have almost none for Camden, Islington and Hackney. From OpenStreetMap, 801 zebra crossings with their beacons, 2,906
+  signal crossings, bus lanes on the side they run, and shopfronts where shops are mapped (`design/london/street_things.py`).
+- By eye, not surveyed: which house has which door, bay or roof, the garden walls, the red of the bus lanes, a shopfront between
+  mapped shops on a main road, and the parked cars, which don't move.
+- Trafalgar Square's North Terrace reaches the National Gallery instead of bare ground. Nelson's Column has its steps, bronze reliefs
+  and capital, and is floodlit at night with the lions. Cannon Street Railway Bridge has its plate girders and fluted columns.
+- 1,225 stretches of road in Kew and Wandsworth, past the last houses we have, are no longer drawn; those edges wait for their buildings.
+- Lighter to draw (10.9 million triangles over the city, was 15.6): colours and normals in a byte each, streets left out of the river's
+  mirror, districts let go of sooner once behind. Pieces of a district left behind no longer hold up the next one's houses.
 
 ## v1367 — Boston: two helicopters, up the harbor and up the Charles (Ted's Birdseye only)
 

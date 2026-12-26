@@ -149,6 +149,7 @@ export const REGIONS3D = {
   // Outside the United States, so neither 3DEP nor NAIP: its ground is Ordnance Survey's Terrain 50 with OpenStreetMap's
   // water burnt in (www/data/dem/london/, design/london/build_dem.py), its photos Sentinel-2 cloudless (EOX)
   'london': {
+    patrol: true,   // (v1369: the Quality Patrol's round: design/patrol/london.json)
     name: 'London and the Thames', city: 'London', short: 'London',
     origin: [-0.1, 51.5],
     heliport: { name: 'the London Heliport at Battersea', lon: -0.1797, lat: 51.4700 },
@@ -158,7 +159,7 @@ export const REGIONS3D = {
     hero: { lon: -0.105, lat: 51.502, dist: 3800, az: 60, tilt: 74 },   // (from over the river by Westminster, looking down it to the City)
     dem: ['n52w001', 'n52w000'], demShift: 1,   // (its files 0.75" a cell against 3DEP's 1/3": one level nearer full size)
     photoWms: { url: 'https://tiles.maps.eox.at/wms', layer: 's2cloudless-2024', src: 's2', lift: 1, kept: './data/photos/london' },
-    credit: 'Elevation © Crown copyright, Ordnance Survey (Terrain 50, OGL) · Photos Sentinel-2 cloudless 2024 by EOX (contains modified Copernicus Sentinel data) · Water © OpenStreetMap contributors · Powered by TfL Open Data (contains OS data © Crown copyright and database rights)',
+    credit: 'Elevation © Crown copyright, Ordnance Survey (Terrain 50, OGL) · Photos Sentinel-2 cloudless 2024 by EOX (contains modified Copernicus Sentinel data) · Water © OpenStreetMap contributors · Street trees Greater London Authority (OGL) · Powered by TfL Open Data (contains OS data © Crown copyright and database rights)',
     streets: true,   // (v1318: OpenStreetMap's, STYLE=uk)
     rail: 'london', railFeed: 'tube',   // (v1322: the Tube's tracks, and its trains from TfL: tube3d.js)
     paved: true,   // (v1357: her ground between the buildings, terrain3d.js cityShader; her banks, londonbanks3d.js)

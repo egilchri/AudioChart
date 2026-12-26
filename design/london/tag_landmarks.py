@@ -78,3 +78,8 @@ print('The Albert Memorial and Wellington Arch')
 f = 'ldn-kensington.json'; d = json.load(open(os.path.join(D, f))); H = [b for b in near(d['buildings'], -0.1774, 51.50102, 60) if b['g'] == 15.8 and b['e'] < 31]; assert 8 <= len(H) <= 14, len(H)
 for b in H: b['wc'] = [158, 86, 62]
 save(f, d); print("The Royal Albert Hall's brick,", len(H), 'parts')
+
+# Nelson's Column's stages (v1366): modelled whole in www/js/londondocks3d.js trafalgar()
+f = 'ldn-westminster.json'; d = json.load(open(os.path.join(D, f))); H = [b for b in near(d['buildings'], -0.12793, 51.507757, 6)]; assert len(H) == 8, len(H)
+for b in H: b['lm'] = 'by'
+save(f, d); print("Nelson's Column,", len(H), 'parts')

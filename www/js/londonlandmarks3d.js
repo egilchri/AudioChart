@@ -213,7 +213,7 @@ function londonBridge() {
 export function makeLandmarks({ wx, wz, castleData, docks = [] }) {
   const group = new THREE.Group(); group.name = "London's landmarks";
   const stone = () => new THREE.MeshLambertMaterial({ vertexColors: true, map: rubble(), side: THREE.DoubleSide, emissive: 0xffe2b4, emissiveIntensity: 0, emissiveMap: rubble() }), plain = em => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: em, emissiveIntensity: 0 });
-  const mk = { castle: { stone: stone(), plain: plain(0xffe2b4) }, bridge: { stone: stone(), plain: plain(0xffe2b4) }, iron: { plain: plain(0xf4f8ff) }, lb: { stone: stone(), plain: plain(0xffe2b4) }, under: { plain: plain(0xe0302c) }, docks: { stone: stone(), plain: plain(0xf0f2f4) } };
+  const mk = { castle: { stone: stone(), plain: plain(0xffe2b4) }, bridge: { stone: stone(), plain: plain(0xffe2b4) }, iron: { plain: plain(0xf4f8ff) }, lb: { stone: stone(), plain: plain(0xffe2b4) }, under: { plain: plain(0xe0302c) }, docks: { stone: stone(), plain: plain(0xf0f2f4) }, lit: { stone: stone(), plain: plain(0xffedcf) } };
   // (the light falls on the thing's own colour: a dark window or a slate roof stays dark in it)
   for (const m of Object.values(mk)) for (const q of Object.values(m)) q.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= vColor.rgb;'); };
   const list = [
@@ -225,7 +225,7 @@ export function makeLandmarks({ wx, wz, castleData, docks = [] }) {
   const tint = new THREE.Color();
   return { group, labels: list.filter(o => o.y).map(o => ({ text: o.name, x: o.g.position.x, y: o.y, z: o.g.position.z, far: 2600 })),
     night(k) { k = Math.min(1, k); const set = (m, v) => { for (const q of Object.values(m)) { q.userData.night ??= q.emissive.getHex(); q.emissive.set(0xe6ddcc).lerp(tint.set(q.userData.night), k); q.emissiveIntensity = 0.12 + (v - 0.12) * k; } };   // (by day a little light of its own, so pale stone in shade stays pale)
-      set(mk.castle, 0.42); set(mk.bridge, 0.6); set(mk.iron, 0.85); set(mk.lb, 0.1); set(mk.under, 0.8); set(mk.docks, 0.4); },
+      set(mk.castle, 0.42); set(mk.bridge, 0.6); set(mk.iron, 0.85); set(mk.lb, 0.1); set(mk.under, 0.8); set(mk.docks, 0.4); set(mk.lit, 1.15); },
     update(cam) {   // each built when first within reach, one to a frame
       let one = false;
       for (const o of list) { const d = Math.hypot(o.g.position.x - cam.x, cam.y, o.g.position.z - cam.z), near = d < 14000; if (near && !o.built && !one) { one = o.built = true; for (const m of o.make(mk)) o.g.add(m); } o.g.visible = near && o.built; }
