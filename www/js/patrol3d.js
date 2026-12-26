@@ -25,7 +25,8 @@ export async function makePatrol({ region, scene, wx, wz, heightAt, at, turn }) 
   const q = i => mod(i, n - 1), K = [-4, -3, -2, -1, 0, 1, 2, 3, 4];
   C.ground = G.map((_, i) => K.reduce((s, k) => s + G[q(i + k)], 0) / K.length);
   C.clear = G.map((_, i) => Math.max(J.tops[i], J.up[i] + Math.max(...K.slice(2, 7).map(k => G[q(i + k)]))));
-  for (let k = 0; k < 2; k++) { for (let i = 0; i < n; i++) C.clear[i] = Math.max(C.clear[i], C.clear[q(i - 1)] - C.step / 6); for (let i = n - 1; i >= 0; i--) C.clear[i] = Math.max(C.clear[i], C.clear[q(i + 1)] - C.step / 6); }   // (no steeper than she climbs: 1 in 6)
+  const by = s => J.stops.some(p => p.wait && (mod(s - p.mid + C.len / 2, C.len) - C.len / 2) ** 2 < 240 * 240), rise = J.pts.map((_, i) => C.step * (by(i * C.step) ? 0.9 : 1 / 6));   // (no steeper than she climbs: 1 in 6; nearly as steep as you like where she's slow, down to a place to hover among the towers and up again)
+  for (let k = 0; k < 2; k++) { for (let i = 0; i < n; i++) C.clear[i] = Math.max(C.clear[i], C.clear[q(i - 1)] - rise[i]); for (let i = n - 1; i >= 0; i--) C.clear[i] = Math.max(C.clear[i], C.clear[q(i + 1)] - rise[i]); }
   C.sights = J.stops.map(p => ({ ...p, name: p.name.replace(/^The /, 'the '), say: '', s: p.s0, x: wx(p.at[0]), z: wz(p.at[1]), y: Math.max(0, heightAt(...p.at) || 0) }));
   const b = makeBirdHeli({ scene, course: C, at: d => at(d, C), turn, isWater: () => true, start: C.sights[0].s0 - 900 + C.len, lo: 0, hi: C.len, colour: WHITE, tail: ORANGE, word: 'QUALITY PATROL' });
   b.C = C; b.label = '🚁 Quality Patrol'; b.y0 = 20; dress(b); b.go(mod(C.sights[0].s0 - 900, C.len), 1, b.y0, CRUISE);   // (y0: the least; C.clear is what holds her up)
@@ -33,7 +34,7 @@ export async function makePatrol({ region, scene, wx, wz, heightAt, at, turn }) 
     // the place she's circling, if she is; and slow there
     step(dt = 0) {
       const s = C.sights.find(p => F.s >= p.s0 - 30 && F.s < p.s1) || null; if (s !== P.stop) { P.stop = s; P.free = false; P.said = null; P.waited = 0; }
-      const near = C.sights.find(p => { const d = mod(p.s0 - F.s, C.len); return d < 160; }); F.pace = (s || near)?.pace ?? null;
+      const near = C.sights.find(p => { const d = mod(p.s0 - F.s, C.len); return d < 160 || p.wait && (d < 240 || d > C.len - 330); }); F.pace = (s || near)?.pace ?? null;
       if (s?.wait && !F.hold && F.s > s.mid - 12) P.waited += dt;
       F.wait = !!s?.wait && F.s > s.mid - 12 && P.waited < s.wait; if (F.wait && !F.hold) F.face = (Math.atan2(s.x - F.x, -(s.z - F.z)) * 180 / Math.PI + (b.seated ? 16 : 0) + 360) % 360;   // (from the seat, a little to the right of it, so it's in your own window)
       return s;
