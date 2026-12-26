@@ -103,4 +103,28 @@ export const TOURS = {
       ['the Marin Headlands', -122.4990, 37.8270, ''], ['Baker Beach', -122.48382, 37.79312, ''], ['Lands End', -122.5055, 37.7880, 'the city\'s wild northwest corner'], ['the Cliff House', -122.51404, 37.77856, 'over Seal Rocks'], ['Ocean Beach', -122.5125, 37.7755, 'on the open Pacific'],
     ],
   },
+  // Boston (v1367, asked: "Start the tours"). Both courses: design/boston/build_courses.py. The harbor's is over the water, the
+  // Charles's over land and river both. Only sights that are drawn here, or are the land itself
+  'boston-harbor': {
+    start: [-71.0320, 42.3535],
+    range: [[-71.0040, 42.3375], [-71.0470, 42.3820]],
+    fleet: [['harbor', [-71.0400, 42.3563], 1], ['charles', [-71.0757, 42.3645], 1]],
+    courses: { 'boston-charles': { sights: [
+      ['Old North Church', -71.05443, 42.36631, 'where the lanterns were hung for Paul Revere', [-71.0565, 42.3699]], ['the Zakim Bridge', -71.0632, 42.36875, 'opened in 2003'], ['T D Garden', -71.0623, 42.3663, 'home of the Celtics and the Bruins', [-71.0660, 42.3691]],
+      ['the Museum of Science', -71.0708, 42.3678, 'built across the river, on the old dam'], ['the Longfellow Bridge', -71.0772, 42.3614, 'opened in 1906'], ['Beacon Hill', -71.0690, 42.3585, 'with the gold dome of the State House', [-71.0786, 42.3593]],
+      ['the Hatch Shell', -71.0739, 42.3573, 'where the Boston Pops play on the Fourth of July', [-71.0799, 42.3578]], ['the Hancock Tower', -71.07507, 42.34928, 'the tallest building in New England', [-71.0830, 42.3560]], ['M I T', -71.0920, 42.3594, 'the Massachusetts Institute of Technology', [-71.0870, 42.3546]],
+      ['the Prudential Tower', -71.0826, 42.3472, '', [-71.0920, 42.3535]], ['Fenway Park', -71.09713, 42.34646, 'home of the Red Sox since 1912', [-71.0997, 42.3485]], ['the Museum of Fine Arts', -71.0940, 42.3393, '', [-71.0966, 42.3427]],
+    ] } },
+    tours: [
+      { id: 'harbor', name: 'Up Boston Harbor', about: 'Logan Airport, the waterfront, Old North Church, the USS Constitution, the Tobin Bridge', from: [-71.0050, 42.3381], to: [-71.0468, 42.3813], y: 95, speed: 1 },
+      { id: 'charles', course: 'boston-charles', name: 'The Charles to Fenway Park', about: 'The Zakim Bridge, the Longfellow, Beacon Hill, the Hancock Tower, Fenway Park', from: [-71.0552, 42.3701], to: [-71.0911, 42.3402], y: 90, speed: 1 },
+    ],
+    sights: [
+      ['Castle Island', -71.0112, 42.3383, 'where the first fort was built in 1634'], ['Logan Airport', -71.0150, 42.3600, '', [-71.0215, 42.3478]],
+      ['the Institute of Contemporary Art', -71.0429, 42.3529, 'on the South Boston waterfront'], ['the federal courthouse', -71.0469, 42.3538, ''],
+      ['the Custom House Tower', -71.05357, 42.35905, 'for years the tallest building in the city', [-71.0447, 42.3600]], ['the New England Aquarium', -71.0496, 42.3592, '', [-71.0452, 42.3618]],
+      ['Old North Church', -71.05443, 42.36631, 'where the lanterns were hung for Paul Revere'], ['U S S Constitution', -71.05655, 42.37245, 'Old Ironsides, launched in 1797', [-71.0486, 42.3706]], ['the Bunker Hill Monument', -71.0608, 42.3763, 'two hundred and twenty one feet of granite', [-71.0472, 42.3738]],
+      ['the Tobin Bridge', -71.0500, 42.3826, 'opened in 1950', [-71.0462, 42.3790]],
+    ],
+  },
 };

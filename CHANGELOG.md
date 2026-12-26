@@ -1,5 +1,12 @@
 # Changelog
 
+## v1367 — Boston: two helicopters, up the harbor and up the Charles (Ted's Birdseye only)
+
+- 🚁 Tours in Boston: "Up Boston Harbor" (from off Castle Island by Logan, the waterfront, Old North Church and the USS Constitution to the Tobin Bridge) and "The Charles to Fenway Park" (over the Zakim, up the basin over the Longfellow, by Beacon Hill, the Hancock and MIT, then close past Fenway Park and over the Fens). About four minutes each, from the passenger seat or from outside, the sights named and spoken.
+- A red and a blue helicopter fly them all the time: join either on her way.
+- Their courses: `design/boston/build_courses.py` → `www/data/rivers/boston-harbor.json`, `boston-charles.json`. Over the Charles's course she keeps 35 m over the roofs and bridge towers near her. Run it again after the building tiles are rebuilt.
+- Names spelled out for the voice (U S S, M I T, T D, H M S) are written normally on screen, in every city.
+
 ## v1366 — Manhattan: its own houses, streets and roofs, "mowing the lawn" (Ted's Birdseye only)
 
 - Asked: "Have New York and London mow the lawn too". The drone flown over 1,670 stops, up one street and back on the next, from the
