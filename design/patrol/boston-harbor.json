@@ -1,15 +1,16 @@
 {
 "name": "Boston",
 "places": [
-{"name": "USS Constitution", "at": [-71.05655, 42.37243], "what": "her masts, yards and gunports, built in place of a plain block", "v": 1362, "linger": 45, "up": 65, "say": "the U S S Constitution"},
-{"name": "Old North Church", "at": [-71.05443, 42.36631], "what": "the brick church and its white steeple, up to the weathervane", "v": 1363, "linger": 45, "up": 75},
-{"name": "The Custom House Tower", "at": [-71.0525, 42.3592], "what": "the tower, the old temple at its foot, and clocks that tell the time", "v": 1363, "linger": 50, "up": 115, "r": 150},
-{"name": "The State House", "at": [-71.0643, 42.3574], "what": "the brick front, the columns and the gold dome", "v": 1362, "linger": 50, "up": 80, "r": 150},
-{"name": "The Hancock Tower", "at": [-71.07507, 42.34928], "what": "mirror glass, and its true width", "v": 1363, "linger": 50, "up": 200, "r": 200},
-{"name": "Fenway Park", "at": [-71.09713, 42.34646], "what": "the field, the seats, the Green Monster and the light towers", "v": 1363, "linger": 50, "up": 110, "r": 170},
-{"name": "The Longfellow Bridge", "at": [-71.07543, 42.36152], "what": "eleven arches and four stone towers, with cars and the Red Line's tracks", "v": 1363, "linger": 50, "up": 75, "r": 170}
+{"name": "USS Constitution", "at": [-71.05655, 42.37243], "what": "her masts, yards and gunports, built in place of a plain block", "v": 1362, "linger": 22, "up": 60, "say": "the U S S Constitution", "from": 150, "dist": 200},
+{"name": "Old North Church", "at": [-71.05443, 42.36631], "what": "the brick church and its white steeple, up to the weathervane", "v": 1363, "linger": 22, "up": 70, "from": 290, "dist": 150},
+{"name": "The Custom House Tower", "at": [-71.05357, 42.35905], "what": "the tower, the old temple at its foot, and clocks that tell the time", "v": 1363, "linger": 22, "up": 120, "from": 65, "dist": 330},
+{"name": "The State House", "at": [-71.06369, 42.35817], "what": "the brick front, the columns and the gold dome", "v": 1362, "linger": 22, "up": 70, "from": 172, "dist": 230},
+{"name": "The Hancock Tower", "at": [-71.07507, 42.34928], "what": "mirror glass, and its true width", "v": 1363, "linger": 22, "up": 190, "from": 345, "dist": 700},
+{"name": "Fenway Park", "at": [-71.09713, 42.34646], "what": "the field, the seats, the Green Monster and the light towers", "v": 1363, "linger": 22, "up": 125, "from": 55, "dist": 290},
+{"name": "The Longfellow Bridge", "at": [-71.0753, 42.3613], "what": "eleven arches and four stone towers, with cars and the Red Line's tracks", "v": 1363, "linger": 22, "up": 90, "from": 250, "dist": 300}
 ],
-"tall": [["The Constitution's mainmast", -71.05655, 42.37243, 58],
+"tall": [
+["The Constitution's mainmast", -71.05655, 42.37243, 58],
 ["Old North's steeple", -71.05443, 42.36631, 62],
 ["The Custom House Tower", -71.05357, 42.35905, 154],
 ["The Hancock's masts", -71.07507, 42.34928, 265],
@@ -24,5 +25,6 @@
 ["Fenway's light tower", -71.09832, 42.34638, 42],
 ["Fenway's light tower", -71.09701, 42.34711, 45],
 ["Fenway's light tower", -71.09682, 42.34595, 44],
-["Fenway's light tower", -71.0976, 42.34711, 42]]
+["Fenway's light tower", -71.0976, 42.34711, 42]
+]
 }

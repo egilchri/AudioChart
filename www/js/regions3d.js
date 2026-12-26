@@ -125,6 +125,7 @@ export const REGIONS3D = {
   // the Inner Harbor, the Charles and Mystic mouths, the Harbor Islands, Quincy and Hingham Bays to Hull, Winthrop,
   // Nahant and Lynn; Logan in the middle of it. Chart data from the region build (23 ENC cells, boston_only).
   'boston-harbor': {
+    patrol: true,   // (v1369: the Quality Patrol's round: design/patrol/boston-harbor.json)
     name: 'Boston Harbor', city: 'Boston', short: 'Boston',
     origin: [-71.0, 42.34],
     heliport: { name: 'Boston Logan International', lon: -71.0181, lat: 42.3730 },   // (the north cargo ramp)
