@@ -32,7 +32,7 @@ const DATA = path.join(JS, '..', 'data', 'patrol'), LISTS = path.join(JS, '..', 
 const key = p => JSON.stringify([p.name, p.at, p.what, p.v, p.say || '']);
 for (const r of new Set([...regs, ...fs.readdirSync(LISTS).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5))])) {
   let bad = ''; try { const L = JSON.parse(fs.readFileSync(path.join(LISTS, `${r}.json`))), J = JSON.parse(fs.readFileSync(path.join(DATA, `${r}.json`)));
-    if (!regs.includes(r)) bad = 'a list, but no `patrol: true` in regions3d.js'; else if (L.places.map(key).join() !== J.stops.map(key).join()) bad = 'the list has changed: run python3 design/patrol/build_patrol.py';
+    if (!regs.includes(r)) bad = 'a list, but no `patrol: true` in regions3d.js'; else if (L.places.filter(p => !p.hold).map(key).join() !== J.stops.map(key).join()) bad = 'the list has changed: run python3 design/patrol/build_patrol.py';
   } catch (err) { bad = err.message; }
   console.log(`${bad ? 'FAIL' : 'PASS'} Quality Patrol, ${r}${bad ? `: ${bad}` : ''}`); if (bad) fail++;
 }
