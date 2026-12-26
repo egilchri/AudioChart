@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { kit, PAINT, laid } from './sfstreets3d.js';
 
 export const lift = { mall: 0.22, walk: 0.3, road: 0.37, paint: 0.43 };
-const WHITE = [0.8, 0.8, 0.76], YELLOW = [0.74, 0.55, 0.1], BUS = [0.27, 0.075, 0.06], WALLS = [[0.33, 0.17, 0.11], [0.4, 0.33, 0.23], [0.6, 0.58, 0.53], [0.05, 0.1, 0.03], [0.045, 0.085, 0.028]];
+const WHITE = [0.8, 0.8, 0.76], YELLOW = [0.74, 0.55, 0.1], BUS = [0.17, 0.075, 0.065], WALLS = [[0.33, 0.17, 0.11], [0.4, 0.33, 0.23], [0.6, 0.58, 0.53], [0.05, 0.1, 0.03], [0.045, 0.085, 0.028]];
 let M = null;
 export function mats(base) {
   if (M) return M;
@@ -40,7 +40,7 @@ export function road({ r, Q, N, L, B, strip, at, lights }) {
   }
   strip(B.road, Q, N, -hw, hw, 0, L, lift.road);
   if (svc || L < 12) return;
-  const runs = []; let from = Q[0].j ? Q[0].j / 2 + 1.2 : 0; for (const j of js) { if (j.s > 0) { const e = j.s - j.h - 1.2; if (e - from > 3) runs.push([from, e]); from = Math.max(from, j.s + j.h + 1.2); } } if (L - from > 3) runs.push([from, L]);
+  const runs = []; let from = Q[0].j ? Q[0].j / 2 + 1.2 : 0; for (const j of js.concat((r.x || []).map(([x]) => ({ s: x, h: 1.6 }))).sort((a, b) => a.s - b.s)) { if (j.s > 0) { const e = j.s - j.h - 1.2; if (e - from > 3) runs.push([from, e]); from = Math.max(from, j.s + j.h + 1.2); } } if (L - from > 3) runs.push([from, L]);
   const lanes = r.l, travel = Math.min(r.w - 0.6, lanes * 3.4), lw = travel / lanes;
   for (const [s0, s1] of runs) {
     if (!r.o && lanes >= 2 && !quiet) for (let s = s0 + 1; s + 2 < s1; s += 6) strip(B.paint, Q, N, -0.06, 0.06, s, s + 2, lift.paint, WHITE);
@@ -48,7 +48,7 @@ export function road({ r, Q, N, L, B, strip, at, lights }) {
     for (const sd of r.o ? [0] : [-1, 1]) for (let k = 1; k < per; k++) { const o = r.o ? -travel / 2 + k * lw : sd * k * lw; for (let s = s0 + 1; s + 2 < s1; s += 8) strip(B.paint, Q, N, o - 0.06, o + 0.06, s, s + 2, lift.paint, WHITE); }
     if (big) for (const sd of [-1, 1]) strip(B.paint, Q, N, sd * (hw - 0.4) - 0.07, sd * (hw - 0.4) + 0.07, s0, s1, lift.paint, WHITE);
     else if (r.m) for (const sd of [-1, 1]) for (const o of [0.22, 0.42]) strip(B.paint, Q, N, sd * (hw - o) - 0.045, sd * (hw - o) + 0.045, s0, s1, lift.paint, YELLOW);
-    if (r.bl && s1 - s0 > 14) for (const sd of r.o ? [-1] : r.bl === 2 ? [-1, 1] : [-1]) { const a = sd * (hw - 0.5), b = sd * (hw - 3.4); if (hw > 4.4 || r.o) { strip(B.paint, Q, N, Math.min(a, b), Math.max(a, b), s0 + 2, s1 - 2, lift.paint - 0.02, BUS); strip(B.paint, Q, N, b - 0.1, b + 0.1, s0 + 2, s1 - 2, lift.paint + 0.01, WHITE); } }   // (a bus lane, on the left)
+    if (r.bl && s1 - s0 > 14) for (const sd of [-1, 1]) if (r.bl & (sd < 0 ? 1 : 2)) { const a = sd * (hw - 0.5), b = sd * (hw - 3.4); if (hw > 4.4 || r.o) { strip(B.paint, Q, N, Math.min(a, b), Math.max(a, b), s0 + 2, s1 - 2, lift.paint - 0.02, BUS); strip(B.paint, Q, N, b - 0.1, b + 0.1, s0 + 2, s1 - 2, lift.paint + 0.01, WHITE); } }   // (bus lanes: 1 her left, 2 her right)
   }
   // where a side street gives way to a bigger one: the broken line across her left half
   if (quiet && !r.o) for (const [q, d] of [[Q[0], 1], [Q.at(-1), -1]]) if (q.j > r.w + 0.4) { const s = q.s + d * (q.j / 2 + 0.7); if (s > 0.5 && s < L - 0.5) for (let o = 0.15; o + 0.5 < hw; o += 0.8) { const a = d > 0 ? o : -o - 0.5; for (const e of [0, 0.32]) strip(B.paint, Q, N, a, a + 0.5, s + d * e - 0.08, s + d * e + 0.08, lift.paint, WHITE); } }
@@ -68,6 +68,15 @@ export function* cellsJob({ data, bbox: [w, s, e, n], wx, wz }) {
     for (let i = 1; i < r.p.length; i++) { const ax = wx(r.p[i - 1][0]), az = wz(r.p[i - 1][1]), dx = wx(r.p[i][0]) - ax, dz = wz(r.p[i][1]) - az, L = Math.hypot(dx, dz) || 1; for (let u = 0; u <= L; u += 3) for (let o = -R; o <= R; o += 3) set(ax + dx * u / L - dz / L * o, az + dz * u / L + dx / L * o); }
   }
   return { has(key) { const c = key.indexOf(','), i = +key.slice(0, c) - x0, j = +key.slice(c + 1) - z0; if (i < 0 || j < 0 || i >= nx || j >= nz) return false; const b = j * nx + i; return (bits[b >> 3] >> (b & 7) & 1) === 1; } };
+}
+
+// a post of boxes: [half width, half depth, z, y0, y1, colour]
+const BLK = [0.03, 0.03, 0.032], WHT = [0.75, 0.75, 0.72], BEACON = [0, 1, 2, 3, 4, 5].map(i => [0.05, 0.05, 0, i * 0.4, i * 0.4 + 0.4, i % 2 ? WHT : BLK]).concat([[0.15, 0.15, 0, 2.4, 2.7, [0.85, 0.42, 0.03]]]);
+const SIGNAL = [[0.05, 0.05, 0, 0, 2.3, BLK], [0.17, 0.12, 0, 2.2, 3.15, BLK], [0.08, 0.03, 0.12, 2.92, 3.08, [0.3, 0.02, 0.02]], [0.08, 0.03, 0.12, 2.6, 2.76, [0.3, 0.16, 0.01]], [0.08, 0.03, 0.12, 2.28, 2.44, [0.02, 0.5, 0.2]]];
+function post(L) {
+  const v = [], c = [];
+  for (const [w, d, z, y0, y1, k] of L) { const g = new THREE.BoxGeometry(w * 2, y1 - y0, d * 2).toNonIndexed(), p = g.attributes.position; for (let i = 0; i < p.count; i++) { v.push(p.getX(i), p.getY(i) + (y0 + y1) / 2, p.getZ(i) + z); c.push(...k); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(c), 3)); g.computeVertexNormals(); return g;
 }
 
 // a job for slice.js's sliced(): → a Group: the parked cars, the street trees, the zebras' beacons
@@ -93,6 +102,13 @@ export function* streetsJob({ data, W, yAt, wx, wz }) {
       F.set(fx * 2.8, y1 - y0, fz * 2.8).normalize(); R.crossVectors(Y, F).normalize(); U.crossVectors(F, R); m.makeBasis(R, U, F);
       put('c', rnd() < 0.3 ? 0 : rnd() < 0.45 ? 1 : 2, x, (y0 + y1) / 2 + 0.01, z, new THREE.Quaternion().setFromRotationMatrix(m), null, PAINT[Math.floor(rnd() * PAINT.length)]);
     } }
+  }
+  // a zebra's two Belisha beacons, and the signals either side of the other crossings
+  const K = kit(); K.cars[3] = K.cars[3] || [post(BEACON), post(BEACON)]; K.cars[4] = K.cars[4] || [post(SIGNAL), post(SIGNAL)];
+  for (const { r, Q, N } of W) for (const [v, k] of r.x || []) {
+    let i = 0; while (i < Q.length - 2 && Q[i + 1].s < v) i++; const a = Q[i], b = Q[i + 1]; if (v > b.s) continue;
+    const t = (v - a.s) / ((b.s - a.s) || 1), l = Math.hypot(N[i].nx, N[i].nz) || 1, g = Math.hypot(b.x - a.x, b.z - a.z) || 1, fx = (b.x - a.x) / g, fz = (b.z - a.z) / g;
+    for (const sd of [-1, 1]) { const o = sd * (r.w / 2 + 0.45) / l, u = -sd * 1.9, x = a.x + (b.x - a.x) * t + N[i].nx * o + fx * u * -1, z = a.z + (b.z - a.z) * t + N[i].nz * o + fz * u * -1; put('c', k === 1 ? 3 : 4, x, yAt(x, z, lift.walk), z, new THREE.Quaternion().setFromAxisAngle(Y, Math.atan2(sd * fx, sd * fz)), null, [1, 1, 1]); }
   }
   return yield* laid(cells, 'street trees and cars');
 }

@@ -448,9 +448,10 @@ export function cityShader(m) {
       float ctN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(ctH(i), ctH(i + vec2(1, 0)), f.x), mix(ctH(i + vec2(0, 1)), ctH(i + vec2(1, 1)), f.x), f.y); }\n` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       if (vCityW.y > -1.0) {
         vec2 q = vCityW.xz; float dd = length(fwidth(q)), near = 1.0 - smoothstep(6.0, 40.0, dd);
-        vec3 c = diffuseColor.rgb; float L = dot(c, vec3(0.3, 0.59, 0.11)), veg = smoothstep(0.0, 0.16, (c.g - 0.55 * c.r - 0.45 * c.b) / (L + 0.03));
-        float a = ctN(q / 19.0), b = ctN(q / 5.3 + 7.0), g = ctN(q / 1.1 + 3.0), fine = 1.0 - smoothstep(0.3, 1.6, dd), lum = clamp(0.72 + 0.55 * sqrt(L), 0.75, 1.15);
-        vec3 pave = mix(vec3(0.245, 0.235, 0.215), vec3(0.33, 0.315, 0.285), a) * (0.9 + 0.2 * b), grass = mix(vec3(0.105, 0.15, 0.052), vec3(0.165, 0.205, 0.08), a) * (0.88 + 0.24 * b);
+        vec3 c = diffuseColor.rgb; float L = dot(c, vec3(0.3, 0.59, 0.11)), veg = (c.g - 0.55 * c.r - 0.45 * c.b) / (L + 0.03);
+        float a = ctN(q / 19.0), b = ctN(q / 5.3 + 7.0); veg = smoothstep(0.03, 0.075, veg + (b - 0.5) * 0.03);   // (one or the other: halfway between is sand)
+        float g = ctN(q / 1.1 + 3.0), fine = 1.0 - smoothstep(0.3, 1.6, dd), lum = clamp(0.72 + 0.55 * sqrt(L), 0.75, 1.15);
+        vec3 pave = mix(vec3(0.235, 0.23, 0.22), vec3(0.315, 0.31, 0.295), a) * (0.9 + 0.2 * b), grass = mix(vec3(0.105, 0.15, 0.052), vec3(0.165, 0.205, 0.08), a) * (0.88 + 0.24 * b);
         vec3 k = mix(pave, grass, veg) * lum * (1.0 + fine * (g - 0.5) * 0.22);
         k = mix(vec3(0.17, 0.15, 0.115) * (0.85 + 0.3 * b), k, smoothstep(1.2, 2.8, vCityW.y));
         diffuseColor.rgb = mix(c, k, 0.88 * near);
