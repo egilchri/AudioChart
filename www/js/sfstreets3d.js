@@ -18,7 +18,7 @@ function merge(list) {
   out.computeVertexNormals(); return out;
 }
 let KIT = null;
-function kit() {
+export function kit() {   // (ldnstreets3d.js uses her trees and cars too)
   if (KIT) return KIT;
   const BARK = [0.3, 0.25, 0.2], leaf = (x, y, z) => { const k = 0.55 + 0.6 * Math.max(0, Math.min(1, (y - 0.3) / 0.65)); return [k, k, k]; };
   const blob = (r, x, y, z, d = 1, sy = 0.85) => { const g = new THREE.IcosahedronGeometry(r, d), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const X = p.getX(i) / r, Y = p.getY(i) / r, Z = p.getZ(i) / r, k = 1 + 0.16 * Math.sin(X * 5.1 + x * 40) * Math.sin(Z * 4.7 + y * 30) + 0.1 * Math.sin(Y * 7.3 + z * 50); p.setXYZ(i, X * r * k + x, Y * r * k * sy + y, Z * r * k + z); } return colour(g, leaf); };
@@ -48,12 +48,11 @@ function kit() {
     leaf: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), paint: new THREE.MeshLambertMaterial({ vertexColors: true }),
   });
 }
-const PAINT = [[0.8, 0.8, 0.79], [0.8, 0.8, 0.79], [0.5, 0.52, 0.54], [0.5, 0.52, 0.54], [0.22, 0.23, 0.25], [0.22, 0.23, 0.25], [0.035, 0.036, 0.04], [0.035, 0.036, 0.04], [0.06, 0.12, 0.27], [0.36, 0.04, 0.04], [0.3, 0.34, 0.3], [0.55, 0.5, 0.42]];
+export const PAINT = [[0.8, 0.8, 0.79], [0.8, 0.8, 0.79], [0.5, 0.52, 0.54], [0.5, 0.52, 0.54], [0.22, 0.23, 0.25], [0.22, 0.23, 0.25], [0.035, 0.036, 0.04], [0.035, 0.036, 0.04], [0.06, 0.12, 0.27], [0.36, 0.04, 0.04], [0.3, 0.34, 0.3], [0.55, 0.5, 0.42]];
 
 // a job for slice.js's sliced(): → a Group. data: the district's streets file; W: its roads as laid ({ r, Q, N }:
 // streets3d.js); yAt(x, z, up): the ground
 export function* sfStreetsJob({ data, W, yAt, wx, wz }) {
-  const K = kit(), group = new THREE.Group(); group.name = 'street trees and cars';
   const cells = new Map(), put = (set, k, x, y, z, q, s, c) => { const id = `${set},${k},${Math.floor(x / CELL)},${Math.floor(z / CELL)}`; (cells.get(id) || cells.set(id, []).get(id)).push([x, y, z, q, s, c]); };
   const Y = new THREE.Vector3(0, 1, 0), rnd = rng(4217), T = data.trees || [], [w, s] = data.o || [0, 0];
   for (let i = 0; i < T.length; i += 4) {
@@ -76,6 +75,11 @@ export function* sfStreetsJob({ data, W, yAt, wx, wz }) {
       put('c', rnd() < 0.42 ? 0 : rnd() < 0.6 ? 1 : 2, x, (y0 + y1) / 2 + 0.01, z, new THREE.Quaternion().setFromRotationMatrix(m), null, PAINT[Math.floor(rnd() * PAINT.length)]);
     }
   }
+  return yield* laid(cells, 'street trees and cars');
+}
+// the cells' trees ('t') and cars ('c'), instanced, each full near by and simple further off
+export function* laid(cells, name) {
+  const K = kit(), group = new THREE.Group(), m = new THREE.Matrix4(); group.name = name;
   const one = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3(), col = new THREE.Color();
   for (const [id, list] of cells) {
     yield;

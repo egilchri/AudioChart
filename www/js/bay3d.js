@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { Water } from './lib/three/Water.js';
 import { makeWakes } from './wake3d.js';
-import { PHOTO_SOURCES, REGION3D, LON0, LAT0, MX, MY, wx, wz, readDem, readTopobathy, photo, finePhoto, DETAIL, detailPhoto, showDetail, addCanopyAway, photoTexture, gridMesh, gridMeshJob, cliffDemJob, photoMat, shoreShader, shoreRocks, buildTown, buildTownJob, disposeGroup, spruce, broadleaf, TOWN_NIGHT, cityShader } from './terrain3d.js';
+import { PHOTO_SOURCES, REGION3D, LON0, LAT0, MX, MY, wx, wz, readDem, readTopobathy, photo, finePhoto, DETAIL, detailPhoto, showDetail, addCanopyAway, photoTexture, gridMesh, gridMeshJob, cliffDemJob, photoMat, shoreShader, shoreRocks, buildTown, buildTownJob, disposeGroup, spruce, broadleaf, TOWN_NIGHT, cityShader, setCity } from './terrain3d.js';
 import { sliced, Floats } from './slice.js';
 import { ask } from './groundwork.js';   // (long work in short slices, so the page never holds still for it)
 import { sunPos, SUN, makeSky, makeEnv, glowSprite, flashFor, flashOn, sectorColour, weatherPanel, startConditions, makeTrimmer, cycleLook } from './weather3d.js';
@@ -1417,6 +1417,7 @@ async function loadTown(t) {
     await slipsReady; if (t.state !== 'loading' || t.gen !== gen) return;
     const near = pr => slips.some(sl => pr.p.some(([lo, la]) => inSlip(sl, wx(lo), wz(la))));   // (within a slip's piers, v949)
     const mine = () => t.state === 'loading' && t.gen === gen, pri = () => Math.hypot(t.x - view.x, t.z - view.z);   // (the nearest district first)
+    if (RID === 'london') { ldnP ??= import('./ldnhouses3d.js').then(setCity); await ldnP; }   // (its own houses: before its first district's walls are made)
     const group = await sliced(buildTownJob(slips.length ? { ...T, piers: T.piers.filter(pr => !near(pr)) } : T), pri, mine);
     const roofs = group && await sliced(roofGrid(T), pri, mine), foot = roofs && await sliced(footIndex(T), pri, mine);
     if (foot && mine()) await warm(group);
@@ -1435,7 +1436,7 @@ async function loadTown(t) {
 }
 // (v1193) a town's streets (streets3d.js, www/data/streets/; regions3d.js streets): laid on the 10 m ground, as the detail
 // tiles draw it (its own download of the town's box, interpolated); shown only where that ground is (close in, or riding)
-let furnP = null;
+let furnP = null, ldnP = null;
 let streetsMod = null;
 async function townStreets(t, T) {
   const data = await getJSON(`./data/streets/${t.file}`).catch(() => null); if (!data?.ways?.length || !t.group) return;
@@ -1462,6 +1463,8 @@ async function townStreets(t, T) {
           for (let dx = -R; dx <= R; dx += 2) for (let dz = -R; dz <= R; dz += 2) if (dx * dx + dz * dz <= R * R) C.add(`${Math.floor((x + dx) / 4)},${Math.floor((z + dz) / 4)}`); } } }
     roadCells.push(C); treesDirty = true;
   }
+  const city = data.style === 'uk' ? await import('./ldnstreets3d.js') : null; if (!t.group || t.state !== 'ready') return;   // (London's own)
+  if (city && !t.sfCells) { const C = await sliced(city.cellsJob({ data, bbox: T.bbox, wx, wz }), () => 1.5e4, () => !!t.group); if (C) { t.sfCells = true; roadCells.push(C); treesDirty = true; } if (!t.group || t.state !== 'ready') return; }
   if (data.style === 'sf' && !t.sfCells) {   // (v1364) the same for San Francisco, a slice at a time: the photo's trees kept off the streets, which have their own
     const C = await sliced((function* () { const C = new Set(); let n = 0;
       for (const r of data.ways) { if (++n % 20 === 0) yield; const R = r.w / 2 + (r.c === 'ser' ? 0.5 : 3.5), P = r.p.map(([lo, la]) => [wx(lo), wz(la)]);
@@ -1470,13 +1473,13 @@ async function townStreets(t, T) {
       return C; })(), () => 1.5e4, () => !!t.group);
     if (C) { t.sfCells = true; roadCells.push(C); treesDirty = true; } if (!t.group || t.state !== 'ready') return;
   }
-  const group = t.group, made = await sliced(makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn }), () => 1e4 + Math.hypot(t.x - view.x, t.z - view.z), () => t.group === group);   // (after the buildings)
+  const group = t.group, made = await sliced(makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn, city }), () => 1e4 + Math.hypot(t.x - view.x, t.z - view.z), () => t.group === group);   // (after the buildings)
   if (made && t.group === group) await warm(made.group);
   if (!made) return; if (t.group !== group) { disposeGroup(made.group); return; }
   t.streets = made.group; t.streets.visible = streetsShown(t); t.group.add(t.streets);
-  if (data.style === 'sf') {   // (v1364) San Francisco's street trees and parked cars
-    const { sfStreetsJob } = await import('./sfstreets3d.js'); if (t.group !== group) return;
-    const extra = await sliced(sfStreetsJob({ data, W: made.W, yAt: made.yAt, wx, wz }), () => 2e4 + Math.hypot(t.x - view.x, t.z - view.z), () => t.group === group);
+  if (data.style === 'sf' || city) {   // (v1364) San Francisco's street trees and parked cars; London's
+    const job = city?.streetsJob || (await import('./sfstreets3d.js')).sfStreetsJob; if (t.group !== group) return;
+    const extra = await sliced(job({ data, W: made.W, yAt: made.yAt, wx, wz }), () => 2e4 + Math.hypot(t.x - view.x, t.z - view.z), () => t.group === group);
     if (extra && t.group === group) made.group.add(extra);
   }
 }
@@ -1650,7 +1653,7 @@ function laneAt(x, z, h) {
 function streetsShown(t) {
   if (!(view.dist < 3500 || nest.on)) return false;
   const [w, s, e, n] = t.data.bbox, x = clamp(view.x, wx(w), wx(e)), z = clamp(view.z, wz(n), wz(s));
-  return Math.hypot(x - view.x, z - view.z) < 2500;
+  return Math.hypot(x - view.x, z - view.z) < (RID === 'london' ? 1900 : 2500);
 }
 // (v1355: index.json's `near`, metres: a district of plain houses, thousands of them, is in only close by, and let go whole
 // once she's past: over San Francisco they'd all be in memory at once)
@@ -1660,9 +1663,9 @@ function updateTowns() {
     if (t.streets) t.streets.visible = streetsShown(t);
     const d = Math.hypot(t.x - view.x, t.z - view.z);
     if (t.state === 'idle' && d < (t.near || 5000) && view.dist < (t.near ? 5000 : 9000)) want.push([d, t]);
-    else if ((t.state === 'ready' || t.state === 'loading') && (d > (t.near ? t.near * 1.6 : 9000) || view.dist > (t.near ? 8000 : 16000))) {
+    else if ((t.state === 'ready' || t.state === 'loading') && (d > (t.near ? t.near * 1.6 : RID === 'london' ? 6500 : 9000) || view.dist > (t.near ? 8000 : 16000))) {
       if (t.group) { scene.remove(t.group); disposeGroup(t.group); t.group = null; t.streets = null; t.lanes = null; }
-      t.state = 'idle'; if (t.near) t.data = t.roofs = t.foot = null; updateCredit();
+      t.state = 'idle'; if (t.near || RID === 'london') t.data = t.roofs = t.foot = null; updateCredit();
     }
   }
   // (the nearest first, three at a time: a dozen of New York's unpacked and built at once was gigabytes, and a small Mac's
@@ -1918,7 +1921,7 @@ const water = new Water(new THREE.PlaneGeometry(400000, 400000), {
 water.rotation.x = -Math.PI / 2; water.material.uniforms.size.value = 6;
 water.material.fragmentShader = water.material.fragmentShader.replace('float rf0 = 0.3;', 'float rf0 = 0.06;').replace('reflectionSample * 0.9 +', 'reflectionSample * 0.84 +');   // (v1168: a little more of the sky on it, 0.04 and 0.78 before)
 water.material.needsUpdate = true;
-if (REGION3D === 'sf-bay') {   // (v1364) San Francisco's streets, their trees and parked cars aren't drawn in the sea's mirror: none of them stands where it'd show, and it was half the drawing
+if (REGION3D === 'sf-bay' || REGION3D === 'london') {   // (v1364) San Francisco's streets, their trees and parked cars aren't drawn in the sea's mirror: none of them stands where it'd show, and it was half the drawing
   const mirror = water.onBeforeRender;
   water.onBeforeRender = (...a) => { const off = townList.filter(t => t.streets?.visible); for (const t of off) t.streets.visible = false; mirror(...a); for (const t of off) t.streets.visible = true; };
 }

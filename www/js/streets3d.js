@@ -210,7 +210,7 @@ function sides(Q) {
 
 // → { group } (y up, the ground's own frame); data: the area's streets; hAt(lon, lat): the ground's height
 export const makeStreets = o => now(makeStreetsJob(o));   // (makeStreetsJob: the same as a job for slice.js's sliced())
-export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null }) {
+export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null, city = null }) {   // (city: a city's own way of laying them: ldnstreets3d.js)
   // (v1263) a Maine village's streets (data.style 'village', build_streets.py STYLE=village): sidewalks only where the data
   // gives them (r.sw: b both, l left, r right), and none of the city's meters or litter baskets; a through road (Route 1,
   // tagged trunk) is a street with its double yellow, not an expressway; a side street has no centre line
@@ -218,7 +218,7 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null }
   // (v1318) London's (data.style 'uk'): pavements where the data gives them, 3 m wide; a dashed white centre line on the
   // through roads, none on side streets; no hydrants, meters, baskets or ladder crosswalks (New York's)
   const UK = data.style === 'uk', SF = data.style === 'sf', SIDEWALK = UK ? 3 : SF ? 3.5 : CITY_WALK, NOX = UK ? 1.2 : 4.2;
-  const M = data.style === 'sf' ? { ...mats(), road: sfRoad() } : mats(), lift = { walk: 0.45, road: 0.3, paint: 0.36, mall: 0.47 };   // (v1199: the sidewalks 15 cm over the roadway, on their kerbs)
+  const M = city ? city.mats(mats()) : data.style === 'sf' ? { ...mats(), road: sfRoad() } : mats(), lift = city ? city.lift : { walk: 0.45, road: 0.3, paint: 0.36, mall: 0.47 };   // (v1199: the sidewalks 15 cm over the roadway, on their kerbs)
   const trees = [], benches = [], lights = [], hydrants = [], meters = [], bins = [];
   const buf = () => [new Floats(), new Floats(), new Floats(Uint32Array)], B = { walk: buf(), road: buf(), paint: buf(), mall: buf(), curb: buf() };   // positions, uvs or colours, indices
   // (v1269) a village's short bridges (r.b, build_streets.py): level from bank to bank, the deck straight from one end's
@@ -273,6 +273,7 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null }
   for (const w of W) {
     const { r, Q, N } = w; if (++laid % 4 === 0) yield;
     const L = Q.at(-1).s;
+    if (city) { city.road({ r, Q, N, L, B, strip, at, lights }); continue; }
     const hw = r.w / 2, big = r.c === 'mot' || (r.c === 'tru' && !V), svc = r.c === 'ser', bare = ((V || UK) && !r.sw) || !!r.nw, quiet = r.c === 'res' || r.c === 'unc' || r.c === 'liv';   // (quiet: San Francisco's side streets have no centre line, meters or baskets, and plain crosswalks, v1364)
     const gap = r.o && r.n && !big ? twinGap(r, Q, N, byName) : 0, mall = gap / 2 > hw + 1 ? gap / 2 : 0 /* (her half of the mall, on her left) */, twin = SF && gap > 0; w.twin = twin;   // (twin, v1364: the other half of a divided street is on her left: no sidewalk there, nobody parked)
     if (twin && gap / 2 > 1) strip(B.road, Q, N, -gap / 2 - 0.1, -1, 0, L, lift.road - 0.01);   // (paved across to her)
@@ -456,7 +457,7 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null }
     const F = furniture(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), Y = new THREE.Vector3(0, 1, 0);
     for (const [list, geo] of [[lights, F.light], [hydrants, SF ? F.hydrantW : F.hydrant], [meters, F.meter], [bins, F.bin]]) {
       if (!list.length) continue;
-      if (SF) {   // (v1364) in cells, drawn only within 700 m: a whole city's were a million triangles too small to see
+      if (SF || city) {   // (v1364) in cells, drawn only within 700 m: a whole city's were a million triangles too small to see
         const G = new Map(); for (const o of list) { const k = `${Math.floor(o.x / 320)},${Math.floor(o.z / 320)}`; (G.get(k) || G.set(k, []).get(k)).push(o); }
         for (const c of G.values()) {
           const x = c.reduce((a, o) => a + o.x, 0) / c.length, z = c.reduce((a, o) => a + o.z, 0) / c.length, y = yAt(x, z, 0), im = new THREE.InstancedMesh(geo, F.mat, c.length), lod = new THREE.LOD();
