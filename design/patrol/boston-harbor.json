@@ -1,13 +1,16 @@
 {
 "name": "Boston",
 "places": [
-{"name": "USS Constitution", "at": [-71.05655, 42.37243], "what": "her masts, yards and gunports, built in place of a plain block", "v": 1362, "linger": 45, "up": 65, "say": "the U S S Constitution"},
-{"name": "Old North Church", "at": [-71.05443, 42.36631], "what": "the brick church and its white steeple, up to the weathervane", "v": 1363, "linger": 45, "up": 75},
-{"name": "The Custom House Tower", "at": [-71.0525, 42.3592], "what": "the tower, the old temple at its foot, and clocks that tell the time", "v": 1363, "linger": 50, "up": 115, "r": 150},
-{"name": "The State House", "at": [-71.0643, 42.3574], "what": "the brick front, the columns and the gold dome", "v": 1362, "linger": 50, "up": 80, "r": 150},
-{"name": "The Hancock Tower", "at": [-71.07507, 42.34928], "what": "mirror glass, and its true width", "v": 1363, "linger": 50, "up": 200, "r": 200},
-{"name": "Fenway Park", "at": [-71.09713, 42.34646], "what": "the field, the seats, the Green Monster and the light towers", "v": 1363, "linger": 50, "up": 110, "r": 170},
-{"name": "The Longfellow Bridge", "at": [-71.07543, 42.36152], "what": "eleven arches and four stone towers, with cars and the Red Line's tracks", "v": 1363, "linger": 50, "up": 75, "r": 170}
+{"name": "USS Constitution", "at": [-71.05655, 42.37243], "what": "her masts, yards and gunports, built in place of a plain block", "v": 1362, "linger": 20, "up": 60, "from": 150, "dist": 200, "say": "the U S S Constitution"},
+{"name": "Old North Church", "at": [-71.05443, 42.36631], "what": "the brick church and its white steeple, up to the weathervane", "v": 1363, "linger": 20, "up": 70, "from": 290, "dist": 150},
+{"name": "The Custom House Tower", "at": [-71.05357, 42.35905], "what": "the tower, the old temple at its foot, and clocks that tell the time", "v": 1363, "linger": 20, "up": 120, "from": 65, "dist": 330},
+{"name": "The State House", "at": [-71.06369, 42.35817], "what": "the brick front, the columns and the gold dome", "v": 1362, "linger": 20, "up": 70, "from": 210, "dist": 300},
+{"name": "The Hancock Tower", "at": [-71.07507, 42.34928], "what": "mirror glass, and its true width", "v": 1363, "linger": 20, "up": 190, "from": 345, "dist": 700},
+{"name": "Copley Square", "at": [-71.0765, 42.3497], "what": "Trinity Church, the public library and One Dalton, which had been missing", "v": 1358, "linger": 20, "up": 150, "from": 70, "dist": 330, "hold": true},
+{"name": "Fenway Park", "at": [-71.09713, 42.34646], "what": "the field, the seats, the Green Monster and the light towers", "v": 1363, "linger": 25, "up": 125, "from": 55, "dist": 290},
+{"name": "Fenway and Longwood", "at": [-71.1, 42.338], "what": "a whole new district of 1,479 buildings", "v": 1358, "linger": 20, "up": 200, "from": 20, "dist": 700, "hold": true},
+{"name": "The Longfellow Bridge", "at": [-71.0753, 42.3613], "what": "eleven arches and four stone towers, with cars and the Red Line's tracks", "v": 1363, "linger": 20, "up": 90, "from": 250, "dist": 300},
+{"name": "Charlestown", "at": [-71.062, 42.3775], "what": "about 650 buildings that had been missing", "v": 1358, "linger": 20, "up": 170, "from": 160, "dist": 600, "hold": true}
 ],
 "tall": [["The Constitution's mainmast", -71.05655, 42.37243, 58],
 ["Old North's steeple", -71.05443, 42.36631, 62],
