@@ -3,6 +3,7 @@
 // laid on the museum's OpenStreetMap outline; the wings' heights are by eye from their shadows, under the 26.8 m the map gives.
 // Fetched when the museum's town is built, so a boater's Maine bay never loads it.
 import * as THREE from 'three';
+import { TOWN_NIGHT } from './terrain3d.js';
 import { kit, grow } from './landmarkkit3d.js';
 
 const LON = -73.9635, LAT = 40.77945, S = 460.8 / 1500, TURN = 0.677 * Math.PI / 180, KX = 111320 * Math.cos(LAT * Math.PI / 180), KY = 111132;
@@ -70,4 +71,8 @@ export function metBehind(g, b, wx, wz) {
 
   const plain = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), glass = new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, shininess: 90, specular: 0x5a6468 });
   for (const m of K.meshes({ plain, glass, window: glass })) { m.position.set(ox, G, oz); g.add(m); }
+  // after dark: its glass roofs lit from inside, the tall windows on the avenue warm, the stone washed by floodlights
+  const own = new Map(), tone = m => { const c = m.color, L = (c.r + c.g + c.b) / 3; return m === glass ? [0xffcf8a, 0.6] : m === plain ? [0xffdcb0, 0.035] : L < 0.07 ? [0xffc77a, 0.55] : L > 0.3 ? [0xffdcb0, 0.09] : null; };
+  g.traverse(o => { if (!o.isMesh || Array.isArray(o.material) || !o.material.emissive || o.material.transparent) return; const m0 = o.material, t = tone(m0); if (!t) return;
+    let m = own.get(m0); if (!m) { m = m0 === glass || m0 === plain ? m0 : m0.clone(); m.emissive.setHex(t[0]); m.emissiveIntensity = 0; own.set(m0, m); } o.material = m; o.onBeforeRender = () => { m.emissiveIntensity = t[1] * TOWN_NIGHT.value; }; });
 }

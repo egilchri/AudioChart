@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { Water } from './lib/three/Water.js';
 import { makeWakes } from './wake3d.js';
-import { PHOTO_SOURCES, REGION3D, LON0, LAT0, MX, MY, wx, wz, readDem, readTopobathy, photo, finePhoto, DETAIL, detailPhoto, showDetail, addCanopyAway, photoTexture, gridMesh, gridMeshJob, cliffDemJob, photoMat, shoreShader, shoreRocks, buildTown, buildTownJob, disposeGroup, spruce, broadleaf, TOWN_NIGHT, cityShader, setCity } from './terrain3d.js';
+import { PHOTO_SOURCES, REGION3D, LON0, LAT0, MX, MY, wx, wz, readDem, readTopobathy, photo, finePhoto, DETAIL, detailPhoto, showDetail, addCanopyAway, photoTexture, gridMesh, gridMeshJob, cliffDemJob, photoMat, shoreShader, shoreRocks, buildTown, buildTownJob, useCity, disposeGroup, spruce, broadleaf, TOWN_NIGHT, cityShader } from './terrain3d.js';
 import { sliced, Floats } from './slice.js';
 import { ask } from './groundwork.js';   // (long work in short slices, so the page never holds still for it)
 import { sunPos, SUN, makeSky, makeEnv, glowSprite, flashFor, flashOn, sectorColour, weatherPanel, startConditions, makeTrimmer, cycleLook } from './weather3d.js';
@@ -341,7 +341,10 @@ function graded(mat) {
   mat.customProgramCacheKey = () => 'graded';
   return mat;
 }
-const paved = mat => REG.paved ? cityShader(mat) : mat;   // (after seabed: graded() starts the shader's changes afresh)
+// Central Park, its four corners: the ground tiles it shares with the streets round it are the city's outside it
+const PARK_IN = () => { const [A, B, D] = [[-73.9819, 40.7681], [-73.9730, 40.7644], [-73.9583, 40.8003]].map(([lo, la]) => [wx(lo), wz(la)]), v = P => { const x = P[0] - A[0], z = P[1] - A[1], L = x * x + z * z; return `dot(vCityW.xz - vec2(${A[0].toFixed(1)}, ${A[1].toFixed(1)}), vec2(${(x / L).toExponential(6)}, ${(z / L).toExponential(6)}))`; };
+  return `step(abs(${v(B)} - 0.5), 0.5) * step(abs(${v(D)} - 0.5), 0.5)`; };
+const paved = mat => REG.paved || REG.cityGround ? cityShader(mat) : mat;   // (after seabed: graded() starts the shader's changes afresh)
 function seabed(mat) {
   if (!EMPTY) return graded(mat);
   mat.onBeforeCompile = sh => {
@@ -1198,6 +1201,7 @@ async function warm(o) {
     await Promise.race([ready[1], new Promise(ok => setTimeout(ok, 3000))]);
   } catch (err) { console.warn('[bay3d] shaders', err); }
 }
+const cellOf = (x, z) => (Math.floor(x / 4) + 1e6) * 4194304 + Math.floor(z / 4) + 2097152;   // (a 4 m cell as one number: a name spelt for every tree took a fifth of a second)
 const roadCells = [];   // (v1263: no trees in a village's roads; townStreets)
 const TREE_CAP = 60000, NEAR_TREE = 600;
 const TREES = (() => {
@@ -1222,13 +1226,13 @@ function updateTrees() {
     let wanted = 0;
     for (const T of tiles) {
       if (!T.spots || rectDist(T, view.x, view.z) > R) continue;
-      const A = T.spots;
+      const A = T.spots; if (A.rdN !== roadCells.length) { A.rd = new Uint8Array(Math.ceil(A.length / SP)); A.rdN = roadCells.length; } const rd = A.rd;   // (each tree's answer kept until there are more roads)
       for (let i = 0; i < A.length; i += SP) {
         const dx = A[i] - cp.x, dy = A[i + 1] - cp.y, dz = A[i + 2] - cp.z, d2 = dx * dx + dy * dy + dz * dz;
         const keep = d2 < K2 ? 1 : K2 / d2;
         if (A[i + 9] > keep || A[i + 1] < treeFogCut) continue;
         if (CLEARINGS.length && inClearing(A[i], A[i + 2])) continue;   // (v1260: a landmark's lawn)
-        if (roadCells.length) { let k; if (roadCells.some(C => C.at ? C.at(A[i], A[i + 2]) : C.has(k ??= `${Math.floor(A[i] / 4)},${Math.floor(A[i + 2] / 4)}`))) continue; }
+        if (roadCells.length) { const j = i / SP; if (!rd[j]) { const x = A[i], z = A[i + 2], k = cellOf(x, z); rd[j] = roadCells.some(C => C.at ? C.at(x, z) : C.has(k)) ? 2 : 1; } if (rd[j] === 2) continue; }
         { const ex = A[i] - view.x, ez = A[i + 2] - view.z; if (ex * ex + ez * ez > R * R) continue; }
         wanted++;
         const near = d2 < NEAR_TREE * NEAR_TREE, mesh = near ? TREES.near : TREES.far, k = near ? nN : nF;
@@ -1324,7 +1328,7 @@ function updatePatches() {
 // A park's bedrock as it is (asked of Central Park: "make it super realistic. Let's start with the rock formations"): the real
 // outcrops from lidar and photos, in place of the 10 m ground there (parkrocks3d.js; design/parks/build_rocks.py)
 if (REG.parkRocks && !EMPTY && !NYCLIVE) import('./parkrocks3d.js').then(m => m.makeParkRocks({ scene, url: `./data/rocks/${REG.parkRocks}`, tiles, wx, wz, aniso: ANISO,
-  wrap: (map, rock) => { const m2 = new THREE.MeshLambertMaterial({ map }); return treeShade(detailPhoto(ownPhoto(seabed(m2))), rock); } })).then(p => {
+  wrap: (map, rock) => { const m2 = new THREE.MeshLambertMaterial({ map }); return treeShade(detailPhoto(ownPhoto(rock || !REG.cityGround ? seabed(m2) : cityShader(seabed(m2), PARK_IN()))), rock); } })).then(p => {
   parkRocks = p; for (const T of tiles) if (T.spots) p.seat(T.spots, SP); treesDirty = true; try { updateCredit(); } catch (_) {}
 }).catch(err => console.warn('[bay3d] park rocks', err));
 // and its trees (asked: "start on the trees"): each one where the city's lidar has it (parktrees3d.js; design/parks/build_trees.py)
@@ -1409,6 +1413,27 @@ if (!EMPTY) for (const id of REG.airports || []) (async () => {
   } catch (err) { LOAD.fail('airport', null, 'failed'); console.warn('[bay3d] airport', id, err); }
 })();
 const arriving = [];   // (a district's pieces, one brought in a frame: frame())
+// (a city's walls, roofs and streets are over a gigabyte of numbers, needed only until the graphics card has them: let go then)
+const slim = g => { if (REG.cityWalls) g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.geometry.attributes.position?.count > 3000) {
+  if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();   // (measured first: the Lake's mirror asks how big things are, long after)
+  for (const a of [...Object.values(o.geometry.attributes), o.geometry.index]) a?.onUpload(function () { this.array = null; }); } }); return g; };
+// one piece a frame goes to the graphics card, in the picture or not: left till it's looked at, a turn of the head sent them all at once
+let landed = [];
+function arrive(count = 1) {
+  for (const [m, cull] of landed) m.frustumCulled = cull; landed = [];
+  for (let k = arriving.length; k-- > 0;) { let p = arriving[k]; while (p.parent) p = p.parent; if (p !== scene) arriving.splice(k, 1); }   // (not those of a district let go of since)
+  while (count-- > 0 && arriveOne());
+}
+function arriveOne() {
+  let i = -1, near = Infinity;   // (the nearest first)
+  arriving.forEach((m, k) => { for (let p = m.parent; p; p = p.parent) if (!p.visible) return; const c = m.geometry.boundingSphere?.center, d = c ? Math.hypot(c.x - view.x, c.z - view.z) : 0; if (d < near) { near = d; i = k; } }); if (i < 0) return false;
+  const m = arriving.splice(i, 1)[0]; landed.push([m, m.frustumCulled]); m.visible = true; m.frustumCulled = false; return true;
+}
+// a district's streets the same, from when they're first shown
+function showStreets(t) {
+  const on = t.streets.visible = streetsShown(t), n = t.streets.children.length; if (!on || RID === 'london' || t.streetsUp === n) return; t.streetsUp = n;   // (London's come in whole)
+  t.streets.traverse(o => { if (o.isMesh && !o.userData.up) { o.userData.up = true; if (o.visible) { o.visible = false; arriving.push(o); } } });
+}
 async function loadTown(t) {
   t.state = 'loading'; townsLoading++; const gen = (t.gen = (t.gen || 0) + 1);
   try {
@@ -1417,7 +1442,8 @@ async function loadTown(t) {
     await slipsReady; if (t.state !== 'loading' || t.gen !== gen) return;
     const near = pr => slips.some(sl => pr.p.some(([lo, la]) => inSlip(sl, wx(lo), wz(la))));   // (within a slip's piers, v949)
     const mine = () => t.state === 'loading' && t.gen === gen, pri = () => Math.hypot(t.x - view.x, t.z - view.z);   // (the nearest district first)
-    if (RID === 'london') { ldnP ??= import('./ldnhouses3d.js').then(setCity); await ldnP; }   // (its own houses: before its first district's walls are made)
+    if (RID === 'london') { ldnP ??= import('./ldnhouses3d.js').then(useCity); await ldnP; }   // (its own houses: before its first district's walls are made)
+    if (REG.cityWalls && T.buildings.some(b => b.w)) { useCity(await import('./nycwalls3d.js')); if (!mine()) return; }   // (New York's brownstones, walk-ups and roofs)
     const group = await sliced(buildTownJob(slips.length ? { ...T, piers: T.piers.filter(pr => !near(pr)) } : T), pri, mine);
     const roofs = group && await sliced(roofGrid(T), pri, mine), foot = roofs && await sliced(footIndex(T), pri, mine);
     if (foot && mine()) await warm(group);
@@ -1428,7 +1454,7 @@ async function loadTown(t) {
     t.lmLbl = T.buildings.filter(b => b.lbl).map(b => { const [lo, la] = b.at || b.in?.at || b.ch?.[0]?.[0] || b.p[0]; return { text: b.n, x: wx(lo), y: (b.g || 0) + Math.max(b.r || 0, 4) + 6, z: wz(la) }; });   // (v1260: its landmarks' names, close in)
     t.roofs = roofs;   // (for the ride cameras, v1140)
     t.foot = foot;   // (v1194: a bus's street cameras, wall by wall)
-    for (const m of t.group.children) if (m.userData.part) { m.visible = false; arriving.push(m); }
+    for (const m of t.group.children) if (m.userData.part) { slim(m); m.visible = false; arriving.push(m); }
     t.credit = T.credit || ''; scene.add(t.group); t.state = 'ready'; updateCredit();
     if ((REG.streets && AC?.makeStreets) || t.roads) townStreets(t, T).catch(err => console.warn('[bay3d] streets', t.file, err));   // (v1263: a town with its streets built, index.json "roads": 1, loads only streets3d.js)
   } catch (err) { console.warn('[bay3d] town', t.file, err); if (t.gen === gen) t.state = 'failed'; }
@@ -1443,6 +1469,7 @@ async function townStreets(t, T) {
   t.lanes = laneIndex(data);   // (v1194: where the buses drive)
   t.streetRaw = data;   // (v1214: for walking directions, kept)
   t.junctions = junctionsOf(data);   // (v1209: the cross streets, for a followed bus's street signs)
+  if (REG.cityWalls && !streetsShown(t, 3500)) { await new Promise(ok => { t.wake = ok; }); if (!t.group || t.state !== 'ready' || t.streetRaw !== data) return; }   // (laid once she's near: a hundred and sixty megabytes of streets too far off to show)
   const [w, s, e, n] = T.bbox, M = 0.003, dem = await demFor(w - M, s - M, e + M, n + M, true);
   if (cliffsP) await sliced(cliffDemJob(dem, (await cliffsP)?.lines), -1e5);
   if (!t.group || t.state !== 'ready') return;
@@ -1460,26 +1487,31 @@ async function townStreets(t, T) {
     for (const r of data.ways) { const R = r.w / 2 + (r.sw ? 4.2 : 0.5), P = r.p.map(([lo, la]) => [wx(lo), wz(la)]);
       for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], L = Math.hypot(bx - ax, bz - az);
         for (let u = 0; u <= L; u += 2) { const x = ax + (bx - ax) * u / (L || 1), z = az + (bz - az) * u / (L || 1);
-          for (let dx = -R; dx <= R; dx += 2) for (let dz = -R; dz <= R; dz += 2) if (dx * dx + dz * dz <= R * R) C.add(`${Math.floor((x + dx) / 4)},${Math.floor((z + dz) / 4)}`); } } }
+          for (let dx = -R; dx <= R; dx += 2) for (let dz = -R; dz <= R; dz += 2) if (dx * dx + dz * dz <= R * R) C.add(cellOf(x + dx, z + dz)); } } }
     roadCells.push(C); treesDirty = true;
   }
   const city = data.style === 'uk' ? await import('./ldnstreets3d.js') : null; if (!t.group || t.state !== 'ready') return;   // (London's own)
   if (city && !t.sfCells) { const C = await sliced(city.cellsJob({ data, bbox: T.bbox, wx, wz }), () => 1.5e4, () => !!t.group); if (C) { t.sfCells = true; roadCells.push(C); treesDirty = true; } if (!t.group || t.state !== 'ready') return; }
-  if (data.style === 'sf' && !t.sfCells) {   // (v1364) the same for San Francisco, a slice at a time: the photo's trees kept off the streets, which have their own
+  if ((data.style === 'sf' || data.style === 'nyc') && !t.sfCells) {   // (v1364) the same for San Francisco, a slice at a time: the photo's trees kept off the streets, which have their own
     const C = await sliced((function* () { const C = new Set(); let n = 0;
       for (const r of data.ways) { if (++n % 20 === 0) yield; const R = r.w / 2 + (r.c === 'ser' ? 0.5 : 3.5), P = r.p.map(([lo, la]) => [wx(lo), wz(la)]);
         for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L, nz = (bx - ax) / L;
-          for (let u = 0; u <= L; u += 3) for (let o = -R; o <= R; o += 3) C.add(`${Math.floor((ax + (bx - ax) * u / L + nx * o) / 4)},${Math.floor((az + (bz - az) * u / L + nz * o) / 4)}`); } }
+          for (let u = 0; u <= L; u += 3) for (let o = -R; o <= R; o += 3) C.add(cellOf(ax + (bx - ax) * u / L + nx * o, az + (bz - az) * u / L + nz * o)); } }
       return C; })(), () => 1.5e4, () => !!t.group);
     if (C) { t.sfCells = true; roadCells.push(C); treesDirty = true; } if (!t.group || t.state !== 'ready') return;
   }
-  const group = t.group, made = await sliced(makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn, city }), () => 1e4 + Math.hypot(t.x - view.x, t.z - view.z), () => t.group === group);   // (after the buildings)
+  const group = t.group, made = await sliced(makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn, cells: !!REG.cityWalls, city }), () => 1e4 + Math.hypot(t.x - view.x, t.z - view.z), () => t.group === group);   // (after the buildings)
   if (made && t.group === group) await warm(made.group);
   if (!made) return; if (t.group !== group) { disposeGroup(made.group); return; }
-  t.streets = made.group; t.streets.visible = streetsShown(t); t.group.add(t.streets);
+  t.streets = slim(made.group); t.streetsUp = 0; t.group.add(t.streets); showStreets(t);
   if (data.style === 'sf' || city) {   // (v1364) San Francisco's street trees and parked cars; London's
     const job = city?.streetsJob || (await import('./sfstreets3d.js')).sfStreetsJob; if (t.group !== group) return;
     const extra = await sliced(job({ data, W: made.W, yAt: made.yAt, wx, wz }), () => 2e4 + Math.hypot(t.x - view.x, t.z - view.z), () => t.group === group);
+    if (extra && t.group === group) made.group.add(extra);
+  }
+  if (data.style === 'nyc') {   // Manhattan's paving, bus lanes and parked cars
+    const { nycStreetsJob } = await import('./nycstreets3d.js'); if (t.group !== group) return;
+    const extra = await sliced(nycStreetsJob({ data, W: made.W, yAt: made.yAt, wx, wz }), () => 2e4 + Math.hypot(t.x - view.x, t.z - view.z), () => t.group === group);
     if (extra && t.group === group) made.group.add(extra);
   }
 }
@@ -1650,17 +1682,18 @@ function laneAt(x, z, h) {
   return { x: px - fz * g.off, z: pz + fx * g.off, h: (Math.atan2(fx, -fz) / DEG + 360) % 360 };
 }
 // (only the areas within 2.5 km of the view: as the fine ground; the streets are 200,000-400,000 triangles an area)
-function streetsShown(t) {
+function streetsShown(t, far = RID === 'london' ? 1900 : 2500) {
   if (!(view.dist < 3500 || nest.on)) return false;
   const [w, s, e, n] = t.data.bbox, x = clamp(view.x, wx(w), wx(e)), z = clamp(view.z, wz(n), wz(s));
-  return Math.hypot(x - view.x, z - view.z) < (RID === 'london' ? 1900 : 2500);
+  return Math.hypot(x - view.x, z - view.z) < far;
 }
 // (v1355: index.json's `near`, metres: a district of plain houses, thousands of them, is in only close by, and let go whole
 // once she's past: over San Francisco they'd all be in memory at once)
 function updateTowns() {
   const want = [];
   for (const t of townList) {
-    if (t.streets) t.streets.visible = streetsShown(t);
+    if (t.wake && (t.state !== 'ready' || streetsShown(t, 3500))) { t.wake(); t.wake = null; }
+    if (t.streets) showStreets(t);
     const d = Math.hypot(t.x - view.x, t.z - view.z);
     if (t.state === 'idle' && d < (t.near || 5000) && view.dist < (t.near ? 5000 : 9000)) want.push([d, t]);
     else if ((t.state === 'ready' || t.state === 'loading') && (d > (t.near ? t.near * 1.6 : RID === 'london' ? 5800 : 9000) || view.dist > (t.near ? 8000 : 16000))) {
@@ -1921,9 +1954,11 @@ const water = new Water(new THREE.PlaneGeometry(400000, 400000), {
 water.rotation.x = -Math.PI / 2; water.material.uniforms.size.value = 6;
 water.material.fragmentShader = water.material.fragmentShader.replace('float rf0 = 0.3;', 'float rf0 = 0.06;').replace('reflectionSample * 0.9 +', 'reflectionSample * 0.84 +');   // (v1168: a little more of the sky on it, 0.04 and 0.78 before)
 water.material.needsUpdate = true;
-if (REGION3D === 'sf-bay' || REGION3D === 'london') {   // (v1364) San Francisco's streets, their trees and parked cars aren't drawn in the sea's mirror: none of them stands where it'd show, and it was half the drawing
+if (REGION3D === 'sf-bay' || REGION3D === 'new-york-harbor' || REGION3D === 'london') {   // (v1364; New York's and London's too) San Francisco's streets, their trees and parked cars aren't drawn in the sea's mirror: none of them stands where it'd show, and it was half the drawing
   const mirror = water.onBeforeRender;
-  water.onBeforeRender = (...a) => { const off = townList.filter(t => t.streets?.visible); for (const t of off) t.streets.visible = false; mirror(...a); for (const t of off) t.streets.visible = true; };
+  const half = REGION3D === 'new-york-harbor', at = new THREE.Vector3(1e9, 0, 0), look = new THREE.Quaternion(); let skip = false;   // (New York: a new mirror every other frame as she flies, as the Park's lake has; at once if the view jumps)
+  water.onBeforeRender = (...a) => { if (half) { skip = !skip; if (skip && camera.position.distanceTo(at) < 30 && camera.quaternion.angleTo(look) < 0.03) return; skip = false; at.copy(camera.position); look.copy(camera.quaternion); }
+    const off = townList.filter(t => t.streets?.visible); for (const t of off) t.streets.visible = false; mirror(...a); for (const t of off) t.streets.visible = true; };
 }
 scene.add(water);
 // wakes in the water itself (v959, requested: "give Bird's-eye boats the same wake" as the helm view's,
@@ -6435,7 +6470,7 @@ function frame(now) {
   if (subway.active) subway.render(renderer, camera); else renderer.render(scene, camera);
   { const gv = nest.on ? (nest.mode === 'drone' ? nest.v : null) : follow;   // (v1150) her ghost, from the Drone or following her, while she's underground
     if (gv?.kind === 'rail' && gv.under && !subway.active) subway.ghost(renderer, camera, gv); }
-  for (let k = dt > 0.05 ? 3 : 1; arriving.length && k > 0;) { const m = arriving.shift(); if (m.parent?.parent) { m.visible = true; k--; } }   // (not those of a district let go of since; more at once if frames are slow)
+  if (arriving.length || landed.length) arrive(RID === 'london' && dt > 0.05 ? 3 : 1);   // (London: more at once if frames are slow)
   updateLabels(); updateLiveMarks(); meDot(); updateStreetSigns(performance.now()); updateReadout();
   nextFrame();
 }

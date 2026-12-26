@@ -3,12 +3,12 @@
 // against its neighbour (b.w, design/london/fit_streets.py), and a street's is drawn house by house: a front door and its
 // steps, a stuccoed ground floor on some, sash windows, bays in the suburbs, shopfronts on the main roads; behind the
 // parapet a slate roof or a mansard with its dormers, and chimney stacks at the party walls. How many houses a terrace has,
-// their doors' colours and the shops' are ours, not surveyed. terrain3d.js calls house() for each one (setCity), and puts
-// wallGLSL in its walls' shader.
+// their doors' colours and the shops' are ours, not surveyed. terrain3d.js calls house() for each one (useCity), and puts
+// WALL_GLSL in its walls' shader.
 import * as THREE from 'three';
 
 const T0 = 300;   // vHouse: 300 + floors, + 50 × kind: 0 the back, 1 a town house's street front, 2 blank, 3 shops, 4 a bay window's face, 5 a suburban front
-export const wallGLSL = `
+export const WALL_GLSL = `
       if (vHouse > 299.5) {
         float hs = vHouse - 300.0, kind = floor((hs + 0.5) / 50.0), fl = floor(hs - kind * 50.0 + 0.5);
         vec2 uv = vMapUv, w = fract(uv), fw = fwidth(uv); float fx = clamp(fw.x, 0.003, 0.5), fy = clamp(fw.y, 0.003, 0.5), near = 1.0 - smoothstep(0.03, 0.12, max(fx, fy));

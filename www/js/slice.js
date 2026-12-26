@@ -63,5 +63,5 @@ export function* sphere(g) {   // (else three.js takes it at the first drawing, 
   for (let i = 0; i < N; i += 3) { const x = p[i], y = p[i + 1], z = p[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; if (i % (PIECE * 9) === 0) yield; }
   const c = new THREE.Vector3((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5); let r2 = 0;
   for (let i = 0; i < N; i += 3) { const x = c.x - p[i], y = c.y - p[i + 1], z = c.z - p[i + 2], d = x * x + y * y + z * z; if (d > r2) r2 = d; if (i % (PIECE * 9) === 0) yield; }
-  g.boundingSphere = new THREE.Sphere(c, Math.sqrt(r2));
+  g.boundingSphere = new THREE.Sphere(c, Math.sqrt(r2)); g.boundingBox = new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1));
 }
