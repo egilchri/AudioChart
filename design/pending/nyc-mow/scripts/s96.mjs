@@ -1,0 +1,2 @@
+import http from 'http'; import fs from 'fs'; const T={js:'text/javascript',html:'text/html'};
+http.createServer((q,a)=>{const p=q.url.split('?')[0],f=p==='/bow.html'?'/private/tmp/claude-501/s/618649730987/scratchpad/bow.html':'/Users/edgargilchrist/tools/AudioChart/.claude/worktrees/central-park-rocks/www'+p; if(p.includes('..')||!fs.existsSync(f)){a.writeHead(404);return a.end()} a.writeHead(200,{'content-type':T[f.split('.').pop()]||'application/octet-stream','cache-control':'no-store'});fs.createReadStream(f).pipe(a)}).listen(8796,'127.0.0.1');

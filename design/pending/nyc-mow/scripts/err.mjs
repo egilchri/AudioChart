@@ -1,0 +1,15 @@
+const [port, base, region] = process.argv.slice(2);
+const t = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');
+const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
+let id = 0; const p = {}, ex = [], bad = [], got = [];
+ws.onmessage = m => { const d = JSON.parse(m.data); if (p[d.id]) p[d.id](d);
+  if (d.method === 'Runtime.exceptionThrown') ex.push(d.params.exceptionDetails.exception?.description?.slice(0, 200) || d.params.exceptionDetails.text);
+  if (d.method === 'Network.responseReceived') { const r = d.params.response, n = r.url.split('/').pop().slice(0, 60); if (r.status >= 400) bad.push(r.status + ' ' + n); if (/parktrees3d|central-park|rivers\/|birdseye_version/.test(r.url)) got.push(r.status + ' ' + n); } };
+const cmd = (method, params = {}) => new Promise(r => { p[++id] = r; ws.send(JSON.stringify({ id, method, params })); });
+for (const x of ['Runtime', 'Network', 'Page']) await cmd(x + '.enable');
+await cmd('Network.setCacheDisabled', { cacheDisabled: true }); await cmd('Network.setBypassServiceWorker', { bypass: true });
+ex.length = 0;
+await cmd('Page.navigate', { url: `${base}/bay3d.html?region=${region}&date=2026-06-20` });
+await new Promise(r => setTimeout(r, 30000));
+const v = await Promise.race([cmd('Runtime.evaluate', { expression: "JSON.stringify([!!window.__bay3d,typeof BIRDSEYE_VERSION=='undefined'?(document.body.textContent.match(/v13\\d\\d/)||[])[0]:BIRDSEYE_VERSION])", returnByValue: true }).then(d => d.result?.result?.value), new Promise(r => setTimeout(() => r('busy'), 20000))]);
+console.log(region, v, '| errors:', ex.join(' ; ') || 'none', '| bad:', [...new Set(bad)].slice(0, 8).join(', ') || 'none', '| got:', got.join(', ')); process.exit(0);

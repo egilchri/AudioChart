@@ -1,0 +1,3 @@
+import { connect, sleep } from './cdp.mjs'; const c = await connect(9591); await c.cmd('Emulation.setDeviceMetricsOverride', { width: 1500, height: 900, deviceScaleFactor: 1, mobile: false });
+await c.cmd('Page.navigate', { url: 'http://127.0.0.1:8796/bow.html?' + Date.now() }); for (let i = 0; i < 30; i++) { await sleep(300); if (await c.ev('window.ok') === 1) break; }
+for (const [n, a] of Object.entries({ side: '[0,18.6,48],[0,18.6,0],40', near: '[-24,19,14],[-15.5,18.9,2.3],32', deck: '[-20,21.1,0.4],[0,20.6,0],62', rail: '[-6,20.6,6],[-6.6,20.6,2.3],34' })) { console.log(n, await c.ev(`look(${a})`)); await c.shot('shots/bow_' + n + '.png'); } process.exit(0);

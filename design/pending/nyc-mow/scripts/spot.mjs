@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+// node spot.mjs PREFIX name:lat:lon:dist:az:tilt ... : each view once its districts and streets are in; CLOCK
+import { connect, sleep } from './cdp.mjs'; const c = await connect(9591), [, , pre, ...V] = process.argv, ex = [];
+c.ws.addEventListener('message', m => { const d = JSON.parse(m.data); if (d.method === 'Runtime.exceptionThrown') ex.push(d.params.exceptionDetails.exception?.description?.slice(0, 300)); if (d.method === 'Runtime.consoleAPICalled' && /error|warning/.test(d.params.type)) ex.push(d.params.args.map(a => a.value || a.description || '').join(' ').slice(0, 300)); });
+await c.cmd('Network.enable'); await c.cmd('Network.setCacheDisabled', { cacheDisabled: true });
+const go = v => { const [, lat, lon, dist, az, tilt] = v.split(':'); return c.ev(`__bay3d.setView({lat:${lat},lon:${lon},dist:${dist},az:${az},tilt:${tilt}})`); };
+await c.cmd('Page.navigate', { url: 'http://127.0.0.1:8795/bay3d.html?region=new-york-harbor&clock=' + (process.env.CLOCK || '11:00') }); await sleep(3000); for (let i = 0; i < 80 && await c.ev('!!window.__bird') !== true; i++) await sleep(500);
+await c.ev("(()=>{const s=document.createElement('style');s.textContent='body>*:not(canvas):not(#view):not(:has(canvas)){opacity:0!important}';document.head.append(s);return 1})()");
+for (const v of V) { await go(v); await sleep(4000); const t0 = Date.now(); let q = 0; while (Date.now() - t0 < 60000 && q < 2) { q = await c.ev("(()=>{const N=__bay3d.towns.filter(t=>t.state&&t.state!=='idle');return N.length>0&&N.every(t=>t.state==='ready'||t.state==='failed')&&N.filter(t=>t.streetRaw).every(t=>t.streets||t.wake)})()") === true ? q + 1 : 0; await sleep(1500); } await sleep(4000);
+  await c.shot(`shots/${pre}_${v.split(':')[0]}.png`); console.log(v.split(':')[0], Math.round((Date.now() - t0) / 1000) + 's', 'heap', await c.ev('Math.round(performance.memory.usedJSHeapSize/1e6)'), 'fps', await c.ev("new Promise(r=>{let n=0,t=performance.now();const f=()=>{n++;performance.now()-t<1500?requestAnimationFrame(f):r(Math.round(n/1.5))};f()})")); }
+console.log('held MB', await c.ev(fs.readFileSync('audit.js','utf8'))); await c.cmd('HeapProfiler.collectGarbage'); await sleep(1500); console.log('after a clean-up', JSON.stringify((await c.cmd('Runtime.getHeapUsage')).result), 'performance.memory', await c.ev('Math.round(performance.memory.usedJSHeapSize/1e6)'));
+console.log('errors', [...new Set(ex)].slice(0, 8)); process.exit(0);

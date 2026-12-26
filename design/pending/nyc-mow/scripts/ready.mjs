@@ -1,0 +1,1 @@
+import { connect, sleep } from './cdp.mjs'; const c = await connect(9591); for (let i = 0; i < 80; i++) { const n = await c.ev("__bay3d.towns.filter(t=>t.state&&t.state!=='idle').map(t=>t.state).join()"); if (n && !/load|fetch|build/.test(n) && n.split(',').length > 6) { console.log(i, n); break; } if (i % 20 === 0) console.log(n); await sleep(1000); } process.exit(0);

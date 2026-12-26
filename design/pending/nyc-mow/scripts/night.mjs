@@ -1,0 +1,3 @@
+import { connect, sleep } from './cdp.mjs'; const c = await connect(9591);
+console.log(await c.ev("(()=>{const f=__bay3d.applyConditions||__bay3d.setConditions||__bay3d.conditions; if(typeof f==='function'){f({time:'night'});return 'set'} return Object.keys(__bay3d).join(' ')})()")); await sleep(1500);
+console.log(await c.ev("(()=>{const e=[...document.querySelectorAll('button,option,label')].filter(e=>/^\\W*night/i.test((e.textContent||'').trim()));const b=e.find(x=>x.tagName==='BUTTON');if(b){b.click();return 'clicked '+b.textContent}return e.map(x=>x.outerHTML.slice(0,120)).join('|')})()")); process.exit(0);

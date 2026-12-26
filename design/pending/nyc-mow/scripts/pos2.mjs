@@ -1,0 +1,3 @@
+import fs from 'fs'; const W='/Users/edgargilchrist/tools/AudioChart/.claude/worktrees/central-park-rocks/www/'; const { TOURS } = await import(W + 'js/tours3d.js'); const c = JSON.parse(fs.readFileSync(W + 'data/rivers/new-york-harbor.json')), T = TOURS['new-york-harbor'];
+const s = ([lo, la]) => { let b = 0, d = 1e9; c.pts.forEach((p, i) => { const q = Math.hypot((p[0] - lo) * 84340, (p[1] - la) * 111320); if (q < d) { d = q; b = i; } }); return [b * 40, Math.round(d)]; };
+console.log('tour', T.tours.map(t => [s(t.from), s(t.to)]), 'range', T.range.map(s)); for (const q of T.sights) console.log(...s(q[4] || [q[1], q[2]]), q[0]);

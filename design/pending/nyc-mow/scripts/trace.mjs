@@ -1,0 +1,7 @@
+import { connect, sleep } from './cdp.mjs'; const c = await connect(9591); const t0 = Date.now(), T = () => ((Date.now() - t0) / 1000).toFixed(0) + 's';
+c.ws.addEventListener('message', m => { const d = JSON.parse(m.data); if (d.method === 'Runtime.exceptionThrown') console.log(T(), 'EXC', d.params.exceptionDetails.exception?.description?.slice(0, 200)); if (d.method === 'Runtime.consoleAPICalled' && d.params.type !== 'log') console.log(T(), d.params.args.map(a => a.value || a.description).join(' ').slice(0, 200)); });
+await c.cmd('Emulation.setDeviceMetricsOverride', { width: 1500, height: 900, deviceScaleFactor: 1, mobile: false });
+await c.cmd('Page.navigate', { url: 'http://127.0.0.1:8795/bay3d.html?region=new-york-harbor&date=2026-06-20&clock=14:00' + (process.argv[2] || '') });
+let set = false;
+while (Date.now() - t0 < 58000) { const s = Date.now(); const r = await Promise.race([c.ev(`(()=>{const b=window.__bay3d;if(!b)return 'loading';const g=b.renderer.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return JSON.stringify({gl:g.getParameter(e.UNMASKED_RENDERER_WEBGL).slice(0,60),fps:window.__fps,tiles:b.tiles.filter(T=>T.state!=='idle').map(T=>T.state[0]+T.photo?.[0]).join(' '),mir:b.parkWater?.mirrored,mem:JSON.stringify(b.renderer.info.memory)})})()`), sleep(20000).then(() => 'NO ANSWER 20s')]); console.log(T(), (Date.now() - s) + 'ms', r); if (/gl/.test(r) && !set) { set = true; await c.ev('__bay3d.setView({lat:40.7758,lon:-73.9722,dist:330,az:20,tilt:62}),1'); } await sleep(2500); }
+process.exit(0);

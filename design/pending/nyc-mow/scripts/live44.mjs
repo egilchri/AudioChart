@@ -1,0 +1,5 @@
+import { connect, sleep } from './cdp.mjs'; const c = await connect(9591);
+await c.cmd('Emulation.setDeviceMetricsOverride', { width: 1500, height: 900, deviceScaleFactor: 1, mobile: false });
+await c.cmd('Page.navigate', { url: 'https://egilchri.github.io/AudioChart/bay3d.html?region=new-york-harbor&date=2026-06-20&clock=14:00' });
+for (let i = 0; i < 30; i++) { await sleep(500); if (await c.ev('!!window.__bay3d') === true) break; }
+await c.ev('__bay3d.setView({lat:40.7758,lon:-73.9722,dist:330,az:20,tilt:62}),1'); for(let i=0;i<45;i++){await sleep(1500);const r=await c.ev("JSON.stringify([__bay3d.parkWater?.mirrored||0,!!__bay3d.scene.getObjectByName('parktrees'),__bay3d.tiles.filter(T=>T.state!=='idle').map(T=>T.state[0]+(T.photo||'')[0]).join(' ')])");if(i%5===0)console.log(r);if(/The Lake/.test(r)&&/rd rd/.test(r)&&/true/.test(r)){await sleep(5000);break}} console.log(await c.ev('JSON.stringify([BIRDSEYE_VERSION,__bay3d.parkWater.mirrored])')); await c.shot('shots/live44.png'); process.exit(0);

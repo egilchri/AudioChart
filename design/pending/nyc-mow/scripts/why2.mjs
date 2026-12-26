@@ -1,0 +1,12 @@
+import { connect, sleep } from './cdp.mjs'; const c = await connect(9591);
+await c.cmd('Page.navigate', { url: 'http://127.0.0.1:8795/bay3d.html?region=new-york-harbor&clock=11:30' }); await sleep(2500); for (let i = 0; i < 40 && await c.ev('window.__birds?.all.length') !== 4; i++) await sleep(500); await sleep(3000);
+await c.ev("document.getElementById('toursbtn').click()"); await sleep(400); await c.ev("[...document.querySelectorAll('#insidemenu .tour')].find(e=>/Up Manhattan/.test(e.innerText)&&!/helicopter/.test(e.innerText)).querySelector('button').click()"); await sleep(16000);
+const fps = () => c.ev("new Promise(r=>{let n=0,t=performance.now();const f=()=>{n++;performance.now()-t<2000?requestAnimationFrame(f):r(Math.round(n/2))};f()})");
+console.log('as is', await fps(), 'size', await c.ev("(()=>{const e=document.querySelector('canvas');return e.width+'x'+e.height+' dpr '+devicePixelRatio})()"));
+
+const cnt = js => c.ev(js);
+console.log(await cnt(`new Promise(r=>{const G=WebGL2RenderingContext.prototype,o={};const w=(k,ci,ii)=>{const f=G[k];o[k]=f;G[k]=function(...a){const n=a[ci]*(ii?a[ii]:1)/3;const rt=this.getParameter(this.FRAMEBUFFER_BINDING)?'mirror':'screen';T[rt]=(T[rt]||0)+n;C[rt]=(C[rt]||0)+1;if(ii){T.inst=(T.inst||0)+n}return f.apply(this,a)}};const T={},C={};w('drawArrays',2);w('drawElements',1);w('drawArraysInstanced',2,3);w('drawElementsInstanced',1,4);let n=0;const f=()=>{if(++n<20)return requestAnimationFrame(f);for(const k in o)G[k]=o[k];for(const k in T)T[k]=Math.round(T[k]/20/1000);for(const k in C)C[k]=Math.round(C[k]/20);r('thousand triangles a frame '+JSON.stringify(T)+' draws '+JSON.stringify(C))};requestAnimationFrame(f)})`));
+await c.cmd('Emulation.setDeviceMetricsOverride', { width: 750, height: 450, deviceScaleFactor: 1, mobile: false }); await sleep(1500); console.log('a quarter of the dots', await fps());
+await c.cmd('Emulation.setDeviceMetricsOverride', { width: 1500, height: 813, deviceScaleFactor: 1, mobile: false }); await sleep(1500); console.log('back', await fps());
+console.log(await c.ev(`(()=>{const o={};for(const t of __bay3d.towns)if(t.group){let b=0,s=0;t.group.traverse(m=>{if(!m.geometry)return;const n=(m.geometry.index?.count||m.geometry.attributes.position.count)/3*(m.isInstancedMesh?m.count:1)/1000;let p=m,st=false,v=true;for(;p;p=p.parent){if(p===t.streets)st=true;if(!p.visible)v=false}if(!v)return;if(st)s+=n;else b+=n});o[t.file.slice(0,-5)]=Math.round(b)+'+'+Math.round(s)}return 'thousand triangles, buildings+streets '+JSON.stringify(o)})()`));
+process.exit(0);

@@ -1,0 +1,2 @@
+import { connect } from './cdp.mjs'; const c = await connect(9591);
+console.log(await c.ev(`(()=>{const T=__bay3d.tiles.find(T=>T.state==='ready'&&T.w<=-73.952&&T.e>-73.952&&T.s<=40.797&&T.n>40.797),d=T.dem,out=[];const r0=Math.floor((d.north-40.7985)/d.dy),c0=Math.floor((-73.9545-d.west)/d.dx);for(let r=r0;r<r0+16;r++){let s='';for(let q=c0;q<c0+26;q++)s+=d.elev[r*d.w+q].toFixed(1).padStart(5);out.push(s)}return d.dy*111320+' '+d.dx+' h'+d.h+'\\n'+out.join('\\n')})()`)); process.exit(0);

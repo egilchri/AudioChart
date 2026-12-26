@@ -1,0 +1,4 @@
+import { connect, sleep } from './cdp.mjs'; const c = await connect(9591);
+await c.ev(`(()=>{window.__fc=0;const R=__bay3d.renderer,P=__bay3d.parkWater,u=P.update;P.__off=false;if(!P.__w){P.__w=1;P.update=function(...a){window.__fc++;for(const w of P.waters)w.mesh.visible=w.bank.visible=!P.__off&&w.mesh.position.y>0;return u.apply(P,a)}}setInterval(()=>{dispatchEvent(new Event('pointermove'));},300);let k=0;(function spin(){__bay3d.setView({...__bay3d.getView(),az:20+4*Math.sin(++k/20)});requestAnimationFrame(spin)})();return 1})()`);
+const m = async off => { await c.ev(`__bay3d.parkWater.__off=${off},1`); await sleep(1200); const [a, s] = [await c.ev('__fc'), Date.now()]; await sleep(5000); return ((await c.ev('__fc') - a) / (Date.now() - s) * 1000).toFixed(1); };
+console.log('fps off/on:', await m(true), await m(false), await m(true), await m(false), await m(true), await m(false)); process.exit(0);

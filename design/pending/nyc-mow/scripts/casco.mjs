@@ -1,0 +1,5 @@
+import { connect, sleep } from './cdp.mjs'; const c = await connect(9591), L = [];
+c.ws.addEventListener('message', m => { const d = JSON.parse(m.data); if (d.method === 'Runtime.exceptionThrown') L.push('EXC ' + (d.params.exceptionDetails.exception?.description || '').slice(0, 300)); if (d.method === 'Network.loadingFailed') L.push('FAIL ' + d.params.errorText); if (d.method === 'Network.responseReceived' && d.params.response.status >= 400) L.push(d.params.response.status + ' ' + d.params.response.url.slice(0, 140)); });
+await c.cmd('Network.enable');
+for (const [r, k] of [['casco-bay', 1], ['casco-bay', 2], ['new-york-harbor', 1]]) { L.length = 0; const t = Date.now(); await c.cmd('Page.navigate', { url: `https://egilchri.github.io/AudioChart/bay3d.html?region=${r}&n=${k}` }); await sleep(800); let up = false; while (Date.now() - t < 40000 && !(up = await c.ev('!!window.__bay3d') === true)) await sleep(400); console.log(r, up ? 'UP' : 'DOWN', ((Date.now() - t) / 1000).toFixed(1) + 's', [...new Set(L)].slice(0, 6).join(' | ')); if (!up) console.log(await c.ev("document.body.innerText.slice(0,500)")); }
+process.exit(0);

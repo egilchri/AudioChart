@@ -1,0 +1,6 @@
+import { connect, sleep } from './cdp.mjs'; const c = await connect(9591), t0 = Date.now(), T = m => console.log(((Date.now() - t0) / 1000).toFixed(0) + 's', m);
+if (process.argv[2] === 'reload') { await c.cmd('Page.navigate', { url: 'http://127.0.0.1:8795/bay3d.html?region=new-york-harbor&clock=11:30' }); await sleep(2500); for (let i = 0; i < 40 && await c.ev('window.__birds?.all.length') !== 4; i++) await sleep(500); await sleep(2500); }
+T(await c.ev("JSON.stringify(__birds.all.map(b=>[b.label,Math.round(b.F.s),Math.round(b.F.y)]))"));
+await c.ev("document.getElementById('insidemenu')?.remove(); document.getElementById('toursbtn').click()"); await sleep(500); await c.ev("[...document.querySelectorAll('#insidemenu .tour')].find(e=>/Up Manhattan/.test(e.innerText)&&!/helicopter/.test(e.innerText)).querySelector('button').click()"); await sleep(1500);
+for (const s of (process.argv[3] || '700,3000,4950,5800,7300,8500,10000').split(',')) { await c.ev(`(b=>{b.F.s=${s};b.F.y=Math.max(b.F.y,b.C.clear?.[Math.round(${s}/40)]||0)})(__bird)`); await sleep(5000); T(s + ' ' + await c.ev("Math.round(__bird.F.s)+' y'+Math.round(__bird.F.y)+' '+document.getElementById('ghelp').textContent")); await c.shot(`shots/mh_${s}.png`); }
+process.exit(0);
