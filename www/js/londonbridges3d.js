@@ -30,7 +30,7 @@ const SPEC = {
   'Twickenham Bridge': { kind: 'stone', n: 3, face: 0xc7c1b4, soffit: 0x9b968c, pier: 0xc7c1b4, rail: 0x7f9a86 },
   'Wandsworth Bridge': { kind: 'stone', n: 3, face: 0x8fa6b5, soffit: 0x6d8290, pier: GRAN2, rail: 0x7c94a4, flat: true, lamps: 'single', lamp: 0x7c94a4 },
   'Hungerford Bridge': { kind: 'truss', n: 6, high: 4.6, col: 0x87908c, pier: 0x7b837f, footbridges: true },
-  'Cannon Street Railway Bridge': { kind: 'truss', n: 5, plate: true, high: 1.6, col: 0x7f9186, pier: 0x8d978f },
+  'Cannon Street Railway Bridge': { kind: 'truss', n: 5, plate: true, doric: true, high: 1.9, col: 0x9fb3a2, pier: 0xb9c2b4 },
   'Fulham Railway Bridge': { kind: 'truss', n: 5, high: 4, col: 0x8d9a92, pier: 0x8a8f8a },
   'Kew Railway Bridge': { kind: 'truss', n: 5, high: 3.4, col: 0x7f9a86, pier: 0x8a988c, cap: true },
   'Barnes Railway Bridge': { kind: 'bow', n: 3, high: 7.5, col: 0x8c9691, pier: BRICK },
@@ -116,12 +116,16 @@ function build(P, B, S) {
   }
   if (S.kind === 'truss' || S.kind === 'bow') {
     const n = S.n;
-    for (let i = 1; i < n; i++) { const s = s0 + W * i / n, y = under(s); for (const k of B.w > 20 ? [-1, -0.33, 0.33, 1] : [-1, 1]) turnAt(s, k * (w2 - 1.2), [[2, -9], [2, 1], [1.6, 1.3], [1.6, y - 1.2], [S.cap ? 2.3 : 1.9, y - 0.6], [S.cap ? 2.3 : 1.9, y]], 12, S.pier); if (S.kind === 'bow') pierAt(s, 1.8, w2 + 0.8, y - 0.2, S.pier); else M.rod(V(s, -w2 + 1.2, y - 2), V(s, w2 - 1.2, y - 2), 0.35, S.pier); }
+    for (let i = 1; i < n; i++) { const s = s0 + W * i / n, y = under(s); for (const k of B.w > 20 ? [-1, -0.33, 0.33, 1] : [-1, 1]) turnAt(s, k * (w2 - 1.2), S.doric ? [[2.5, -9], [2.5, 1.4], [2.1, 1.8], [1.95, 2.2], [1.7, y - 1.9], [1.95, y - 1.8], [1.75, y - 1.6], [2.5, y - 0.8], [2.5, y]] : [[2, -9], [2, 1], [1.6, 1.3], [1.6, y - 1.2], [S.cap ? 2.3 : 1.9, y - 0.6], [S.cap ? 2.3 : 1.9, y]], 12, S.pier); if (S.kind === 'bow') pierAt(s, 1.8, w2 + 0.8, y - 0.2, S.pier); else M.rod(V(s, -w2 + 1.2, y - 2), V(s, w2 - 1.2, y - 2), 0.35, S.pier); }
     for (const s of [s0 - 1, s1 + 1]) pierAt(s, 2.6, w2 + 1, under(s), BRICK, { nose: false });
     for (const k of [-1, 1]) for (let i = 0; i < n; i++) {
       const a = s0 + W * i / n, b = s0 + W * (i + 1) / n, off = k * (w2 + 0.1), m = Math.max(6, Math.round((b - a) / 4)), H = f => S.kind === 'bow' ? 0.6 + S.high * 4 * f * (1 - f) : S.high;
       for (let j = 0; j < m; j++) { const p = a + (b - a) * j / m, q = a + (b - a) * (j + 1) / m, hp = deck(p) + H(j / m), hq = deck(q) + H((j + 1) / m);
-        if (S.plate) { strip('plain', p, q, off, s => under(s) - 0.4, s => deck(s) + S.high, S.col, nrm(p, k)); M.rod(V(p, off, under(p)), V(p, off, hp), 0.16, S.col); continue; }
+        if (S.plate) { strip('plain', p, q, off, s => under(s) - 0.4, s => deck(s) + S.high, S.col, nrm(p, k));
+          // (its deep plate girder: a flange top and bottom, a stiffener every two metres, a rail along the top)
+          for (const y of [s => under(s) - 0.4, s => deck(s) + S.high]) { const o = off + k * 0.5; M.quad('plain', V(p, off, y(p) + 0.1), V(q, off, y(q) + 0.1), V(q, o, y(q) + 0.1), V(p, o, y(p) + 0.1), S.col, [0, 1, 0]); strip('plain', p, q, o, s => y(s) - 0.12, s => y(s) + 0.1, S.col, nrm(p, k)); }
+          M.rod(V((p + q) / 2, off + k * 0.1, under(p)), V((p + q) / 2, off + k * 0.1, hp), 0.14, S.col); M.rod(V(p, off, hp + 1), V(q, off, hq + 1), 0.05, S.col, 3); M.rod(V(p, off, hp), V(p, off, hp + 1), 0.05, S.col, 3);
+          M.rod(V(p, off, under(p)), V(p, off, hp), 0.16, S.col); continue; }
         M.rod(V(p, off, hp), V(q, off, hq), 0.3, S.col); M.rod(V(p, off, under(p) + 0.3), V(q, off, under(q) + 0.3), 0.3, S.col); M.rod(V(p, off, under(p) + 0.3), V(p, off, hp), 0.16, S.col);
         if (S.kind === 'truss' || (j && j < m - 1)) { M.rod(V(p, off, deck(p)), V(q, off, hq), 0.12, S.col); M.rod(V(p, off, hp), V(q, off, deck(q)), 0.12, S.col); } }
       M.rod(V(b, off, under(b)), V(b, off, deck(b) + H(1)), 0.4, S.col);

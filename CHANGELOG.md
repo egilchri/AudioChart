@@ -1,5 +1,33 @@
 # Changelog
 
+## v1368 — London: its own houses, streets and roofs, "mowing the lawn" (Ted's Birdseye only)
+
+- Asked: "Have New York and London mow the lawn too." Every named street in the seventeen districts was flown, 1,856 stops, and what
+  looked wrong was put right by kind.
+- The terraces were flat-topped blocks in one yellow brick. Now each building knows which of its walls is on a street, a yard or its
+  neighbour (`design/london/fit_streets.py`), and gets front doors, bays, shopfronts, slate and tiled roofs, mansards with dormers and
+  chimney stacks on the party walls (`www/js/ldnhouses3d.js`). Stucco in Belgravia, Pimlico, Kensington and Notting Hill where
+  OpenStreetMap gives no colour.
+- The streets are fitted between their buildings, with paved footways, kerbs, double yellow lines, give-way lines and small front
+  gardens (`www/js/ldnstreets3d.js`). Park roads have no pavement or parked cars.
+- 76,914 street trees from the boroughs' own lists (Greater London Authority), by kind and height, each at its place or moved out to the
+  kerb; the lists have almost none for Camden, Islington and Hackney. From OpenStreetMap, 801 zebra crossings with their beacons, 2,906
+  signal crossings, bus lanes on the side they run, and shopfronts where shops are mapped (`design/london/street_things.py`).
+- By eye, not surveyed: which house has which door, bay or roof, the garden walls, the red of the bus lanes, a shopfront between
+  mapped shops on a main road, and the parked cars, which don't move.
+- Trafalgar Square's North Terrace reaches the National Gallery instead of bare ground. Nelson's Column has its steps, bronze reliefs
+  and capital, and is floodlit at night with the lions. Cannon Street Railway Bridge has its plate girders and fluted columns.
+- 1,225 stretches of road in Kew and Wandsworth, past the last houses we have, are no longer drawn; those edges wait for their buildings.
+- Lighter to draw (10.9 million triangles over the city, was 15.6): colours and normals in a byte each, streets left out of the river's
+  mirror, districts let go of sooner once behind. Pieces of a district left behind no longer hold up the next one's houses.
+
+## v1367 — Boston: two helicopters, up the harbor and up the Charles (Ted's Birdseye only)
+
+- 🚁 Tours in Boston: "Up Boston Harbor" (from off Castle Island by Logan, the waterfront and Old North Church, in close by the USS Constitution, to the Tobin Bridge) and "The Charles to Fenway Park" (over the Zakim, up the basin over the Longfellow, by Beacon Hill, the Hancock and MIT, then close past Fenway Park and over the Fens). About four minutes each, from the passenger seat or from outside, the sights named and spoken.
+- A red and a blue helicopter fly them all the time: join either on her way.
+- Their courses: `design/boston/build_courses.py` → `www/data/rivers/boston-harbor.json`, `boston-charles.json`. Over the Charles's course she keeps 35 m over the roofs and bridge towers near her. Run it again after the building tiles are rebuilt.
+- Names spelled out for the voice (U S S, M I T, T D, H M S) are written normally on screen, in every city.
+
 ## v1366 — Manhattan: its own houses, streets and roofs, "mowing the lawn" (Ted's Birdseye only)
 
 - Asked: "Have New York and London mow the lawn too". The drone flown over 1,670 stops, up one street and back on the next, from the

@@ -136,6 +136,7 @@ export const REGIONS3D = {
     belowSea: true, dryPits: 40000,   // (the Pike's trench and the filled Back Bay and South End read at or under sea level: land, not water; bay3d.js)
     chartWater: [-71.12, 42.2, -70.75, 42.48],   // (the chart's land tells the flats from the land: bay3d.js)
     landmarks: 'boston',   // (the State House, the Custom House Tower, the USS Constitution: bostonlandmarks3d.js)
+    course: true,   // (v1367: two Birdseye helicopters, up the harbor and up the Charles: www/data/rivers/, tours3d.js)
     clear: [[-71.0973, 42.3466, 105], [-71.063576, 42.357894, 28]],   // (no trees on the State House's front lawn, nor on the outfield at Fenway Park: the photo's grass read as woods; bay3d.js)
     trees: 'broadleaf',
     tz: 'America/New_York',
@@ -155,7 +156,7 @@ export const REGIONS3D = {
     hero: { lon: -0.105, lat: 51.502, dist: 3800, az: 60, tilt: 74 },   // (from over the river by Westminster, looking down it to the City)
     dem: ['n52w001', 'n52w000'], demShift: 1,   // (its files 0.75" a cell against 3DEP's 1/3": one level nearer full size)
     photoWms: { url: 'https://tiles.maps.eox.at/wms', layer: 's2cloudless-2024', src: 's2', lift: 1, kept: './data/photos/london' },
-    credit: 'Elevation © Crown copyright, Ordnance Survey (Terrain 50, OGL) · Photos Sentinel-2 cloudless 2024 by EOX (contains modified Copernicus Sentinel data) · Water © OpenStreetMap contributors · Powered by TfL Open Data (contains OS data © Crown copyright and database rights)',
+    credit: 'Elevation © Crown copyright, Ordnance Survey (Terrain 50, OGL) · Photos Sentinel-2 cloudless 2024 by EOX (contains modified Copernicus Sentinel data) · Water © OpenStreetMap contributors · Street trees Greater London Authority (OGL) · Powered by TfL Open Data (contains OS data © Crown copyright and database rights)',
     streets: true,   // (v1318: OpenStreetMap's, STYLE=uk)
     rail: 'london', railFeed: 'tube',   // (v1322: the Tube's tracks, and its trains from TfL: tube3d.js)
     paved: true,   // (v1357: her ground between the buildings, terrain3d.js cityShader; her banks, londonbanks3d.js)

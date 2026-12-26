@@ -93,21 +93,29 @@ function wellington() {
 // Trafalgar Square, a green smudge in the satellite's photo: its paving on the ground's own slope, the two fountains, the column's lions
 // and Nelson himself. Its outline, the fountains and the column where OpenStreetMap has them; [east, south] of -0.1281, 51.5080
 function trafalgar() {
-  const M = mason(), I = mason(), lie = (x, z) => 10.43 + x * -0.00601 - z * 0.02896, PAVE = 0xb4aea2, Q = [[-47, 13], [-27, 18], [-2, 25], [44, 37], [54, -5], [52, -22], [43, -28], [28, -38], [8, -42], [-10, -40], [-33, -38], [-38, -25]].map(([x, y]) => [x, -y]), C = [6, 4];
+  const M = mason(), I = mason(), U = mason() /* (what's floodlit at night: the column, Nelson, the lions, the fountains) */, lie = (x, z) => 10.43 + x * -0.00601 - z * 0.02896, PAVE = 0xb4aea2, Q = [[-47, 13], [-27, 18], [-2, 25], [44, 37], [54, -5], [52, -22], [43, -28], [28, -38], [8, -42], [-10, -40], [-33, -38], [-38, -25]].map(([x, y]) => [x, -y]), C = [6, 4];
   Q.forEach((a, i) => { const b = Q[(i + 1) % Q.length], P = (q, f) => { const x = C[0] + (q[0] - C[0]) * f, z = C[1] + (q[1] - C[1]) * f; return [x, lie(x, z), z]; }; for (let k = 0; k < 5; k++) M.quad('plain', P(a, k / 5), P(b, k / 5), P(b, (k + 1) / 5), P(a, (k + 1) / 5), k === 4 ? 0xa39d92 : (k + i) % 2 ? PAVE : 0xafa99d, [0, 1, 0]); const A = P(a, 1), D = P(b, 1); M.quad('plain', A, D, [D[0], D[1] - 1.5, D[2]], [A[0], A[1] - 1.5, A[2]], 0x9a9488, [a[0] + b[0] - 12, 0, a[1] + b[1] - 8]); });
+  // the North Terrace, from the square's wall up to the National Gallery's front, its steps down in the middle
+  const S = [[-62, 30], [-47, 14], [-27, 19], [-2, 26], [22, 32], [44, 38], [53, 57]], F = [[-74, 56], [-52, 61.5], [-26, 62.5], [-1, 68.5], [20, 79], [34, 85], [52, 87]], T = (p, f, q) => { const x = p[0] + (q[0] - p[0]) * f, n = p[1] + (q[1] - p[1]) * f; return [x, lie(x, -n) + 0.3, -n]; };
+  for (let i = 0; i + 1 < S.length; i++) for (let k = 0; k < 6; k++) M.quad('plain', T(S[i], k / 6, F[i]), T(S[i + 1], k / 6, F[i + 1]), T(S[i + 1], (k + 1) / 6, F[i + 1]), T(S[i], (k + 1) / 6, F[i]), (i + k) % 2 ? 0xb7b2a7 : 0xaeaa9f, [0, 1, 0]);
+  for (let i = 1; i < 5; i++) for (const [a, b] of i === 2 ? [[0, 0.62]] : i === 3 ? [[0.3, 1]] : [[0, 1]]) { const p = T(S[i], a, S[i + 1]), q = T(S[i], b, S[i + 1]); I.rod([p[0], p[1] + 0.45, p[2]], [q[0], q[1] + 0.45, q[2]], 0.42, 0xbdb7a9, 4); }   // (its balustrade)
   for (const [x, z] of [[-20.5, 0.5], [28.5, -12.5]]) {   // (the basins, a tazza in the middle of each)
     const y = lie(x, z); M.turn('plain', x, z, [[8.6, y - 0.6], [8.6, y + 0.8], [7.9, y + 0.8], [7.9, y + 0.5]], 16, 0xcbc4b4); M.turn('plain', x, z, [[7.9, y + 0.5], [0, y + 0.52]], 16, 0x4d8f9c);
     M.turn('plain', x, z, [[1.1, y + 0.5], [0.6, y + 1.6], [2.6, y + 2.5], [2.6, y + 2.7], [0.5, y + 2.75], [0.4, y + 3.9], [1.2, y + 4.3], [0, y + 4.4]], 12, 0xd6d0c2); M.turn('plain', x, z, [[0.12, y + 4.3], [0.25, y + 6], [0, y + 7.4]], 6, 0xe6f1f4);
   }
   const nx = 11.8, nz = 27, u = 0.24; for (const a of [1, -1]) for (const b of [1, -1]) {   // (Landseer's lions, one at each corner, looking out)
-    const x = nx + (a * 8.6) * Math.cos(u) + b * 8.6 * Math.sin(u), z = nz - (a * 8.6) * Math.sin(u) + b * 8.6 * Math.cos(u), y = lie(x, z); M.box('plain', x, z, y - 0.5, y + 2.4, 3.2, 1.5, 0x9d978b, [Math.cos(u), -Math.sin(u)]);
-    const e = (d, h) => [x + a * d * Math.cos(u), y + h, z - a * d * Math.sin(u)]; I.rod(e(-2.4, 3.1), e(1.4, 3.6), 0.75, 0x33382f, 8); I.rod(e(1.3, 3.6), e(2.1, 4.7), 0.75, 0x33382f, 7); I.rod(e(1, 2.7), e(3, 2.7), 0.5, 0x33382f, 6);
+    const x = nx + (a * 8.6) * Math.cos(u) + b * 8.6 * Math.sin(u), z = nz - (a * 8.6) * Math.sin(u) + b * 8.6 * Math.cos(u), y = lie(x, z); U.box('plain', x, z, y - 0.5, y + 2.4, 3.2, 1.5, 0x9d978b, [Math.cos(u), -Math.sin(u)]);
+    const e = (d, h) => [x + a * d * Math.cos(u), y + h, z - a * d * Math.sin(u)]; U.rod(e(-2.4, 3.1), e(1.4, 3.6), 0.75, 0x454a3f, 8); U.rod(e(1.3, 3.6), e(2.1, 4.7), 0.75, 0x454a3f, 7); U.rod(e(1, 2.7), e(3, 2.7), 0.5, 0x454a3f, 6);
   }
-  M.turn('plain', nx, nz, [[0.85, 54.9], [0.95, 56.6], [0.6, 58], [0.75, 59], [0.3, 59.6], [0.42, 60.2], [0, 60.7]], 8, 0xa79f8e); M.box('plain', nx, nz, 60.35, 60.8, 0.85, 0.2, 0xa79f8e, [Math.cos(u), -Math.sin(u)]);   // (in his cocked hat)
-  return [M, I];
+  // the column (OpenStreetMap's stages, which were blocks): its steps, the pedestal with bronze reliefs, the fluted shaft, the capital
+  const uu = [Math.cos(u), -Math.sin(u)]; for (const [r, a, b] of [[9.3, 8.4, 10.6], [5.4, 10.6, 11.7], [4.7, 11.7, 12.7], [3.4, 12.7, 13.7], [2.6, 13.7, 21], [3.2, 21, 22], [2.3, 22, 23]]) U.box('plain', nx, nz, a, b, r, r, r > 5 ? 0xb1ab9e : 0xc4bdad, uu);
+  for (const s of [-1, 1]) { U.box('plain', nx + uu[0] * s * 2.62, nz + uu[1] * s * 2.62, 14.6, 19.8, 0.06, 2.1, 0x3d3a30, uu); U.box('plain', nx - uu[1] * s * 2.62, nz + uu[0] * s * 2.62, 14.6, 19.8, 2.1, 0.06, 0x3d3a30, uu); }
+  U.turn('plain', nx, nz, [[2.1, 23], [1.75, 23.8], [1.66, 24.2], [1.62, 34], [1.4, 51.4]], 20, 0xc9c2b2); U.turn('plain', nx, nz, [[1.42, 51.4], [1.6, 52], [2.2, 53.4], [2.5, 53.9]], 12, 0x5a5747); U.box('plain', nx, nz, 53.9, 54.5, 2.3, 2.3, 0xb7b0a0, uu); U.turn('plain', nx, nz, [[1.3, 54.5], [1.2, 55], [0, 55]], 12, 0xb7b0a0);
+  U.turn('plain', nx, nz, [[0.85, 54.9], [0.95, 56.6], [0.6, 58], [0.75, 59], [0.3, 59.6], [0.42, 60.2], [0, 60.7]], 8, 0xa79f8e); U.box('plain', nx, nz, 60.35, 60.8, 0.85, 0.2, 0xa79f8e, [Math.cos(u), -Math.sin(u)]);   // (in his cocked hat)
+  return [M, I, U];
 }
 export const DOCKS = [
-  { name: 'Trafalgar Square', lon: -0.1281, lat: 51.5080, brg: 0, y: 66, make: mk => trafalgar().flatMap(B => B.meshes(mk.docks)) },
+  { name: 'Trafalgar Square', lon: -0.1281, lat: 51.5080, brg: 0, y: 66, make: mk => trafalgar().flatMap((B, i) => B.meshes(i === 2 ? mk.lit : mk.docks)) },
   { name: 'Albert Memorial', lon: -0.1777 + 0.6 / 69290, lat: 51.5025 - 9.2 / 111260, brg: -6.9, y: 80, make: mk => albert().flatMap(B => B.meshes(mk.docks)) },
   { name: 'Wellington Arch', lon: -0.1508 - 1.3 / 69290, lat: 51.5025 + 4 / 111260, brg: 271.6, y: 50, make: mk => wellington().flatMap(B => B.meshes(mk.docks)) },
   { name: 'The O2', lon: 0.0032 + 0.2 / 69290, lat: 51.5030 - 7 / 111260, brg: 0, y: 108, make: mk => o2().flatMap(B => B.meshes(mk.docks)) },

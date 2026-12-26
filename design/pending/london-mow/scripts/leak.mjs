@@ -1,0 +1,7 @@
+import {join,sleep} from '../eye/lib2.mjs';const c=await join(150000);await c.cmd('Emulation.setDeviceMetricsOverride',{width:900,height:600,deviceScaleFactor:1,mobile:false});await c.cmd('HeapProfiler.enable');
+await c.cmd('Page.navigate',{url:'http://127.0.0.1:8931/bay3d.html?region=london&clock=11:00'});await sleep(3000);for(let i=0;i<50&&(await c.ev('!!window.__bay3d?.setView'))!==true;i++)await sleep(500);
+const V=[['Westminster',-.128,51.505],['Fulham',-.21,51.475],['Wandsworth',-.19,51.46],['Kew',-.25,51.48],['Lewisham',-.02,51.465],['Royal Docks',.04,51.51],['Westminster',-.128,51.505]];
+for(const [n,lon,lat] of V){await c.ev(`window.__bay3d.setView({lon:${lon},lat:${lat},dist:500,az:60,tilt:65})`);let pk=0;for(let i=0;i<14;i++){await sleep(1000);pk=Math.max(pk,await c.ev('performance.memory.usedJSHeapSize/1e6'));}
+ await c.cmd('HeapProfiler.collectGarbage');console.log(n,'peak',Math.round(pk),'after clearing',await c.ev(`(()=>{let g=0,seen=new Set();__bay3d.scene.traverse(m=>{const G=m.geometry;if(G)for(const v of [...Object.values(G.attributes),G.index,m.instanceMatrix,m.instanceColor]){const b=v?.array?.buffer||v?.data?.array?.buffer;if(b&&!seen.has(b)){seen.add(b);g+=b.byteLength}}});return Math.round(performance.memory.usedJSHeapSize/1e6)+' geometry '+Math.round(g/1e6)+' kids '+__bay3d.scene.children.filter(x=>/London/.test(x.name)).map(x=>x.name.split(',')[0]+(x.visible?'':'-')).join('|')+' geos '+__bay3d.renderer.info.memory.geometries})()`));}
+if(process.argv[2]){await c.cmd('HeapProfiler.collectGarbage');}
+process.exit(0);

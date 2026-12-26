@@ -18,6 +18,9 @@ Outside the United States, so no USGS 3DEP, NAIP or lidar. Run from a scratch fo
    **More districts** (v1357): `ONLY=ldn-kew,ldn-wandsworth python3 build_osm_buildings.py ...` writes just those tiles, then their streets.
    **The city helicopter's course** (v1361): `python3 build_city_course.py`; `fill_pools.py` fills Trafalgar Square's fountains too.
    **Embankments** (v1357): `python3 build_embankment.py river.geojson`.
+   **Streets and house fronts** (v1366): `python3 fit_streets.py`, last of all, no download: fits the roads between the buildings, says which wall is
+   on a street (`w`), where cars park, which roads are a park's. It can be run again (it keeps the first widths in `w0`).
+   **Trees, crossings, bus lanes, shops** (v1366): `python3 street_things.py trees.csv cross.json shops.json bus.json`, after fit_streets.py each time; sources at its top.
    Then the **London Eye** (v1331): `python3 build_eye.py` takes its parts out of the Westminster tile (www/js/londoneye3d.js draws it).
    Then the **Tower, Tower Bridge and London Bridge** (v1333): `python3 build_landmarks.py` (www/js/londonlandmarks3d.js draws them).
 5. **Photos**: EOX Sentinel-2 cloudless 2024 WMS (CORS open), regions3d.js `photoWms`; credit line in `credit`.

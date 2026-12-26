@@ -617,9 +617,10 @@ function nextUp(F) {
   const C = bird.C;
   if (!C.open) return nextBridge(F);
   let b = null; for (const q of C.sights || []) { const d = (q.s - F.s) * F.dir; if (d > 0 && (!b || d < b.d)) b = { d, q }; }
-  return b && [b.q.s, 0, b.q.name.replace(/^the /, 'The '), Math.hypot(b.q.x - F.x, b.q.z - F.z)];   // (how far off it is itself, not along her way)
+  return b && [b.q.s, 0, inPrint(b.q.name).replace(/^the /, 'The '), Math.hypot(b.q.x - F.x, b.q.z - F.z)];   // (how far off it is itself, not along her way)
 }
 function birdInfo() { const C = bird.C, nb = nextUp(bird.F); return { where: reachAt(bird.F.s, C) || (C.open ? C.name : `River ${C.name}`), next: nb?.[2] || '', far: nb ? birdFar(nb[3] ?? Math.abs(nb[0] - bird.F.s)) : '' }; }
+const inPrint = t => t.replace(/\b([A-Z]) (?=[A-Z]\b)/g, '$1');   // (letters are set apart for the voice: H M S, U S S, M I T)
 // the sights, as she comes to them: named in the bar, and said on a tour
 function birdSights() {
   if (!birdOn()) { bird.sight = null; return; } const F = bird.F, C = bird.C, now = performance.now();
@@ -628,7 +629,7 @@ function birdSights() {
   if (F.hold) for (const q of C.sights) if (q.seen > now - 60000) q.seen = now;   // (hovering, a sight she's named isn't named again)
   if (bird.sight) return; const q = C.sights.filter(near).sort((a, b) => (a.s - b.s) * F.dir)[0]; if (!q) return;
   q.seen = now; const [ax, az] = courseAt(q.s, C), h = courseAz(q.s, F.dir, C) * DEG, far = Math.hypot(q.x - ax, q.z - az), on = far < 60 || (q.x - ax) * Math.sin(h) - (q.z - az) * Math.cos(h) > far * 0.94, right = (q.x - ax) * Math.cos(h) + (q.z - az) * Math.sin(h) > 0;
-  bird.sight = { q, t: now, text: `${on ? 'Ahead' : right ? 'On the right' : 'On the left'}: ${q.name.replace('H M S', 'HMS')}` };
+  bird.sight = { q, t: now, text: `${on ? 'Ahead' : right ? 'On the right' : 'On the left'}: ${inPrint(q.name)}` };
   if (birdTour) birdSay?.(`${on ? 'Ahead,' : right ? 'On the right,' : 'On the left,'} ${q.name}${q.say ? `, ${q.say}` : ''}.`); ground?.sync?.();
 }
 let birdTalk = true; try { birdTalk = localStorage.getItem('audiochart-bay3d-birdtalk') !== '0'; } catch (_) {}
@@ -1232,7 +1233,7 @@ function updateTrees() {
         const keep = d2 < K2 ? 1 : K2 / d2;
         if (A[i + 9] > keep || A[i + 1] < treeFogCut) continue;
         if (CLEARINGS.length && inClearing(A[i], A[i + 2])) continue;   // (v1260: a landmark's lawn)
-        if (roadCells.length) { const j = i / SP; if (!rd[j]) { const k = cellOf(A[i], A[i + 2]); rd[j] = roadCells.some(C => C.has(k)) ? 2 : 1; } if (rd[j] === 2) continue; }
+        if (roadCells.length) { const j = i / SP; if (!rd[j]) { const x = A[i], z = A[i + 2], k = cellOf(x, z); rd[j] = roadCells.some(C => C.at ? C.at(x, z) : C.has(k)) ? 2 : 1; } if (rd[j] === 2) continue; }
         { const ex = A[i] - view.x, ez = A[i + 2] - view.z; if (ex * ex + ez * ez > R * R) continue; }
         wanted++;
         const near = d2 < NEAR_TREE * NEAR_TREE, mesh = near ? TREES.near : TREES.far, k = near ? nN : nF;
@@ -1418,17 +1419,22 @@ const slim = g => { if (REG.cityWalls) g.traverse(o => { if (o.isMesh && !o.isIn
   if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();   // (measured first: the Lake's mirror asks how big things are, long after)
   for (const a of [...Object.values(o.geometry.attributes), o.geometry.index]) a?.onUpload(function () { this.array = null; }); } }); return g; };
 // one piece a frame goes to the graphics card, in the picture or not: left till it's looked at, a turn of the head sent them all at once
-let landed = null, landedCull = true;
-function arrive() {
-  if (landed) { landed.frustumCulled = landedCull; landed = null; }
+let landed = [];
+function arrive(count = 1) {
+  for (const [m, cull] of landed) m.frustumCulled = cull; landed = [];
+  for (let k = arriving.length; k-- > 0;) { let p = arriving[k]; while (p.parent) p = p.parent; if (p !== scene) arriving.splice(k, 1); }   // (not those of a district let go of since)
+  while (count-- > 0 && arriveOne());
+}
+function arriveOne() {
   let i = -1, near = Infinity;   // (the nearest first)
-  arriving.forEach((m, k) => { for (let p = m.parent; p; p = p.parent) if (!p.visible) return; const c = m.geometry.boundingSphere?.center, d = c ? Math.hypot(c.x - view.x, c.z - view.z) : 0; if (d < near) { near = d; i = k; } }); if (i < 0) return;
-  landed = arriving.splice(i, 1)[0]; landedCull = landed.frustumCulled; landed.visible = true; landed.frustumCulled = false;
+  arriving.forEach((m, k) => { for (let p = m.parent; p; p = p.parent) if (!p.visible) return; const c = m.geometry.boundingSphere?.center, d = c ? Math.hypot(c.x - view.x, c.z - view.z) : 0; if (d < near) { near = d; i = k; } }); if (i < 0) return false;
+  const m = arriving.splice(i, 1)[0]; landed.push([m, m.frustumCulled]); m.visible = true; m.frustumCulled = false; return true;
 }
 // a district's streets the same, from when they're first shown
 function showStreets(t) {
-  const on = t.streets.visible = streetsShown(t), n = t.streets.children.length; if (!on || t.streetsUp === n) return; t.streetsUp = n;
-  t.streets.traverse(o => { if (o.isMesh && !o.userData.up) { o.userData.up = true; if (o.visible) { o.visible = false; arriving.push(o); } } });
+  const on = t.streets.visible = streetsShown(t), n = t.streets.children.length; if (!on || RID === 'london' || t.streetsUp === n) return; t.streetsUp = n;   // (London's come in whole)
+  t.streets.traverse(o => { if (o.isMesh && !o.parent.isLOD && !o.userData.up) {   // (not the clumps of trees, cars and lamps: their LOD shows them itself, and hundreds in the queue kept the buildings behind them waiting for minutes)
+    o.userData.up = true; if (o.visible) { o.visible = false; arriving.push(o); } } });
 }
 async function loadTown(t) {
   t.state = 'loading'; townsLoading++; const gen = (t.gen = (t.gen || 0) + 1);
@@ -1438,6 +1444,7 @@ async function loadTown(t) {
     await slipsReady; if (t.state !== 'loading' || t.gen !== gen) return;
     const near = pr => slips.some(sl => pr.p.some(([lo, la]) => inSlip(sl, wx(lo), wz(la))));   // (within a slip's piers, v949)
     const mine = () => t.state === 'loading' && t.gen === gen, pri = () => Math.hypot(t.x - view.x, t.z - view.z);   // (the nearest district first)
+    if (RID === 'london') { ldnP ??= import('./ldnhouses3d.js').then(useCity); await ldnP; }   // (its own houses: before its first district's walls are made)
     if (REG.cityWalls && T.buildings.some(b => b.w)) { useCity(await import('./nycwalls3d.js')); if (!mine()) return; }   // (New York's brownstones, walk-ups and roofs)
     const group = await sliced(buildTownJob(slips.length ? { ...T, piers: T.piers.filter(pr => !near(pr)) } : T), pri, mine);
     const roofs = group && await sliced(roofGrid(T), pri, mine), foot = roofs && await sliced(footIndex(T), pri, mine);
@@ -1457,7 +1464,7 @@ async function loadTown(t) {
 }
 // (v1193) a town's streets (streets3d.js, www/data/streets/; regions3d.js streets): laid on the 10 m ground, as the detail
 // tiles draw it (its own download of the town's box, interpolated); shown only where that ground is (close in, or riding)
-let furnP = null;
+let furnP = null, ldnP = null;
 let streetsMod = null;
 async function townStreets(t, T) {
   const group0 = t.group, get = () => getJSON(`./data/streets/${t.file}`).catch(e => /^Could not load/.test(e?.message) ? null : undefined); let data = await get();
@@ -1487,6 +1494,8 @@ async function townStreets(t, T) {
           for (let dx = -R; dx <= R; dx += 2) for (let dz = -R; dz <= R; dz += 2) if (dx * dx + dz * dz <= R * R) C.add(cellOf(x + dx, z + dz)); } } }
     roadCells.push(C); treesDirty = true;
   }
+  const city = data.style === 'uk' ? await import('./ldnstreets3d.js') : null; if (!t.group || t.state !== 'ready') return;   // (London's own)
+  if (city && !t.sfCells) { const C = await sliced(city.cellsJob({ data, bbox: T.bbox, wx, wz }), () => 1.5e4, () => !!t.group); if (C) { t.sfCells = true; roadCells.push(C); treesDirty = true; } if (!t.group || t.state !== 'ready') return; }
   if ((data.style === 'sf' || data.style === 'nyc') && !t.sfCells) {   // (v1364) the same for San Francisco, a slice at a time: the photo's trees kept off the streets, which have their own
     const C = await sliced((function* () { const C = new Set(); let n = 0;
       for (const r of data.ways) { if (++n % 20 === 0) yield; const R = r.w / 2 + (r.c === 'ser' ? 0.5 : 3.5), P = r.p.map(([lo, la]) => [wx(lo), wz(la)]);
@@ -1495,13 +1504,13 @@ async function townStreets(t, T) {
       return C; })(), () => 1.5e4, () => !!t.group);
     if (C) { t.sfCells = true; roadCells.push(C); treesDirty = true; } if (!t.group || t.state !== 'ready') return;
   }
-  const group = t.group, made = await sliced(makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn, cells: !!REG.cityWalls }), () => 1e4 + Math.hypot(t.x - view.x, t.z - view.z), () => t.group === group);   // (after the buildings)
+  const group = t.group, made = await sliced(makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn, cells: !!REG.cityWalls, city }), () => 1e4 + Math.hypot(t.x - view.x, t.z - view.z), () => t.group === group);   // (after the buildings)
   if (made && t.group === group) await warm(made.group);
   if (!made) return; if (t.group !== group) { disposeGroup(made.group); return; }
   t.streets = slim(made.group); t.streetsUp = 0; t.group.add(t.streets); showStreets(t);
-  if (data.style === 'sf') {   // (v1364) San Francisco's street trees and parked cars
-    const { sfStreetsJob } = await import('./sfstreets3d.js'); if (t.group !== group) return;
-    const extra = await sliced(sfStreetsJob({ data, W: made.W, yAt: made.yAt, wx, wz }), () => 2e4 + Math.hypot(t.x - view.x, t.z - view.z), () => t.group === group);
+  if (data.style === 'sf' || city) {   // (v1364) San Francisco's street trees and parked cars; London's
+    const job = city?.streetsJob || (await import('./sfstreets3d.js')).sfStreetsJob; if (t.group !== group) return;
+    const extra = await sliced(job({ data, W: made.W, yAt: made.yAt, wx, wz }), () => 2e4 + Math.hypot(t.x - view.x, t.z - view.z), () => t.group === group);
     if (extra && t.group === group) made.group.add(extra);
   }
   if (data.style === 'nyc') {   // Manhattan's paving, bus lanes and parked cars
@@ -1677,7 +1686,7 @@ function laneAt(x, z, h) {
   return { x: px - fz * g.off, z: pz + fx * g.off, h: (Math.atan2(fx, -fz) / DEG + 360) % 360 };
 }
 // (only the areas within 2.5 km of the view: as the fine ground; the streets are 200,000-400,000 triangles an area)
-function streetsShown(t, far = 2500) {
+function streetsShown(t, far = RID === 'london' ? 1900 : 2500) {
   if (!(view.dist < 3500 || nest.on)) return false;
   const [w, s, e, n] = t.data.bbox, x = clamp(view.x, wx(w), wx(e)), z = clamp(view.z, wz(n), wz(s));
   return Math.hypot(x - view.x, z - view.z) < far;
@@ -1691,9 +1700,9 @@ function updateTowns() {
     if (t.streets) showStreets(t);
     const d = Math.hypot(t.x - view.x, t.z - view.z);
     if (t.state === 'idle' && d < (t.near || 5000) && view.dist < (t.near ? 5000 : 9000)) want.push([d, t]);
-    else if ((t.state === 'ready' || t.state === 'loading') && (d > (t.near ? t.near * 1.6 : REG.cityWalls ? 6500 : 9000) || view.dist > (t.near ? 8000 : 16000))) {
+    else if ((t.state === 'ready' || t.state === 'loading') && (d > (t.near ? t.near * 1.6 : RID === 'london' ? 5800 : REG.cityWalls ? 6500 : 9000) || view.dist > (t.near ? 8000 : 16000))) {
       if (t.group) { scene.remove(t.group); disposeGroup(t.group); t.group = null; t.streets = null; t.lanes = null; }
-      t.state = 'idle'; if (t.near) t.data = t.roofs = t.foot = null; updateCredit();
+      t.state = 'idle'; if (t.near || RID === 'london' || REG.cityWalls) t.data = t.roofs = t.foot = null; if (RID === 'london' || REG.cityWalls) t.streetRaw = t.junctions = null; updateCredit();
     }
   }
   // (the nearest first, three at a time: a dozen of New York's unpacked and built at once was gigabytes, and a small Mac's
@@ -1949,7 +1958,7 @@ const water = new Water(new THREE.PlaneGeometry(400000, 400000), {
 water.rotation.x = -Math.PI / 2; water.material.uniforms.size.value = 6;
 water.material.fragmentShader = water.material.fragmentShader.replace('float rf0 = 0.3;', 'float rf0 = 0.06;').replace('reflectionSample * 0.9 +', 'reflectionSample * 0.84 +');   // (v1168: a little more of the sky on it, 0.04 and 0.78 before)
 water.material.needsUpdate = true;
-if (REGION3D === 'sf-bay' || REGION3D === 'new-york-harbor') {   // (v1364; New York's too, v1366) San Francisco's streets, their trees and parked cars aren't drawn in the sea's mirror: none of them stands where it'd show, and it was half the drawing
+if (REGION3D === 'sf-bay' || REGION3D === 'new-york-harbor' || REGION3D === 'london') {   // (v1364; New York's and London's too) San Francisco's streets, their trees and parked cars aren't drawn in the sea's mirror: none of them stands where it'd show, and it was half the drawing
   const mirror = water.onBeforeRender;
   const half = REGION3D === 'new-york-harbor', at = new THREE.Vector3(1e9, 0, 0), look = new THREE.Quaternion(); let skip = false;   // (New York: a new mirror every other frame as she flies, as the Park's lake has; at once if the view jumps)
   water.onBeforeRender = (...a) => { if (half) { skip = !skip; if (skip && camera.position.distanceTo(at) < 30 && camera.quaternion.angleTo(look) < 0.03) return; skip = false; at.copy(camera.position); look.copy(camera.quaternion); }
@@ -5535,7 +5544,7 @@ const meDot = (() => {
       q('#groundtxt').textContent = birdTour ? birdTour.name : bird.T ? `${bird.col} helicopter` : 'Birdseye helicopter'; q('#gheight').textContent = `${Math.round((F.y - bird.base) * 3.281 / 5) * 5} ft up`; q('#gspeed').textContent = F.hold ? 'Hovering' : `${mph(HSPD[F.speed])} mph`;
       const L = F.hold && nextLook(); q('.hhold').textContent = F.hold ? '▶ Fly on' : '✋ Hover'; q('.hhold').title = F.hold ? 'Carry on along the way (space bar)' : 'Stop here and look round (space bar)'; q('.hlook').hidden = !L; if (L) q('.hlook').textContent = `👁 Look at ${L.name.replace('H M S', 'HMS')}`;
       q('.hview').textContent = S ? '👁 From outside' : '💺 Passenger seat'; q('.hview').title = S ? 'Fly alongside her' : 'Sit beside the pilot'; q('.htalk').hidden = !birdTour; q('.htalk').textContent = birdTalk ? '🔊' : '🔇'; q('.htalk').title = birdTalk ? 'Stop naming the sights aloud' : 'Name the sights aloud';
-      q('#ghelp').textContent = F.hold ? `${bird.looked?.length ? `${bird.looked.at(-1).name.replace(/^the /, 'The ').replace('H M S', 'HMS')} · ` : ''}drag to look round · W and S height · ↑↓ edge along · ←→ ${bird.C.open ? 'left and right' : 'nearer a bank'}` : bird.sight ? bird.sight.text : bird.done && bird.done > performance.now() - 8000 ? 'The end of the tour: she carries on ' + (bird.C.land ? 'over the city' : bird.C.open ? 'along the shore' : 'along the river') : `${nb ? `Next: ${nb[2]} · ` : ''}drag to look round · W and S height · ←→ ${bird.C.open ? 'left and right' : 'nearer a bank'}${birdTour ? '' : ' · ↓ turn about'}`; return;
+      q('#ghelp').textContent = F.hold ? `${bird.looked?.length ? `${inPrint(bird.looked.at(-1).name).replace(/^the /, 'The ')} · ` : ''}drag to look round · W and S height · ↑↓ edge along · ←→ ${bird.C.open ? 'left and right' : 'nearer a bank'}` : bird.sight ? bird.sight.text : bird.done && bird.done > performance.now() - 8000 ? 'The end of the tour: she carries on ' + (bird.C.land ? 'over the city' : bird.C.open ? 'along the shore' : 'along the river') : `${nb ? `Next: ${nb[2]} · ` : ''}drag to look round · W and S height · ←→ ${bird.C.open ? 'left and right' : 'nearer a bank'}${birdTour ? '' : ' · ↓ turn about'}`; return;
     }
     const m = ground.mode, ms = (m === 'fly' ? FLY_SPEEDS : GROUND_SPEEDS)[ground.speed[m]];
     gbar.querySelector('.gfly').hidden = m !== 'fly'; gbar.querySelector('#gheight').textContent = `${Math.round(ground.flyH * 3.281)} ft up`; gbar.querySelector('.walkto').hidden = gbar.querySelector('.inside').hidden = m === 'fly'; if (m === 'fly') gbar.querySelector('#groundtxt').textContent = 'Flying'; else if (/^(Flying|Along the )/.test(gbar.querySelector('#groundtxt').textContent)) gbar.querySelector('#groundtxt').textContent = 'At street level';
@@ -6465,7 +6474,7 @@ function frame(now) {
   if (subway.active) subway.render(renderer, camera); else renderer.render(scene, camera);
   { const gv = nest.on ? (nest.mode === 'drone' ? nest.v : null) : follow;   // (v1150) her ghost, from the Drone or following her, while she's underground
     if (gv?.kind === 'rail' && gv.under && !subway.active) subway.ghost(renderer, camera, gv); }
-  if (arriving.length || landed) arrive();
+  if (arriving.length || landed.length) arrive(RID === 'london' && dt > 0.05 ? 3 : 1);   // (London: more at once if frames are slow)
   updateLabels(); updateLiveMarks(); meDot(); updateStreetSigns(performance.now()); updateReadout();
   nextFrame();
 }
