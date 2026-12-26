@@ -1,5 +1,17 @@
 # Changelog
 
+## v1369 — The Quality Patrol, over San Francisco first (Ted's Birdseye only)
+
+- Asked: "Let's have special helicopters, labelled 'Quality Patrol', who's job is to survey improved scenes."
+- One more helicopter in the air: white, with an orange and white chequered band and an orange tail with her name on it, floodlit at night.
+  She flies round and round seven places improved lately (the Embarcadero, Van Ness Avenue, the Palace of Fine Arts, the streets by
+  Lands End, the Inner Sunset, Alamo Square, California Street), circling each to the left for about 50 seconds. A round is about 13 minutes.
+- Join her by a tap or from 🚁 Tours, aboard or outside. Your head turns to the place she's circling, till you drag; the bar, and the
+  voice, say what it is, what was improved and in which version. Hover works as ever.
+- For the other cities: places are one line each in `design/patrol/<region>.json`; `design/patrol/build_patrol.py` works out her way,
+  30 m clear of the roofs, landmarks and bridges near it; `patrol: true` in `regions3d.js`; `design/patrol/check.mjs` flies it and takes pictures.
+  A region without a list has no patrol.
+
 ## v1367 — Boston: two helicopters, up the harbor and up the Charles (Ted's Birdseye only)
 
 - 🚁 Tours in Boston: "Up Boston Harbor" (from off Castle Island by Logan, the waterfront and Old North Church, in close by the USS Constitution, to the Tobin Bridge) and "The Charles to Fenway Park" (over the Zakim, up the basin over the Longfellow, by Beacon Hill, the Hancock and MIT, then close past Fenway Park and over the Fens). About four minutes each, from the passenger seat or from outside, the sights named and spoken.

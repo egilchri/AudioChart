@@ -1,0 +1,13 @@
+{
+"name": "San Francisco",
+"places": [
+{"name": "The Embarcadero", "at": [-122.3986, 37.8003], "what": "palms, street lamps, and lanes with curbs", "v": 1364, "linger": 45, "up": 80},
+{"name": "Van Ness Avenue", "at": [-122.4237, 37.7966], "what": "red bus lanes down the middle", "v": 1364, "linger": 45, "up": 80},
+{"name": "The Palace of Fine Arts", "at": [-122.4484, 37.8029], "what": "the rotunda and colonnade, built in place of a plain block", "v": 1353, "linger": 50, "up": 75, "r": 170},
+{"name": "The streets by Lands End", "at": [-122.5030, 37.7805], "what": "its own houses, street trees and parked cars", "v": 1364, "linger": 40, "up": 75},
+{"name": "The Inner Sunset", "at": [-122.4665, 37.7635], "what": "row houses with bay windows, garages and flat roofs", "v": 1364, "linger": 45, "up": 70},
+{"name": "Alamo Square", "at": [-122.4328, 37.7763], "what": "the houses round the park, each wall drawn for the street it faces", "v": 1364, "linger": 45, "up": 75},
+{"name": "California Street", "at": [-122.4340, 37.7889], "what": "sidewalks, crossings and the city's own street trees", "v": 1364, "linger": 45, "up": 75}
+],
+"tall": [["The Palace of Fine Arts", -122.4484, 37.8029, 52]]
+}
