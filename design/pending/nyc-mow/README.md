@@ -7,11 +7,21 @@
   - CI: completed success
 - All 1,670 stops were flown. There is no list of stretches still to refly.
 
-## Phase 2 (started 2026-12-26, branch nyc-streets-2)
-- v1366 is live and checked: 29 changed files match, live picture good (planes showed none: the relay answered 502).
-- The user said "Start all of it" (relayed by the Command Window): Brooklyn, Long Island City, New Jersey, 12 districts, 3,463 stops. Publishing needs their yes in the NYC window.
-- Order: sample flight (20 stops a district, mow/p2s), faults by kind, fixes, then all stops once. Commit after each district or batch.
-- Street tree census: asked once, no answer; don't ask again.
+## Phase 2 (branch nyc-streets-2): paused 2026-12-26 about 16:05, the user closing the laptop
+- v1366 is live and checked. "Start all of it": Brooklyn, Long Island City, New Jersey, 12 districts. Publishing needs the user's yes in the NYC window.
+- Built: walls, frame houses, brownstone rows, porches (www/js/nycwalls3d.js drawOther, PLACES), house_walls.py and fit_streets.py for bk qn nj, parked cars, sidewalks kept off other roads (streets3d.js onRoad), dryPits, grey paving, tower roofs, districts let go at 6500 m, street files asked for again.
+- The route is now 3,157 stops (3,463 before the streets with no houses were taken out).
+- **Flown, 1,915:** jersey-city 66, hoboken 105, jc-west 193, nj-weehawken 336, nj-fort-lee 507, bk-heights-dumbo 134, bk-red-hook 82, bk-downtown 268, all whole; bk-sunset-park 0-223.
+- **Left, 1,242:** bk-sunset-park 224-334, bk-bed-stuy 413, bk-williamsburg 215, qn-long-island-city 503. Carry on with scripts/flyp2.mjs (already set to these); log in flyp2.log, pictures in local/p2full.
+- None of the p2full pictures has been looked at yet.
+
+### To look into
+1. Memory: performance.memory read 3.9 GB at Brooklyn Heights and 4.3 GB at Red Hook (garbage included; Manhattan peaked about 1.9). Take the true figure after a clean-up there, and bring it down.
+2. Stalls: 6.2 s at jersey-city 31, 1.3 s at bk-sunset-park 106 and 130, all with 7 GB or more of swap in use. Fly those again on a quiet Mac.
+3. Take London's showStreets change (4f035117: LOD clumps not in the one-a-frame queue) when it reaches main, then run stall.sh on New York. Don't write a second fix.
+4. After the pictures: fixes, all the tests, CHANGELOG and version, before-and-after pictures, then ask to publish.
+5. Quality Patrol: New York's list is 8cf502d6 on nyc-patrol, sent to San Francisco. Add Brooklyn and New Jersey places with "hold": true later.
+6. Guessed: which houses are frame, brick or brownstone, porches, shopping streets, parked cars. City building records (PLUTO; New Jersey's MOD-IV) would settle frame or brick: a download, needs the user's OK, not asked yet. The street tree census was asked once: don't ask again.
 
 ## Memory and speed, as measured
 - After a clean-up (HeapProfiler.collectGarbage, then Runtime.getHeapUsage): 0.86-0.99 GB. performance.memory includes garbage and typed arrays, so it reads higher.

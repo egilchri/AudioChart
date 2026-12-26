@@ -1,0 +1,1 @@
+(()=>{let a=0;__bay3d.towns.forEach(t=>t.group&&t.group.traverse(o=>{if(o.geometry)for(const k in o.geometry.attributes){const b=o.geometry.attributes[k];a+=(b.count||0)*(b.itemSize||0)*4}}));return Math.round(a/1e6)})()

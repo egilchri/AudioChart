@@ -1,0 +1,29 @@
+  stall 1177,6172,685 ms before jersey-city 31 15th Street 14:51:17 total = 8192.00M used = 7115.00M free = 1077.00M (encrypted) { 6.15 7.05 7.29 } Swapins: 3690985. Swapouts: 4513381. 
+jersey-city 66 stops, longest freeze 6172 ms, streets [["ready",1,true,false,true,true,164,164,0]] heap MB 1282
+  stall 417 ms before hoboken 2 Bergenline Avenue 14:52:09 total = 8192.00M used = 7607.44M free = 584.56M (encrypted) { 6.85 7.28 7.38 } Swapins: 3986505. Swapouts: 4841257. 
+hoboken 105 stops, longest freeze 417 ms, streets [["ready",1,true,false,true,true,205,205,2]] heap MB 1045
+jc-west 193 stops, longest freeze 300 ms, streets [["ready",1,true,false,true,true,369,369,0]] heap MB 993
+TIME UP at nj-weehawken 117
+14:59  up  1:11, 1 user, load averages: 4.28 5.16 6.27
+RELEASED
+  stall 584 ms before nj-weehawken 284 30th Street 15:26:49 total = 8192.00M used = 6860.94M free = 1331.06M (encrypted) { 2.66 3.23 4.45 } Swapins: 7522407. Swapouts: 8693177. 
+nj-weehawken 219 stops, longest freeze 584 ms, streets [["ready",1,true,false,true,true,546,546,0]] heap MB 1185
+TIME UP at nj-fort-lee 288
+15:32  up  1:44, 1 user, load averages: 2.42 2.77 3.81
+RELEASED
+nj-fort-lee 219 stops, longest freeze 362 ms, streets [["ready",1,true,false,true,true,741,741,0]] heap MB 2039
+  stall 421,505 ms before bk-heights-dumbo 118 Sackett Street 15:41:13 total = 8192.00M used = 7418.88M free = 773.12M (encrypted) { 11.76 6.49 4.90 } Swapins: 8916159. Swapouts: 10275338. 
+  stall 643 ms before bk-heights-dumbo 119 Old Fulton Street 15:41:14 total = 8192.00M used = 7405.19M free = 786.81M (encrypted) { 11.76 6.49 4.90 } Swapins: 8918037. Swapouts: 10275998. 
+bk-heights-dumbo 134 stops, longest freeze 643 ms, streets [["ready",1,true,false,true,true,231,231,0]] heap MB 3891
+bk-red-hook 82 stops, longest freeze 107 ms, streets [["ready",1,true,false,true,true,184,184,0]] heap MB 4297
+15:43  up  1:55, 1 user, load averages: 4.01 5.29 4.61
+RELEASED
+bk-downtown 268 stops, longest freeze 190 ms, streets [["ready",1,true,false,true,true,533,533,2]] heap MB 2644
+  stall 1333 ms before bk-sunset-park 106 81st Street 15:51:57 total = 8192.00M used = 7603.19M free = 588.81M (encrypted) { 6.06 4.17 4.17 } Swapins: 10333380. Swapouts: 11837068. 
+  stall 655 ms before bk-sunset-park 107 82nd Street 15:52:06 total = 9216.00M used = 7575.00M free = 1641.00M (encrypted) { 7.26 4.45 4.26 } Swapins: 10481430. Swapouts: 11985392. 
+  stall 498 ms before bk-sunset-park 129 22nd Street 15:52:30 total = 9216.00M used = 7844.19M free = 1371.81M (encrypted) { 7.15 4.69 4.36 } Swapins: 10719936. Swapouts: 12241744. 
+  stall 1345 ms before bk-sunset-park 130 23rd Street 15:52:31 total = 9216.00M used = 7719.50M free = 1496.50M (encrypted) { 7.15 4.69 4.36 } Swapins: 10728932. Swapouts: 12242980. 
+  stall 440 ms before bk-sunset-park 161 43rd Street 15:53:02 total = 9216.00M used = 8015.94M free = 1200.06M (encrypted) { 6.31 4.70 4.37 } Swapins: 11017819. Swapouts: 12551272. 
+TIME UP at bk-sunset-park 224
+15:54  up  2:06, 1 user, load averages: 5.53 4.87 4.46
+RELEASED
