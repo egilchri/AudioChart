@@ -135,6 +135,7 @@ export const REGIONS3D = {
     belowSea: true, dryPits: 40000,   // (the Pike's trench and the filled Back Bay and South End read at or under sea level: land, not water; bay3d.js)
     chartWater: [-71.12, 42.2, -70.75, 42.48],   // (the chart's land tells the flats from the land: bay3d.js)
     landmarks: 'boston',   // (the State House, the Custom House Tower, the USS Constitution: bostonlandmarks3d.js)
+    course: true,   // (v1367: two Birdseye helicopters, up the harbor and up the Charles: www/data/rivers/, tours3d.js)
     clear: [[-71.0973, 42.3466, 105], [-71.063576, 42.357894, 28]],   // (no trees on the State House's front lawn, nor on the outfield at Fenway Park: the photo's grass read as woods; bay3d.js)
     trees: 'broadleaf',
     tz: 'America/New_York',
