@@ -7,12 +7,11 @@
   - CI: completed success
 - All 1,670 stops were flown. There is no list of stretches still to refly.
 
-## Next
-1. Check the CI run for 9778b8bf finished green (gh run list --branch main).
-2. Not done yet: compare the live files with 9778b8bf (git diff --name-only 77bf4e3e 9778b8bf -- www, against https://egilchri.github.io/AudioChart/), and take a live picture (scripts/live.sh, live.mjs).
-3. Tell the user v1366 is live, with those results.
-4. Phase 2 (Brooklyn, Queens, New Jersey: 12 districts, 3,463 stops; Jersey City's plain towers) is the user's decision. Don't start it unasked.
-5. Waiting on the user, asked once, don't ask again: OK to download the 2015 street tree census (NYC Open Data, about 65,000 Manhattan trees, roughly 5 MB estimated).
+## Phase 2 (started 2026-12-26, branch nyc-streets-2)
+- v1366 is live and checked: 29 changed files match, live picture good (planes showed none: the relay answered 502).
+- The user said "Start all of it" (relayed by the Command Window): Brooklyn, Long Island City, New Jersey, 12 districts, 3,463 stops. Publishing needs their yes in the NYC window.
+- Order: sample flight (20 stops a district, mow/p2s), faults by kind, fixes, then all stops once. Commit after each district or batch.
+- Street tree census: asked once, no answer; don't ask again.
 
 ## Memory and speed, as measured
 - After a clean-up (HeapProfiler.collectGarbage, then Runtime.getHeapUsage): 0.86-0.99 GB. performance.memory includes garbage and typed arrays, so it reads higher.
