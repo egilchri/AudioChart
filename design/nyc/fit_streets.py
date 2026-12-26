@@ -12,13 +12,13 @@ xy = lambda p: ((p[0] + 73.97) * KX, (p[1] - 40.75) * KY)
 P = [shapely.make_valid(shapely.Polygon([xy(q) for q in b['p']])) for f in glob.glob(f'{W}/buildings/nyc-*.json') for b in json.load(open(f))['buildings'] if len(b.get('p') or []) > 2 and not b.get('mh')]
 P = np.array(P); T = shapely.STRtree(P); BUS = re.compile(r'^(1st|2nd|5th|Madison|Lexington) Avenue$'); BUS2 = re.compile(r'^(East|West) (34|125)th Street$')
 key = lambda w: (tuple(w['p'][0]), tuple(w['p'][-1]))
-ELSE = {g: {key(w) for w in json.load(open(g))['ways']} for g in glob.glob(f'{W}/streets/*.json') if re.match(r'(nyc|bk|qn|jc|nj|hoboken|jersey)', os.path.basename(g))}
+ELSE = {g: {key(w) for w in json.load(open(g))['ways']} for g in glob.glob(f'{W}/streets/*.json') if re.match(r'(bk|qn|jc|nj|hoboken|jersey)', os.path.basename(g))}
 for f in sorted(glob.glob(f'{W}/streets/nyc-*.json')):
     D = json.load(open(f)); o, r, who = [], [], []
-    # a road of the next district's, across the river or the line (its own file has it), with none of ours by it: left to it
+    # a road of the next district's, across the river or the line (its own file has it), or a street of houses we don't have (the Bronx's), with no building of ours by it: left out
     own = shapely.STRtree([shapely.Polygon([xy(q) for q in b['p']]) for b in json.load(open(f"{W}/buildings/{os.path.basename(f)}"))['buildings'] if len(b.get('p') or []) > 2])
     near = lambda w: len(own.query(shapely.LineString([xy(q) for q in w['p']]), predicate='dwithin', distance=60)) > 0
-    n0 = len(D['ways']); D['ways'] = [w for w in D['ways'] if len(w['p']) > 1 and (near(w) or not any(g != f and key(w) in s for g, s in ELSE.items()))]; dropped = n0 - len(D['ways'])
+    n0 = len(D['ways']); D['ways'] = [w for w in D['ways'] if len(w['p']) > 1 and (near(w) or not (w['c'] == 'res' or any(key(w) in s for s in ELSE.values())))]; dropped = n0 - len(D['ways'])
     for k, w in enumerate(D['ways']):
         for t in ('ap', 'pk', 'bl'): w.pop(t, None)
         if w['c'] in ('mot', 'ser', 'tru'): continue
@@ -49,5 +49,5 @@ for f in sorted(glob.glob(f'{W}/streets/nyc-*.json')):
         built = (g < 90).mean() > .25; nm = w.get('n', '')
         if built and w['w'] > 7.4 and w['c'] in ('pri', 'sec', 'ter', 'res', 'unc') and nm != 'FDR Drive': w['pk'] = 1; np_ += 1
         if built and w['w'] > 9 and (BUS.match(nm) or BUS2.match(nm)): w['bl'] = 1 if w.get('o') else 2; nb += 1
-    D['style'] = 'nyc'; print(os.path.basename(f), len(D['ways']), 'roads;', dropped, 'left to the next district; paved out', na, 'parking', np_, 'bus lanes', nb)
+    D['style'] = 'nyc'; print(os.path.basename(f), len(D['ways']), 'roads;', dropped, 'left out; paved out', na, 'parking', np_, 'bus lanes', nb)
     if '--write' in sys.argv: json.dump(D, open(f, 'w'), separators=(',', ':'), ensure_ascii=False)
