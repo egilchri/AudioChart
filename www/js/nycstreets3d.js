@@ -4,11 +4,12 @@
 // them, and the street trees when data.trees has them). Loaded only for New York (bay3d.js townStreets).
 import * as THREE from 'three';
 import { sfStreetsJob } from './sfstreets3d.js';
+import { Floats, normals, sphere } from './slice.js';
 
 let M = null;
 const mats = () => M || (M = ['apron', 'bus'].map((k, i) => { const m = new THREE.MeshLambertMaterial({ color: i ? 0x8a4034 : 0xaeaba3, polygonOffset: true, polygonOffsetFactor: -1 - i * 3, polygonOffsetUnits: -2 - i * 6 }); return m; }));
 export function* nycStreetsJob({ data, W, yAt, wx, wz }) {
-  const B = [[], []]; let n = 0;
+  const B = [new Floats(), new Floats()]; let n = 0;
   // a strip along a road from o0 to o1 metres right of its middle, s0 to s1 along it
   const strip = (out, Q, N, o0, o1, s0, s1, up) => {
     let last = null;
@@ -25,6 +26,6 @@ export function* nycStreetsJob({ data, W, yAt, wx, wz }) {
   }
   yield;
   const group = yield* sfStreetsJob({ data, W, yAt, wx, wz, cabs: 0.09 }); group.name = 'New York streets';
-  for (let i = 0; i < 2; i++) if (B[i].length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(B[i]), 3)); g.computeVertexNormals(); group.add(new THREE.Mesh(g, mats()[i])); yield; }
+  for (let i = 0; i < 2; i++) if (B[i].length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(yield* B[i].done(), 3)); yield* normals(g); yield* sphere(g); group.add(new THREE.Mesh(g, mats()[i])); yield; }
   return group;
 }

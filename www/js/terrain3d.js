@@ -438,7 +438,7 @@ export function photoMat(t, aniso = 8, opts = {}) {
 // A city's ground from a ten-metre satellite photo (v1357, London): close to, that photo is brown and tan smears, and black where
 // a tree's shade fell. Near the eye each patch is drawn as what its colour says it is, paving and yards or grass, with a grain
 // of its own; from high up, and far off, the photo as it was. The banks' steep edge is kept from going black, the foreshore mud.
-export function cityShader(m) {
+export function cityShader(m, keep = '') {   // keep: where not to (GLSL, 1 there: a park with its own ground)
   const was = m.onBeforeCompile, wasKey = m.customProgramCacheKey;
   m.onBeforeCompile = (sh, r) => {
     was?.call(m, sh, r);
@@ -447,7 +447,7 @@ export function cityShader(m) {
       float ctH(vec2 p) { p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
       float ctN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(ctH(i), ctH(i + vec2(1, 0)), f.x), mix(ctH(i + vec2(0, 1)), ctH(i + vec2(1, 1)), f.x), f.y); }\n` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       if (vCityW.y > -1.0) {
-        vec2 q = vCityW.xz; float dd = length(fwidth(q)), near = 1.0 - smoothstep(6.0, 40.0, dd);
+        vec2 q = vCityW.xz; float dd = length(fwidth(q)), near = (1.0 - smoothstep(6.0, 40.0, dd))${keep && ` * (1.0 - (${keep}))`};
         vec3 c = diffuseColor.rgb; float L = dot(c, vec3(0.3, 0.59, 0.11)), veg = smoothstep(0.0, 0.16, (c.g - 0.55 * c.r - 0.45 * c.b) / (L + 0.03));
         float a = ctN(q / 19.0), b = ctN(q / 5.3 + 7.0), g = ctN(q / 1.1 + 3.0), fine = 1.0 - smoothstep(0.3, 1.6, dd), lum = clamp(0.72 + 0.55 * sqrt(L), 0.75, 1.15);
         vec3 pave = mix(vec3(0.245, 0.235, 0.215), vec3(0.33, 0.315, 0.285), a) * (0.9 + 0.2 * b), grass = mix(vec3(0.105, 0.15, 0.052), vec3(0.165, 0.205, 0.08), a) * (0.88 + 0.24 * b);
@@ -457,7 +457,7 @@ export function cityShader(m) {
       }`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       normal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.75 * (1.0 - smoothstep(4.0, 9.0, vCityW.y))));`);
   };
-  m.customProgramCacheKey = () => (wasKey ? wasKey.call(m) : '') + '+city';
+  m.customProgramCacheKey = () => (wasKey ? wasKey.call(m) : '') + '+city' + (keep && 'k');
   return m;
 }
 // The shore between the tides (v1243, asked: "add more detail to the shoreline of the Fox Islands Thorofare"). The aerial photo

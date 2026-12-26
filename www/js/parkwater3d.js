@@ -131,7 +131,7 @@ export function makeParkWater({ scene, J, wx, wz, ground, sky, ripples, light, s
   let stale = true, on = null, drawn = null, age = 0; const at = new THREE.Matrix4();
   // what stands too far off to be mirrored, behind the trees and the nearer streets: whole districts, a million triangles each
   // (each thing measured once, a few a frame; the sky, the clouds and what has no size of its own stay)
-  const tooFar = scn => { const out = []; let k = 0; for (const o of scn.children) { if (!o.visible || o === sky || o === group || o.isLight || o.isSprite) continue; let b = boxes.get(o); if (!b) { if (++k > 6) continue; boxes.set(o, b = new THREE.Box3().setFromObject(o)); }
+  const tooFar = scn => { const out = [], t0 = performance.now(); let k = 0; for (const o of scn.children) { if (!o.visible || o === sky || o === group || o.isLight || o.isSprite) continue; let b = boxes.get(o); if (!b) { if (++k > 6 || performance.now() - t0 > 3) continue; boxes.set(o, b = new THREE.Box3().setFromObject(o)); }
     if (!b.isEmpty() && b.max.x - b.min.x < 40000 && b.distanceToPoint(on.mid) > AWAY) out.push(o); } return out; };
   return {
     credit: J.credit, waters: all, group, U, get mirroring() { return !!on; }, get mirrored() { return on?.name; },

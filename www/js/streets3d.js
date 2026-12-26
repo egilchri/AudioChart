@@ -434,7 +434,7 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null }
       const o = place([lo, la, ''], kind ? lifts : stairs, kind ? 2.0 : 2.2); if (!o) continue;
       o.inOk = inOk; o.flip = kind ? 0 : ((lo * 1e5 | 0) + (la * 1e5 | 0)) & 1;
     }
-    const away = o => ![...shelters, ...stands].some(b => Math.hypot(b.x - o.x, b.z - o.z) < 3.2) && ![...stairs, ...lifts].some(b => Math.hypot(b.x - o.x, b.z - o.z) < 3.6);
+    const near1 = [...shelters, ...stands], near2 = [...stairs, ...lifts], away = o => !near1.some(b => Math.hypot(b.x - o.x, b.z - o.z) < 3.2) && !near2.some(b => Math.hypot(b.x - o.x, b.z - o.z) < 3.6);
     for (const list of [lights, hydrants, meters, bins]) { const keep = list.filter(away); list.length = 0; list.push(...keep); }
   }
   // the street lights and hydrants (v1199): instanced, on the sidewalk; a light's arm out over her roadway
