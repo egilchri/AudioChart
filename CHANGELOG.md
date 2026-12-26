@@ -1,5 +1,22 @@
 # Changelog
 
+## v1366 — Manhattan: its own houses, streets and roofs, "mowing the lawn" (Ted's Birdseye only)
+
+- Asked: "Have New York and London mow the lawn too". The drone flown over 1,670 stops, up one street and back on the next, from the
+  Battery to Inwood; what looked wrong put right by kind, and flown again.
+- Each of 45,403 buildings knows which of its walls is on a street, a street of shops, a yard or against its neighbour (`w` in
+  `www/data/buildings/nyc-*.json`, from `design/nyc/house_walls.py`): brownstones with stoops, walk-ups with fire escapes, cornices,
+  shopfronts, blank walls where the next house touches, plain office blocks in masonry. Roofs have water tanks, stair sheds and
+  skylights (`www/js/nycwalls3d.js`). At night the shops, the walk-ups, the sloping glass and the Metropolitan Museum are lit.
+- The sidewalks are paved out to the building fronts (measured: `design/nyc/fit_streets.py`); parked cars, some of them yellow cabs;
+  red bus lanes (`www/js/nycstreets3d.js`). Beside Central Park the ground was a black smear of old photograph: paving and grass now.
+- Invented: the parked cars, which never move; which buildings have a stoop, a fire escape, a shop or a tank, from their size, height
+  and street. The bus lanes and shopping streets were chosen by name from memory, not from the city's lists.
+- 779 riverside buildings that stood in two districts' files, drawn one through the other, are in one (`design/nyc/one_copy.py`).
+  664 pieces of road belonging to Fort Lee, the Bronx and other neighbours are out of Manhattan's files.
+- Lighter: shapes are let go once the graphics card has them, pieces go to it one a frame, nearest first, and a district's streets are
+  laid when you come near (bay3d.js slim, arrive, showStreets).
+
 ## v1365 — New York: Midtown's towers in their real shapes, and the Metropolitan Museum's roofs (Ted's Birdseye only)
 
 - 624 buildings in Midtown, till now one plain block to each outline, are built from the pieces OpenStreetMap's mappers drew them
