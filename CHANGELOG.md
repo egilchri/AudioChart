@@ -10,14 +10,16 @@
   OpenStreetMap gives no colour.
 - The streets are fitted between their buildings, with paved footways, kerbs, double yellow lines, give-way lines and small front
   gardens (`www/js/ldnstreets3d.js`). Park roads have no pavement or parked cars.
-- 80,298 street trees from the boroughs' own lists (Greater London Authority), by kind and height, each at its place or moved out to the
-  kerb; the lists have almost none for Camden, Islington and Hackney. From OpenStreetMap, 809 zebra crossings with their beacons, 2,937
+- 76,914 street trees from the boroughs' own lists (Greater London Authority), by kind and height, each at its place or moved out to the
+  kerb; the lists have almost none for Camden, Islington and Hackney. From OpenStreetMap, 801 zebra crossings with their beacons, 2,906
   signal crossings, bus lanes on the side they run, and shopfronts where shops are mapped (`design/london/street_things.py`).
 - By eye, not surveyed: which house has which door, bay or roof, the garden walls, the red of the bus lanes, a shopfront between
   mapped shops on a main road, and the parked cars, which don't move.
 - Trafalgar Square's North Terrace reaches the National Gallery instead of bare ground. Nelson's Column has its steps, bronze reliefs
   and capital, and is floodlit at night with the lions. Cannon Street Railway Bridge has its plate girders and fluted columns.
-- To hold less in memory: colours and normals in a byte each, districts let go of sooner once far behind.
+- 1,225 stretches of road in Kew and Wandsworth, past the last houses we have, are no longer drawn; those edges wait for their buildings.
+- Lighter to draw (10.9 million triangles over the city, was 15.6): colours and normals in a byte each, streets left out of the river's
+  mirror, districts let go of sooner once behind. Pieces of a district left behind no longer hold up the next one's houses.
 
 ## v1365 — New York: Midtown's towers in their real shapes, and the Metropolitan Museum's roofs (Ted's Birdseye only)
 
