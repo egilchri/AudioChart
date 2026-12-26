@@ -563,7 +563,7 @@ function setBird(b) { bird = window.__bird = b; }
 function idleBird(b, dt) {
   if (!b.T && !b.patrol) { b.update(dt); return; }   // (a city with just the one: up and down the whole course)
   const F = b.F, a = b.T && Math.min(b.T.s0, b.T.s1), z = b.T && Math.max(b.T.s0, b.T.s1); F.speed = b.patrol?.cruise ?? 1;
-  if (b.patrol) b.patrol.step(); else if (F.s >= a && F.s <= z) b.range(a, z); else { b.range(b.C.lo, b.C.hi); if ((F.s < a) !== (F.dir > 0)) b.about(); }   // (left off her tour: back to it)
+  if (b.patrol) b.patrol.step(dt); else if (F.s >= a && F.s <= z) b.range(a, z); else { b.range(b.C.lo, b.C.hi); if ((F.s < a) !== (F.dir > 0)) b.about(); }   // (left off her tour: back to it)
   let y = b.y0; for (const o of birds) { if (o === b || !(birdOn() && o === bird) && birds.indexOf(o) > birds.indexOf(b)) continue; if (Math.hypot(o.F.x - F.x, o.F.z - F.z) < 900) y = Math.max(y, o.F.y + 45 - b.base); }
   F.want += clamp(y - F.want, -8 * dt, 20 * dt); b.update(dt);
 }
@@ -571,7 +571,7 @@ function idleBird(b, dt) {
 function rideBird(b, seat) {
   if (birdOn() && b === bird) { seatBird(seat); return true; }
   if (!window.__meDot?.boardBird(seat, b)) return false;
-  if (b.patrol) { b.patrol.t = performance.now(); b.patrol.said = null; birdTour = { name: 'Quality Patrol', joined: true, dir: 1, s1: Infinity }; if (!birdSay) birdVoice(); ground.sync?.(); return true; }   // (v1369: round and round, no end to it)
+  if (b.patrol) { b.patrol.said = null; birdTour = { name: 'Quality Patrol', joined: true, dir: 1, s1: Infinity }; if (!birdSay) birdVoice(); ground.sync?.(); return true; }   // (v1369: round and round, no end to it)
   if (!b.T) return true;   // (no tour: she goes where she was going)
   for (const q of b.C.sights) q.seen = -1e9; bird.F.speed = b.T.speed; if (Math.abs(tourEnd(b) - b.F.s) < 400) b.about();
   birdTour = { ...b.T, joined: true, dir: b.F.dir, s1: tourEnd(b) }; if (birdSay) birdSay(`${b.T.name}.`); else birdVoice(); ground.sync?.(); return true;
@@ -605,10 +605,11 @@ function stepBird(dt) {
 // (v1369) with the Quality Patrol: your head turned to the place she's circling, till you drag; what it is and what was improved, on the
 // bar all the while and said once
 function patrolView(dt) {
-  if (!birdOn()) { bird.sight = null; return; } const F = bird.F, P = bird.patrol, was = P.stop, q = P.step(), H = eye.heli, k = Math.min(1, dt * 1.5);
+  if (!birdOn()) { bird.sight = null; return; } const F = bird.F, P = bird.patrol, was = P.stop, q = P.step(dt), H = eye.heli, k = Math.min(1, dt * 1.5);
   if (was && !q) bird.front = !P.free;
   if (q !== (bird.sight?.q || null)) { bird.sight = q && { q, t: performance.now(), text: P.text(q) }; ground?.sync?.(); }
   if (q && P.said !== q && birdSay) { P.said = q; birdSay(P.voice(q)); }
+  if (walkKeys.has('ArrowUp') && !F.hold) P.skip();
   if (ground?.drag) P.free = true; if (F.hold || P.free) return;
   const d = q && Math.hypot(q.x - F.x, q.z - F.z), to = q && Math.atan2(q.y + 6 - F.y, d) / DEG;
   if (q) eye.az = (eye.az + turnTo(eye.az, bearingTo(q)) * k + 360) % 360;
@@ -5545,7 +5546,7 @@ const meDot = (() => {
     for (const c of ['.hhold', '.hlook', '.hview', '.htalk', '.htours']) gbar.querySelector(c).hidden = !birdOn();
     if (birdOn()) {   // (v1345)
       const F = bird.F, nb = nextUp(F), S = eye.heli.seat, q = c => gbar.querySelector(c); for (const c of ['.gmode', '.walkto', '.inside', '.stop', '.flyout', '.river', '.door']) q(c).hidden = true; q('.gfly').hidden = false; droneMesh.visible = false;
-      q('#groundtxt').textContent = birdTour ? birdTour.name : bird.T ? `${bird.col} helicopter` : 'Birdseye helicopter'; q('#gheight').textContent = `${Math.round((F.y - bird.base) * 3.281 / 5) * 5} ft up`; q('#gspeed').textContent = F.hold ? 'Hovering' : `${mph(F.pace ?? HSPD[F.speed])} mph`;
+      q('#groundtxt').textContent = birdTour ? birdTour.name : bird.T ? `${bird.col} helicopter` : 'Birdseye helicopter'; q('#gheight').textContent = `${Math.round((F.y - bird.base) * 3.281 / 5) * 5} ft up`; q('#gspeed').textContent = F.hold || F.wait ? 'Hovering' : `${mph(F.pace ?? HSPD[F.speed])} mph`;
       const L = F.hold && nextLook(); q('.hhold').textContent = F.hold ? '▶ Fly on' : '✋ Hover'; q('.hhold').title = F.hold ? 'Carry on along the way (space bar)' : 'Stop here and look round (space bar)'; q('.hlook').hidden = !L; if (L) q('.hlook').textContent = `👁 Look at ${L.name.replace('H M S', 'HMS')}`;
       q('.hview').textContent = S ? '👁 From outside' : '💺 Passenger seat'; q('.hview').title = S ? 'Fly alongside her' : 'Sit beside the pilot'; q('.htalk').hidden = !birdTour; q('.htalk').textContent = birdTalk ? '🔊' : '🔇'; q('.htalk').title = birdTalk ? 'Stop naming the sights aloud' : 'Name the sights aloud';
       q('#ghelp').textContent = F.hold ? `${bird.looked?.length ? `${inPrint(bird.looked.at(-1).name).replace(/^the /, 'The ')} · ` : ''}drag to look round · W and S height · ↑↓ edge along · ←→ ${bird.C.open ? 'left and right' : 'nearer a bank'}` : bird.sight ? bird.sight.text : bird.done && bird.done > performance.now() - 8000 ? 'The end of the tour: she carries on ' + (bird.C.land ? 'over the city' : bird.C.open ? 'along the shore' : 'along the river') : `${nb ? `Next: ${nb[2]} · ` : ''}drag to look round · W and S height · ←→ ${bird.C.open ? 'left and right' : 'nearer a bank'}${birdTour ? '' : ' · ↓ turn about'}`; return;

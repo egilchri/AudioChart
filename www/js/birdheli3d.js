@@ -156,10 +156,11 @@ export function makeBirdHeli({ scene, course, at, turn, isWater, start = 0, lo =
     // k: { fast, right, up, edge } held keys (edge: hovering, forward or back a little at a time); info: what the panel says of where she is
     update(dt, k = {}, info = null) {
       t += dt; const top = (F.pace ?? HELI_SPEEDS[F.speed]) * (k.fast ? 1.6 : 1);   // (F.pace: v1369, the Quality Patrol's, slower round a place)
+      const still = F.hold || F.wait;   // (F.wait: v1369, the Quality Patrol stopped to look)
       if (!F.hold && !course.loop && (F.s <= lo + 1 && F.dir < 0 || F.s >= hi - 1 && F.dir > 0)) H.about();
       // she turns no faster than she'd bank for, and slows to turn about
-      const off = turn(F.az, F.hold && F.face != null ? F.face : aim()), tw = clamp(off * 1.1, -26, 26); F.w += (tw - F.w) * Math.min(1, dt * 2.2); F.az = (F.az + F.w * dt + 360) % 360;
-      const v0 = F.v; if (F.hold) F.v += clamp((F.dir * 6 * (k.edge || 0) - F.v) * Math.min(1, dt * 2), -9 * dt, 9 * dt); else F.v += (F.dir * top * Math.max(0, Math.cos(off * DEG)) - F.v) * Math.min(1, dt * 0.7); F.s = course.loop ? on(F.s + F.v * dt) : clamp(F.s + F.v * dt, lo, hi);
+      const off = turn(F.az, still && F.face != null ? F.face : aim()), tw = clamp(off * 1.1, -26, 26); F.w += (tw - F.w) * Math.min(1, dt * 2.2); F.az = (F.az + F.w * dt + 360) % 360;
+      const v0 = F.v; if (still) F.v += clamp((F.dir * 6 * (F.hold && k.edge || 0) - F.v) * Math.min(1, dt * 2), -9 * dt, 9 * dt); else F.v += (F.dir * top * Math.max(0, Math.cos(off * DEG)) - F.v) * Math.min(1, dt * 0.7); F.s = course.loop ? on(F.s + F.v * dt) : clamp(F.s + F.v * dt, lo, hi);
       const v = Math.abs(F.v), acc = (v - Math.abs(v0)) / Math.max(dt, 0.001), e = Math.min(1, dt * 2.5);
       F.roll += (clamp(Math.atan(v * F.w * DEG / 9.81), -19 * DEG, 19 * DEG) - F.roll) * e; F.pitch += (-(1 + v / 67 * 4 + clamp(acc, -4, 4) * 1.2) * DEG - F.pitch) * e;
       if (k.right) { const most = course.side || 1e6, w = clamp(F.side + k.right * clamp(v * 0.5, 8, 22) * dt, -most, most); if (Math.abs(w) < Math.abs(F.side) || isWater(F.cx + F.rx * (w + Math.sign(w) * 25), F.cz + F.rz * (w + Math.sign(w) * 25))) F.side = w; }
