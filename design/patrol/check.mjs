@@ -31,7 +31,7 @@ if (A.fly) {
 }
 if (!A.fly || A.shots) {
   const n = await ev(`${P}.patrol.places.length`), L = typeof A.only === 'string' ? A.only.split(',').map(Number) : [...Array(n).keys()];
-  await ev(`document.getElementById('toursbtn').click()`); await ev(`[...document.querySelectorAll('#insidemenu .tour')].find(d=>d.textContent.includes('Quality Patrol')).querySelectorAll('button')[${A.seat ? 0 : 1}].click()`); await sleep(1500);
+  await ev(`document.getElementById('toursbtn').click()`); await ev(`[...document.querySelectorAll('#insidemenu .tour')].find(d=>d.textContent.includes('Quality Patrol')).querySelectorAll('button')[${A.seat ? 0 : 1}].click()`); await sleep(+(A.first || 12) * 1000);   // (the ground's photos and the loading list out of the way)
   for (const i of L) { await ev(`(()=>{const b=${P},q=b.patrol.places[${i}];b.patrol.waited=0;b.go((q.wait?q.mid-60:q.s0+(q.s1-q.s0)*${A.part || 0.3})%b.C.len,1,b.y0,3)})()`); await sleep(+(A.wait || 14) * 1000); if (A.close) await ev(`(()=>{const e=__meDot.eye;e.heli.far=15;__bird.farTo=null})()`), await sleep(300); await snap(`${A.seat ? 'seat' : 'out'}${i}${A.tag || ''}`); console.log(i, await ev(`document.querySelector('#groundtxt').textContent+' | '+document.querySelector('#gheight').textContent+' | '+document.querySelector('#gspeed').textContent+' | '+document.querySelector('#ghelp').textContent+' | '+(window.__fps||'')`)); }
 }
 console.log('errors', [...errs]); stop(errs.size && [...errs].some(e => /TOO CLOSE|UNCAUGHT/.test(e)) ? 1 : 0);

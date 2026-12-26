@@ -612,7 +612,7 @@ function patrolView(dt) {
   if (walkKeys.has('ArrowUp') && !F.hold) P.skip();
   if (ground?.drag) P.free = true; if (F.hold || P.free) return;
   const d = q && Math.hypot(q.x - F.x, q.z - F.z), to = q && Math.atan2(q.y + 6 - F.y, d) / DEG;
-  if (q) eye.az = (eye.az + turnTo(eye.az, bearingTo(q)) * k + 360) % 360;
+  if (q) eye.az = (eye.az + turnTo(eye.az, bearingTo(q) + (q.wait && !H.seat ? 15 : 0)) * k + 360) % 360;   // (hovering, seen from outside: the place beside her, not hidden behind her)
   eye.pitch += ((q ? H.seat ? clamp(to + 6, -34, 0) : clamp(to + 11, -40, -4) : H.seat ? -8 : -12) - eye.pitch) * k;   // (from outside, the place just under her, not behind her)
 }
 function birdBack(dt) { if (!birdOn() || bird.farTo == null) return; const H = eye.heli; H.far += (bird.farTo - H.far) * Math.min(1, dt * 1.5); if (Math.abs(bird.farTo - H.far) < 0.3) bird.farTo = null; }
