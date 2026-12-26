@@ -1,14 +1,14 @@
 {
 "name": "London",
 "places": [
-{"name": "Trafalgar Square", "at": [-0.1281, 51.508], "what": "Nelson's Column with its steps and bronze reliefs, and paving up to the National Gallery", "v": 1368, "linger": 20, "up": 80, "from": 190, "dist": 170},
-{"name": "Cannon Street Railway Bridge", "at": [-0.0919, 51.5081], "what": "its plate girders and fluted columns", "v": 1368, "linger": 20, "up": 65, "from": 250, "dist": 200},
-{"name": "The Tower of London", "at": [-0.0761, 51.5081], "what": "the White Tower and the castle walls round it, built in place of plain blocks", "v": 1333, "linger": 20, "up": 75, "from": 195, "dist": 230},
-{"name": "The London Eye", "at": [-0.1196, 51.5033], "what": "the great wheel, turning, with its capsules", "v": 1339, "linger": 20, "up": 90, "from": 290, "dist": 240},
-{"name": "The streets of Fulham", "at": [-0.1941, 51.4788], "what": "terraces with front doors, bay windows, chimneys and small front gardens", "v": 1368, "linger": 45, "up": 70, "say": "The streets of Fullum"},
-{"name": "Queen's Gate", "at": [-0.1785, 51.4927], "what": "tall white terraces with their front doors, and parked cars", "v": 1368, "linger": 45, "up": 75},
-{"name": "The Albert Memorial", "at": [-0.1777, 51.5025], "what": "the gilded Prince under his canopy and spire", "v": 1361, "linger": 20, "up": 80, "from": 165, "dist": 130},
-{"name": "Wellington Arch", "at": [-0.1508, 51.5025], "what": "the arch, with its bronze horses on top", "v": 1361, "linger": 40, "up": 70}
+{"name": "Trafalgar Square", "at": [-0.1281, 51.508], "what": "Nelson's Column with its steps and bronze reliefs, and paving up to the National Gallery", "v": 1368, "linger": 12, "up": 80, "from": 190, "dist": 170},
+{"name": "Cannon Street Railway Bridge", "at": [-0.0919, 51.5081], "what": "its plate girders and fluted columns", "v": 1368, "linger": 20, "up": 65, "from": 250, "dist": 200, "hold": true},
+{"name": "The Tower of London", "at": [-0.0761, 51.5081], "what": "the White Tower and the castle walls round it, built in place of plain blocks", "v": 1333, "linger": 20, "up": 75, "from": 195, "dist": 230, "hold": true},
+{"name": "The London Eye", "at": [-0.1196, 51.5033], "what": "the great wheel, turning, with its capsules", "v": 1339, "linger": 12, "up": 90, "from": 290, "dist": 240},
+{"name": "The streets of Fulham", "at": [-0.1941, 51.4788], "what": "terraces with front doors, bay windows, chimneys and small front gardens", "v": 1368, "linger": 45, "up": 70, "say": "The streets of Fullum", "hold": true},
+{"name": "Queen's Gate", "at": [-0.1785, 51.4927], "what": "tall white terraces with their front doors, and parked cars", "v": 1368, "linger": 25, "up": 75},
+{"name": "The Albert Memorial", "at": [-0.1777, 51.5025], "what": "the gilded Prince under his canopy and spire", "v": 1361, "linger": 12, "up": 80, "from": 165, "dist": 130},
+{"name": "Wellington Arch", "at": [-0.1508, 51.5025], "what": "the arch, with its bronze horses on top", "v": 1361, "linger": 25, "up": 70}
 ],
 "tall": [["Nelson's Column", -0.12793, 51.50776, 61], ["The Albert Memorial", -0.1777, 51.5024, 78], ["Wellington Arch", -0.1508, 51.5025, 48], ["The London Eye", -0.1196, 51.5033, 142], ["Tower Bridge", -0.075, 51.506, 66], ["Tower Bridge", -0.0757, 51.505, 66], ["The Tower of London", -0.0761, 51.5081, 50]]
 }
