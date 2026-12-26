@@ -251,6 +251,11 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null, 
       pts.push({ x, z, s, n: N[i] });
     }
     if (pts.length < 2) return;
+    // (New York, `cells`) a wide one laid in narrower widths where the ground across it isn't flat, and in shorter lengths
+    const wide = Math.abs(o1 - o0);
+    if (cells && up1 === up && wide > 3.5 && pts.some(p => { const y = o => yAt(p.x + p.n.nx * o, p.z + p.n.nz * o, 0), a = y(o0), b = y(o1); return [0.25, 0.5, 0.75].some(f => y(o0 + (o1 - o0) * f) - a - (b - a) * f > 0.12); })) {
+      const n = Math.ceil(wide / 3.2); for (let k = 0; k < n; k++) strip(buf, Q, N, o0 + (o1 - o0) * k / n, o0 + (o1 - o0) * (k + 1) / n, s0, s1, up, colour); return;
+    }
     for (const p of pts) for (const [o, u] of [[o0, up], [o1, up1]]) {
       const x = p.x + p.n.nx * o, z = p.z + p.n.nz * o;
       pos.push(x, yAt(x, z, u), z);

@@ -1479,6 +1479,11 @@ async function townStreets(t, T) {
   if (!t.group || t.state !== 'ready') return;
   const hAt = (lon, lat) => { const c = (lon - dem.west) / dem.dx - 0.5, r = (dem.north - lat) / dem.dy - 0.5; if (c < 0 || r < 0 || c >= dem.w - 1 || r >= dem.h - 1) return heightAt(lon, lat);
     const ci = Math.floor(c), ri = Math.floor(r), fc = c - ci, fr = r - ri, i = ri * dem.w + ci, E = dem.elev;
+    if (REG.cityWalls) {   // (New York: on the ground's own triangles (gridMesh's), and a little over it where it bends sharply between them: it came up through the roads on the Palisades' slopes and beside the expressways' cuttings)
+      const W = dem.w, bend = k => k < W || k >= E.length - W ? 0 : Math.max(0, 2 * E[k] - E[k - 1] - E[k + 1], 2 * E[k] - E[k - W] - E[k + W], 2 * E[k] - E[k - W + 1] - E[k + W - 1]);
+      const y = fc + fr <= 1 ? E[i] + (E[i + 1] - E[i]) * fc + (E[i + W] - E[i]) * fr : E[i + W + 1] + (E[i + W] - E[i + W + 1]) * (1 - fc) + (E[i + 1] - E[i + W + 1]) * (1 - fr);
+      return y + Math.min(1.2, 0.14 * ((bend(i) * (1 - fc) + bend(i + 1) * fc) * (1 - fr) + (bend(i + W) * (1 - fc) + bend(i + W + 1) * fc) * fr));
+    }
     return (E[i] * (1 - fc) + E[i + 1] * fc) * (1 - fr) + (E[i + dem.w] * (1 - fc) + E[i + dem.w + 1] * fc) * fr; };
   // (v1200) the region's bus shelters and newsstands (NYC Open Data; design/streets/build_furniture.py), the area's own
   furnP ??= getJSON(`./data/streets/furniture-${RID}.json`).catch(() => null);
