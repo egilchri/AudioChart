@@ -1046,6 +1046,7 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
     if (LDN || b.tw || glassy) { const H = Math.max(b.e, 2.5); bay = b.cw ? 3 : 2.8; storey = H / Math.max(1, Math.round(H / (b.cw ? 3.9 : 3.2))); }   // (whole floors to its eave)
     curHouse = b.bp || b.nw ? 7 : b.sh === 2 ? 6 : b.sh === 3 ? 5.25 : b.sh ? 5 : b.cb ? 4 : b.gr ? 3 : b.bk ? 2 : !b.cw && !b.lm && Math.abs(A) / 2 < 260 && b.e < 9 ? 1 : 0;
     if ((LDN || b.tw || glassy) && !b.nw) curHouse = b.cw ? 9 : 8;   // (v1318: wallMat's London walls; b.tw, v1352: New York's towers, design/nyc/tower_walls.py)
+    if (NY && curHouse === 8 && !b.lm) curHouse = 300 + Math.max(1, Math.min(99, Math.round(b.e / storey)));   // (New York's mapped tower pieces: the same masonry and windows as their neighbours)
     if (b.bp) { bay = BAY_M * 1.25; storey = STOREY_M * 1.2; }   // (v1297, b.bp: plain brick, its own colour, no windows of the texture's: a landmark draws the real ones, Bernard's 1922 library)
     if (b.bk) {   // (v1256) brick, red-brown, a little different block to block; taller floors, wider bays
       const h = Math.abs(Math.sin(P[0][0] * 7.13 + P[0][1] * 3.71) * 43758.5453) % 1;
