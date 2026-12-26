@@ -16,6 +16,8 @@
   664 pieces of road belonging to Fort Lee, the Bronx and other neighbours are out of Manhattan's files.
 - Lighter: shapes are let go once the graphics card has them, pieces go to it one a frame, nearest first, and a district's streets are
   laid when you come near (bay3d.js slim, arrive, showStreets).
+- The Manhattan helicopter flies at about 50 frames a second on the Mac it was tried on, 25 before: street lights, hydrants and meters
+  are drawn only near by, the streets aren't drawn in the harbor's reflection, and that's renewed every other frame.
 
 ## v1365 — New York: Midtown's towers in their real shapes, and the Metropolitan Museum's roofs (Ted's Birdseye only)
 

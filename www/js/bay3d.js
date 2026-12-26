@@ -1493,7 +1493,7 @@ async function townStreets(t, T) {
       return C; })(), () => 1.5e4, () => !!t.group);
     if (C) { t.sfCells = true; roadCells.push(C); treesDirty = true; } if (!t.group || t.state !== 'ready') return;
   }
-  const group = t.group, made = await sliced(makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn }), () => 1e4 + Math.hypot(t.x - view.x, t.z - view.z), () => t.group === group);   // (after the buildings)
+  const group = t.group, made = await sliced(makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn, cells: !!REG.cityWalls }), () => 1e4 + Math.hypot(t.x - view.x, t.z - view.z), () => t.group === group);   // (after the buildings)
   if (made && t.group === group) await warm(made.group);
   if (!made) return; if (t.group !== group) { disposeGroup(made.group); return; }
   t.streets = slim(made.group); t.streetsUp = 0; t.group.add(t.streets); showStreets(t);
@@ -1947,9 +1947,11 @@ const water = new Water(new THREE.PlaneGeometry(400000, 400000), {
 water.rotation.x = -Math.PI / 2; water.material.uniforms.size.value = 6;
 water.material.fragmentShader = water.material.fragmentShader.replace('float rf0 = 0.3;', 'float rf0 = 0.06;').replace('reflectionSample * 0.9 +', 'reflectionSample * 0.84 +');   // (v1168: a little more of the sky on it, 0.04 and 0.78 before)
 water.material.needsUpdate = true;
-if (REGION3D === 'sf-bay') {   // (v1364) San Francisco's streets, their trees and parked cars aren't drawn in the sea's mirror: none of them stands where it'd show, and it was half the drawing
+if (REGION3D === 'sf-bay' || REGION3D === 'new-york-harbor') {   // (v1364; New York's too, v1366) San Francisco's streets, their trees and parked cars aren't drawn in the sea's mirror: none of them stands where it'd show, and it was half the drawing
   const mirror = water.onBeforeRender;
-  water.onBeforeRender = (...a) => { const off = townList.filter(t => t.streets?.visible); for (const t of off) t.streets.visible = false; mirror(...a); for (const t of off) t.streets.visible = true; };
+  const half = REGION3D === 'new-york-harbor', at = new THREE.Vector3(1e9, 0, 0), look = new THREE.Quaternion(); let skip = false;   // (New York: a new mirror every other frame as she flies, as the Park's lake has; at once if the view jumps)
+  water.onBeforeRender = (...a) => { if (half) { skip = !skip; if (skip && camera.position.distanceTo(at) < 30 && camera.quaternion.angleTo(look) < 0.03) return; skip = false; at.copy(camera.position); look.copy(camera.quaternion); }
+    const off = townList.filter(t => t.streets?.visible); for (const t of off) t.streets.visible = false; mirror(...a); for (const t of off) t.streets.visible = true; };
 }
 scene.add(water);
 // wakes in the water itself (v959, requested: "give Bird's-eye boats the same wake" as the helm view's,

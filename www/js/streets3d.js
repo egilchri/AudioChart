@@ -210,7 +210,7 @@ function sides(Q) {
 
 // → { group } (y up, the ground's own frame); data: the area's streets; hAt(lon, lat): the ground's height
 export const makeStreets = o => now(makeStreetsJob(o));   // (makeStreetsJob: the same as a job for slice.js's sliced())
-export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null }) {
+export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null, cells = false }) {
   // (v1263) a Maine village's streets (data.style 'village', build_streets.py STYLE=village): sidewalks only where the data
   // gives them (r.sw: b both, l left, r right), and none of the city's meters or litter baskets; a through road (Route 1,
   // tagged trunk) is a street with its double yellow, not an expressway; a side street has no centre line
@@ -456,7 +456,7 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null }
     const F = furniture(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), Y = new THREE.Vector3(0, 1, 0);
     for (const [list, geo] of [[lights, F.light], [hydrants, SF ? F.hydrantW : F.hydrant], [meters, F.meter], [bins, F.bin]]) {
       if (!list.length) continue;
-      if (SF) {   // (v1364) in cells, drawn only within 700 m: a whole city's were a million triangles too small to see
+      if (SF || cells) {   // (v1364; cells: New York too) in cells, drawn only within 700 m: a whole city's were a million triangles too small to see
         const G = new Map(); for (const o of list) { const k = `${Math.floor(o.x / 320)},${Math.floor(o.z / 320)}`; (G.get(k) || G.set(k, []).get(k)).push(o); }
         for (const c of G.values()) {
           const x = c.reduce((a, o) => a + o.x, 0) / c.length, z = c.reduce((a, o) => a + o.z, 0) / c.length, y = yAt(x, z, 0), im = new THREE.InstancedMesh(geo, F.mat, c.length), lod = new THREE.LOD();
