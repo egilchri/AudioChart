@@ -8,7 +8,7 @@ the streets are streets, so where they stand is land.
   python3 design/nyc/dry_banks.py WETDIR [--write]
 WETDIR: design/pending/nyc-mow/scripts/wet.mjs's reading of the ground, as the app has it, tile by tile
 (0 water in the survey, 1 dry there but made water by the chart, 2 dry).
-Writes www/data/dry/new-york-harbor.json: {pads: rings raised to 1.2 m, keep: rings the chart may not make water}."""
+Writes www/data/dry/new-york-harbor.json: {pads: rings raised to 2 m, about their lidar ground, keep: rings the chart may not make water}."""
 import json, glob, sys, os, math
 import numpy as np
 from shapely.geometry import Polygon, LineString, box
@@ -41,7 +41,8 @@ for n in sorted(names):
         if g.is_empty: continue
         # a shed out on a pier: water in the survey under nearly all of it, with no dry ground beside it
         x, y = g.centroid.coords[0]; ring = [at(*back((x + r * math.cos(a), y + r * math.sin(a)))) for r in (30, 55) for a in np.arange(0, 6.28, 0.52)]
-        if s.count(0) > 0.7 * len(s) and ring.count(0) > 0.5 * len(ring): pier += 1; continue
+        creek = -73.955 < P[0][0] < -73.915 and 40.71 < P[0][1] < 40.745   # (along Newtown Creek the survey's water is far too wide: the treatment works' blocks are ashore, at 2 m and more)
+        if not (creek and b.get('g', 0) > 1.8) and s.count(0) > 0.7 * len(s) and ring.count(0) > 0.5 * len(ring): pier += 1; continue
         nb += 1; pads.append(g.buffer(6, join_style=2)); near.append(g.buffer(35))
     f = W + 'streets/' + n
     if os.path.exists(f):

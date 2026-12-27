@@ -11,7 +11,7 @@ export async function task(m) {
     if (dry && !lands.has(dry)) lands.set(dry, fetch(dry).then(r => r.ok ? r.json() : null).catch(() => null));
     if (!lands.has(url)) lands.set(url, fetch(url).then(r => r.ok ? r.json() : null).catch(() => null));
     const fc = await lands.get(url); if (fc?.features?.length) { const D = dry && await lands.get(dry), keep = D && fillRings(m.g, D.keep), pads = D && fillRings(m.g, D.pads);
-      water(m.g, fc, box, keep); if (pits) dryPits(m.g, pits); if (pads) for (let i = 0; i < m.g.elev.length; i++) if (pads[i * 4 + 3] > 127 && m.g.elev[i] < 1.2) m.g.elev[i] = 1.2; }
+      water(m.g, fc, box, keep); if (pits) dryPits(m.g, pits); if (pads) for (let i = 0; i < m.g.elev.length; i++) if (pads[i * 4 + 3] > 127 && m.g.elev[i] < 2) m.g.elev[i] = 2; }
     return { elev: m.g.elev };
   }
   // { blob or img, lift, grid, box, strict, strips } → { mask: where its trees are on the grid; W, H, strips: the photo itself }
