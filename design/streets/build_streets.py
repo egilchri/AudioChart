@@ -13,7 +13,7 @@
 import re, json, math, os, sys, time, urllib.parse, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 IDX = json.load(open(os.path.join(HERE, '..', '..', 'www', 'data', 'buildings', 'index.json')))
-UA = {'User-Agent': 'AudioChart streets build (github.com/egilchri/AudioChart)'}
+UA = {'User-Agent': 'streets-build/1.0'}
 ROADS = 'motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|busway|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|service'
 # a class's lanes when OSM doesn't say, and whether it has parking along both kerbs (a city street's)
 DEF = {'motorway': (3, 0), 'trunk': (3, 0), 'primary': (4, 1), 'secondary': (3, 1), 'tertiary': (2, 1), 'unclassified': (2, 1),
@@ -78,6 +78,14 @@ for tid in sys.argv[1:]:
         if not (4 <= w <= 40): w = lanes * 3.2 + (4.6 if park else 0.8) + (0 if oneway or lanes < 2 else 0.4)
         if hw == 'service': w = min(w, 5.5)
         return w, lanes, oneway
+    # a big bridge mapped in short pieces (Memorial Bridge, Portsmouth) isn't a village's short one: pieces touching are measured together
+    br = [e for e in ways if e['tags'].get('bridge') not in (None, 'no')]; group = {id(e): {id(e)} for e in br}
+    for a in br:
+        for b in br:
+            if a is not b and {a['nodes'][0], a['nodes'][-1]} & {b['nodes'][0], b['nodes'][-1]} and group[id(a)] is not group[id(b)]:
+                g = group[id(a)] | group[id(b)]
+                for m in g: group[m] = g
+    LONG = {id(e): seglen(e['geometry']) for e in br}; spanOf = lambda e: sum(LONG[m] for m in group[id(e)])
     at = {}   # node -> {street key: its width}
     for e in ways:
         if e['tags']['highway'] == 'service': continue
@@ -101,7 +109,7 @@ for tid in sys.argv[1:]:
         bridge = g.get('bridge') not in (None, 'no')
         # (v1269) a village's short road bridge (a river crossing, 150 m at most) is kept, marked b: streets3d.js lays it
         # level from bank to bank, not down into the gorge (before, the road stopped at the bank: Pascal Avenue, Rockport)
-        if bridge and not (VILLAGE and hw != 'service' and seglen(tg) <= 150): continue
+        if bridge and not (VILLAGE and hw != 'service' and spanOf(e) <= 150): continue
         if not bridge and g.get('layer', '0') not in ('0', '') and not g.get('layer', '0').startswith('-0'): continue
         if ADD_BRIDGES and not bridge: continue
         if hw == 'service' and (g.get('service') in ('parking_aisle', 'driveway', 'drive-through') or g.get('access') == 'private'): continue
@@ -125,6 +133,7 @@ for tid in sys.argv[1:]:
             minor = re.search(r'\b(Lane|Place|Court|Way|Terrace|Wharf|Slip|Crossing|Plaza|Meadows|Field|Square)$', g.get('name', '')) or hw == 'unclassified'
             if not code and sw != 'no' and downtown(e) and not minor: code = 'b'   # (the downtown's streets, not its lanes and wharf roads)
             if code: rec['sw'] = code
+            if code and os.environ.get('WALK'): rec['k'] = 2.8 if downtown(e) and hw not in ('residential', 'unclassified') else 1.8   # (WALK=1: its sidewalks' width, m, not a city's 4.2)
             if bridge and ADD_BRIDGES: rec.pop('sw', None); rec.update(swOf(rec))
         if UK and hw not in ('service', 'motorway') and g.get('sidewalk') not in ('no', 'none'): rec['sw'] = {'left': 'l', 'right': 'r'}.get(g.get('sidewalk'), 'b')
         out.append(rec)

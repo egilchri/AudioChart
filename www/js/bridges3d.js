@@ -60,10 +60,10 @@ export async function makeBridges(rid, heightAt, eye) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     const deck = new THREE.Mesh(g, mat(B.color)); deck.material.side = THREE.DoubleSide; group.add(deck);
-    if (rid === 'london' && !/rail|Millennium/i.test(B.name)) {   // (v1318) its roadway: asphalt between its pavements, not the bridge's own paint
+    if (B.road || (rid === 'london' && !/rail|Millennium/i.test(B.name))) {   // (B.road: Portsmouth's Memorial Bridge, design/bridges/memorial_bridge.py)   // (v1318) its roadway: asphalt between its pavements, not the bridge's own paint
       const rp = [], ri = [], add = (o0, o1, up) => { const b0 = rp.length / 3; P.forEach((p, i) => { rp.push(p.x + p.nx * o0, p.h + up, p.z + p.nz * o0, p.x + p.nx * o1, p.h + up, p.z + p.nz * o1); if (i) { const o = b0 + (i - 1) * 2; ri.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); } }); };
-      const lay = c => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); q.setIndex(ri); q.computeVertexNormals(); const m = new THREE.Mesh(q, mat(c)); m.material.side = THREE.DoubleSide; group.add(m); rp.length = ri.length = 0; };
-      const kerb = w2 - Math.min(4, B.w * 0.16); add(-kerb, kerb, 0.12); lay(0x4b4d50); add(-w2 + 0.3, -kerb, 0.2); add(kerb, w2 - 0.3, 0.2); lay(0xa8a59d);
+      const lay = c => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); q.setIndex(ri); q.computeVertexNormals(); const m = new THREE.Mesh(q, B.road ? new THREE.MeshLambertMaterial({ color: c }) : mat(c)); m.material.side = THREE.DoubleSide; group.add(m); rp.length = ri.length = 0; };
+      const kerb = B.road === 2 ? w2 : w2 - Math.min(4, B.w * 0.16); add(-kerb, kerb, 0.12); lay(B.road ? 0x4e5155 : 0x4b4d50); if (B.road !== 2) { add(-w2 + 0.3, -kerb, 0.2); add(kerb, w2 - 0.3, 0.2); lay(0xa8a59d); }
     }
     if (!B.minor && !/rail/i.test(B.name)) roads.push([P, B]);
     if (/rail/i.test(B.name)) railDecks.push(P.map(p => ({ x: p.x, z: p.z, h: p.h })));
@@ -163,6 +163,11 @@ export async function makeBridges(rid, heightAt, eye) {
           seg.push(...(odd ? [x, b0, z, x1, b1 - lo, z1] : [x, b0 - lo, z, x1, b1, z1]));
         }
       }
+    }
+    if (B.road && seg.length) {   // its trusses in steel, not lines: you can fly along them
+      const im = new THREE.InstancedMesh(box, mat(B.color), seg.length / 6), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1), M = new THREE.Matrix4();
+      for (let i = 0; i < seg.length; i += 6) { a.fromArray(seg, i); b.fromArray(seg, i + 3); d.subVectors(b, a); const L = d.length() || 0.01; q.setFromUnitVectors(Z, d.divideScalar(L)); im.setMatrixAt(i / 6, M.compose(a.add(b).multiplyScalar(0.5), q, new THREE.Vector3(0.4, 0.4, L + 0.3))); }
+      im.frustumCulled = false; group.add(im); seg.length = 0;
     }
     // stays (v1139, a cable-stayed bridge's): straight from the tower's shaft to the deck
     for (const [lo0, la0, h0, lo1, la1, h1] of B.stays || []) seg.push(wx(lo0), h0, wz(la0), wx(lo1), h1, wz(la1));

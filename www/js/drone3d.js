@@ -1,0 +1,77 @@
+// The Quality Patrol's drone, for a small city (Portsmouth's first): it flies low and slow along improved streets, and says what was
+// improved. White, with the patrol helicopters' orange chequers (patrol3d.js), the compass logo large on top and on both sides,
+// "Quality Patrol" along its arms; floodlit at night. Its round is data/drone/<region>.json (design/drone/build_drone.py), for a region that
+// says `drone: true` (regions3d.js): no helicopter tours needed. To bay3d.js it's one more of its birds: the same F, C, patrol and seat.
+import * as THREE from 'three';
+const DEG = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), SPEEDS = [0.6, 1, 1.6, 2.4, 3.2];   // (times its easy pace)
+
+function makeModel() {
+  const g = new THREE.Group(), lit = [], tex = new Map();
+  const mat = (color, map = null, extra = {}) => { const m = new THREE.MeshLambertMaterial({ color, map, emissive: map ? 0xffffff : color, emissiveMap: map, emissiveIntensity: 0, ...extra }); lit.push(m); return m; };
+  const paint = (key, w, h, draw) => { if (tex.has(key)) return tex.get(key); const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; tex.set(key, t); return t; };
+  const add = (geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
+  const white = mat(0xf6f4ee), dark = new THREE.MeshLambertMaterial({ color: 0x23282d }), orange = mat(0xf0641e);
+  const icon = new THREE.TextureLoader().load('./icons/icon-512.png'); icon.colorSpace = THREE.SRGBColorSpace; icon.anisotropy = 8; const logo = mat(0xffffff, icon);
+  const body = add(new THREE.SphereGeometry(0.4, 28, 16), white); body.scale.set(0.86, 0.5, 1.12);
+  const cheq = paint('cheq', 512, 32, x => { x.fillStyle = '#f6f4ee'; x.fillRect(0, 0, 512, 32); x.fillStyle = '#f0641e'; for (let i = 0; i < 32; i++) x.fillRect(i * 16, i % 2 * 16, 16, 16); });
+  const band = add(new THREE.CylinderGeometry(0.405, 0.405, 0.1, 40, 1, true), mat(0xffffff, cheq), 0, -0.035, 0); band.scale.set(0.87, 1, 1.13);
+  // the logo: a disc on a low pedestal on top, tipped back a little to be read from behind; and one on each side
+  add(new THREE.CylinderGeometry(0.3, 0.33, 0.1, 36), white, 0, 0.2, 0.02).rotation.x = 0.2; const top = add(new THREE.CircleGeometry(0.285, 40), logo, 0, 0.255, 0.032); top.rotation.x = -Math.PI / 2 + 0.2;
+  for (const s of [-1, 1]) { const r = add(new THREE.CylinderGeometry(0.19, 0.19, 0.03, 32), white, s * 0.36, 0.0, 0.03); r.rotation.z = Math.PI / 2; const l = add(new THREE.CircleGeometry(0.175, 32), logo, s * 0.377, 0.0, 0.03); l.rotation.y = s * Math.PI / 2; }
+  // its name along the arms, big enough to read from behind: QUALITY on the left ones, PATROL on the right, on top and on the side facing back
+  const [quality, patrol] = ['QUALITY', 'PATROL'].map(t => mat(0xffffff, paint(t, 512, 144, x => { x.fillStyle = '#f0641e'; x.fillRect(0, 0, 512, 144); x.fillStyle = '#ffffff'; x.font = '800 112px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 256, 78, 492); })));
+  const rotors = [], blur = new THREE.MeshBasicMaterial({ color: 0x2a2e33, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false });
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const ax = sx * 0.55, az = sz * 0.55, a = Math.atan2(ax, az), L = 0.6, mx = ax * 0.66, mz = az * 0.66;
+    const arm = add(new THREE.BoxGeometry(0.12, 0.115, L), orange, mx, 0.035, mz); arm.rotation.y = a;
+    const name = sx < 0 ? quality : patrol, d = Math.SQRT1_2, nx = sx * sz < 0 ? d : -d, wx = sx * d * 0.555, wz = sz * d * 0.555, ry = Math.atan2(nx, d);
+    add(new THREE.PlaneGeometry(0.36, 0.101), name, wx + nx * 0.063, 0.035, wz + d * 0.063).rotation.y = ry;
+    add(new THREE.PlaneGeometry(0.36, 0.101), name, wx, 0.096, wz).rotation.set(-Math.PI / 2, ry, 0, 'YXZ');
+    add(new THREE.CylinderGeometry(0.06, 0.07, 0.13, 14), dark, ax, 0.09, az);
+    const r = new THREE.Group(); r.position.set(ax, 0.17, az); r.add(new THREE.Mesh(new THREE.CircleGeometry(0.235, 28).rotateX(-Math.PI / 2), blur)); const bl = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.008, 0.03), dark); r.add(bl); g.add(r); rotors.push(r);
+    const lamp = add(new THREE.SphereGeometry(0.022, 8, 6), new THREE.MeshBasicMaterial({ color: sz < 0 ? (sx < 0 ? 0xff3a30 : 0x37e06a) : 0xffffff }), ax, 0.0, az);
+    lamp.name = 'lamp'; const leg = add(new THREE.CylinderGeometry(0.014, 0.014, 0.22, 6), dark, sx * 0.24, -0.24, sz * 0.24); leg.rotation.x = sz * 0.2;
+  }
+  for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.03, 0.025, 0.62), dark, s * 0.24, -0.35, 0);
+  add(new THREE.SphereGeometry(0.085, 16, 12), dark, 0, -0.17, -0.36); add(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 16).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x16324a }), 0, -0.17, -0.435);
+  return { group: g, rotors, lit };
+}
+
+export async function makeDrone({ region, scene, wx, wz, heightAt, turn }) {
+  const res = await fetch(`./data/drone/${region}.json`); if (!res.ok) throw new Error(`drone ${res.status}`); const J = await res.json();
+  const P = J.pts.map(([lon, lat]) => [wx(lon), wz(lat)]), n = P.length, step = J.step, len = (n - 1) * step;
+  const G = J.pts.map(([lon, lat]) => Math.max(0, heightAt(lon, lat) || 0)), along = (A, s) => { const i = clamp(s / step, 0, A.length - 1.001), k = Math.floor(i); return A[k] + (A[k + 1] - A[k]) * (i - k); };
+  const base = s => { let t = 0; for (const d of [-16, -8, 0, 8, 16]) t += along(G, clamp(s + d, 0, len)); return t / 5; };
+  const at = s => { let x = 0, z = 0; for (const d of [-5, -2.5, 0, 2.5, 5]) { const i = clamp((s + d) / step, 0, n - 1.001), k = Math.floor(i), f = i - k; x += (P[k][0] + (P[k + 1][0] - P[k][0]) * f) / 5; z += (P[k][1] + (P[k + 1][1] - P[k][1]) * f) / 5; } return [x, z]; };
+  const { group: model, rotors, lit } = makeModel(), group = new THREE.Group(); group.name = 'Quality Patrol drone'; group.add(model); scene.add(group);
+  const F = { s: Math.min(len, 30), dir: 1, v: 0, w: 0, az: 0, y: 0, up: 0, lift: 0, want: 0, roll: 0, pitch: 0, speed: 1, pace: J.pace, x: 0, z: 0, lo: 0, hi: len, shown: true, hold: false, face: null };
+  const C = { name: J.name, open: true, land: true, step, len, lo: 0, hi: len, P, bridges: [], sights: J.stops.map(p => ({ ...p, x: wx(p.at[0]), z: wz(p.at[1]), s: (p.s0 + p.s1) / 2, y: Math.max(0, heightAt(...p.at) || 0) })) };
+  const aim = () => { const a = at(clamp(F.s - 6, 0, len)), b = at(clamp(F.s + 6, 0, len)); return (Math.atan2((b[0] - a[0]) * F.dir, -(b[1] - a[1]) * F.dir) / DEG + 360) % 360; };
+  let t = 0, inside = false;
+  const put = () => { group.position.set(F.x, F.y, F.z); group.rotation.set(F.pitch, -F.az * DEG, -F.roll, 'YXZ'); };
+  const place = () => { [F.x, F.z] = at(F.s); }, height = () => base(F.s) + along(J.h, F.s) + F.lift;
+  place(); F.az = aim(); F.y = height(); put();
+  const D = {
+    drone: true, big: 26, far: 7, group, F, C, body: model, label: '🛸 Quality Patrol drone', name: 'Quality Patrol drone', get seated() { return inside; }, get base() { return base(F.s); },
+    lit: k => { for (const m of lit) m.emissiveIntensity = 0.62 * Math.min(1, k); },   // (floodlit)
+    seat(on) { inside = on; model.visible = !on; }, eye: v => group.updateMatrixWorld() || group.localToWorld(v.set(0, -0.17, -0.45)),
+    hover(on) { F.hold = on; }, range() {}, about() { F.dir = -F.dir; }, go(s, dir) { F.s = clamp(s, 0, len); F.dir = dir; F.lift = 0; place(); F.az = aim(); F.y = height(); put(); },
+    // down the round and, at its end, about and back again; turning on the spot; no faster than it can stop
+    update(dt, k = {}) {
+      dt = Math.min(dt, 0.1); t += dt; if (F.s >= len - 0.5 && F.dir > 0) F.dir = -1; else if (F.s <= 0.5 && F.dir < 0) F.dir = 1;
+      const off = turn(F.az, aim()), left = F.dir > 0 ? len - F.s : F.s; F.pace = J.pace * SPEEDS[F.speed];
+      F.w += (clamp(off * 1.4, -48, 48) - F.w) * Math.min(1, dt * 3); F.az = (F.az + F.w * dt + 360) % 360;
+      const go = F.hold ? (k.edge || 0) * 2 : Math.min(F.pace * (k.fast ? 1.8 : 1), Math.sqrt(2 * 0.9 * left) + 0.25) * (Math.abs(off) > 50 ? 0 : Math.cos(off * DEG)), v0 = F.v;
+      F.v += clamp(F.dir * go - F.v, -2.2 * dt, 2.2 * dt); F.s = clamp(F.s + F.v * dt, 0, len); place();
+      F.lift = clamp(F.lift + (k.up || 0) * 4 * dt, 0, 60);   // (you may take it higher, never lower than its round)
+      const vy = clamp((height() - F.y) * 1.2, -3, 3); F.up += (vy - F.up) * Math.min(1, dt * 2.5); F.y = Math.max(F.y + F.up * dt, height() - 1);
+      const e = Math.min(1, dt * 3), acc = (Math.abs(F.v) - Math.abs(v0)) / Math.max(dt, 0.001); F.roll += (clamp(Math.abs(F.v) * F.w * DEG / 9.81, -0.2, 0.2) - F.roll) * e; F.pitch += (-(Math.abs(F.v) * 0.010 + clamp(acc, -2, 2) * 0.03) - F.pitch) * e;
+      put(); group.visible = F.shown; for (let i = 0; i < 4; i++) rotors[i].rotation.y += dt * (i % 3 ? 47 : -47);
+    },
+  };
+  D.patrol = { cruise: 1, stop: null, said: null, free: false, places: C.sights,
+    step() { return (D.patrol.stop = C.sights.find(p => F.s >= p.s0 && F.s <= p.s1) || null); }, skip() {},
+    next: () => C.sights.filter(p => p !== D.patrol.stop).map(p => ({ p, d: (p.s - F.s) * F.dir })).filter(o => o.d > 0).sort((a, b) => a.d - b.d)[0]?.p,
+    text: p => `${p.name}: ${p.what}`, voice: p => `${p.name}. ${p.what[0].toUpperCase()}${p.what.slice(1)}.` };
+  D.patrol.step(); return D;
+}

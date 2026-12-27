@@ -1,6 +1,6 @@
 # Changelog
 
-## v1370 — New York: Brooklyn, Long Island City and the New Jersey side, "mowing the lawn" (Ted's Birdseye only)
+## v1372 — New York: Brooklyn, Long Island City and the New Jersey side, "mowing the lawn" (Ted's Birdseye only)
 
 - Asked: "Start all of it. New York flies all 3,463 stops". What Manhattan got in v1366, for the other twelve districts: six in
   Brooklyn, Long Island City, Jersey City (two), Hoboken, Weehawken to West New York, and Fort Lee; 183,704 buildings in all.
@@ -18,6 +18,36 @@
 - The Quality Patrol calls at Boerum Hill, Brooklyn; a round is 14 and a half minutes. Riverside Church and the West Village are held back.
 - By eye or guessed, not from records: which houses are frame, brick or brownstone, the porches, which streets have shops, the parked cars.
   Gaps: the land past these districts is bare; the small bridges over Newtown Creek and the Gowanus are missing.
+
+## v1371 — Portsmouth, New Hampshire: a closer look, and a small patrol drone (Bird's-eye only)
+
+- The region called Piscataqua is now Portsmouth on screen. Its id is unchanged, so old links and saved places still work.
+- 1,286 more buildings downtown and round it, and the South End's 213, with their streets, sidewalks and crossings
+  (OpenStreetMap). The west and south of the city are still to come.
+- Houses fitted to the 2019 lidar (USGS, NH Coastal): eaves, ridges, hips, open porches and ells (`design/buildings/fit_houses.py`), and
+  41,103 trees, each where the lidar has one (`design/buildings/lidar_trees.py`).
+- Memorial Bridge drawn whole, at its measured heights: three truss spans, two lift towers, the ramps to Dutton and Scott Avenues
+  (`design/bridges/memorial_bridge.py`).
+- Market Square: North Church and St John's Church modelled (`www/js/portsmouthlandmarks3d.js`) from photographs on Wikimedia Commons
+  (Tony Hisgett, Captain-tucker, Doug Kerr; none is included here) and the lidar. North Church's clock keeps the view's time.
+- Downtown in brick, with the Custom House and South Church in granite; its flat roofs' heights measured again.
+- A Quality Patrol drone (Ted's Birdseye only): small and white, with an orange and white chequered band. It flies up and down Lincoln Avenue,
+  40 ft up; ride its camera or just behind, from 🚁 Tours. Its round is data (`design/drone/piscataqua.json`, `build_drone.py`), checked
+  against the crowns, roofs and lamps near it.
+- Lincoln Avenue, house by house: 63 of its houses drawn as they look (`www/js/portsmouthhouses3d.js`), with their own colours, doors,
+  sash windows, bays, porches, dormers, turrets and mansards, read by eye off the City of Portsmouth assessor's photographs (none is
+  included here; `design/buildings/street_houses.json`), at their measured size and height (`street_houses.py`). Hedges, fences, utility
+  poles and wires. A dozen or so on its corners, and a few missing from the map, are still plain blocks or not there.
+- The 4,559 trees round it are grown branch by branch, as Central Park's are (`design/buildings/street_trees.py`), over grass.
+- Street signs in Portsmouth flying low over the town and from the drone, not only walking.
+- The close-up aerial photo, wherever it comes from USDA NAIP, now waits up to 90 seconds for that service, which lately takes 30 to 45; it
+  was given up on at 25, for a much coarser one. The rest of the page doesn't wait for it.
+- Refused: Maine's 2021 aerial photo where it runs out over downtown Portsmouth (it left a blank white sheet).
+- Kittery and York, black across the river while the NAIP photo service is sending Maine blank, are filled in from the USGS's other imagery
+  (Portsmouth only).
+- Approximate, not surveyed: on Lincoln Avenue, the small parts' sizes, the planting, and where the poles stand; elsewhere, house colours; which downtown buildings are brick (judged by place and height); windows, doors and
+  shopfronts; the small parts of the two churches, read off photographs; the top of North Church's spire, from its published 175 ft; the
+  kinds of trees. The lidar is from 2019, so newer buildings and additions are missing.
 
 ## v1369 — The Quality Patrol, over San Francisco, New York, Boston and London (Ted's Birdseye only)
 

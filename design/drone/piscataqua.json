@@ -1,0 +1,8 @@
+{
+  "name": "Portsmouth",
+  "pace": 4,
+  "legs": [
+    { "street": "Lincoln Avenue", "streets": "portsmouth", "h": 12,
+      "name": "Lincoln Avenue", "what": "its houses as they look, porches and all, and its trees" }
+  ]
+}

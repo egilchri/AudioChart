@@ -59,7 +59,7 @@ function water(g, fc, [bw, bs, be, bn], keep = null) {
     }
   }
 }
-// (v1370, New York) rings of [lon, lat] filled on the grid's cells: the dry banks its buildings and streets stand on, which
+// (v1372, New York) rings of [lon, lat] filled on the grid's cells: the dry banks its buildings and streets stand on, which
 // the survey or the chart has as water (www/data/dry/, design/nyc/dry_banks.py)
 function fillRings(g, rings) {
   const cx = canvas(g.w, g.h).getContext('2d'); cx.beginPath();
