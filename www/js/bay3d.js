@@ -952,7 +952,8 @@ async function loadTile(T) {
     // trees from it, coarser but the right colours, not bare green ground (v1049, requested: "bar harbor is looking a
     // little sparse")
     const OP = ovPieceAt((T.w + T.e) / 2, (T.s + T.n) / 2), ovPh = OP.ph;
-    const interim = ovPh && !EMPTY, mat0 = interim ? OP.mat : PLAIN, uvT = interim ? ovPh : rect;
+    // (v1370: only a tile wholly on that photo: one across the seam of two drew nothing past it, and the sea stood in Boerum Hill's gardens)
+    const interim = ovPh && !EMPTY && T.w > ovPh.west - 1e-4 && T.e < ovPh.east + 1e-4 && T.s > ovPh.south - 1e-4 && T.n < ovPh.north + 1e-4, mat0 = interim ? OP.mat : PLAIN, uvT = interim ? ovPh : rect;
     const mine = () => T.state === 'loading' && T.gen === gen, near = () => -1e6 + rectDist(T, view.x, view.z), ex = EXAG;   // (the ground before the buildings, the nearest first)
     if (interim) await addCanopyAway(dem, ovPh, () => 0, BROADLEAF);
     const full = await sliced(gridMeshJob(dem, rect, 1, mat0, yOf, uvT), near, mine), coarse = full && await sliced(gridMeshJob(dem, rect, 4, mat0, yOf, uvT), near, mine);

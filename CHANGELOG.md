@@ -12,6 +12,8 @@
   - Streets ran on past the last house, with cars parked on bare land: they stop where the houses do.
   - Along Newtown Creek, the East River and the Hudson some houses, streets and parked cars stood in water: the ground under them is land
     (`www/data/dry/`, `design/nyc/dry_banks.py`).
+- Mended, in every city whose far-off photo comes in pieces: on a first visit the sea showed through the ground beside the seam between two pieces
+  (in New York down through Fort Lee, Midtown and downtown Brooklyn) till the close-up photo came.
 - Districts left behind let go of their data, as London's do.
 - The Quality Patrol calls at Boerum Hill, Brooklyn; a round is 14 and a half minutes. Riverside Church and the West Village are held back.
 - By eye or guessed, not from records: which houses are frame, brick or brownstone, the porches, which streets have shops, the parked cars.

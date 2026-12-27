@@ -1,0 +1,7 @@
+// node flood.mjs OUT PORT lon lat ... : each place from a cold open, a picture every few seconds till the ground's all there
+import fs from 'node:fs'; import { connect, sleep } from './cdp.mjs'; const c = await connect(9591), [, , out, port, ...P] = process.argv; fs.mkdirSync('flood', { recursive: true }); setTimeout(() => { console.log('TIME LIMIT'); process.exit(3); }, 100e3);
+for (let k = 0; k < P.length; k += 2) { await c.cmd('Page.navigate', { url: `http://127.0.0.1:${port}/bay3d.html?region=new-york-harbor&clock=11:00` }); await sleep(1500); for (let i = 0; i < 80 && await c.ev('!!window.__bird') !== true; i++) await sleep(300);
+  await c.ev(`__bay3d.setView({lon:${P[k]},lat:${P[k + 1]},dist:330,az:200,tilt:55})`); const t0 = Date.now();
+  for (const s of [4, 8, 14, 22, 34]) { await sleep(Math.max(0, s * 1000 - (Date.now() - t0))); const r = await c.cmd('Page.captureScreenshot', { format: 'jpeg', quality: 70, clip: { x: 0, y: 60, width: 1300, height: 780, scale: 0.38 } }); fs.writeFileSync(`flood/${out}_${k / 2}_${String(s).padStart(2, '0')}.jpg`, Buffer.from((r.result || r).data, 'base64'));
+    console.log(out, k / 2, s + 's', await c.ev(`JSON.stringify({tiles:__bay3d.tiles.filter(T=>T.w<=${P[k]}&&T.e>${P[k]}&&T.s<=${P[k + 1]}&&T.n>${P[k + 1]}).map(T=>[T.state,!!T.mesh]),towns:__bay3d.towns.filter(t=>t.state==='ready').length,h:__bay3d.heightAt(${P[k]},${P[k + 1]}).toFixed(1)})`)); } }
+process.exit(0);
