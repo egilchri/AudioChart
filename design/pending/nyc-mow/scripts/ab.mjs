@@ -1,0 +1,14 @@
+// node ab.mjs OUT PORT d:n ... : each view 10 s after it's asked for, then every 15 s till all's in (90 s at most)
+import fs from 'node:fs'; import { connect, sleep } from './cdp.mjs'; const c = await connect(9591), R = JSON.parse(fs.readFileSync('nyroute.json')), [, , out, port, ...A] = process.argv; fs.mkdirSync(`ab/${out}`, { recursive: true });
+setTimeout(() => { console.log('TIME LIMIT', out); process.exit(3); }, 280e3);
+const errs = [], bad = [], open = new Map(); c.ws.addEventListener('message', m => { const d = JSON.parse(m.data), p = d.params; if (d.method === 'Runtime.exceptionThrown') errs.push(p.exceptionDetails.exception?.description?.slice(0, 250)); if (d.method === 'Runtime.consoleAPICalled' && /warn|error/.test(p.type)) errs.push(p.args.map(a => a.value || a.description).join(' ').slice(0, 200));
+  if (d.method === 'Network.requestWillBeSent' && /^http/.test(p.request.url)) open.set(p.requestId, [p.request.url, Date.now()]); if (d.method === 'Network.loadingFinished' || d.method === 'Network.loadingFailed') { const o = open.get(p.requestId); open.delete(p.requestId); if (o && !/127\.0/.test(o[0]) && (Date.now() - o[1] > 8000 || p.errorText)) bad.push(`${new URL(o[0]).host} ${((Date.now() - o[1]) / 1000).toFixed(0)}s ${p.errorText || 'ok'}`); } });
+await c.cmd('Network.enable'); await c.cmd('Network.setCacheDisabled', { cacheDisabled: true });
+const KX = 111320 * Math.cos(40.75 * Math.PI / 180), KY = 110540, T = 76 * Math.PI / 180;
+await c.cmd('Page.navigate', { url: `http://127.0.0.1:${port}/bay3d.html?region=new-york-harbor&clock=11:00` }); await sleep(2500); for (let i = 0; i < 80 && await c.ev('!!window.__bird') !== true; i++) await sleep(500);
+for (const a of A) { const [d, n] = a.split(':'), [nm, lon, lat, az] = R[d][n], q = az * Math.PI / 180, dx = Math.sin(q), dy = Math.cos(q), t0 = Date.now();
+  const go = async () => { const g = +await c.ev(`Math.max(...[-60,0,60].map(m=>window.__bay3d.heightAt(${lon}+${dx}*m/${KX},${lat}+${dy}*m/${KY})))`) || 0, h = g + 24, f = h * Math.tan(T); await c.ev(`__bay3d.setView({lon:${lon + dx * f / KX},lat:${lat + dy * f / KY},dist:${h / Math.cos(T)},az:${az},tilt:76})`); };
+  for (const at of [12, 30, 60, 90]) { await go(); while (Date.now() - t0 < at * 1000) await sleep(300); await go(); await sleep(800);
+    const r = await c.cmd('Page.captureScreenshot', { format: 'jpeg', quality: 80 }); fs.writeFileSync(`ab/${out}/${d}_${at}.jpg`, Buffer.from(r.result.data, 'base64'));
+    console.log(out, d, at + 's', await c.ev("JSON.stringify(__bay3d.towns.filter(t=>t.state&&t.state!=='idle').map(t=>[t.id||t.name||t.key,t.state,!!t.streets,!!t.streetRaw]))"), 'open', [...open.values()].filter(o => Date.now() - o[1] > 5000).map(o => new URL(o[0]).host).join() || '-'); } }
+console.log(out, 'slow or failed:', bad.join(' | ') || 'none', '\n  messages:', [...new Set(errs)].slice(0, 8).join('\n    ')); process.exit(0);
