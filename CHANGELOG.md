@@ -13,7 +13,7 @@
   - Along Newtown Creek, the East River and the Hudson some houses, streets and parked cars stood in water: the ground under them is land
     (`www/data/dry/`, `design/nyc/dry_banks.py`).
 - Districts left behind let go of their data, as London's do.
-- The Quality Patrol calls at Boerum Hill, Brooklyn; a round is about 16 minutes. Riverside Church and the West Village are held back.
+- The Quality Patrol calls at Boerum Hill, Brooklyn; a round is 14 and a half minutes. Riverside Church and the West Village are held back.
 - By eye or guessed, not from records: which houses are frame, brick or brownstone, the porches, which streets have shops, the parked cars.
   Gaps: the land past these districts is bare; the small bridges over Newtown Creek and the Gowanus are missing.
 
