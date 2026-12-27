@@ -1,5 +1,22 @@
 # Changelog
 
+## v1370 — New York: Brooklyn, Long Island City and the New Jersey side, "mowing the lawn" (Ted's Birdseye only)
+
+- Asked: "Start all of it. New York flies all 3,463 stops". What Manhattan got in v1366, for the other twelve districts: six in
+  Brooklyn, Long Island City, Jersey City (two), Hoboken, Weehawken to West New York, and Fort Lee; 183,704 buildings in all.
+- Walls drawn for the street each one faces, brownstone rows with stoops, frame houses with porches, shopfronts on the shopping streets, roofs with
+  hatches, bulkheads and water tanks; paved sidewalks, crosswalks, markings, parked cars and street trees.
+- Every street with houses was flown over and looked at: 4,370 stops, and faults were mended by kind. Among them:
+  - Fort Lee's centre, by the George Washington Bridge, had been cut out when its tile was first made: 471 buildings back, with The Modern's two towers.
+  - Ground came through the roads on slopes and beside the expressways: roads lie on the ground's own triangles now, wide ones in strips.
+  - Streets ran on past the last house, with cars parked on bare land: they stop where the houses do.
+  - Along Newtown Creek, the East River and the Hudson some houses, streets and parked cars stood in water: the ground under them is land
+    (`www/data/dry/`, `design/nyc/dry_banks.py`).
+- Districts left behind let go of their data, as London's do.
+- The Quality Patrol calls at Boerum Hill, Brooklyn; a round is about 16 minutes. Riverside Church and the West Village are held back.
+- By eye or guessed, not from records: which houses are frame, brick or brownstone, the porches, which streets have shops, the parked cars.
+  Gaps: the land past these districts is bare; the small bridges over Newtown Creek and the Gowanus are missing.
+
 ## v1369 — The Quality Patrol, over San Francisco, New York, Boston and London (Ted's Birdseye only)
 
 - Asked: "Let's have special helicopters, labelled 'Quality Patrol', who's job is to survey improved scenes."
