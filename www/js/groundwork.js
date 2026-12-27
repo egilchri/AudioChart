@@ -6,10 +6,12 @@ const canvas = (w, h) => typeof OffscreenCanvas !== 'undefined' ? new OffscreenC
 
 const lands = new Map();
 export async function task(m) {
-  if (m.water) {   // { water: { url, box, pits }, g } → the grid's heights
-    const { url, box, pits } = m.water;
+  if (m.water) {   // { water: { url, box, pits, dry }, g } → the grid's heights
+    const { url, box, pits, dry } = m.water;
+    if (dry && !lands.has(dry)) lands.set(dry, fetch(dry).then(r => r.ok ? r.json() : null).catch(() => null));
     if (!lands.has(url)) lands.set(url, fetch(url).then(r => r.ok ? r.json() : null).catch(() => null));
-    const fc = await lands.get(url); if (fc?.features?.length) { water(m.g, fc, box); if (pits) dryPits(m.g, pits); }
+    const fc = await lands.get(url); if (fc?.features?.length) { const D = dry && await lands.get(dry), keep = D && fillRings(m.g, D.keep), pads = D && fillRings(m.g, D.pads);
+      water(m.g, fc, box, keep); if (pits) dryPits(m.g, pits); if (pads) for (let i = 0; i < m.g.elev.length; i++) if (pads[i * 4 + 3] > 127 && m.g.elev[i] < 1.2) m.g.elev[i] = 1.2; }
     return { elev: m.g.elev };
   }
   // { blob or img, lift, grid, box, strict, strips } → { mask: where its trees are on the grid; W, H, strips: the photo itself }
@@ -40,7 +42,7 @@ if (typeof window === 'undefined') onmessage = async ({ data: { id, m } }) => {
 };
 
 // The chart's water (bay3d.js chartWater: why, and which regions): low ground off the chart's land is water (-3)
-function water(g, fc, [bw, bs, be, bn]) {
+function water(g, fc, [bw, bs, be, bn], keep = null) {
   const cv = canvas(g.w, g.h), cx = cv.getContext('2d');
   cx.fillStyle = '#fff';
   for (const f of fc.features) for (const poly of f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates) {
@@ -53,9 +55,16 @@ function water(g, fc, [bw, bs, be, bn]) {
     const lat = g.north - (r + 0.5) * g.dy; if (lat < bs || lat > bn) continue;
     for (let c = 0; c < g.w; c++) {
       const i = r * g.w + c, lon = g.west + (c + 0.5) * g.dx;
-      if (lon >= bw && lon <= be && g.elev[i] > -3 && g.elev[i] < 1.5 && px[i * 4 + 3] < 128) g.elev[i] = -3;
+      if (lon >= bw && lon <= be && g.elev[i] > -3 && g.elev[i] < 1.5 && px[i * 4 + 3] < 128 && !(keep && keep[i * 4 + 3] > 127)) g.elev[i] = -3;
     }
   }
+}
+// (v1370, New York) rings of [lon, lat] filled on the grid's cells: the dry banks its buildings and streets stand on, which
+// the survey or the chart has as water (www/data/dry/, design/nyc/dry_banks.py)
+function fillRings(g, rings) {
+  const cx = canvas(g.w, g.h).getContext('2d'); cx.beginPath();
+  for (const R of rings) R.forEach(([lo, la], i) => { const x = (lo - g.west) / g.dx, y = (g.north - la) / g.dy; if (i) cx.lineTo(x, y); else cx.moveTo(x, y); });
+  cx.fill('nonzero'); return cx.getImageData(0, 0, g.w, g.h).data;
 }
 // (v1138, Boston) "water" that's a hollow in the land: the Pike's trench and the city's filled ground read at sea level
 // in 3DEP, as water does, and came out as blue blotches across the South End. Each patch of water closed in by land

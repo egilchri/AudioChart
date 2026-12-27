@@ -97,6 +97,7 @@ export const REGIONS3D = {
     bay: [-74.28, 40.47, -73.68, 40.93],
     whole: { lon: -74.02, lat: 40.66, dist: 40000 },
     dryPits: 60000,   // (blue blotches among Hoboken's and Jersey City's streets, filled land that reads at sea level: as Boston's)
+    dryBanks: true,   // (v1370: the low banks under its buildings and streets, which read as water: www/data/dry/, design/nyc/dry_banks.py)
     chartWater: [-74.3, 40.45, -73.65, 40.95],   // (the Meadowlands and Jamaica Bay's marshes, as SF's flats)
     trees: 'broadleaf',
     tz: 'America/New_York',

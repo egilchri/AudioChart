@@ -147,7 +147,7 @@ async function mooredWater(g) {
 // (in a worker, groundwork.js: done here it held the page for seconds a tile)
 async function chartWater(g) {
   if (!REG.chartWater || EMPTY) return g;
-  g.elev = (await ask({ water: { url: new URL(`./data/regions/${RID}/land.geojson`, location.href).href, box: REG.chartWater, pits: REG.dryPits || 0 }, g })).elev; return g;
+  g.elev = (await ask({ water: { url: new URL(`./data/regions/${RID}/land.geojson`, location.href).href, box: REG.chartWater, pits: REG.dryPits || 0, dry: REG.dryBanks ? new URL(`./data/dry/${RID}.json`, location.href).href : null }, g })).elev; return g;
 }
 // The bay's name on the page, and the switch between the bays (v992): another bay is a fresh page (its own world
 // frame, terrain and traffic), so the switch reloads with ?region=, keeping the embed, Empty Bay and route, and

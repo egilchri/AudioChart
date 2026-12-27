@@ -5,7 +5,7 @@
 {"name": "Midtown, from Bryant Park", "at": [-73.9785, 40.7560], "what": "towers in their real shapes, with setbacks and crowns", "v": 1365, "linger": 22, "up": 160, "from": 240, "dist": 480},
 {"name": "The Metropolitan Museum of Art", "at": [-73.9632, 40.7794], "what": "its wings, courts and glass roofs, in place of one flat slab", "v": 1365, "linger": 22, "up": 90, "from": 298, "dist": 260},
 {"name": "Harlem, by Mount Morris Park", "at": [-73.9478, 40.8047], "what": "rows of brownstones with stoops", "v": 1366, "linger": 45, "up": 70},
-{"name": "Riverside Church", "at": [-73.9632, 40.8118], "what": "its tall tower and long nave, in place of a plain block", "v": 1359, "linger": 22, "up": 90, "from": 295, "dist": 260},
+{"name": "Riverside Church", "at": [-73.9632, 40.8118], "what": "its tall tower and long nave, in place of a plain block", "v": 1359, "linger": 22, "up": 90, "from": 295, "dist": 260, "hold": true},
 {"name": "The Upper West Side", "at": [-73.9697, 40.7925], "what": "brownstones, paved sidewalks and parked cars", "v": 1366, "linger": 45, "up": 70},
 {"name": "The West Village", "at": [-74.0045, 40.7350], "what": "low houses on crooked streets, each wall drawn for the street it faces", "v": 1366, "linger": 45, "up": 70, "hold": true},
 {"name": "Boerum Hill, Brooklyn", "at": [-73.9868, 40.6860], "what": "rows of brownstones and brick houses with stoops", "v": 1370, "linger": 45, "up": 70, "say": "Bore-um Hill, Brooklyn"}
