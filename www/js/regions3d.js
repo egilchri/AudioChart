@@ -77,12 +77,18 @@ export const REGIONS3D = {
   // brought up San Francisco Bay"): Portsmouth, Kittery and New Castle, up the river to Great Bay, the Isles of
   // Shoals offshore. Its chart data is the region build of v399.
   'piscataqua': {
-    name: 'Portsmouth Harbor and the Piscataqua', short: 'Piscataqua',
+    name: 'Portsmouth', short: 'Portsmouth',   // (was Piscataqua on screen before; its id stays piscataqua, so old links and saved places work)
     origin: [-70.74, 43.07],
     heliport: { name: 'Portsmouth International at Pease', lon: -70.8233, lat: 43.0779 },   // (where the Flyover's helicopter takes off: v1049)
     overview: [-71.0, 42.85, -70.45, 43.25],
     bay: [-70.92, 42.94, -70.55, 43.18],
     whole: { lon: -70.73, lat: 43.06, dist: 30000 },
+    trees: 'broadleaf',   // (a city's street and garden trees, not spruce)
+    drone: [-70.7609, 43.0681],   // (the Quality Patrol's drone, and where its round is: data/drone/, drone3d.js)
+    airSigns: true,   // (street signs flying low over the town, not only walking)
+    landmarks: 'portsmouth',   // (North Church, St John's: portsmouthlandmarks3d.js)
+    parkTrees: 'lincoln-avenue',   // (round Lincoln Avenue, grown branch by branch as Central Park's are: design/buildings/street_trees.py)
+    treesAt: 'portsmouth',   // (each where the lidar has it: www/data/trees/, design/buildings/lidar_trees.py)
     chartWater: [-70.97, 42.88, -70.39, 43.22],   // (Great Bay's flats and the back channels, as SF's)
     tz: 'America/New_York',
   },

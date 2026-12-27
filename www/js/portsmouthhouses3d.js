@@ -1,0 +1,214 @@
+// Lincoln Avenue's houses, each as it looks: gable-fronted Victorians, foursquares, three-deckers, a mansard row. Where each
+// stands, its size and its roof's heights are the outline's and the lidar's; its colours, doors, windows, bays, porches and
+// dormers were read by eye off the City of Portsmouth assessor's photographs (www/data/landmarks/portsmouth-houses.json;
+// design/buildings/street_houses.py). Small parts' sizes, the planting and the poles are by eye too, not measured.
+// A house's own frame, metres: x to the right as you face it, y up from its ground, z out toward the street, 0 at its front wall.
+import * as THREE from 'three';
+import { kit } from './landmarkkit3d.js';
+const FH = 0.75, BRICK = '#8f5746', STEP = '#a9a69d', GREY = '#77777a';
+const SC = new THREE.Color(), soft = c => { SC.set(c); const l = 0.3 * SC.r + 0.59 * SC.g + 0.11 * SC.b, k = 0.34; return '#' + SC.setRGB(...[SC.r, SC.g, SC.b].map(v => Math.min(1, (v + (l - v) * k) * 1.06 + 0.012))).getHexString(); };   // (the view's own light deepens a colour: a paint chip's, let down a third)
+const hash = (a, b = 0) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
+
+// a frame: points and directions from the house's own into the group's
+const frame = (o, rx, rz, nx, nz) => ({ pt: ([x, y, z]) => [o[0] + x * rx + z * nx, o[1] + y, o[2] + x * rz + z * nz], dir: ([x, y, z]) => [x * rx + z * nx, y, x * rz + z * nz], sub(p, turn) { const c = Math.cos(turn), s = Math.sin(turn);   // (another, standing at p, turned to face another way)
+  const q = this.pt(p), r = this.dir([c, 0, -s]), n = this.dir([s, 0, c]); return frame(q, r[0], r[2], n[0], n[2]); } });
+
+function tools(K, G) {
+  const q = (k, a, b, c, d, col, out) => K.quad(k, G.pt(a), G.pt(b), G.pt(c), G.pt(d), col, G.dir(out)), t = (k, a, b, c, col, out) => K.tri(k, G.pt(a), G.pt(b), G.pt(c), col, G.dir(out));
+  const H = { q, t,
+    box(k, x0, x1, y0, y1, z0, z1, col, under = false) {
+      q(k, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], col, [0, 0, 1]); q(k, [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], col, [0, 0, -1]);
+      q(k, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], col, [-1, 0, 0]); q(k, [x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0], col, [1, 0, 0]);
+      q(k, [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], col, [0, 1, 0]); if (under) q(k, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], col, [0, -1, 0]);
+    },
+    // a wall from a to b ([x, z]), its outside on the right going that way: u metres along it, e out from it
+    wall(a, b) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [d[1], -d[0]], P = (u, y, e) => [a[0] + d[0] * u + n[0] * e, y, a[1] + d[1] * u + n[1] * e], o = [n[0], 0, n[1]];
+      return { L, P, o, pane: (k, u, w, y0, y1, e, col) => q(k, P(u - w / 2, y0, e), P(u + w / 2, y0, e), P(u + w / 2, y1, e), P(u - w / 2, y1, e), col, o) }; } };
+  return H;
+}
+
+function win(F, u, y, w, h, S, sh = S.shut) {   // a sash window in its casing: a head, a sill, two sashes, a bar down each; its shutters
+  F.pane('plain', u, w + 0.26, y - 0.1, y + h + 0.17, 0.045, S.t); F.pane('plain', u, w + 0.36, y - 0.14, y - 0.05, 0.09, S.t);
+  F.pane(hash(u + S.seed, y) > 0.62 ? 'lit' : 'glass', u, w, y, y + h, 0.06, S.wc || '#5c6a74');
+  F.pane('plain', u, w, y + h / 2 - 0.03, y + h / 2 + 0.03, 0.075, S.t); F.pane('plain', u, 0.035, y, y + h, 0.072, S.t);
+  if (sh && w < 1.4) for (const s of [-1, 1]) F.pane('side', u + s * (w / 2 + 0.32), 0.36, y - 0.04, y + h + 0.05, 0.07, sh);
+}
+const trimEnds = (F, y0, y1, S) => { for (const u of [0.08, F.L - 0.08]) F.pane('plain', u, 0.16, y0, y1, 0.035, S.t); };
+
+function gable(H, x0, x1, z0, z1, e, r, along, S, { oh = 0.42, end = 0.36, walls = true, wall = S.c } = {}) {   // a gable roof, ridge along 'z' or 'x'; its end walls' triangles, rake boards, returns
+  const f = along === 'z' ? (a, y, c) => [c, y, a] : (a, y, c) => [a, y, c], [a0, a1, c0, c1] = along === 'z' ? [z0, z1, x0, x1] : [x0, x1, z0, z1], m = (c0 + c1) / 2, half = (c1 - c0) / 2, sl = (r - e) / half, ye = e - sl * oh;
+  for (const [c, s] of [[c0 - oh, -1], [c1 + oh, 1]]) {
+    H.q('roof', f(a0 - end, ye, c), f(a1 + end, ye, c), f(a1 + end, r, m), f(a0 - end, r, m), S.rc, f(0, 1, s * 0.6));
+    H.q('plain', f(a0 - end, ye - 0.2, c), f(a1 + end, ye - 0.2, c), f(a1 + end, ye, c), f(a0 - end, ye, c), S.t, f(0, 0, s));   // its fascia, its soffit
+    H.q('plain', f(a0 - end, ye - 0.2, c), f(a1 + end, ye - 0.2, c), f(a1 + end, e - 0.2, c - s * oh), f(a0 - end, e - 0.2, c - s * oh), S.t, f(0, -1, 0));
+    for (const [a, o] of [[a0 - end, -1], [a1 + end, 1]]) { H.q('plain', f(a, ye - 0.2, c), f(a, ye + 0.02, c), f(a, r + 0.02, m), f(a, r - 0.26, m), S.t, f(o, 0, 0));
+      H.q('plain', f(a, ye - 0.2, c), f(a - o * end, ye - 0.2, c), f(a - o * end, r - 0.26, m), f(a, r - 0.26, m), S.t, f(0, -1, 0)); }
+  }
+  if (walls) for (const [a, o] of [[a0, -1], [a1, 1]]) { H.t(S.kind, f(a, e, c0), f(a, e, c1), f(a, r - 0.1, m), wall, f(o, 0, 0)); for (const [c, s] of [[c0, 1], [c1, -1]]) { const p = f(a, 0, c), n = f(a + o * 0.3, 0, c + s * 0.7), x = [p[0], n[0]].sort((u, v) => u - v), z = [p[2], n[2]].sort((u, v) => u - v); H.box('plain', x[0], x[1], e - 0.24, e - 0.02, z[0], z[1], S.t); } }
+}
+function hipped(H, x0, x1, z0, z1, e, r, S, oh = 0.5, col = S.rc) {
+  const w = x1 - x0, d = z1 - z0, h = Math.min(w, d) / 2, X0 = x0 - oh, X1 = x1 + oh, Z0 = z0 - oh, Z1 = z1 + oh, zm = (z0 + z1) / 2, xm = (x0 + x1) / 2, A = w > d ? [x0 + h, r, zm] : [xm, r, z0 + h], B = w > d ? [x1 - h, r, zm] : [xm, r, z1 - h];
+  const c = [[X0, e, Z0], [X1, e, Z0], [X1, e, Z1], [X0, e, Z1]];
+  if (w > d) { H.q('roof', c[3], c[2], B, A, col, [0, 1, 0.6]); H.q('roof', c[0], c[1], B, A, col, [0, 1, -0.6]); H.t('roof', c[0], c[3], A, col, [-0.6, 1, 0]); H.t('roof', c[1], c[2], B, col, [0.6, 1, 0]); }
+  else { H.q('roof', c[0], c[3], B, A, col, [-0.6, 1, 0]); H.q('roof', c[1], c[2], B, A, col, [0.6, 1, 0]); H.t('roof', c[3], c[2], B, col, [0, 1, 0.6]); H.t('roof', c[0], c[1], A, col, [0, 1, -0.6]); }
+  H.box('plain', X0, X1, e - 0.22, e - 0.01, Z0, Z1, S.t, true);
+}
+
+function steps(H, x, z, w, rail, S, top = FH) {   // front steps down to the walk, a handrail each side
+  const n = 4; for (let i = 0; i < n; i++) H.box('plain', x - w / 2, x + w / 2, -0.4, top - (i + 1) * top / (n + 1) + 0.02, z + i * 0.29, z + (i + 1) * 0.29, i % 2 ? '#b4b1a8' : STEP);
+  if (!rail) return; const L = n * 0.29;
+  for (const s of [-1, 1]) { const u = x + s * (w / 2 + 0.02); H.q('plain', [u, top + 0.82, z], [u, top + 0.9, z], [u, 0.98, z + L], [u, 0.9, z + L], S.rail, [s, 0, 0]); H.box('plain', u - 0.05, u + 0.05, -0.2, 1.05, z + L - 0.05, z + L + 0.05, S.rail); for (let i = 1; i < 6; i++) { const f = i / 6, y = top * (1 - f); H.q('plain', [u, y, z + L * f - 0.02], [u, y, z + L * f + 0.02], [u, y + 0.84, z + L * f + 0.02], [u, y + 0.84, z + L * f - 0.02], S.rail, [s, 0, 0]); } }
+}
+function rail(H, a, b, y, S, solid) {   // a porch's railing between two posts
+  const F = H.wall(a, b); if (F.L < 0.3) return; if (solid) { F.pane('side', F.L / 2, F.L, y, y + 0.85, 0.02, S.c); return; }
+  F.pane('plain', F.L / 2, F.L, y + 0.82, y + 0.9, 0, S.rail); F.pane('plain', F.L / 2, F.L, y + 0.1, y + 0.16, 0, S.rail); const n = Math.round(F.L / 0.17); for (let i = 1; i < n; i++) F.pane('plain', F.L * i / n, 0.045, y + 0.14, y + 0.84, 0, S.rail);
+}
+function porch(H, x0, x1, D, kind, sx, S) {
+  const w = x1 - x0, z1 = D, up = Math.min(FH + 2.55, S.y(1) - 0.05), levels = kind === '3' ? 3 : kind === '2' ? 2 : 1, post = (x, z, y0, y1) => H.box('plain', x - 0.085, x + 0.085, y0, y1, z - 0.085, z + 0.085, S.t);
+  for (let lv = 0; lv < levels; lv++) {
+    const y = lv ? S.y(lv) : FH, top = levels > 1 ? (lv < levels - 1 ? S.y(lv + 1) - 0.3 : S.e - 0.5) : up;
+    if (lv) H.box('plain', x0, x1, y - 0.3, y, 0, z1, S.t, true); else { H.box('plain', x0, x1, FH - 0.16, FH, 0, z1, GREY); H.box('lattice', x0 + 0.06, x1 - 0.06, -1.5, FH - 0.16, 0, z1 - 0.06, '#c9c7be'); }
+    if (kind === 'e') {   // closed in: a low wall, windows all the way round
+      H.box(S.kind, x0, x1, FH - 0.1, FH + 0.75, 0, z1, S.c);
+      for (const [a, b] of [[[x0, 0], [x0, z1]], [[x0, z1], [x1, z1]], [[x1, z1], [x1, 0]]]) { const F = H.wall(b, a), n = Math.max(1, Math.round(F.L / 1.05)); F.pane('plain', F.L / 2, F.L, FH + 0.7, top, -0.02, S.t); for (let i = 0; i < n; i++) { const g = F.L / n; F.pane('glass', (i + 0.5) * g, g - 0.2, FH + 0.85, top - 0.3, 0.02, '#66747d'); F.pane('plain', (i + 0.5) * g, g - 0.2, FH + 1.6, FH + 1.65, 0.03, S.t); } }
+    } else {
+      const n = Math.max(1, Math.round(w / 2.4)), gap = lv ? null : sx, xs = []; for (let i = 0; i <= n; i++) xs.push(x0 + 0.1 + (w - 0.2) * i / n);
+      for (const x of xs) post(x, z1 - 0.1, y, top); if (D > 1.6) for (const x of [xs[0], xs[n]]) post(x, 0.09, y, top);
+      const solid = kind === 'k', cut = gap == null ? [] : [gap - 0.7, gap + 0.7], seg = (a, b) => rail(H, [b, z1 - 0.1], [a, z1 - 0.1], y, S, solid);
+      if (gap != null) for (const x of cut) if (x > x0 + 0.3 && x < x1 - 0.3) H.box('plain', x - 0.06, x + 0.06, y, y + 1.05, z1 - 0.16, z1 - 0.04, S.rail);
+      if (gap == null) seg(xs[0], xs[n]); else { if (cut[0] > xs[0] + 0.2) seg(xs[0], cut[0]); if (cut[1] < xs[n] - 0.2) seg(cut[1], xs[n]); }
+      for (const [x, s] of [[xs[0], 1], [xs[n], -1]]) rail(H, s > 0 ? [x, z1 - 0.1] : [x, 0], s > 0 ? [x, 0] : [x, z1 - 0.1], y, S, solid);
+    }
+  }
+  const top = levels > 1 ? S.e - 0.5 : up, o = 0.28, col = S.pr || S.rc;
+  H.box('plain', x0 - 0.05, x1 + 0.05, top - 0.02, top + 0.26, 0, z1 + 0.05, S.t, true);   // its beam and ceiling, then its roof
+  if (kind === 'g' || kind === 'a') gable(H, x0, x1, -0.2, z1, top + 0.3, top + 0.3 + w * 0.32, 'z', { ...S, c: S.t, kind: 'plain' }, { oh: 0.2, end: 0.2 });
+  else if (kind === 'b') { H.box('roof', x0 - o, x1 + o, top + 0.26, top + 0.36, 0, z1 + o, col); const y = top + 0.36; rail(H, [x1, z1], [x0, z1], y, S); rail(H, [x0, z1], [x0, 0], y, S); rail(H, [x1, 0], [x1, z1], y, S); }
+  else if (levels > 1) H.box('plain', x0 - o, x1 + o, top + 0.2, S.f === 'flat' ? S.e + 0.35 : top + 0.5, 0, z1 + o, S.t, true);
+  else { const y0 = top + 0.26, y1 = Math.min(y0 + 0.75, S.y(1) + 0.7), a = [x0 - o, y0, z1 + o], b = [x1 + o, y0, z1 + o], h = Math.min(0.9, w / 4), c = [x1 - h, y1, 0.02], d = [x0 + h, y1, 0.02];
+    H.q('roof', a, b, c, d, col, [0, 1, 0.4]); H.t('roof', a, [x0 - o, y0, 0], d, col, [-0.5, 1, 0]); H.t('roof', b, [x1 + o, y0, 0], c, col, [0.5, 1, 0]); H.q('plain', a, b, [x1 + o, y0 - 0.12, z1 + o], [x0 - o, y0 - 0.12, z1 + o], S.t, [0, 0, 1]); }
+  if (sx != null) steps(H, sx, z1, 1.3, kind !== 'k', S);
+}
+function hood(H, x0, x1, D, S, y) {   // a small roof over the door, on brackets; its landing and steps
+  const w = x1 - x0, x = (x0 + x1) / 2; H.box('plain', x0, x1, -1, FH, 0, D, STEP); steps(H, x, D, Math.min(w, 1.5), true, S);
+  H.box('plain', x0 - 0.1, x1 + 0.1, y, y + 0.16, 0, D + 0.1, S.t, true); gable(H, x0, x1, -0.1, D, y + 0.18, y + 0.18 + w * 0.26, 'z', { ...S, c: S.t, kind: 'plain' }, { oh: 0.14, end: 0.12 });
+  for (const u of [x0 + 0.08, x1 - 0.08]) H.q('plain', [u, y, 0], [u, y - 0.65, 0], [u, y - 0.55, 0.12], [u, y, D * 0.8], S.t, [1, 0, 0]);
+}
+function bay(H, x, w, n, first, S) {
+  const d = 0.72, i = Math.min(0.6, w * 0.26), P = [[x - w / 2, 0], [x - w / 2 + i, d], [x + w / 2 - i, d], [x + w / 2, 0]], y0 = first ? S.y(first) - 0.15 : -0.6, last = Math.min(first + n, S.fl) - 1, y1 = Math.min(S.y(last) + S.sh - 0.25, S.e - 0.2);
+  for (let k = 0; k < 3; k++) { const F = H.wall(P[k + 1], P[k]); F.pane(S.bc ? 'plain' : S.kind, F.L / 2, F.L, y0, y1, 0, S.bc || S.c); if (!first) F.pane('brick', F.L / 2, F.L, -1, FH - 0.2, 0.02, S.fnd); trimEnds(F, first ? y0 : FH - 0.2, y1, S);
+    for (let s = first; s <= last; s++) { const ww = F.L - 0.42; if (ww > 0.35) win(F, F.L / 2, S.y(s) + S.sill, Math.min(ww, 1.5), S.wh, S, null); if (s > first) F.pane('plain', F.L / 2, F.L, S.y(s) - 0.12, S.y(s) + 0.08, 0.06, S.t); } }
+  if (first) H.q('plain', [P[0][0], y0, 0], [P[1][0], y0, d], [P[2][0], y0, d], [P[3][0], y0, 0], S.t, [0, -1, 0]);
+  const o = 0.16, E = [[P[0][0] - o, 0], [P[1][0] - o * 0.6, d + o], [P[2][0] + o * 0.6, d + o], [P[3][0] + o, 0]], up = y1 + 0.55, I = [[x - w / 2 + 0.45, 0.02], [x + w / 2 - 0.45, 0.02]];
+  E.slice(0, 3).forEach((a, k) => { const b = E[k + 1]; H.q('plain', [a[0], y1 - 0.12, a[1]], [b[0], y1 - 0.12, b[1]], [b[0], y1 + 0.08, b[1]], [a[0], y1 + 0.08, a[1]], S.t, [a[0] + b[0] - 2 * x, 0, 1]); });
+  if (up < S.e - 0.1) { const v = (p, y) => [p[0], y, p[1]]; H.t('roof', v(E[0], y1 + 0.08), v(E[1], y1 + 0.08), v(I[0], up), S.rc, [-1, 1, 0.5]); H.q('roof', v(E[1], y1 + 0.08), v(E[2], y1 + 0.08), v(I[1], up), v(I[0], up), S.rc, [0, 1, 1]); H.t('roof', v(E[2], y1 + 0.08), v(E[3], y1 + 0.08), v(I[1], up), S.rc, [1, 1, 0.5]); }
+  else H.q('plain', ...E.map(p => [p[0], y1 + 0.08, p[1]]), S.t, [0, 1, 0]);
+}
+function cross(H, x, w, back, S) {   // a gable to this side of the house, standing 0.6 m out of its wall
+  const x0 = x - w / 2, x1 = x + w / 2, z = 0.6, r = Math.min(S.r - 0.12, S.e + w * 0.52); for (const [a, b] of [[[x1, z], [x0, z]], [[x0, z], [x0, 0]], [[x1, 0], [x1, z]]]) { const F = H.wall(a, b); F.pane(S.kind, F.L / 2, F.L, FH - 0.2, S.e, 0, S.c); F.pane('brick', F.L / 2, F.L, -3, FH - 0.2, 0.02, S.fnd); trimEnds(F, FH - 0.2, S.e, S); }
+  gable(H, x0, x1, -back, z, S.e, r, 'z', S, { walls: false, oh: 0.35, end: 0.3 }); H.t(S.kind, [x0, S.e, z], [x1, S.e, z], [x, r - 0.1, z], S.c, [0, 0, 1]);
+  const F = H.wall([x1, z], [x0, z]); for (let s = 0; s < S.fl; s++) for (const u of w > 4.6 ? [0.28, 0.72] : [0.5]) win(F, w * u, S.y(s) + S.sill, 0.85, S.wh, S); if (r - S.e > 1.7) win(F, w / 2, S.e + 0.25, 0.7, Math.min(1.15, (r - S.e) * 0.5), S, null);
+}
+function dormer(H, x, w, type, sl, half, S) {   // standing on the slope that comes up from this side's eaves
+  const t = 0.8, y0 = S.e + t * sl, h = Math.min(1.45, (half - t) * sl * 0.72); if (h < 0.75) return; const y1 = y0 + h, b = Math.min(half, (y1 + (type === 's' ? 0.35 : 0) - S.e) / sl), x0 = x - w / 2, x1 = x + w / 2, F = H.wall([x1, -t], [x0, -t]);
+  F.pane(S.kind, w / 2, w, y0 - 0.2, y1, 0, S.c); trimEnds(F, y0, y1, S); for (const [X, s] of [[x0, -1], [x1, 1]]) H.t(S.kind, [X, y0 - 0.1, -t], [X, y1, -t], [X, y1, -b], S.c, [s, 0, 0]);
+  const n = w > 2.9 ? 3 : w > 2.3 ? 2 : 1; for (let i = 0; i < n; i++) win(F, w * (i + 0.5) / n, y0 + 0.22, Math.min(0.75, w / n - 0.4), h - 0.42, S, null);
+  if (type === 'g') { const r = Math.min(y1 + w * 0.42, S.r - 0.05), back = Math.min(half, (r - S.e) / sl); gable(H, x0, x1, -back, -t, y1, r, 'z', S, { oh: 0.18, end: 0.16 }); }
+  else if (type === 'h') hipped(H, x0, x1, -Math.min(half, b + w / 2), -t, y1 + 0.05, Math.min(y1 + w * 0.28, S.r - 0.05), S, 0.22);
+  else { const r = y1 + 0.35; H.q('roof', [x0 - 0.15, y1, -t + 0.25], [x1 + 0.15, y1, -t + 0.25], [x1 + 0.15, r, -Math.min(half, (r - S.e) / sl)], [x0 - 0.15, r, -Math.min(half, (r - S.e) / sl)], S.rc, [0, 1, 0.2]); H.box('plain', x0 - 0.15, x1 + 0.15, y1 - 0.14, y1, -t, -t + 0.25, S.t); }
+}
+function turret(H, x, z, R, n, S) {
+  const P = (r, a) => [x + Math.sin(a) * r, z + Math.cos(a) * r], k = Math.PI * 2 / n, top = S.e + 0.9, tip = Math.max(S.r + 1.4, top + R * 2.3), Rc = R / Math.cos(k / 2);
+  for (let i = 0; i < n; i++) { const a = P(Rc, (i + 0.5) * k), b = P(Rc, (i - 0.5) * k), F = H.wall(a, b); F.pane(S.kind, F.L / 2, F.L, FH - 0.2, top, 0, S.c); F.pane('brick', F.L / 2, F.L, -3, FH - 0.2, 0.02, S.fnd); trimEnds(F, FH - 0.2, top, S);
+    for (let s = 0; s < S.fl; s++) if (F.L > 1) win(F, F.L / 2, S.y(s) + S.sill, Math.min(0.85, F.L - 0.6), S.wh, S, null); if (n === 4) win(F, F.L / 2, S.e - 0.55, 0.8, 1.1, S, null);
+    const c = P(Rc + 0.35, (i + 0.5) * k), d = P(Rc + 0.35, (i - 0.5) * k); H.q('plain', [c[0], top - 0.2, c[1]], [d[0], top - 0.2, d[1]], [d[0], top + 0.05, d[1]], [c[0], top + 0.05, c[1]], S.t, F.o); H.t('roof', [c[0], top + 0.05, c[1]], [d[0], top + 0.05, d[1]], [x, tip, z], S.rc, [F.o[0], 0.6, F.o[2]]); }
+  H.box('plain', x - 0.04, x + 0.04, tip - 0.1, tip + 0.6, z - 0.04, z + 0.04, '#33363a');
+}
+// a clump of leaves: a lumpy ball, its shades from place to place the material's
+const ICO = new THREE.IcosahedronGeometry(1, 3).attributes.position;
+function bush(H, x, y, z, r, h, col, seed = 0) { for (let i = 0; i < ICO.count; i += 3) { const p = [0, 1, 2].map(j => { const a = ICO.getX(i + j), b = ICO.getY(i + j), c = ICO.getZ(i + j), k = 0.84 + 0.3 * hash(Math.round(a * 50) + seed, Math.round(b * 50) + Math.round(c * 50) * 7); return [x + a * r * k, Math.max(-0.4, y + (b * 0.5 + 0.42) * h * k), z + c * r * k]; }); H.t('leaf', ...p, col, [(p[0][0] - x) / r, (p[0][1] - y - h * 0.42) / h + 0.15, (p[0][2] - z) / r]); } }
+const GREENS = ['#3f5f2a', '#4a6b30', '#35552a', '#567434'];
+
+export function house(K, o, place) {
+  const a = o.faces * Math.PI / 180, nx = Math.sin(a), nz = -Math.cos(a), G = frame(place, -Math.cos(a), -Math.sin(a), nx, nz), H = tools(K, G), M = o.m[0], [x0, x1, z0, z1] = M.b, W = x1 - x0, D = z1 - z0, f = M.f, fl = o.fl || 2, seed = Math.round((place[0] + place[2]) * 10) / 10;
+  let e = M.e, r = M.r; const run = (f === 'gf' ? W : f === 'gs' ? D : Math.min(W, D)) / 2;
+  if (f !== 'flat' && f !== 'mans') { if (fl > 1) e = Math.max(e, 5.5); const want = run * (f === 'hip' ? 0.5 : 0.72); if (r - e < want) e = Math.max(fl > 1 ? 5.5 : 3, r - want); r = Math.max(r, e + run * 0.42); }   // (a Victorian's pitch, where the points under a tree said nearly flat)
+  const rgb = '#' + o.rc.map(v => Math.round(Math.min(120, v * 0.62 + 18)).toString(16).padStart(2, '0')).join(''), sh = Math.min(3.1, (e - FH) / fl);
+  const S = { f, fl, e, r, sh, seed, y: i => FH + i * sh, sill: Math.min(0.75, sh * 0.27), wh: Math.min(1.6, sh * 0.58), t: '#efeee8', fnd: '#8b8880', kind: o.brickall ? 'brick' : 'side', rail: '#e9e8e2', rc: rgb, shut: o.sh, ...Object.fromEntries(['c', 't', 'bc', 'fnd', 'pr', 'rail', 'wc'].filter(k => o[k]).map(k => [k, 'c t bc wc'.includes(k) ? soft(o[k]) : o[k]])) }, at = u => x0 + u * W;
+  // the main house: its foundation, its clapboards, corner boards and frieze
+  const walls = [[[x1, z1], [x0, z1]], [[x0, z1], [x0, z0]], [[x0, z0], [x1, z0]], [[x1, z0], [x1, z1]]].map(([p, q]) => H.wall(p, q));   // front, left, back, right
+  for (const F of walls) { F.pane('brick', F.L / 2, F.L, -3, FH - 0.2, 0.02, S.fnd); F.pane(S.kind, F.L / 2, F.L, FH - 0.2, e, 0, S.c); if (o.c2) F.pane('shake', F.L / 2, F.L, S.y(1) - 0.15, e, 0.02, o.c2); trimEnds(F, FH - 0.2, e, S); F.pane('plain', F.L / 2, F.L, e - 0.3, e, 0.04, S.t); F.pane('plain', F.L / 2, F.L, FH - 0.28, FH - 0.12, 0.05, S.t); }
+  const front = walls[0], U = u => W * (1 - u);   // (walls run from its right to its left: u from the left)
+  if (o.brick) front.pane('brick', U((o.brick[0] + o.brick[1]) / 2), W * (o.brick[1] - o.brick[0]), FH - 0.2, S.y(1) - 0.1, 0.03, BRICK);
+  (o.w || []).forEach((us, s) => { if (s < fl) for (const u of us) win(front, U(u), S.y(s) + S.sill, 0.9, S.wh, S); });
+  const taken = (o.xg || []).filter(g => g[0] !== 'f');
+  walls.slice(1).forEach((F, i) => { const side = 'lbr'[i], n = Math.max(1, Math.round((F.L - 1) / 3.4)), X = taken.find(g => g[0] === side); for (let s = 0; s < fl; s++) for (let k = 0; k < n; k++) { const u = F.L * (k + 0.5) / n + (hash(seed + k, s * 3 + i) - 0.5) * 0.7, fr = side === 'l' ? u / F.L : 1 - u / F.L; if (hash(seed + k * 5, s + i * 7) < 0.14 || (X && Math.abs(fr - X[1]) * F.L < X[2] / 2 + 0.5)) continue; win(F, u, S.y(s) + S.sill, 0.85, S.wh, S, i === 1 ? null : S.shut); } });
+  // its roof
+  if (f === 'gf') gable(H, x0, x1, z0, z1, e, r, 'z', S); else if (f === 'gs') gable(H, x0, x1, z0, z1, e, r, 'x', S); else if (f === 'hip') hipped(H, x0, x1, z0, z1, e, r, S);
+  else if (f === 'flat') { H.box('plain', x0 - 0.45, x1 + 0.45, e - 0.15, e + 0.35, z0 - 0.1, z1 + 0.45, S.t, true); H.q('roof', [x0, e + 0.37, z0], [x1, e + 0.37, z0], [x1, e + 0.37, z1], [x0, e + 0.37, z1], S.rc, [0, 1, 0]); }
+  else { const o2 = 0.4, i = 0.95, y1 = Math.max(r - 0.6, e + 2.3), A = [[x0 - o2, z1 + o2], [x1 + o2, z1 + o2], [x1 + o2, z0 - o2], [x0 - o2, z0 - o2]], B = [[x0 + i, z1 - i], [x1 - i, z1 - i], [x1 - i, z0 + i], [x0 + i, z0 + i]], v = (p, y) => [p[0], y, p[1]];   // a mansard, slate, dormers in it
+    H.box('plain', x0 - 0.5, x1 + 0.5, e - 0.2, e + 0.06, z0 - 0.5, z1 + 0.5, S.t, true); A.forEach((p, k) => { const n = (k + 1) % 4; H.q('roof', v(p, e + 0.06), v(A[n], e + 0.06), v(B[n], y1), v(B[k], y1), o.mc, [[0, 0.3, 1], [1, 0.3, 0], [0, 0.3, -1], [-1, 0.3, 0]][k]); });
+    H.box('plain', x0 + i - 0.12, x1 - i + 0.12, y1 - 0.05, y1 + 0.16, z0 + i - 0.12, z1 - i + 0.12, S.t); hipped(H, x0 + i, x1 - i, z0 + i, z1 - i, y1 + 0.2, y1 + 0.75, S, 0.05);
+    const dm = (T, L, us) => { for (const u of us) { const F = T.wall([L * u + 0.6, -0.1], [L * u - 0.6, -0.1]); T.box('plain', L * u - 0.6, L * u + 0.6, e + 0.3, y1 - 0.25, -1.1, -0.1, S.t); win(F, 0.6, e + 0.6, 0.75, Math.max(1, y1 - e - 1.25), S, null); T.box('plain', L * u - 0.75, L * u + 0.75, y1 - 0.3, y1 - 0.16, -1.1, 0.08, S.t); } };
+    dm(tools(K, G.sub([x0, 0, z1], 0)), W, o.a || [0.3, 0.7]); dm(tools(K, G.sub([x1, 0, z1], Math.PI / 2)), D, [0.3, 0.7]); dm(tools(K, G.sub([x0, 0, z0], -Math.PI / 2)), D, [0.3, 0.7]); }
+  if (f === 'gf') { for (const u of o.a || []) win(front, U(u), e + 0.3, (o.a.length > 1 ? 0.72 : 0.85), Math.min(1.35, (r - e) * (1 - Math.abs(u - 0.5) * 2.2) * 0.62), S, null); if (o.pent) { const p = z1 + 0.4; H.q('roof', [x0 - 0.4, e - 0.1, p], [x1 + 0.4, e - 0.1, p], [x1, e + 0.28, z1], [x0, e + 0.28, z1], S.rc, [0, 1, 0.6]); H.box('plain', x0 - 0.4, x1 + 0.4, e - 0.28, e - 0.1, z1, p, S.t, true); } win(walls[2], W / 2, e + 0.3, 0.8, Math.min(1.2, (r - e) * 0.5), S, null); }
+  if (f === 'gs') for (const F of [walls[1], walls[3]]) if (r - e > 2) win(F, D / 2, e + 0.3, 0.8, Math.min(1.25, (r - e) * 0.5), S, null);
+  // the doors, porches, bays, gables, dormers, turrets
+  const sides = { f: [H, z1, 0], r: [null, 0, Math.PI / 2], l: [null, 0, -Math.PI / 2] }, side = k => k === 'f' ? tools(K, G.sub([x0, 0, z1], 0)) : k === 'r' ? tools(K, G.sub([x1, 0, z1], sides.r[2])) : tools(K, G.sub([x0, 0, z0], sides.l[2])), pos = (k, u) => k === 'f' ? u * W : k === 'r' ? u * D : (1 - u) * D, T = side('f');
+  for (const k of ['d', 'd2', 'd3', 'd4']) if (o[k]) { const [u, col] = o[k], uu = U(Math.min(0.93, Math.max(0.07, u))), y1 = FH + 2.1; front.pane('plain', uu, 1.32, FH, y1 + 0.42, 0.05, S.t); front.pane('plain', uu, 0.95, FH + 0.03, y1, 0.08, col); front.pane('lit', uu, 0.6, FH + 1.05, y1 - 0.14, 0.095, '#59666e'); front.pane('glass', uu, 0.95, y1 + 0.08, y1 + 0.32, 0.075, '#59666e'); front.pane('gold', uu - 0.37, 0.06, FH + 0.95, FH + 1.03, 0.11, '#b99a4a'); }
+  let porched = false, sx = null;
+  for (const [p, q, d, kind, st] of o.p || []) { const X0 = p * W, X1 = q * W;
+    if (kind === 'h' || kind === 'n') { const X = (X0 + X1) / 2; if (kind === 'h') hood(T, Math.max(X0, X - 1.1), Math.min(X1, X + 1.1), d, S, FH + 2.6); else { T.box('plain', X - 0.8, X + 0.8, -1, FH, 0, d, STEP); steps(T, X, d, 1.4, true, S); } sx ??= x0 + X; }
+    else { const s = st == null ? (kind === 'e' ? (o.d[0] >= p && o.d[0] <= q ? o.d[0] : null) : Math.min(q - 0.1, Math.max(p + 0.1, o.d[0]))) : st, X = s == null ? null : Math.min(X1 - 0.9, Math.max(X0 + 0.9, s * W)); porch(T, X0, X1, d, kind, X, S); if (X != null) sx = x0 + X; if (kind === 'e' && X != null) { const F = T.wall([X1, d], [X0, d]); F.pane('plain', X1 - X, 1.2, FH, FH + 2.25, 0.05, S.t); F.pane('plain', X1 - X, 0.9, FH + 0.02, FH + 2.08, 0.07, o.d[1]); F.pane('glass', X1 - X, 0.6, FH + 0.95, FH + 1.95, 0.085, '#59666e'); } porched = true; } }
+  if (sx == null) { sx = at(Math.min(0.93, Math.max(0.07, o.d[0]))); steps(T, sx - x0, 0, 1.4, true, S); }
+  for (const [u, w, n, first] of o.b || []) { const deep = !first && (o.p || []).some(p => 'oegkb'.includes(p[3]) && u > p[0] && u < p[1]); if (!deep || n > 1) bay(T, u * W, w, n, first, S); }
+  for (const [k, u, w] of o.xg || []) if (f !== 'flat') cross(side(k), pos(k, u), w, (k === 'f' ? D : W) / 2, S);
+  if (f !== 'flat' && f !== 'mans') for (const [k, u, w, type] of o.dm || []) { const along = k === 'f' ? f !== 'gf' : f !== 'gs'; if (along) dormer(side(k), pos(k, u), w, type, (r - e) / run, run, S); }
+  for (const [u, v, R, n] of o.tw || []) turret(H, at(u), z1 - v * D, R, n, S);
+  // its ells
+  for (const L of o.m.slice(1)) { const [a0, a1, b0, b1] = L.b, V = { ...S, e: L.e, r: L.r }, F4 = [[[a1, b1], [a0, b1]], [[a0, b1], [a0, b0]], [[a0, b0], [a1, b0]], [[a1, b0], [a1, b1]]].map(([p, q]) => H.wall(p, q));
+    for (const F of F4) { F.pane('brick', F.L / 2, F.L, -3, 0.5, 0.02, S.fnd); F.pane(S.kind, F.L / 2, F.L, 0.5, L.e, 0, S.c); trimEnds(F, 0.5, L.e, S); if (F.L > 2.2) win(F, F.L / 2, 1.5, 0.85, Math.min(1.4, L.e - 2.1), S, null); }
+    if (L.f === 'shed') H.box('roof', a0 - 0.25, a1 + 0.25, L.e, L.e + 0.18, b0 - 0.25, b1 + 0.25, S.rc); else gable(H, a0, a1, b0, b1, L.e, Math.max(L.r, L.e + 0.6), L.f === 'gf' ? 'z' : 'x', V, { oh: 0.3, end: 0.25 }); }
+  // its chimneys
+  const stack = (x, z, y0, y1, w = 0.42) => { H.box('brick', x - w, x + w, y0, y1, z - 0.38, z + 0.38, BRICK); H.box('brick', x - w - 0.07, x + w + 0.07, y1 - 0.28, y1 - 0.1, z - 0.45, z + 0.45, BRICK); H.box('plain', x - 0.14, x + 0.14, y1, y1 + 0.3, z - 0.14, z + 0.14, '#7a5648'); }, h1 = 0.35 + hash(seed) * 0.3;
+  if (o.chx) stack(o.chx === 'l' ? x0 - 0.4 : x1 + 0.4, z1 - D * 0.5, -1, r + 0.9); else for (const u of o.ch2 ? [0.2, 0.8] : [h1]) stack(f === 'gf' ? (x0 + x1) / 2 : x0 + W * u, f === 'gf' ? z1 - D * Math.max(0.42, u) : (z0 + z1) / 2, r - 1.4, (f === 'mans' ? Math.max(r, e + 2.6) : r) + 1.05);
+  // its garden: the walk to the sidewalk, a hedge or a white fence along it, shrubs by the wall
+  const edge = o.to - 6.4, deep = Math.max(0, ...(o.p || []).map(p => p[2])) + 1.2; if (edge > deep + 0.2) H.box('plain', sx - 0.6, sx + 0.6, -0.3, 0.05, z1 + deep, z1 + edge + 0.6, '#a5a29a');
+  if (edge > deep + 0.6 && (o.hedge || o.fence || o.arb)) for (const [p, q] of [[x0 - 1.2, sx - 0.95], [sx + 0.95, x1 + 1.2]]) { if (q - p < 0.7) continue; const z = z1 + edge;
+    if (o.fence) { H.box('plain', p, q, 0.28, 0.36, z - 0.03, z + 0.01, '#f0efea'); H.box('plain', p, q, 0.78, 0.86, z - 0.03, z + 0.01, '#f0efea'); const n = Math.round((q - p) / 0.17); for (let i = 0; i < n; i++) { const x = p + (q - p) * (i + 0.5) / n; H.q('plain', [x - 0.045, 0.05, z + 0.02], [x + 0.045, 0.05, z + 0.02], [x + 0.045, 1, z + 0.02], [x - 0.045, 1, z + 0.02], '#f0efea', [0, 0, 1]); } for (const x of [p, q]) H.box('plain', x - 0.08, x + 0.08, -0.3, 1.2, z - 0.08, z + 0.08, '#f0efea'); }
+    else if (o.arb) for (let x = p; x < q; x += 1.15) bush(H, x, -0.3, z, 0.55, 3.1 + hash(x) * 0.7, '#2c4a2c', x);
+    else for (let x = p + 0.4; x < q; x += o.hedge > 1 ? 1.1 : 0.72) bush(H, x, -0.2, z, o.hedge > 1 ? 0.8 : 0.62, (o.hedge > 1 ? 1.15 : 1.05) + hash(x) * 0.14, o.hedge > 1 ? '#6c7f4e' : '#3d5e2b', x); }
+  if (o.shrub || hash(seed, 4) > 0.45) for (let x = x0 + 0.6; x < x1; x += 1.5) { if (Math.abs(x - sx) < 1.5 || hash(x, seed) < 0.25) continue; const u = (x - x0) / W, p = (o.p || []).find(p => u > p[0] - 0.05 && u < p[1] + 0.05 && 'oekgb23a'.includes(p[3])); bush(H, x, -0.25, z1 + (p ? p[2] : (o.b || []).some(b => !b[3] && Math.abs(b[0] - u) * W < b[1] / 2) ? 0.75 : 0) + 0.7, 0.55 + hash(x, 2) * 0.3, 0.8 + hash(x, 3) * 0.6, GREENS[Math.floor(hash(x, 5) * 4)], x); }
+}
+
+function poles(K, list) {   // the street's wooden poles, their crossarms and transformers, the wires sagging between them
+  const at = list.map(([x, y, z], i) => { const a = list[Math.min(i + 1, list.length - 1)], b = list[Math.max(i - 1, 0)], L = Math.hypot(a[0] - b[0], a[2] - b[2]) || 1; return { p: [x, y, z], d: [(a[0] - b[0]) / L, (a[2] - b[2]) / L] }; });
+  const spots = [[1.05, 10.1], [0.35, 10.1], [-0.35, 10.1], [-1.05, 10.1], [0.16, 7.6], [0.16, 6.9]], hang = ({ p, d }, [s, y]) => [p[0] - d[1] * s, p[1] + y, p[2] + d[0] * s];
+  at.forEach((o, i) => { const { p } = o; K.rod([p[0], p[1] - 1, p[2]], [p[0], p[1] + 10.8, p[2]], 0.17, 0.11, '#85725f', 7); K.rod(hang(o, [-1.2, 9.95]), hang(o, [1.2, 9.95]), 0.06, 0.06, '#8b7763', 4); for (const s of spots.slice(0, 4)) { const h = hang(o, s); K.rod([h[0], h[1] - 0.12, h[2]], h, 0.05, 0.03, '#8d9296', 5); }
+    if (i % 3 === 1) { const h = hang(o, [0.42, 8.2]); K.rod(h, [h[0], h[1] + 0.95, h[2]], 0.27, 0.27, '#8f9599', 10); }
+    if (i) for (const s of spots) { const a = hang(at[i - 1], s), b = hang(o, s), sag = s[1] > 9 ? 0.5 : 0.75; let q = a; for (let k = 1; k <= 6; k++) { const f = k / 6, c = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f - sag * 4 * f * (1 - f), a[2] + (b[2] - a[2]) * f]; K.rod(q, c, s[1] > 9 ? 0.014 : 0.03, s[1] > 9 ? 0.014 : 0.03, '#1d1f21', 3); q = c; } } });
+}
+
+export function makeHouses({ wx, wz, data }) {
+  const group = new THREE.Group(); group.name = "Lincoln Avenue's houses"; const mats = []; let dark = 0;
+  // each kind of surface: how much it glows by day and by night, and its own pattern, fading out before it's too fine to see
+  const M = (night, glow, code = '', day = 0.05) => { const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: 0xffffff });
+    m.onBeforeCompile = sh => { sh.vertexShader = 'varying vec3 vHs;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vHs = position;');
+      sh.fragmentShader = 'varying vec3 vHs;\nfloat hh(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\nfloat hn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hh(i), hh(i + vec2(1.0, 0.0)), f.x), mix(hh(i + vec2(0.0, 1.0)), hh(i + 1.0), f.x), f.y); }\n' + sh.fragmentShader
+        .replace('#include <color_fragment>', `#include <color_fragment>\n  { vec3 p = vHs; float al = p.x * 0.8 + p.z * 0.6; ${code} }`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= diffuseColor.rgb;'); };
+    m.customProgramCacheKey = () => 'pmhouse' + code; m.userData = { day, night, glow: new THREE.Color(glow) }; mats.push(m); return m; };
+  const rows = (h, dk) => `float r = p.y / ${h}, w = fwidth(r), fr = fract(r); diffuseColor.rgb *= mix(1.0 - ${dk} * smoothstep(0.76, 0.98, fr), 1.0 - ${dk} * 0.13, smoothstep(0.3, 0.8, w));`;
+  const P = { plain: M(0.1, 0xffe8c8, '', 0.16), gold: M(0.4, 0xffe0a0), glass: M(0.02, 0xffffff, 'diffuseColor.rgb *= 0.75 + 0.5 * hn(vec2(al, p.y) * 0.9);'), lit: M(2.6, 0xffc77a, 'diffuseColor.rgb *= 0.75 + 0.5 * hn(vec2(al, p.y) * 0.9);'),
+    side: M(0.1, 0xffe8c8, rows('0.125', '0.42') + ' diffuseColor.rgb *= 0.95 + 0.1 * hn(vec2(al * 1.5, p.y * 3.0));', 0.17), shake: M(0.1, 0xffe8c8, 'float r = p.y / 0.16; float c = hh(vec2(floor(al / 0.17), floor(r))); float w = fwidth(r); ' + 'diffuseColor.rgb *= mix((0.86 + 0.24 * c) * (1.0 - 0.4 * smoothstep(0.8, 1.0, fract(r))), 0.95, smoothstep(0.3, 0.8, w));'),
+    brick: M(0.08, 0xffe8c8, 'float r = p.y / 0.075, w = fwidth(r), k = fract(al / 0.21 + 0.5 * floor(r)); float j = max(step(0.86, fract(r)), step(0.94, k)); diffuseColor.rgb *= mix(mix(0.85 + 0.3 * hh(vec2(floor(al / 0.21 + 0.5 * floor(r)), floor(r))), 1.25, j), 1.03, smoothstep(0.3, 0.9, w));'),
+    lattice: M(0.06, 0xffe8c8, 'float w = fwidth(p.y / 0.13), a = abs(fract((al + p.y) / 0.13) - 0.5), b = abs(fract((al - p.y) / 0.13) - 0.5); diffuseColor.rgb *= mix(max(step(0.3, a), step(0.3, b)) * 0.75 + 0.25, 0.72, smoothstep(0.2, 0.6, w));'),
+    roof: M(0.03, 0xffffff, 'float r = p.y / 0.095, w = fwidth(r); float c = hh(vec2(floor(al / 0.3 + 0.37 * floor(r)), floor(r))); diffuseColor.rgb *= mix(0.78 + 0.4 * c, 0.97, smoothstep(0.35, 1.0, w)) * (0.9 + 0.2 * hn(vec2(al, p.y) * 0.35));'),
+    leaf: M(0.03, 0xffffff, 'vec2 u = vec2(al * 1.0 + p.y * 0.7, p.y * 1.0 + p.x * 0.6 - p.z * 0.8); float w = fwidth(u.x * 14.0), k = hn(u * 14.0) * 0.6 + hn(vec2(p.x - p.z, p.y * 1.3) * 31.0) * 0.4; diffuseColor.rgb *= mix(0.3 + 1.5 * smoothstep(0.2, 0.85, k), 1.0, smoothstep(0.6, 2.0, w));') };
+  const white = new THREE.Color(1, 1, 1), light = () => { for (const m of mats) { const { day, night, glow } = m.userData; m.emissive.copy(white).lerp(glow, dark); m.emissiveIntensity = day + (night - day) * dark; } }; light();
+  const mid = data.houses[Math.floor(data.houses.length / 2)].at, C = [wx(mid[0]), wz(mid[1])]; group.position.set(C[0], 0, C[1]);
+  const L = data.houses.map(o => ({ o, x: wx(o.at[0]) - C[0], z: wz(o.at[1]) - C[1] })).sort((a, b) => a.x - b.x), near = (x, z) => L.reduce((m, h) => { const d = Math.hypot(h.x - x, h.z - z); return d < m[0] ? [d, h.o.g] : m; }, [1e9, 0])[1], todo = [];
+  for (let i = 0; i < L.length; i += 6) todo.push(K => { for (const { o, x, z } of L.slice(i, i + 6)) house(K, o, [x, o.g, z]); }); todo.push(K => poles(K, data.poles.map(p => { const x = wx(p[0]) - C[0], z = wz(p[1]) - C[1]; return [x, near(x, z), z]; })));
+  return { group, mats, night(k) { dark = Math.min(1, Math.max(0, k)); light(); },
+    // built six at a time, a frame each
+    update(cam) { if (!todo.length || Math.hypot(C[0] - cam.x, cam.y, C[1] - cam.z) > 30000) return; const K = kit(); todo.shift()(K); group.add(...K.meshes(P)); } };
+}

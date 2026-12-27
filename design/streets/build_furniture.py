@@ -12,7 +12,7 @@
 #   { credit, shelters: [[lon, lat, on street], ...], newsstands: [[lon, lat, on street], ...],
 #     subway: [[lon, lat, 0 stair | 1 elevator, 1 if you can go in there, its routes], ...] }
 import json, os, urllib.request
-UA = {'User-Agent': 'AudioChart furniture build (github.com/egilchri/AudioChart)'}
+UA = {'User-Agent': 'furniture-build/1.0'}
 get = lambda ds, dom='data.cityofnewyork.us': json.loads(urllib.request.urlopen(urllib.request.Request(f'https://{dom}/resource/{ds}.json?$limit=20000', headers=UA), timeout=120).read())
 sh = [[round(float(r['longitude']), 6), round(float(r['latitude']), 6), r.get('on_street', '')] for r in get('t4f2-8md7') if r.get('longitude') and r.get('latitude')]
 ns = [[round(float(r['longitude']), 6), round(float(r['latitude']), 6), r.get('street_on', '')] for r in get('w9zq-xm8b') if r.get('longitude') and r.get('latitude')]

@@ -58,3 +58,18 @@ How each building is built:
 - **Piers:** the deck height is the 60th percentile of points within 2 m of the pier's line.
 
 San Francisco's hills and western shore (v1353, `sf 7`, survey `CA_SanFrancisco_1_B23`, so dense that depth 7 is enough: depth 9 would fetch hundreds of millions of points): Nob Hill and Russian Hill, Pacific Heights and Cow Hollow, the Presidio and Crissy Field, Sea Cliff to the Outer Richmond (`MAXH` 70 for all, which cuts a few Nob Hill hotels short). Run `design/sf/tag_landmarks.py` and then `design/sf/tag_shore.py` after any San Francisco rebuild.
+
+Portsmouth (rebuilt 2026-12-27, survey `NH_Coastal_1_2019`, `MAXH` 40): `portsmouth` again, OpenStreetMap having 2,933 buildings where it had 1,647, and `portsmouth-south-end` beside it (South End, New Castle Avenue, Little Harbor). Then `cap_trees.py`, for garages measured to the treetops over them (`KEEP="-70.7625,43.0735,-70.752,43.0815"` for downtown), docks over 7 m set to 1.6 m, and 22 navy yard buildings taken out of `new-castle`, `kittery` having them too. Streets: `STYLE=village DOWNTOWN="-70.765,43.0725,-70.752,43.0815;-70.7585,43.069,-70.7465,43.0765" python3 build_streets.py portsmouth portsmouth-south-end`.
+
+Portsmouth's houses, trees, streets and Memorial Bridge, in this order (after `build_town.py` and `cap_trees.py`, with the lidar points they cached, `pts.npy`):
+
+    WALK=1 STYLE=village DOWNTOWN="-70.765,43.0725,-70.752,43.0815;-70.7585,43.069,-70.7465,43.0765" python3 design/streets/build_streets.py portsmouth portsmouth-south-end
+    KEEP="-70.7625,43.0735,-70.752,43.0815" python design/buildings/fit_houses.py portsmouth <pts.npy>      (once only on a fresh build: it splits off porches and ells)
+    python design/buildings/fit_houses.py portsmouth-south-end <pts.npy>
+    python design/buildings/downtown_brick.py <pts.npy>      (after fit_houses: downtown's brick, its flat roofs' heights, North Church and St John's left to portsmouthlandmarks3d.js)
+    python3 design/bridges/memorial_bridge.py
+    python design/buildings/lidar_trees.py portsmouth portsmouth=<pts.npy> portsmouth-south-end=<pts.npy>
+    python3 design/drone/build_drone.py piscataqua      (the patrol drone's round; fails if a tree or roof is in its way)
+
+Lincoln Avenue, last of all (after `downtown_brick.py`, `lidar_trees.py` and the drone's round): `python street_houses.py <pts.npy>` (its houses, from
+`street_houses.json`) and `python street_trees.py <naip.jpg>` (its trees). Run both again if the tile is rebuilt.

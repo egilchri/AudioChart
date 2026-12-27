@@ -1,12 +1,13 @@
 // Bird's-eye footprint check (v1153): a boater's Bird's-eye in a Maine bay must not fetch the armchair layer
 // (aircraft, trains, the T's tunnels and stations, freeway traffic, airports), and an armchair bay must still load it.
 //
-// Needs the repo served (python3 -m http.server 8838 from the repo root) and a Chrome with remote debugging:
+// Needs www served and a Chrome with remote debugging. Serve it with node design/tools/longtasks/serve.mjs www 8838 (base http://127.0.0.1:8838):
+// python3 -m http.server drops requests when a page asks for many files at once, and that page then never comes up.
 //   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --remote-debugging-port=9633 \
 //     --user-data-dir=/tmp/footprint-prof about:blank
-//   node test/test_birdseye_footprint.mjs [base=http://127.0.0.1:8838/www] [port=9633]
+//   node test/test_birdseye_footprint.mjs [base=http://127.0.0.1:8838] [port=9633]
 //   (or the live site: base=https://egilchri.github.io/AudioChart)
-const base = process.argv[2] || 'http://127.0.0.1:8838/www', port = +(process.argv[3] || 9633);
+const base = process.argv[2] || 'http://127.0.0.1:8838', port = +(process.argv[3] || 9633);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ARMCHAIR = /\/js\/(aircraft3d|cockpit|flightroute|trains3d|track3d|subway3d|platform3d|traffic3d|airport3d|search3d|mbta3d|caltrain3d|smart3d|amtrak3d|airliner3d|lightplane3d)\.js|\/data\/(rail|roads|airports)\//;
 
@@ -28,6 +29,9 @@ await cmd('Network.setCacheDisabled', { cacheDisabled: true });
 async function visit(region, wait = 12000) {
   urls.length = 0; errs.length = 0;
   await cmd('Page.navigate', { url: `${base}/bay3d.html?region=${region}` });
+  // (up first, however busy the computer: a fixed wait failed old code and new alike; then watched for the whole wait, for what it fetches)
+  const t0 = Date.now(); let ready = false; while (!ready && Date.now() - t0 < 60000) { await sleep(500); ready = await ev('!!window.__bay3d'); }
+  console.log(`     ${region}: ${ready ? `up in ${((Date.now() - t0) / 1000).toFixed(1)} s` : 'not up in 60 s'}`);
   await sleep(wait);
   return { armchair: urls.filter(u => ARMCHAIR.test(u)).map(u => u.replace(/^.*\/www\//, '')), errs: [...errs], ready: await ev('!!window.__bay3d') };
 }

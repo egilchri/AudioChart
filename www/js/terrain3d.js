@@ -164,7 +164,7 @@ const NAIP = 'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImage
 // from The National Map's cached imagery basemap instead (USGS Imagery Only: NAIP and other public-domain photos, served
 // from a different system). NAIP gets 25 s; after two of its failures in a row it's skipped for this visit.
 const USGS_IMG = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export';
-let naipFails = 0;
+let naipFails = 0, patientFails = 0;
 export const PHOTO_SOURCES = new Set();   // (which have been used, for the credits)
 // (v1314, London) a region outside NAIP's reach names a WMS for its photos (regions3d.js photoWms): London's is EOX's
 // Sentinel-2 cloudless mosaic, 10 m a pixel
@@ -192,8 +192,29 @@ async function wmsPhoto(w, s, e, n, maxPx, raw = false) {
   } catch (err) { console.warn('[terrain3d] photo lift', err); }
   return { img, west: w, east: e, south: s, north: n };
 }
+// NAIP with a state missing (December 2026: all of Maine solid black, so Kittery and York across the river from Portsmouth
+// were a black hole). What's solid black, a sixteenth of the photo's size at a time and one step round it, is drawn from the
+// USGS's other imagery, the same box at the same size.
+async function fillBlack(blob, url) {
+  const img = await createImageBitmap(blob), W = img.width, H = img.height, w = Math.ceil(W / 16), h = Math.ceil(H / 16);
+  const small = new OffscreenCanvas(w, h), sx = small.getContext('2d', { willReadFrequently: true }); sx.drawImage(img, 0, 0, w, h);
+  const d = sx.getImageData(0, 0, w, h), p = d.data, on = new Uint8Array(w * h); let n = 0;
+  for (let i = 0; i < on.length; i++) if (p[i * 4] + p[i * 4 + 1] + p[i * 4 + 2] < 9) { on[i] = 1; n++; }
+  if (n < on.length * 0.01) { img.close(); return blob; }
+  let fill; try { fill = await createImageBitmap(await (await cachedFetch(url)).blob()); } catch (err) { img.close(); throw err; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let a = 0; for (let v = Math.max(0, y - 1); v <= Math.min(h - 1, y + 1); v++) for (let u = Math.max(0, x - 1); u <= Math.min(w - 1, x + 1); u++) a |= on[v * w + u];
+    p[(y * w + x) * 4 + 3] = a ? 255 : 0;
+  }
+  sx.putImageData(d, 0, 0);
+  const top = new OffscreenCanvas(W, H), tx = top.getContext('2d'); tx.drawImage(small, 0, 0, W, H); tx.globalCompositeOperation = 'source-in'; tx.drawImage(fill, 0, 0, W, H);
+  const out = new OffscreenCanvas(W, H), ox = out.getContext('2d'); ox.drawImage(img, 0, 0); ox.drawImage(top, 0, 0); img.close(); fill.close(); PHOTO_SOURCES.add('usgs');
+  return out.convertToBlob({ type: 'image/jpeg', quality: 0.9 });
+}
 // raw: as it came, { blob } in place of { img }, for photoTexture and addCanopyAway to unpack in the worker
-export async function photo(w, s, e, n, maxPx = 4000, raw = false) {
+// `wait`: how long NAIP may take. The ground's own photos can't hold the page up; the close-up one can come late over
+// what's there, and by December 2026 NAIP was answering in 30 to 45 s: given up on at 25, it left the coarse one in its place.
+export async function photo(w, s, e, n, maxPx = 4000, raw = false, wait = 25000) {
   if (PHOTO_WMS) return wmsPhoto(w, s, e, n, maxPx, raw);
   const res = Math.max(e - w, n - s) / maxPx, W = Math.round((e - w) / res), H = Math.round((n - s) / res);
   const q = new URLSearchParams({ bbox: `${w},${s},${e},${n}`, bboxSR: 4326, imageSR: 4326, size: `${W},${H}`, format: 'jpg', compressionQuality: 82 });
@@ -201,13 +222,14 @@ export async function photo(w, s, e, n, maxPx = 4000, raw = false) {
   tmark('photo start');
   let blob = null; const c = await cacheP;
   for (const [u, src] of [[naipUrl, 'naip'], [usgsUrl, 'usgs']]) { const hit = c && await c.match(u); if (hit) { blob = await hit.blob(); PHOTO_SOURCES.add(src); break; } }
-  if (!blob && naipFails < 2) {
-    const ctl = new AbortController(), kill = setTimeout(() => ctl.abort(), 25000);
-    try { blob = await (await cachedFetch(naipUrl, naipUrl, { signal: ctl.signal })).blob(); naipFails = 0; PHOTO_SOURCES.add('naip'); }
-    catch (err) { naipFails++; console.warn('[terrain3d] NAIP photo failed, trying USGS imagery', err?.name || err); }
+  if (!blob && (naipFails < 2 || (wait > 25000 && patientFails < 2))) {
+    const ctl = new AbortController(), kill = setTimeout(() => ctl.abort(), wait);
+    try { blob = await (await cachedFetch(naipUrl, naipUrl, { signal: ctl.signal })).blob(); if (wait > 25000) patientFails = 0; else naipFails = 0; PHOTO_SOURCES.add('naip'); }
+    catch (err) { if (wait > 25000) patientFails++; else naipFails++; console.warn('[terrain3d] NAIP photo failed, trying USGS imagery', err?.name || err); }
     finally { clearTimeout(kill); }
   }
   if (!blob) { blob = await (await cachedFetch(usgsUrl)).blob(); PHOTO_SOURCES.add('usgs'); }
+  else if (REGION3D === 'piscataqua') blob = await fillBlack(blob, usgsUrl).catch(err => { console.warn('[terrain3d] black part of the photo not filled', err?.name || err); return blob; });
   tmark('photo done');
   // The service grows the box about its centre until the pixels are square; the same rule here
   // reproduces the extent it reports (checked against its f=json answers to ~1e-12°), saving a
@@ -220,7 +242,7 @@ export async function photo(w, s, e, n, maxPx = 4000, raw = false) {
 // flights (Maine GeoLibrary / Maine DEP, James W. Sewall), 12.5–15 cm a pixel against NAIP's 60 cm, leaf-on, served by
 // the state's image service (it lets this site load them). For the close-up photo only: a box wholly inside one of
 // these flights' boxes, asked of the newest first. Outside a flight's actual coverage the service paints black, so a
-// photo with any real share of pure black is refused and the caller falls back to NAIP.
+// photo with any real share of pure black (or white) is refused and the caller falls back to NAIP.
 const MAINE_ORTHO = 'https://gis.maine.gov/image/rest/services/Coastal/';
 const MAINE_SETS = [
   ['Maine_Orthoimagery_Coastal_Acadia_2025', [-68.63, 44.075, -67.5, 44.666]],
@@ -261,9 +283,11 @@ export async function finePhoto(w, s, e, n, maxPx = 3200, raw = false) {
         const blob = await (await cachedFetch(u, u, { signal: ctl.signal })).blob(), img = await createImageBitmap(blob);
         // (no coverage: black. Look at it small, and count the pixels that are black through and through)
         const cv = new OffscreenCanvas(48, 48), cx2 = cv.getContext('2d'); cx2.drawImage(img, 0, 0, 48, 48);
-        const px = cx2.getImageData(0, 0, 48, 48).data; let black = 0;
-        for (let i = 0; i < px.length; i += 4) if (px[i] + px[i + 1] + px[i + 2] < 9) black++;
-        if (black > 48 * 48 * 0.01) { img.close?.(); continue; }
+        // (or white: the 2021 South Coast flight's, which stops along a line through downtown Portsmouth, and left Market
+        // Square and the South End under a blank white sheet)
+        const px = cx2.getImageData(0, 0, 48, 48).data; let black = 0, white = 0;
+        for (let i = 0; i < px.length; i += 4) { if (px[i] + px[i + 1] + px[i + 2] < 9) black++; else if (Math.min(px[i], px[i + 1], px[i + 2]) > 252) white++; }
+        if (black > 48 * 48 * 0.01 || white > 48 * 48 * 0.03) { img.close?.(); continue; }
         maineFails = 0; PHOTO_SOURCES.add('maine');
         const r = Math.max((e - w) / W, (n - s) / H), cx = (w + e) / 2, cy = (s + n) / 2;
         return { img, west: cx - W * r / 2, east: cx + W * r / 2, south: cy - H * r / 2, north: cy + H * r / 2 };
@@ -271,7 +295,7 @@ export async function finePhoto(w, s, e, n, maxPx = 3200, raw = false) {
       finally { clearTimeout(kill); }
     }
   }
-  return photo(w, s, e, n, Math.min(2600, Math.round(Math.max((e - w) * MX, (n - s) * MY) / 0.55)), raw);
+  return photo(w, s, e, n, Math.min(2600, Math.round(Math.max((e - w) * MX, (n - s) * MY) / 0.55)), raw, 90000);
 }
 
 // The close-up photo layer (v1255 in Bird's-eye; v1262 shared with the helm): one sharper photo where you're looking,
@@ -561,10 +585,24 @@ export function broadleaf() {
   const prof = [[0.07, 0], [0.07, 0.32], [0.55, 0.38], [0.92, 0.55], [0.95, 0.7], [0.75, 0.88], [0.4, 0.98], [0.02, 1]];
   const detailed = new THREE.LatheGeometry(prof.map(([r, h]) => new THREE.Vector2(r, h)), 7);
   const simple = new THREE.IcosahedronGeometry(0.75, 0); simple.translate(0, 0.62, 0);
-  if (REGION3D === 'sf-bay' || REGION3D === 'new-york-harbor' || REGION3D === 'london') {   // (v1364; and New York's, and London's) a rounded, uneven crown of three clumps, as its street trees' (sfstreets3d.js)
+  if (REGION3D === 'sf-bay' || REGION3D === 'new-york-harbor' || REGION3D === 'london' || REGION3D === 'piscataqua') {   // (v1364; and New York's, and London's) a rounded, uneven crown of three clumps, as its street trees' (sfstreets3d.js)
     const pos = [], add = g => { g = g.index ? g.toNonIndexed() : g; pos.push(...g.attributes.position.array); }, tk = new THREE.CylinderGeometry(0.05, 0.075, 0.5, 5, 1, true); tk.translate(0, 0.25, 0); add(tk);
     for (const [r, x, y, z] of [[0.62, 0, 0.64, 0], [0.45, 0.4, 0.74, 0.2], [0.44, -0.36, 0.72, -0.26]]) { const b = new THREE.IcosahedronGeometry(1, 1), q = b.attributes.position; for (let i = 0; i < q.count; i++) { const X = q.getX(i), Y = q.getY(i), Z = q.getZ(i), k = r * (1 + 0.16 * Math.sin(X * 5.1 + x * 40) * Math.sin(Z * 4.7 + y * 30)); q.setXYZ(i, X * k + x, Y * k * 0.52 + y, Z * k + z); } add(b); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+    if (REGION3D === 'piscataqua') {   // (seen from a drone among them: round, not faceted, and dappled with leaves)
+      const p = g.attributes.position, n = g.attributes.normal, v = new THREE.Vector3(), trunk = tk.toNonIndexed().attributes.position.count;
+      for (let i = trunk; i < p.count; i++) { const [, x, y, z] = [[0, 0, 0.64, 0], [0, 0.4, 0.74, 0.2], [0, -0.36, 0.72, -0.26]][Math.min(2, Math.floor((i - trunk) / ((p.count - trunk) / 3)))]; v.set(p.getX(i) - x, (p.getY(i) - y) * 2.6, p.getZ(i) - z).normalize(); n.setXYZ(i, v.x, v.y, v.z); }
+      const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+      mat.onBeforeCompile = s => {
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLeaf; varying float vTrunk;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTrunk = step(length(position.xz), 0.08) * step(position.y, 0.505); vLeaf = (instanceMatrix * vec4(position, 1.0)).xyz;');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vLeaf; varying float vTrunk; float lh(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+float ln(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(lh(i), lh(i + vec3(1,0,0)), f.x), mix(lh(i + vec3(0,1,0)), lh(i + vec3(1,1,0)), f.x), f.y), mix(mix(lh(i + vec3(0,0,1)), lh(i + vec3(1,0,1)), f.x), mix(lh(i + vec3(0,1,1)), lh(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
+          .replace('#include <color_fragment>', `#include <color_fragment>
+{ vec3 q = mod(vLeaf, 512.0); float px = length(fwidth(vLeaf)), a = ln(q * 1.1), b = ln(q * 4.5), k = 1.0 - smoothstep(0.12, 0.5, px); diffuseColor.rgb = vTrunk > 0.5 ? vec3(0.085, 0.066, 0.05) * (0.7 + 0.6 * b) : diffuseColor.rgb * (0.62 + 0.5 * a + k * (0.75 * b - 0.3)); }`);
+      };
+      return (BROADLEAF = { detailed: g, simple, mat });
+    }
     return (BROADLEAF = { detailed: g, simple, mat: new THREE.MeshLambertMaterial({ color: 0xffffff }) });
   }
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
@@ -881,19 +919,19 @@ uniform float townNight;\nuniform sampler2D shutTex;\nvarying float vHouse;
         c = mix(c, vec3(0.42, 0.4, 0.36), mort * 0.75);
         vec2 w = vec2(fract(uv.x), fract(uv.y));
         if (vHouse > 6.5) { c = mix(c, vec3(0.42, 0.41, 0.39), 1.0 - smoothstep(0.1, 0.12, uv.y)); }   // (b.bp: plain brick on a concrete foot)
-        else if (uv.y >= 1.0) {   // upper floors: a sash window, a stone lintel above and a sill below
+        else if (uv.y >= 1.0 || (vHouse > 2.3 && uv.y > 0.0)) {   // upper floors: a sash window, a stone lintel above and a sill below
           float inW = step(0.33, w.x) * step(w.x, 0.67);
           float glass = inW * step(0.24, w.y) * step(w.y, 0.76);
           float stone = step(0.31, w.x) * step(w.x, 0.69) * (step(0.76, w.y) * step(w.y, 0.84) + step(0.19, w.y) * step(w.y, 0.24));
           c = mix(c, vec3(0.62, 0.6, 0.55), stone);
-          c = mix(c, vec3(0.018, 0.022, 0.028), glass * (1.0 - step(abs(w.y - 0.5), 0.015)) * (1.0 - step(abs(w.x - 0.5), 0.012)));
+          c = mix(c, vHouse > 2.1 && vHouse < 2.5 ? vec3(0.05, 0.06, 0.07) : vec3(0.018, 0.022, 0.028), glass * (1.0 - step(abs(w.y - 0.5), 0.015)) * (1.0 - step(abs(w.x - 0.5), 0.012)));
           c = mix(c, vec3(0.6, 0.58, 0.54), glass * max(step(abs(w.y - 0.5), 0.015), step(abs(w.x - 0.5), 0.012)));
         } else if (uv.y > 0.0) {   // the shopfront: big panes on a low base, a signboard over them, its colour the shop's
           vec3 sign = hb > 0.75 ? vec3(0.02, 0.06, 0.035) : hb > 0.5 ? vec3(0.012, 0.012, 0.014) : hb > 0.25 ? vec3(0.09, 0.012, 0.015) : vec3(0.01, 0.02, 0.06);
           float pane = step(0.07, w.x) * step(w.x, 0.93) * step(0.16, w.y) * step(w.y, 0.74);
           float frame = step(0.04, w.x) * step(w.x, 0.96) * step(0.06, w.y) * step(w.y, 0.94);
           c = mix(c, sign, frame);
-          c = mix(c, vec3(0.025, 0.03, 0.035) + 0.05 * w.y, pane);
+          c = mix(c, vHouse > 2.1 && vHouse < 2.5 ? vec3(0.2, 0.23, 0.25) + 0.12 * w.y : vec3(0.025, 0.03, 0.035) + 0.05 * w.y, pane);
         }
         diffuseColor.rgb = c;
       } else
@@ -1040,18 +1078,28 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
     const wc = lin(b.wc, 1.12), rc = lin(b.rc, 1.08);
     let P = b.p.map(([lo, la]) => [wx(lo), wz(la)]);
     // make the ring wind so the outside is on the right of each edge (signed area in x/z)
+    if (b.po) {   // a front porch (design/buildings/fit_houses.py), its first edge the open one: a floor on its skirting, posts, a rail, a shallow roof
+      const [p, q, , o] = P, L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ux = (q[0] - p[0]) / L, uz = (q[1] - p[1]) / L, dx = o[0] - p[0], dz = o[1] - p[1], D = Math.hypot(dx, dz) || 1, ix = dx / D, iz = dz / D;
+      const on = (a, d) => [p[0] + ux * a + ix * d, p[1] + uz * a + iz * d], put = (a, d, w, t, y0, y1, c) => { const [x, z] = on(a, d); boxAt(chim, x, z, ux, uz, w, t, y0, y1, c); }, TRIM = lin([232, 230, 222]), fl = g + 0.75, top = g + b.e;
+      put(L / 2, D / 2, L, D, g - 1.5, fl, lin([128, 126, 120])); put(L / 2, D / 2 - 0.1, L + 0.4, D + 0.3, top - 0.3, top, rc); put(L / 2, 0.16, L, 0.2, top - 0.55, top - 0.3, TRIM);
+      const n = Math.max(1, Math.round(L / 2.6)), gap = n > 1 ? Math.floor(n / 2) : -1; for (let i = 0; i <= n; i++) put(0.12 + (L - 0.24) * i / n, 0.16, 0.17, 0.17, fl, top - 0.5, TRIM);
+      for (let i = 0; i < n; i++) if (i !== gap) put(0.12 + (L - 0.24) * (i + 0.5) / n, 0.16, (L - 0.24) / n, 0.07, fl + 0.75, fl + 0.85, TRIM);
+      const sa = n > 1 ? 0.12 + (L - 0.24) * (gap + 0.5) / n : L / 2; for (let i = 0; i < 3; i++) put(sa, -0.15 - i * 0.28, 1.3, 0.3, g - 0.5, fl - 0.19 * (i + 1), lin([150, 148, 142]));   // its steps
+      continue;
+    }
     let A = 0; for (let i = 0; i < P.length; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % P.length]; A += x1 * z2 - x2 * z1; }
     bay = b.cw ? BAY_M * 3.2 : Math.abs(A) / 2 > 350 ? BAY_M * 2 : BAY_M;   // (cw: a curtain wall, big panes on tall floors: an airport's terminals, v1111)
     storey = b.cw ? STOREY_M * 1.7 : STOREY_M;
     const glassy = SF && b.cw && !b.lm;   // (v1364: San Francisco's glass towers, as London's)
     if (LDN || b.tw || glassy) { const H = Math.max(b.e, 2.5); bay = b.cw ? 3 : 2.8; storey = H / Math.max(1, Math.round(H / (b.cw ? 3.9 : 3.2))); }   // (whole floors to its eave)
-    curHouse = b.bp || b.nw ? 7 : b.sh === 2 ? 6 : b.sh === 3 ? 5.25 : b.sh ? 5 : b.cb ? 4 : b.gr ? 3 : b.bk ? 2 : !b.cw && !b.lm && Math.abs(A) / 2 < 260 && b.e < 9 ? 1 : 0;
+    curHouse = b.bp || b.nw ? 7 : b.sh === 2 ? 6 : b.sh === 3 ? 5.25 : b.sh ? 5 : b.cb ? 4 : b.gr ? 3 : b.bk ? (b.bk === 3 ? 2.4 : b.bk === 2 ? 2.2 : 2) : !b.cw && !b.lm && Math.abs(A) / 2 < 260 && b.e < 9 ? 1 : 0;
     if ((LDN || b.tw || glassy) && !b.nw) curHouse = b.cw ? 9 : 8;   // (v1318: wallMat's London walls; b.tw, v1352: New York's towers, design/nyc/tower_walls.py)
     if (NY && curHouse === 8 && !b.lm) curHouse = 300 + Math.max(1, Math.min(99, Math.round(b.e / storey)));   // (New York's mapped tower pieces: the same masonry and windows as their neighbours)
     if (b.bp) { bay = BAY_M * 1.25; storey = STOREY_M * 1.2; }   // (v1297, b.bp: plain brick, its own colour, no windows of the texture's: a landmark draws the real ones, Bernard's 1922 library)
     if (b.bk) {   // (v1256) brick, red-brown, a little different block to block; taller floors, wider bays
       const h = Math.abs(Math.sin(P[0][0] * 7.13 + P[0][1] * 3.71) * 43758.5453) % 1;
-      wc.splice(0, 3, ...lin([168 + h * 24, 102 + h * 16, 84 + h * 10], 1.1));   // (old brick: brown-red, not fire-engine)
+      wc.splice(0, 3, ...lin(b.bk > 1 && b.st ? [196, 193, 186] : b.bk > 1 ? [176 + h * 22, 143 + h * 14, 132 + h * 12] : [168 + h * 24, 102 + h * 16, 84 + h * 10], 1.1));   // (bk 2: Portsmouth's, a browner red: the view's contrast deepens it; bk 3: with no shop below; st: in granite)
+      // (old brick: brown-red, not fire-engine)
       bay = BAY_M * 1.25; storey = b.fl ? b.e / b.fl : STOREY_M * 1.2;   // (b.fl: its floors as the record gives them, the Opera House's three, its theatre floor tall)
     }
     if (b.lm === 'steeple') { bay = BAY_M * 1.5; storey = Math.max(STOREY_M, b.e * 0.92); }   // (v1248) a meeting house: one tall window to a bay, floor to eaves
@@ -1105,7 +1153,7 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
         const area = (a1 - a0) * (c1 - c0); if (!best || area < best.area) best = { area, ux, uz, a0, a1, c0, c1 };
       }
       let { ux, uz, a0, a1, c0, c1 } = best;
-      if (a1 - a0 < c1 - c0) { [ux, uz] = [-uz, ux]; [a0, a1, c0, c1] = [c0, c1, -a1, -a0]; }   // u = long axis
+      if ((a1 - a0 < c1 - c0) !== !!b.rx) { [ux, uz] = [-uz, ux]; [a0, a1, c0, c1] = [c0, c1, -a1, -a0]; }   // u = long axis (b.rx: the short one, its ridge measured to run that way)
       const at = (a, c) => [a * ux - c * uz, a * uz + c * ux];   // back to x/z
       const k = [at(a0, c0), at(a1, c0), at(a1, c1), at(a0, c1)];
       let ar = 0; for (let i = 0; i < 4; i++) { const [x1, z1] = k[i], [x2, z2] = k[(i + 1) % 4]; ar += x1 * z2 - x2 * z1; }
@@ -1159,7 +1207,7 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
       // smallest rectangle, up to the measured top, no steeper than ~42° (past that, the walls are taller: the eave the
       // lidar gave was too low). The cities' flat roofs are left alone.
       let hip = null;
-      if (T.bbox?.[1] > 43 && !b.bk && !b.cw && ridge - eave > 2.5) {
+      if (T.bbox?.[1] > 43 && !b.bk && !b.cw && ridge - eave > (b.hp ? 0.7 : 2.5)) {
         let best = null;
         for (let i = 0; i < P.length; i++) {
           const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % P.length], L = Math.hypot(x2 - x1, z2 - z1); if (L < 1e-3) continue;

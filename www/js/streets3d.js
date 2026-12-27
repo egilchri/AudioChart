@@ -225,7 +225,7 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null, 
   // ground to the other's, not draped down into the river's gorge; anything within one's width rides on it
   const decks = data.ways.filter(r => r.b && r.p.length >= 2).map(r => {
     const a = r.p[0], b = r.p.at(-1), ax = wx(a[0]), az = wz(a[1]), bx = wx(b[0]), bz = wz(b[1]), L = Math.hypot(bx - ax, bz - az) || 1;
-    return { ax, az, dx: (bx - ax) / L, dz: (bz - az) / L, L, half: r.w / 2 + (r.sw ? SIDEWALK : 0) + 0.6, ha: hAt(a[0], a[1]), hb: hAt(b[0], b[1]) };
+    return { ax, az, dx: (bx - ax) / L, dz: (bz - az) / L, L, half: r.w / 2 + (r.sw ? r.k || SIDEWALK : 0) + 0.6, ha: hAt(a[0], a[1]), hb: hAt(b[0], b[1]) };
   });
   const deckAt = (x, z) => {
     for (const d of decks) {
@@ -268,6 +268,13 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null, 
     const k = `${Q[i].x},${Q[i].z}`, list = ends.get(k) || ends.set(k, []).get(k);
     for (const b of [Q[i - 1], Q[i + 1]]) if (b) { const L = Math.hypot(b.x - Q[i].x, b.z - Q[i].z) || 1; list.push({ r, dx: (b.x - Q[i].x) / L, dz: (b.z - Q[i].z) / L }); }
   }
+  // (r.k, build_streets.py WALK=1) a small town's odd corners, where roads fork and join at a slant: no sidewalk over
+  // another road's roadway (grid: each such roadway's pieces by 24 m square), and a crosswalk only where something really crosses
+  const grid = new Map(), sq = (x, z) => `${Math.floor(x / 24)},${Math.floor(z / 24)}`;
+  if (W.some(w => w.r.k)) for (const { r, Q } of W) if (r.c !== 'ser') for (let i = 1; i < Q.length; i++) { const a = Q[i - 1], b = Q[i], seg = { r, a, b }, n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 12) || 1, seen = new Set();
+    for (let k = 0; k <= n; k++) for (const ox of [-9, 0, 9]) for (const oz of [-9, 0, 9]) seen.add(sq(a.x + (b.x - a.x) * k / n + ox, a.z + (b.z - a.z) * k / n + oz)); for (const c of seen) (grid.get(c) || grid.set(c, []).get(c)).push(seg); }
+  const onRoad = (x, z, not) => (grid.get(sq(x, z)) || []).some(({ r, a, b }) => { if (r === not) return false; const dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a.x - dx * t, z - a.z - dz * t) < r.w / 2 - 0.15; });
+  const crosses = (r, Q, N, q) => { if (!r.k) return true; const n = N[Q.indexOf(q)]; return (ends.get(`${q.x},${q.z}`) || []).some(o => o.r !== r && o.r.n !== r.n && Math.abs(o.dx * n.dx + o.dz * n.dz) < 0.77); };
   const byName = new Map(); for (const w of W) if (w.r.o && w.r.n) (byName.get(w.r.n) || byName.set(w.r.n, []).get(w.r.n)).push(w);
   let laid = 0;
   for (const w of W) {
@@ -280,14 +287,15 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null, 
     // (her roadway's width is a guess from her lanes, wide for Broadway: by her mall it's kept to leave the mall 3 m a side)
     const hwL = mall ? Math.max(Math.min(hw, mall - 3), r.l * 1.6 + 0.5, 3) : hw;
     // where the crosswalks across her land (as drawn below: past each crossing street's kerb)
-    const crossAt = big || svc || bare || UK || L < 12 ? [] : Q.filter(q => q.j).flatMap(q => [q.s - q.j / 2 - 2, q.s + q.j / 2 + 2]).filter(c => c >= 2 && c <= L - 2);
+    const crossAt = big || svc || bare || UK || L < 12 ? [] : Q.filter(q => q.j && crosses(r, Q, N, q)).flatMap(q => [q.s - q.j / 2 - 2, q.s + q.j / 2 + 2]).filter(c => c >= 2 && c <= L - 2);
     // the sidewalks (v1199, asked: "add real curbs to the sidewalks"): 15 cm up on their kerbs, a granite face down to the
     // roadway and its granite top along the edge; each side stopping at the kerb line of a street crossing from that side
     // (the far side of a T runs on), the crossing street's own sidewalks taking the corner
     if (!big && !svc && !r.nw) for (const sd of V || UK ? (r.sw === 'b' ? [-1, 1] : r.sw === 'l' ? [-1] : r.sw === 'r' ? [1] : []) : twin && !PLANTED.test(r.n) ? [1] : [-1, 1]) {
-      const o0 = sd < 0 ? -hwL : hw, o1 = sd < 0 && mall ? -mall : sd * (hw + SIDEWALK), cuts = [];
+      const o0 = sd < 0 ? -hwL : hw, o1 = sd < 0 && mall ? -mall : sd * (hw + (r.k || SIDEWALK))   /* (k: its own width, build_streets.py WALK) */, cuts = [];
       for (const q of Q) if (q.j) { const out = ends.get(`${q.x},${q.z}`) || [], n = N[Q.indexOf(q)];
         if (out.some(o => o.r !== r && (o.dx * n.nx + o.dz * n.nz) * sd > 0.3)) cuts.push([q.s - q.j / 2, q.s + q.j / 2]); }
+      if (r.k) { let from = null; for (let s = 0; s <= L + 0.99; s++) { const e = Math.min(s, L), hit = [0.15, 0.5, 0.95].some(f => { const p = at(Q, N, e, o0 + (o1 - o0) * f); return onRoad(p.x, p.z, r); }); if (hit && from === null) from = e; if (from !== null && (!hit || s >= L)) { cuts.push([Math.max(0, from - 0.5), Math.min(L, e)]); from = null; } } }
       // (v1199, asked: "add curb cuts at the crosswalks") where a crosswalk lands, a ramp down to the roadway, 1.5 m deep and
       // as wide as the crosswalk, its red warning pad at the foot, its sides walled; the kerb broken for it
       const RL = Math.min(1.5, Math.abs(o1 - o0) - 0.4), o0r = o0 + sd * RL, ramps = RL > 0.6 ? crossAt : [];
@@ -326,14 +334,14 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null, 
     }
     strip(B.road, Q, N, -hwL, hw, 0, L, lift.road);
     if (r.b) {   // (v1269) a bridge's sides: a concrete fascia under the deck's edge and a parapet a metre up, each side
-      const e = hw + (r.sw ? SIDEWALK : 0) + 0.25;
+      const e = hw + (r.sw ? r.k || SIDEWALK : 0) + 0.25;
       for (const o of [-e, e]) { strip(B.curb, Q, N, o, o, 0, L, -1.1, null, lift.walk + 0.9); strip(B.curb, Q, N, o, o + Math.sign(o) * 0.3, 0, L, lift.walk + 0.9); }
       strip(B.curb, Q, N, -e, e, 0, L, -1.1);   // (its underside)
     }
     if (svc || L < 12) continue;
     // the markings, in the runs between junctions, each kept back from the junction past the crossing street's kerb and
     // its crosswalk
-    const js = Q.filter(q => q.j).map(q => ({ s: q.s, keep: q.j / 2 + NOX }));
+    const js = Q.filter(q => q.j).map(q => ({ s: q.s, keep: q.j / 2 + NOX, x: crosses(r, Q, N, q) }));
     const runs = []; let a = { s: 0, keep: Q[0].j ? Q[0].j / 2 + NOX : 0 };
     for (const b of [...js.filter(j => j.s > 0), { s: L, keep: Q.at(-1).j ? Q.at(-1).j / 2 + NOX : 0 }]) {
       if (b.s === L && js.at(-1)?.s === L) b.keep = js.at(-1).keep;
@@ -367,7 +375,7 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null, 
       if (big || (V && bare && (r.c === 'tru' || r.c === 'pri' || r.c === 'sec'))) for (const sd of [-1, 1]) strip(B.paint, Q, N, sd * (hw - 0.4) - 0.07, sd * (hw - 0.4) + 0.07, s0, s1, lift.paint, WHITE);
     }
     // the crosswalks: a ladder of bars across the roadway, 3 m deep, at each junction (not on the expressways)
-    if (!big && !bare && !UK) for (const { s, keep } of js) for (const at of [s - keep + 2.2, s + keep - 2.2]) {
+    if (!big && !bare && !UK) for (const { s, keep, x } of js) if (x) for (const at of [s - keep + 2.2, s + keep - 2.2]) {
       if (at < 2 || at > L - 2) continue;
       if (SF && quiet) { for (const d of [-1.4, 1.1]) strip(B.paint, Q, N, -hw + 0.3, hw - 0.3, at + d, at + d + 0.3, lift.paint, WHITE); continue; }
       for (let o = -hw + 0.6; o + 0.5 < hw - 0.4; o += 1.2) strip(B.paint, Q, N, o, o + 0.55, at - 1.5, at + 1.5, lift.paint, WHITE);
