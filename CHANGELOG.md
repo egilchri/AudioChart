@@ -1,5 +1,14 @@
 # Changelog
 
+## v1381 — What's in the shop windows (Ted's Birdseye only)
+
+- Asked: "keep improving the shops along the way." Each window has what that kind of shop has (OpenStreetMap says which kind): dressed stands and rails of clothes, books to the ceiling,
+  jars of sweets, stacks of games, rows of glasses, necklaces, a counter of pastries, tables laid by the window. The things themselves are made up. `shopfronts3d.js`: `room()`, `k`.
+- The Franklin Block, a plain box until now: three tall storeys of brick with arched windows, a stone way in, and its shops under blue awnings. The stone arch beside Kilwins (`gw`).
+- Four blocks of Congress Street stood up to 1.9 m too low against their own sidewalk, their shop windows sunk in it; they're raised to it, measured from the lidar (`up`).
+- Put right from photographs: the green awning and the tiled letters are The Friendly Toast's; Jane Gee's stripes; FatFace's grey front. Awnings can be striped, shallow, lettered on the slope.
+  New names: DaBox, Lithermans, Danforth, Village Silversmith, A Pleasant Shoppe, The Spice & Tea Exchange, Ten Thousand Villages.
+
 ## v1380 — The Vonsolln run ends at the café's front door, and the shops have fronts of their own (Ted's Birdseye only)
 
 - Asked: "in the Vonsolln Run, stop at the front door to that cafe, and even show the drawing at the entrance of the little girl." The pigeon that goes straight there comes down on

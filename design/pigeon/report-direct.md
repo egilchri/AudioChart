@@ -10,5 +10,5 @@ Counted from the data (build_pigeon.mjs), buildings within 28 m of its way and o
 | Broad Street | 263 | 11 | 10 | 0 | 1 |
 | Merrimack Street | 119 | 6 | 6 | 0 | 0 |
 | Miller Avenue | 111 | 4 | 4 | 0 | 0 |
-| Congress Street | 307 | 27 | 25 | 2 | 0 |
-| **All** | 1791 | 135 | 107 | 9 | 19 |
+| Congress Street | 307 | 27 | 26 | 1 | 0 |
+| **All** | 1791 | 135 | 108 | 8 | 19 |
