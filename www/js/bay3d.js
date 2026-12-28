@@ -562,8 +562,12 @@ if (REG.drone && !EMPTY) (async () => {
   const m = await import('./drone3d.js'); while (!window.__bay3d) await new Promise(r => setTimeout(r, 200));
   const lon = REG.drone[0], lat = REG.drone[1]; for (let i = 0; i < 240 && !tiles.some(T => T.state === 'ready' && lon >= T.w && lon < T.e && lat >= T.s && lat < T.n); i++) await new Promise(r => setTimeout(r, 500));   // (its heights are over the drawn ground: once that's in)
   const b = await m.makeDrone({ region: RID, scene, wx, wz, heightAt, turn: turnTo }); b.lit(env.lightsK); birds.push(b); if (!bird) setBird(b); lblTick = 0;
-  if (params.get('pigeon') !== '0') { const g = await (await import('./pigeon3d.js')).makePigeon({ region: RID, scene, wx, wz, heightAt, turn: turnTo }); g.lit(env.lightsK); birds.push(g); lblTick = 0; }   // (and its pigeon, once the drone's up; ?pigeon=0 leaves it out)
 })().catch(err => console.warn('[bay3d] drone', err));
+// (and its pigeon: its heights are its own data's, so it needn't wait for the ground as the drone does; ?pigeon=0 leaves it out)
+if (REG.drone && !EMPTY && params.get('pigeon') !== '0') (async () => {
+  const m = await import('./pigeon3d.js'); while (!window.__bay3d) await new Promise(r => setTimeout(r, 200));
+  const g = await m.makePigeon({ region: RID, scene, wx, wz, heightAt, turn: turnTo }); g.lit(env.lightsK); birds.push(g); if (!bird) setBird(g); lblTick = 0;
+})().catch(err => console.warn('[bay3d] pigeon', err));
 window.__birds = { get all() { return birds; }, idle: dt => { for (const b of birds) idleBird(b, dt); } };   // (for testing)
 function setBird(b) { bird = window.__bird = b; }
 // one flying by herself: to and fro along her tour, at an easy speed, and up over any other she meets

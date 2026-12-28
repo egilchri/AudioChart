@@ -1,5 +1,15 @@
 # Changelog
 
+## v1374 — Portsmouth: the houses missing from South Street and the South End (Ted's Birdseye only)
+
+- Asked: "Yes, start", on what the Quality Patrol pigeon found on its first round: hardly a house on South Street. OpenStreetMap has no outlines there,
+  nor for most of the old South End, so none were drawn.
+- 456 outlines (houses, wings, porches, sheds) from the lidar alone (`design/buildings/find_houses.py`, `add_found.py`): smooth planes at roof height, told from
+  trees; then measured as the others were. Looks are guesses still. Each is marked `ld: 1`. About 1,600 more are missing in the rest of the city.
+- 44 small streets there narrowed to run between their houses (`design/streets/fit_width.py`): Gates, Pray and Salter Streets were drawn 11 m wide.
+- The trees found again, some having been those roofs; the pigeon's way and count worked out again.
+- The pigeon is in 🚁 Tours as soon as the page is up: it waited for close-up ground, up to two minutes from the opening view.
+
 ## v1373 — Portsmouth: the Quality Patrol pigeon (Ted's Birdseye only)
 
 - Asked for by name, tried on one street, kept: "Yes, keep it". Its job as asked: "fly around Portsmouth streets, and check the level of detail,

@@ -71,5 +71,10 @@ Portsmouth's houses, trees, streets and Memorial Bridge, in this order (after `b
     python design/buildings/lidar_trees.py portsmouth portsmouth=<pts.npy> portsmouth-south-end=<pts.npy>
     python3 design/drone/build_drone.py piscataqua      (the patrol drone's round; fails if a tree or roof is in its way)
 
+Houses OpenStreetMap lacks (South Street, the South End; after `downtown_brick.py`, before `lidar_trees.py`): `BOX=... python find_houses.py <tile> <pts.npy> found.json`, then
+`build_buildings.py found.json ...` and `fit_houses.py` on a scratch copy of `design/buildings` and `www/data`, then `python3 add_found.py <tile> <the scratch copy's tile.json>`, then
+`python3 design/streets/fit_width.py " -70.7605,43.0640,-70.7480,43.0765" portsmouth portsmouth-south-end` (lanes narrowed to their houses). Boxes done: -70.7605,43.0640,-70.7520,43.0745 and, in the
+South End's tile, -70.7520,43.0640,-70.7480,43.0745. Then the trees, and the pigeon (`design/pigeon/`).
+
 Lincoln Avenue, last of all (after `downtown_brick.py`, `lidar_trees.py` and the drone's round): `python street_houses.py <pts.npy>` (its houses, from
 `street_houses.json`) and `python street_trees.py <naip.jpg>` (its trees). Run both again if the tile is rebuilt.
