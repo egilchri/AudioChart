@@ -75,11 +75,11 @@ function makeModel() {
   return { group: g, lit, neck, head, lids, setWings, wings, shut, tail, legs };
 }
 
-export async function makePigeon({ region, scene, wx, wz, heightAt, turn }) {
-  const res = await fetch(`./data/pigeon/${region}.json`); if (!res.ok) throw new Error(`pigeon ${res.status}`); const J = await res.json();
+export async function makePigeon({ region, which = '', scene, wx, wz, heightAt, turn }) {
+  const res = await fetch(`./data/pigeon/${region}${which}.json`); if (!res.ok) throw new Error(`pigeon ${res.status}`); const J = await res.json(), NAME = `Quality Patrol pigeon${J.bird ? `, ${J.bird}` : ''}`;
   const V = ([lon, lat, y]) => [wx(lon), y, wz(lat)], perch = J.perches.map(p => ({ on: p.on, p: V(p.at), faces: p.faces }));
   const legs = J.legs.map(l => { const o = [], q = [0, 0, 0]; for (let i = 0; i < l.length; i++) { q[i % 3] += l[i]; if (i % 3 === 2) o.push(V([q[0] / 1e7, q[1] / 1e7, q[2] / 100])); } return o; }), len = legs[0].length * J.step, [lon0, lat0] = J.perches[0].at, kx = (wx(lon0 + 0.01) - wx(lon0)) * 100, kz = (wz(lat0 + 0.01) - wz(lat0)) * 100;
-  const M = makeModel(), group = new THREE.Group(), model = M.group; group.name = 'Quality Patrol pigeon'; model.rotation.order = 'YXZ'; group.add(model); scene.add(group); const cabin = new THREE.Object3D(); cabin.rotation.order = 'YXZ';
+  const M = makeModel(), group = new THREE.Group(), model = M.group; group.name = NAME; model.rotation.order = 'YXZ'; group.add(model); scene.add(group); const cabin = new THREE.Object3D(); cabin.rotation.order = 'YXZ';
   const F = { s: 0, dir: 1, v: 0, w: 0, az: perch[0].faces, y: 0, up: 0, lift: 0, want: 0, roll: 0, pitch: 0, speed: 2, pace: CRUISE, x: 0, z: 0, lo: 0, hi: len, shown: true, hold: false, face: null, wait: true, view: perch[0].faces };
   // the streets it goes along, and what it has found on each: buildings, how many have their own look, how many part of it (counted by build_pigeon.mjs)
   const found = n => { const [a, own, part] = J.found[n] || [0, 0, 0]; const plain = a - own - part; return a < 3 ? 'hardly a building drawn beside it' : own === a ? `all ${a} buildings have their real look` : `${own ? own : 'none'} of ${a} buildings ${own === 1 ? 'has its' : 'have their'} real look, ${plain ? `${plain} still plain` : 'none still plain'}`; };
@@ -106,7 +106,7 @@ export async function makePigeon({ region, scene, wx, wz, heightAt, turn }) {
   const sit = () => { const p = perch[at].p; [F.x, F.y, F.z] = p; F.v = 0; F.wait = true; };
   sit(); pose(0); put();
   const D = {
-    drone: true, pigeon: true, big: 45, far: 1.05, near: 0.45, look: null, group, F, C, body: cabin, label: '🐦 Quality Patrol pigeon', name: 'Quality Patrol pigeon', get seated() { return inside; }, get base() { return Math.max(0, heightAt(lon0 + (F.x - wx(lon0)) / kx, lat0 + (F.z - wz(lat0)) / kz) || 0); }, get on() { return perch[at].on; },
+    drone: true, pigeon: true, big: 45, far: 1.05, near: 0.45, look: null, group, F, C, body: cabin, label: `🐦 ${NAME}`, name: NAME, get seated() { return inside; }, get base() { return Math.max(0, heightAt(lon0 + (F.x - wx(lon0)) / kx, lat0 + (F.z - wz(lat0)) / kz) || 0); }, get on() { return perch[at].on; },
     lit: k => { for (const m of M.lit) m.emissiveIntensity = m.userData.day + (0.34 - m.userData.day) * Math.min(1, k); },
     seat(on) { inside = on; model.visible = !on; }, eye: v => { const a = (F.az) * DEG; return v.set(F.x + Math.sin(a) * 0.17, F.y + STAND + 0.085, F.z - Math.cos(a) * 0.17); },
     hover(on) { F.hold = on; if (!on && !flying) t = Math.min(t, 2.6); }, range() {}, about() {}, go(s) { u = clamp(s, 1, total() - 1); flying = true; F.wait = false; F.v = CRUISE; F.az = F.view = heading(u).az; },  get flying() { return flying; }, get stay() { return t; },
@@ -137,6 +137,6 @@ const [n, own, part] = J.all, tally = `${own} of ${n} buildings have their real 
   const perched = { name: 'Its chimney', what: tally, x: spots[0].x, z: spots[0].z, y: 0, s: 0 };
   D.patrol = { cruise: 2, stop: spots[0], said: null, free: false, places: spots, step() { const q = flying ? here() : perched; if (q !== this.stop) this.stop = q; return q; }, skip() {}, next() { return spots[(spots.indexOf(here()) + 1) % spots.length]; },
     text: () => flying ? `${here().name}: ${here().what}` : F.hold ? 'Staying put' : `Back on its chimney. Its report: ${tally}`,
-    voice: () => flying ? `${here().name}. ${here().what[0].toUpperCase()}${here().what.slice(1)}.` : `The Quality Patrol pigeon's report on Portsmouth. ${tally}.` };
+    voice: () => flying ? `${here().name}. ${here().what[0].toUpperCase()}${here().what.slice(1)}.` : `The ${NAME}'s report on Portsmouth. ${tally}.` };
   return D;
 }

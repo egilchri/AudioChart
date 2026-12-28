@@ -1,27 +1,39 @@
-# One street's houses, each as it looks: www/data/landmarks/portsmouth-houses.json, for www/js/portsmouthhouses3d.js.
+# Some streets' houses and shops, each as it looks: www/data/landmarks/portsmouth-houses.json, for www/js/portsmouthhouses3d.js.
 #
 #   python street_houses.py <pts.npy>       (run last, after downtown_brick.py; safe to run again)
 #
 # Where each house stands, its size and its roof's heights are the outline's (OpenStreetMap) and the lidar's (USGS, 2019). What it looks
 # like is in street_houses.json, written by eye from the City of Portsmouth assessor's photographs (no photograph is kept or published):
 # its colours, doors, windows, bays, porches, dormers. Its stock block is marked lm: 'by', left undrawn.
+# A house (houses): at, the middle of its outline, or box, its corners where the map had none; s, the street it fronts on (Lincoln Avenue
+# unless told); turn l/r, its long front along the drive to that side; ell, more boxes of it; over, other outlines it takes in.
+# A block downtown (blocks): its whole outline raised, its walls sorted here into fronts (a street within sight, by name), plain sides and
+# party walls; hi, the height over which it is another, narrower one standing in it.
 import json, math, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); WWW = os.path.join(HERE, '..', '..', 'www', 'data'); R = 6378137.0
 f = os.path.join(WWW, 'buildings', 'portsmouth.json'); T = json.load(open(f)); SPEC = json.load(open(os.path.join(HERE, 'street_houses.json')))
-LAT = 43.068; my = 111132.0; mx = 111320 * math.cos(math.radians(LAT)); O = (-70.7605, LAT)
+LAT = 43.068; STREETS = json.load(open(os.path.join(WWW, 'streets', 'portsmouth.json')))['ways']; my = 111132.0; mx = 111320 * math.cos(math.radians(LAT)); O = (-70.7605, LAT)
 xy = lambda p: np.array([(p[0] - O[0]) * mx, (p[1] - O[1]) * my]); ll = lambda q: [round(O[0] + float(q[0]) / mx, 7), round(O[1] + float(q[1]) / my, 7)]
-P = np.load(sys.argv[1], mmap_mode='r'); m = np.asarray(P[:, 3]) == 1; lon = np.degrees(np.asarray(P[:, 0])[m] / R); lat = np.degrees(2 * np.arctan(np.exp(np.asarray(P[:, 1])[m] / R)) - math.pi / 2)
-X = np.stack([(lon - O[0]) * mx, (lat - O[1]) * my, np.asarray(P[:, 2])[m]], 1); X = X[(np.abs(X[:, 0]) < 700) & (np.abs(X[:, 1]) < 400)]
+P = np.load(sys.argv[1], mmap_mode='r'); m = np.isin(np.asarray(P[:, 3]), (1, 2)); cl = np.asarray(P[:, 3])[m]; lon = np.degrees(np.asarray(P[:, 0])[m] / R); lat = np.degrees(2 * np.arctan(np.exp(np.asarray(P[:, 1])[m] / R)) - math.pi / 2)
+X = np.stack([(lon - O[0]) * mx, (lat - O[1]) * my, np.asarray(P[:, 2])[m]], 1); GR = X[cl == 2]; X = X[cl == 1]; X = X[(np.abs(X[:, 0]) < 800) & (X[:, 1] > -450) & (X[:, 1] < 1250)]
 WAY = [xy(p) for p in json.load(open(os.path.join(WWW, 'drone', 'piscataqua.json')))['pts']]
-def toway(p):
+LINES = {}
+for w in STREETS: LINES.setdefault(w.get('n'), []).append([xy(p) for p in w['p']])
+def toway(p, street=None):   # how far to its street, and which way
     best = (1e9, None)
-    for a, b in zip(WAY, WAY[1:]):
-        d = b - a; L = np.hypot(*d)
-        if L < 0.01: continue
-        t = np.clip((p - a) @ d / L / L, 0, 1); q = a + d * t - p; h = np.hypot(*q)
-        if h < best[0]: best = (h, q / h)
+    for way in LINES[street] if street else [WAY]:
+        for a, b in zip(way, way[1:]):
+            d = b - a; L = np.hypot(*d)
+            if L < 0.01: continue
+            t = np.clip((p - a) @ d / L / L, 0, 1); q = a + d * t - p; h = np.hypot(*q)
+            if h < best[0]: best = (h, q / h)
     return best
+def ground(c, r=9):   # what's under it: the lower ground points round it
+    while True:
+        d = np.hypot(GR[:, 0] - c[0], GR[:, 1] - c[1]) < r
+        if d.sum() > 5: return round(float(np.percentile(GR[d, 2], 25)), 2)
+        r += 5
 def biggest(q):   # the largest upright box inside an outline (its corners in the house's own frame): the main house, without its ells
     st = 0.4; x0, z0 = q.min(0); x1, z1 = q.max(0); nx, nz = int((x1 - x0) / st), int((z1 - z0) / st)
     gx, gz = np.meshgrid(x0 + (np.arange(nx) + .5) * st, z0 + (np.arange(nz) + .5) * st); In = np.zeros(gx.shape, bool)
@@ -56,37 +68,80 @@ def fit(form, x, z, h, b):   # its eaves and ridge, through the points on that s
 out, gone = [], set()
 near = lambda b, at: np.hypot(*(np.mean([xy(p) for p in b['p']], 0) - xy(at)))
 for s in SPEC['houses']:
+    if 'box' in s:   # no outline of it on the map: its own box, kept with the others so that trees and birds know of it
+        c0 = np.mean([xy(p) for p in s['box']], 0); s['at'] = ll(c0)
+        if not any(near(b, s['at']) < .5 for b in T['buildings']): T['buildings'].append(dict(p=s['box'], e=s.get('e', 6), r=s.get('r', 9), s='gable', rc=[105, 102, 104], wc=[236, 234, 226], g=ground(c0), bx=1))
     i = min(range(len(T['buildings'])), key=lambda i: near(T['buildings'][i], s['at']) + (1e6 if 'po' in T['buildings'][i] else 0)); b = T['buildings'][i]
     if near(b, s['at']) > 2: print('NO HOUSE at', s['at']); continue
-    q = np.array([xy(p) for p in b['p']]); c = q.mean(0); dist, n = toway(c); best = None
+    q = np.array([xy(p) for p in b['p']]); c = q.mean(0); dist, n = toway(c, s.get('s')); best = None
     for a, e in zip(q, np.roll(q, -1, 0)):   # its front: the side of its own outline nearest to facing the street
         v = e - a; L = np.hypot(*v)
         if L < 2: continue
         for r in (np.array([v[1], -v[0]]) / L, np.array([-v[1], v[0]]) / L):
             if best is None or r @ n + L * 0.004 > best[0]: best = (r @ n + L * 0.004, r)
-    n = best[1]; rt = np.array([-n[1], n[0]])   # n out of its front, rt to the right as you face it
-    loc = np.stack([(q - c) @ rt, (q - c) @ n], 1); B = biggest(loc); form = s['f']; near_ = X[np.hypot(X[:, 0] - c[0], X[:, 1] - c[1]) < 26]; px, pz = (near_[:, :2] - c) @ rt, (near_[:, :2] - c) @ n; h = near_[:, 2] - b['g']; masses = []
+    n = best[1]; n = np.array([-n[1], n[0]]) if s.get('turn') == 'l' else np.array([n[1], -n[0]]) if s.get('turn') == 'r' else n; rt = np.array([-n[1], n[0]])   # n out of its front, rt to the right as you face it
+    loc = np.stack([(q - c) @ rt, (q - c) @ n], 1); B = [[*map(float, (loc[:, 0].min(), loc[:, 0].max(), loc[:, 1].min(), loc[:, 1].max()))]] if s.get('whole') else biggest(loc); form = s['f']; near_ = X[np.hypot(X[:, 0] - c[0], X[:, 1] - c[1]) < 26]; px, pz = (near_[:, :2] - c) @ rt, (near_[:, :2] - c) @ n; h = near_[:, 2] - b['g']; masses = []
     for k, bx in enumerate(B):
         i0 = (px > bx[0] + .3) & (px < bx[1] - .3) & (pz > bx[2] + .3) & (pz < bx[3] - .3) & (h > 1.8) & (h < 19)
-        if i0.sum() < 12: continue
-        fm = form if k == 0 else ('gs' if bx[1] - bx[0] > bx[3] - bx[2] else 'gf'); e, r = fit(fm, px[i0], pz[i0], h[i0], bx); med = float(np.median(h[i0]))
+        if i0.sum() < 12 and (k or 'e' not in s): continue
+        fm = form if k == 0 else ('gs' if bx[1] - bx[0] > bx[3] - bx[2] else 'gf'); e, r = fit(fm, px[i0], pz[i0], h[i0], bx) if i0.sum() >= 12 else (s['e'], s['r']); med = float(np.median(h[i0])) if i0.any() else e
         if k == 0:
             if 'e' in s: e = s['e']
             if 'r' in s: r = s['r']
             if form not in ('flat', 'mans') and not 0.8 < r - e < 7: e, r = max(b['e'], b['r'] - 4.5), b['r']
-            e = min(max(e, 2.7), 10.5)
+            e = min(max(e, 2.7), 14 if 'e' in s else 10.5)
         elif form in ('flat',) or r - e < 0.9 or e < 2.0: fm, e, r = 'shed', max(2.3, med - .3), max(2.6, med + .3)
         if k: r = min(r, masses[0]['r'] - 0.3); e = min(e, masses[0]['e'], r)
         masses.append(dict(b=[round(v, 2) for v in bx], f=fm, e=round(e, 2), r=round(r, 2)))
+    for Q in s.get('ell', []): L = np.array([[(xy(p) - c) @ rt, (xy(p) - c) @ n] for p in Q]); bx = [*map(float, (L[:, 0].min(), L[:, 0].max(), L[:, 1].min(), L[:, 1].max()))]; masses.append(dict(b=bx, f='gs' if bx[1] - bx[0] > bx[3] - bx[2] else 'gf', e=round(masses[0]['e'] * .86, 2), r=round(masses[0]['e'] * .86 + 1.7, 2)))
     x0, x1, z0, z1 = masses[0]['b']; o = c + rt * (x0 + x1) / 2 + n * z1
     for M in masses: M['b'] = [round(M['b'][0] - (x0 + x1) / 2, 2), round(M['b'][1] - (x0 + x1) / 2, 2), round(M['b'][2] - z1, 2), round(M['b'][3] - z1, 2)]
-    d, _ = toway(o); ax = math.degrees(math.atan2(n[0], n[1])) % 360
-    out.append({**{k: v for k, v in s.items() if k not in ('at', 'e', 'r', 'f')}, 'at': ll(o), 'g': b['g'], 'faces': round(ax, 1), 'to': round(d, 1), 'm': masses, 'rc': b['rc']})
+    d, _ = toway(o, s.get('s')); ax = math.degrees(math.atan2(n[0], n[1])) % 360
+    out.append({**{k: v for k, v in s.items() if k not in ('at', 'e', 'r', 'f', 's', 'turn', 'box', 'ell', 'over', 'whole')}, 'at': ll(o), 'g': b['g'], 'faces': round(ax, 1), 'to': round(d, 1), 'm': masses, 'rc': b['rc']})
     gone.add(i)
+    for a in s.get('over', []): gone.update(j for j, b in enumerate(T['buildings']) if near(b, a) < 1)
     for j, t in enumerate(T['buildings']):   # the porch, the ell cut off it before, and what's left of it: part of this house now
         if j != i and (near(t, ll(o)) < 14) and ('po' in t or (len(t['p']) == 4 and t['s'] == 'flat')):
             Q = np.array([xy(p) for p in t['p']]); L = np.stack([(Q - o) @ rt, (Q - o) @ n], 1); mid = L.mean(0); w = (x1 - x0) / 2
             if 'po' in t and abs(mid[0]) < w + 2.5 and -4 < mid[1] < 4: gone.add(j)
+# the blocks
+nh = len(gone); rings = [np.array([xy(p) for p in b['p']]) for b in T['buildings']]; mids = np.array([q.mean(0) for q in rings]); blocks = []
+def inside(q, p):
+    I = False
+    for a, b in zip(q, np.roll(q, -1, 0)):
+        if (a[1] > p[1]) != (b[1] > p[1]) and p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]: I = not I
+    return I
+SEG = [(n, a, b) for n, ws in LINES.items() if n for w in ws for a, b in zip(w, w[1:])]; SA = np.array([s[1] for s in SEG]); SV = np.array([s[2] for s in SEG]) - SA; SL = np.maximum((SV ** 2).sum(1), 1e-9)
+def sight(i, p, n):   # what a wall looks out on: another building close against it, a street (its name), or neither
+    nb = [j for j in np.flatnonzero(np.hypot(*(mids - p).T) < 60) if j != i and not T['buildings'][j].get('po') and not inside(rings[i], mids[j])]
+    for d in np.arange(.5, 32, .5):
+        q = p + n * d
+        if any(inside(rings[j], q) for j in nb): return ('', d)
+        h = np.hypot(*(SA + SV * np.clip(((q - SA) * SV).sum(1) / SL, 0, 1)[:, None] - q).T); m = int(h.argmin())
+        if h[m] < 1.2: return (SEG[m][0], d)
+    return (None, 99)
+def runs(i, q, spec):
+    q = q[[k for k in range(len(q)) if np.hypot(*(q[k] - q[k - 1])) > .25]]; ar = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(q, np.roll(q, -1, 0)))
+    if ar > 0: q = q[::-1]   # clockwise on the map: out of the wall is on the left going round, on the right once north is away from you
+    E = []
+    for a, b in zip(q, np.roll(q, -1, 0)): v = b - a; L = np.hypot(*v); n = np.array([-v[1], v[0]]) / L; E.append((sight(i, (a + b) / 2, n), v / L, L))
+    turn = lambda a, b: math.degrees(math.acos(np.clip(E[a][1] @ E[b][1], -1, 1))); N = len(E); R = []; k0 = next((k for k in range(N) if turn(k - 1, k) > 50), 0)
+    for m in range(N):
+        k = (k0 + m) % N; w, d = E[k][0]; kind = 'x' if w == '' and d < 1.6 else 's' if w in ('', None) else w
+        if E[k][2] < 1.7 and R and turn(k - 1, k) < 50: kind = R[-1][0]   # (a rounded corner's little sides go with the front before)
+        if m and kind == R[-1][0] and turn(k - 1, k) < 50: R[-1][1].append(k)
+        else: R.append([kind, [k]])
+    return [ll(p) for p in q], R
+for s in SPEC['blocks']:
+    i = min(range(len(T['buildings'])), key=lambda i: near(T['buildings'][i], s['at'])); b = T['buildings'][i]
+    if near(b, s['at']) > 2: print('NO BLOCK at', s['at']); continue
+    gone.update([i, *(j for a in s.get('over', []) for j, o in enumerate(T['buildings']) if near(o, a) < 1)]); g = ground(rings[i].mean(0), 30) or b['g']; g = min(g, b['g']); k = {a: v for a, v in s.items() if a not in ('at', 'hi', 'hc', 'over')}; p, R = runs(i, rings[i], s); blocks.append({**k, 'p': p, 'g': g, 'w': R, 'rc': b['rc']})
+    if 'hi' in s:
+        c = rings[i].mean(0); H = X[(np.hypot(*(X[:, :2] - c).T) < 60)]; H = H[H[:, 2] - g > s['hi']]; H = H[[inside(rings[i], h[:2]) for h in H]]; best = None
+        for a in np.radians(np.arange(0, 90, 1)): u = np.array([math.cos(a), math.sin(a)]); v = np.array([-u[1], u[0]]); U, V = H[:, :2] @ u, H[:, :2] @ v; lo, hi = np.percentile(U, [.5, 99.5]), np.percentile(V, [.5, 99.5]); A = (lo[1] - lo[0]) * (hi[1] - hi[0]); best = min(best or (1e9,), (A, a, lo, hi), key=lambda t: t[0])
+        _, a, lo, hi = best; u = np.array([math.cos(a), math.sin(a)]); v = np.array([-u[1], u[0]]); q = np.array([u * x + v * y for x, y in ((lo[0], hi[0]), (lo[1], hi[0]), (lo[1], hi[1]), (lo[0], hi[1]))]); p, R = runs(i, q, s)
+        blocks.append({**{'c': s['c'], 'e': round(float(np.median(H[:, 2])) - g, 2)}, **s['hc'], 'p': p, 'g': g, 'w': R, 'rc': b['rc']})
+    print('block', s['at'], round(s['e'], 1), [(w, len(k)) for w, k in blocks[-1]['w']])
 for i, b in enumerate(T['buildings']):
     if i in gone: b['lm'] = 'by'
 json.dump(T, open(f, 'w'), separators=(',', ':'), ensure_ascii=False)
@@ -96,6 +151,6 @@ for a, b in zip(WAY, WAY[1:]):
     d = b - a; L = float(np.hypot(*d))
     while L > .01 and run + L >= nxt: u = d / L; q = a + u * (nxt - run) + np.array([-u[1], u[0]]) * -SPEC['poles']; poles.append(ll(q)); nxt += 38
     run += L
-dst = os.path.join(WWW, 'landmarks', 'portsmouth-houses.json'); json.dump({'credit': SPEC['credit'], 'houses': out, 'poles': poles}, open(dst, 'w'), separators=(',', ':'))
-print(len(out), 'houses,', len(gone) - len(out), 'porches folded in,', len(poles), 'poles ->', os.path.getsize(dst) // 1024, 'KB')
+dst = os.path.join(WWW, 'landmarks', 'portsmouth-houses.json'); json.dump({'credit': SPEC['credit'], 'houses': out, 'blocks': blocks, 'poles': poles}, open(dst, 'w'), separators=(',', ':'))
+print(len(out), 'houses,', nh - len(out), 'porches folded in,', len(blocks), 'blocks,', len(poles), 'poles ->', os.path.getsize(dst) // 1024, 'KB')
 for h in out: print(h['at'], h['faces'], 'to', h['to'], [(m_['f'], m_['e'], m_['r'], [round(m_['b'][1] - m_['b'][0], 1), round(m_['b'][3] - m_['b'][2], 1)]) for m_ in h['m']])

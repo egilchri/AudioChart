@@ -1,0 +1,9 @@
+{
+ "name": "Portsmouth",
+ "bird": "downtown",
+ "perch": "Middle Street",
+ "note": "The second pigeon's round: Daniel, Congress and Middle Streets and back by Parrott Avenue. Each corner is two streets that meet; it follows the first of the two from the corner before.",
+ "corners": [
+  ["Chapel Street", "Daniel Street"], ["Daniel Street", "Market Street"], ["Congress Street", "Fleet Street"], ["Congress Street", "Middle Street"], ["Middle Street", "Miller Avenue"], ["Miller Avenue", "Merrimack Street"], ["Merrimack Street", "Broad Street"], ["Broad Street", "Lincoln Avenue"], ["Lincoln Avenue", "Richards Avenue"], ["Richards Avenue", "Parrott Avenue"], ["Parrott Avenue", "Junkins Avenue"], ["Junkins Avenue", "Pleasant Street"], ["Pleasant Street", "State Street"], ["State Street", "Chapel Street"]
+ ]
+}

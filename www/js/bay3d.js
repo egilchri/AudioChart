@@ -566,7 +566,7 @@ if (REG.drone && !EMPTY) (async () => {
 // (and its pigeon: its heights are its own data's, so it needn't wait for the ground as the drone does; ?pigeon=0 leaves it out)
 if (REG.drone && !EMPTY && params.get('pigeon') !== '0') (async () => {
   const m = await import('./pigeon3d.js'); while (!window.__bay3d) await new Promise(r => setTimeout(r, 200));
-  const g = await m.makePigeon({ region: RID, scene, wx, wz, heightAt, turn: turnTo }); g.lit(env.lightsK); birds.push(g); if (!bird) setBird(g); lblTick = 0;
+  for (const which of REG.pigeons || ['']) { const g = await m.makePigeon({ region: RID, which, scene, wx, wz, heightAt, turn: turnTo }); g.lit(env.lightsK); birds.push(g); if (!bird) setBird(g); lblTick = 0; }
 })().catch(err => console.warn('[bay3d] pigeon', err));
 window.__birds = { get all() { return birds; }, idle: dt => { for (const b of birds) idleBird(b, dt); } };   // (for testing)
 function setBird(b) { bird = window.__bird = b; }

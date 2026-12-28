@@ -76,5 +76,5 @@ Houses OpenStreetMap lacks (South Street, the South End; after `downtown_brick.p
 `python3 design/streets/fit_width.py " -70.7605,43.0640,-70.7480,43.0765" portsmouth portsmouth-south-end` (lanes narrowed to their houses). Boxes done: -70.7605,43.0640,-70.7520,43.0745 and, in the
 South End's tile, -70.7520,43.0640,-70.7480,43.0745. Then the trees, and the pigeon (`design/pigeon/`).
 
-Lincoln Avenue, last of all (after `downtown_brick.py`, `lidar_trees.py` and the drone's round): `python street_houses.py <pts.npy>` (its houses, from
+Lincoln Avenue, last of all (after `downtown_brick.py`, `lidar_trees.py` and the drone's round): `python street_houses.py <pts.npy>` (its houses and those of Union, Middle, Miller, Merrimack and Broad Streets, and downtown's blocks and shopfronts, from
 `street_houses.json`) and `python street_trees.py <naip.jpg>` (its trees). Run both again if the tile is rebuilt.

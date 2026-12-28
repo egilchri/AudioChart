@@ -1,5 +1,14 @@
 # Changelog
 
+## v1375 — Portsmouth: Daniel, Congress, Middle and Union Streets as they look, and a second pigeon (Ted's Birdseye only)
+
+- 45 downtown buildings (Daniel Street, Market Square, Congress Street, some on Middle Street) with their brick, cornices, mansards, bays, awnings and
+  shopfronts, and 187 houses (Lincoln Avenue's 63 before, now Union Street and Middle, Miller, Merrimack and Broad), each from public photographs, its
+  heights from the lidar. Described in `design/buildings/street_houses.json`, fitted by `street_houses.py`, drawn by `portsmouthhouses3d.js` (`block`,
+  `shopfront`, gambrel roofs). Still guesses: six or so buildings with no photograph found, and the backs and sides of most.
+- 21 houses drawn twice (once from OpenStreetMap, once found in the lidar) now stand once. The trees fitted round the new walls.
+- A second Quality Patrol pigeon, downtown: Daniel, Congress and Middle Streets and back by Parrott Avenue (`design/pigeon/route-downtown.json`, `report-downtown.md`).
+
 ## v1374 — Portsmouth: the houses missing from South Street and the South End (Ted's Birdseye only)
 
 - Asked: "Yes, start", on what the Quality Patrol pigeon found on its first round: hardly a house on South Street. OpenStreetMap has no outlines there,

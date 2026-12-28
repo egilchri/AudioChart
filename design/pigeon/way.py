@@ -1,7 +1,9 @@
 # The Quality Patrol pigeon's round of Portsmouth: the street corners in route.json, joined along the streets' middles → way.json (a point a metre:
 # lon, lat, and which street). Then lights.mjs reads the ground and the street lights off the page, and build_pigeon.mjs finds its way through.
 #   python3 design/pigeon/way.py
-import json, math, heapq, os
+#   (a second bird's: python3 design/pigeon/way.py -downtown, from route-downtown.json, and so on)
+import json, math, heapq, os, sys
+X_ = sys.argv[1] if len(sys.argv) > 1 else ''
 H = os.path.dirname(os.path.abspath(__file__)); W = [w for f in ('portsmouth', 'portsmouth-south-end') for w in json.load(open(f'{H}/../../www/data/streets/{f}.json'))['ways']]
 LON, LAT = -70.7605, 43.068; my = 111132; mx = 111320 * math.cos(math.radians(LAT)); xy = lambda p: ((p[0] - LON) * mx, (LAT - p[1]) * my)
 G, N = {}, {}
@@ -25,7 +27,7 @@ def link(a, b, along):
     out = []
     while b != a: p, n = F[b]; out.append((b, n)); b = p
     return out[::-1]
-R = json.load(open(f'{H}/route.json')); at = None; pts = []; prev = None
+R = json.load(open(f'{H}/route{X_}.json')); at = None; pts = []; prev = None
 for a, b in R['corners'] + [R['corners'][0]]:
     c = corner(a, b, at)
     if prev: pts += link(prev, c, a) if prev != c else []
@@ -40,7 +42,7 @@ n = len(out)
 for _ in range(26):   # its corners rounded, about as a bird would take them
     out = [[(out[i - 1][0] + out[i][0] * 2 + out[(i + 1) % n][0]) / 4, (out[i - 1][1] + out[i][1] * 2 + out[(i + 1) % n][1]) / 4, out[i][2]] for i in range(n)]
 names = []
-json.dump({'pts': [[round(LON + x / mx, 7), round(LAT - z / my, 7), (names.index(s) if s in names else (names.append(s), len(names) - 1)[1])] for x, z, s in out], 'names': names}, open(f'{H}/way.json', 'w'), separators=(',', ':'))
+json.dump({'pts': [[round(LON + x / mx, 7), round(LAT - z / my, 7), (names.index(s) if s in names else (names.append(s), len(names) - 1)[1])] for x, z, s in out], 'names': names}, open(f'{H}/way{X_}.json', 'w'), separators=(',', ':'))
 runs = []
 for x, z, s in out:
     if runs and runs[-1][0] == s: runs[-1][1] += 1
