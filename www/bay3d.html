@@ -58,11 +58,24 @@ body { background: var(--sky); color: var(--ink); font-family: var(--body); font
 #groundbar b { color: #fff; background: #0b6b3a; border: 1.5px solid #fff; border-radius: 3px; padding: 2px 7px; font: 600 13px/1.2 Helvetica, Arial, sans-serif; white-space: nowrap; }
 #groundbar span { opacity: 0.85; }
 #groundbar #ghelp { flex: 1 1 200px; min-width: 170px; line-height: 1.25; }   /* (v1263: it was squeezed to a word a line) */
-#groundbar { max-width: calc(100vw - 24px); flex-wrap: wrap; justify-content: center; }
+#groundbar { width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; flex-wrap: wrap; justify-content: center; gap: 5px 10px; }
+/* (v1377, reported with a snapshot: it took up too much room) as wide as it needs (left: 50% had held it to half the window, so three or four rows),
+   its words on a line of their own, clear of the view buttons however many rows they make, and ▴ folds it down to its name */
+#groundbar #ghelp { order: 9; flex: 1 1 100%; min-width: 0; width: 0; text-align: center; font-size: 0.74rem; }
+#groundbar #ghelp:empty { display: none; }
+#groundbar .gfold { background: rgba(255,255,255,0.12); color: var(--ink); padding: 4px 9px; }
+#groundbar.small { padding: 4px; gap: 4px; }
+#groundbar.small > :not(#groundtxt, .gfold, .door, .stop) { display: none; }   /* (a door you're at, and a way to stop, still show) */
+#groundbar.small .gfold { font-size: 1rem; line-height: 1; padding: 5px 10px; }
+#groundbar.small #groundtxt { cursor: pointer; }
+@media (min-width: 641px) {
+  body:not(.embed) #groundbar { top: calc(22px + var(--scale-h, 30px) + env(safe-area-inset-top, 0px)); }
+  body:not(.embed):has(#panel:not(.mini)) #groundbar { left: calc(50% + 7.1rem); max-width: calc(100vw - 14.2rem - 36px); }   /* (beside the open list of places, not over it) */
+}
 @media (max-width: 760px) {   /* (the patrol's drone in a narrow window: its bar across the width, under the folded panel, its few words on one line) */
   body.droneride #rose { visibility: hidden; }
   @media (min-width: 641px) { body.droneride #scale { display: none; } }   /* (the row of view buttons is up there too at this width; on a phone it's at the foot) */
-  body.droneride #groundbar { left: 12px; right: 12px; transform: none; gap: 6px 8px; padding: 6px 8px; }
+  body.droneride #groundbar:not(.small) { left: 12px; right: 12px; width: auto; transform: none; gap: 6px 8px; padding: 6px 8px; }
   body.droneride #groundbar #ghelp { flex: 1 1 100%; order: 9; text-align: center; font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 #groundbar .gmode, #groundbar .gspd { display: flex; align-items: center; gap: 2px; }

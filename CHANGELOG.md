@@ -1,5 +1,11 @@
 # Changelog
 
+## v1377 — The controls at street level take less room, and fold away (Ted's Birdseye only)
+
+- Reported with a snapshot: "Window at top with all the controls takes up too much room. Should also be able to be collapsed out of the way." The bar was held to
+  half the window, so it stacked in three rows over the clock. Now it's as wide as it needs: one row of buttons and one line of words, under the view buttons
+  and beside the list of places. ▴ Hide folds it down to its name; ▾, or the name, opens it; it stays as you left it. The pigeon's ▲ Up and ▼ Down did nothing, so they're gone.
+
 ## v1376 — A drone shot of the pigeon (Ted's Birdseye only)
 
 - Asked: "Can we add an option to take a drone shot of the pigeon?" 🚁 Drone shot, beside Its eyes and Behind it: a camera 2.3 m off, keeping up with it and going
