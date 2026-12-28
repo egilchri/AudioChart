@@ -28,11 +28,13 @@ def link(a, b, along):
     while b != a: p, n = F[b]; out.append((b, n)); b = p
     return out[::-1]
 R = json.load(open(f'{H}/route{X_}.json')); at = None; pts = []; prev = None
-for a, b in R['corners'] + [R['corners'][0]]:
+OPEN = R.get('open')   # (one way, not a round)
+for a, b in R['corners'] + ([] if OPEN else [R['corners'][0]]):
     c = corner(a, b, at)
     if prev: pts += link(prev, c, a) if prev != c else []
+    if not prev: first = c
     prev = c; at = xy(c)
-X = [xy(p) for p, _ in pts]; S = [n for _, n in pts]; X = [X[-1]] + X; S = [S[0]] + S
+X = [xy(p) for p, _ in pts]; S = [n for _, n in pts]; X = [xy(first) if OPEN else X[-1]] + X; S = [S[0]] + S
 out, k, left = [], 0, 0.0
 for i in range(1, len(X)):
     a, b = X[i - 1], X[i]; L = math.dist(a, b); d = left
@@ -40,7 +42,7 @@ for i in range(1, len(X)):
     left = d - L
 n = len(out)
 for _ in range(26):   # its corners rounded, about as a bird would take them
-    out = [[(out[i - 1][0] + out[i][0] * 2 + out[(i + 1) % n][0]) / 4, (out[i - 1][1] + out[i][1] * 2 + out[(i + 1) % n][1]) / 4, out[i][2]] for i in range(n)]
+    out = [[(out[i - 1][0] + out[i][0] * 2 + out[(i + 1) % n][0]) / 4, (out[i - 1][1] + out[i][1] * 2 + out[(i + 1) % n][1]) / 4, out[i][2]] if not OPEN or 0 < i < n - 1 else out[i] for i in range(n)]
 names = []
 json.dump({'pts': [[round(LON + x / mx, 7), round(LAT - z / my, 7), (names.index(s) if s in names else (names.append(s), len(names) - 1)[1])] for x, z, s in out], 'names': names}, open(f'{H}/way{X_}.json', 'w'), separators=(',', ':'))
 runs = []

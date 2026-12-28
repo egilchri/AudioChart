@@ -76,14 +76,15 @@ function makeModel() {
 }
 
 export async function makePigeon({ region, which = '', scene, wx, wz, heightAt, turn }) {
-  const res = await fetch(`./data/pigeon/${region}${which}.json`); if (!res.ok) throw new Error(`pigeon ${res.status}`); const J = await res.json(), NAME = `Quality Patrol pigeon${J.bird ? `, ${J.bird}` : ''}`;
+  const res = await fetch(`./data/pigeon/${region}${which}.json`); if (!res.ok) throw new Error(`pigeon ${res.status}`); const J = await res.json(), NAME = J.title || `Quality Patrol pigeon${J.bird ? `, ${J.bird}` : ''}`;
   const V = ([lon, lat, y]) => [wx(lon), y, wz(lat)], perch = J.perches.map(p => ({ on: p.on, p: V(p.at), faces: p.faces }));
-  const legs = J.legs.map(l => { const o = [], q = [0, 0, 0]; for (let i = 0; i < l.length; i++) { q[i % 3] += l[i]; if (i % 3 === 2) o.push(V([q[0] / 1e7, q[1] / 1e7, q[2] / 100])); } return o; }), len = legs[0].length * J.step, [lon0, lat0] = J.perches[0].at, kx = (wx(lon0 + 0.01) - wx(lon0)) * 100, kz = (wz(lat0 + 0.01) - wz(lat0)) * 100;
+  const legs = J.legs.map(l => { const o = [], q = [0, 0, 0]; for (let i = 0; i < l.length; i++) { q[i % 3] += l[i]; if (i % 3 === 2) o.push(V([q[0] / 1e7, q[1] / 1e7, q[2] / 100])); } return o; }), len = legs[0].length * J.step; if (J.back) legs.push([...legs[0]].reverse());   // (v1378: one way, and back the same way)
+  const [lon0, lat0] = J.perches[0].at, kx = (wx(lon0 + 0.01) - wx(lon0)) * 100, kz = (wz(lat0 + 0.01) - wz(lat0)) * 100;
   const M = makeModel(), group = new THREE.Group(), model = M.group; group.name = NAME; model.rotation.order = 'YXZ'; group.add(model); scene.add(group); const cabin = new THREE.Object3D(); cabin.rotation.order = 'YXZ';
   const F = { s: 0, dir: 1, v: 0, w: 0, az: perch[0].faces, y: 0, up: 0, lift: 0, want: 0, roll: 0, pitch: 0, speed: 2, pace: CRUISE, x: 0, z: 0, lo: 0, hi: len, shown: true, hold: false, face: null, wait: true, view: perch[0].faces };
   // the streets it goes along, and what it has found on each: buildings, how many have their own look, how many part of it (counted by build_pigeon.mjs)
   const found = n => { const [a, own, part] = J.found[n] || [0, 0, 0]; const plain = a - own - part; return a < 3 ? 'hardly a building drawn beside it' : own === a ? `all ${a} buildings have their real look` : `${own ? own : 'none'} of ${a} buildings ${own === 1 ? 'has its' : 'have their'} real look, ${plain ? `${plain} still plain` : 'none still plain'}`; };
-  const spots = J.streets.map(([s0, name], i) => { const s1 = J.streets[i + 1]?.[0] ?? len, s = (s0 + s1) / 2, p = legs[0][Math.min(legs[0].length - 1, Math.round(s / J.step))]; return { name, what: found(name), x: p[0], z: p[2], y: 0, s, s0, s1 }; }), here = () => { let k = 0; while (k < spots.length - 1 && spots[k + 1].s0 <= u) k++; return spots[k]; };
+  const spots = J.streets.map(([s0, name], i) => { const s1 = J.streets[i + 1]?.[0] ?? len, s = (s0 + s1) / 2, p = legs[0][Math.min(legs[0].length - 1, Math.round(s / J.step))]; return { name, what: found(name), x: p[0], z: p[2], y: 0, s, s0, s1 }; }), here = () => { const m = at && J.back ? total() - u : u; let k = 0; while (k < spots.length - 1 && spots[k + 1].s0 <= m) k++; return spots[k]; };
   const C = { name: 'Portsmouth', open: true, land: true, step: J.step, len, lo: 0, hi: len, P: legs[0].map(p => [p[0], p[2]]), bridges: [], sights: spots };
   // where it is: on perch `at`, for t seconds; or flying leg `at`, u metres along
   let at = 0, t = 6, u = 0, flying = false, T = 0, inside = false, fold = 1, beat = 0, flap = 0, yaw = perch[0].faces, look = [0, 0, 0], aim = [0, 0, 0], nextLook = 0, blink = 2, brake = 0;
@@ -106,10 +107,11 @@ export async function makePigeon({ region, which = '', scene, wx, wz, heightAt, 
   const sit = () => { const p = perch[at].p; [F.x, F.y, F.z] = p; F.v = 0; F.wait = true; };
   sit(); pose(0); put();
   const D = {
-    drone: true, pigeon: true, big: 45, far: 1.05, near: 0.45, look: null, group, F, C, body: cabin, label: `🐦 ${NAME}`, name: NAME, get seated() { return inside; }, get base() { return Math.max(0, heightAt(lon0 + (F.x - wx(lon0)) / kx, lat0 + (F.z - wz(lat0)) / kz) || 0); }, get on() { return perch[at].on; },
+    drone: true, pigeon: true, way: legs[0], round: !J.back, big: 45, far: 1.05, near: 0.45, look: null, group, F, C, body: cabin, label: `🐦 ${NAME}`, name: NAME, trip: J.back ? `Straight there from ${spots[0].name}: ${(len / 1609.34).toFixed(1)} miles, about ${Math.round(len / CRUISE / 60)} minutes` : '', get seated() { return inside; }, get base() { return Math.max(0, heightAt(lon0 + (F.x - wx(lon0)) / kx, lat0 + (F.z - wz(lat0)) / kz) || 0); }, get on() { return perch[at].on; },
     lit: k => { for (const m of M.lit) m.emissiveIntensity = m.userData.day + (0.34 - m.userData.day) * Math.min(1, k); },
     seat(on) { inside = on; model.visible = !on; }, eye: v => { const a = (F.az) * DEG; return v.set(F.x + Math.sin(a) * 0.17, F.y + STAND + 0.085, F.z - Math.cos(a) * 0.17); },
-    hover(on) { F.hold = on; if (!on && !flying) t = Math.min(t, 2.6); }, range() {}, about() {}, go(s) { u = clamp(s, 1, total() - 1); flying = true; F.wait = false; F.v = CRUISE; F.az = F.view = heading(u).az; },  get flying() { return flying; }, get stay() { return t; },
+    hover(on) { F.hold = on; if (!on && !flying) t = Math.min(t, 2.6); }, range() {}, about() {}, start() { if (!J.back) return; at = 0; flying = false; t = 4.5; fold = 1; F.hold = false; u = 0; yaw = F.az = F.view = perch[0].faces; F.w = F.roll = F.pitch = F.s = 0; look = [0, 0, 0]; sit(); },   // (from the beginning, for whoever has just joined it)
+    go(s) { u = clamp(s, 1, total() - 1); flying = true; F.wait = false; F.v = CRUISE; F.az = F.view = heading(u).az; },  get flying() { return flying; }, get stay() { return t; },
     update(dt, k = {}) {
       dt = Math.min(dt, 0.1); T += dt; F.pace = CRUISE * SPEEDS[F.speed]; blink = blink < -0.09 ? 1.5 + hash(T) * 4 : blink - dt;
       if (!flying) {   // on a chimney: turned about to face the street, a look round, then off
@@ -121,7 +123,7 @@ export async function makePigeon({ region, which = '', scene, wx, wz, heightAt, 
         if (t <= 0) { flying = true; u = 0.05; F.v = 1.6; F.wait = false; beat = 0; }
       } else {
         const L = total(), left = L - u, h = heading(u), top = Math.min(F.pace * (k.fast ? 1.35 : 1), Math.sqrt(2 * 3.1 * left) * 0.92 + 0.45), was = F.az;
-        F.v += clamp(top - F.v, -7 * dt, 4.6 * dt); u += F.v * dt; const p = along(legs[at], u); F.x = p[0]; F.y = p[1]; F.z = p[2]; F.s = u;
+        F.v += clamp(top - F.v, -7 * dt, 4.6 * dt); u += F.v * dt; const p = along(legs[at], u); F.x = p[0]; F.y = p[1]; F.z = p[2]; F.s = at && J.back ? L - u : u;
         F.az = angle(F.az, h.az, Math.min(1, dt * 5)); yaw = F.az; F.w += (turn(was, F.az) / Math.max(dt, 0.001) - F.w) * Math.min(1, dt * 5); swing(F.az, 2.4, dt);
         F.roll += (clamp(F.v * F.w * DEG / 9.81 * 1.2, -0.75, 0.75) - F.roll) * Math.min(1, dt * 5); F.pitch += (h.climb * 0.75 + clamp((5 - F.v) * 0.05, 0, 0.2) - F.pitch) * Math.min(1, dt * 5);
         fold = Math.max(0, fold - dt * 7); const slow = left < 5, want = slow ? clamp((5 - left) / 3.4, 0, 1) : 0; brake += (want - brake) * Math.min(1, dt * 9);
@@ -134,9 +136,9 @@ export async function makePigeon({ region, which = '', scene, wx, wz, heightAt, 
     },
   };
 const [n, own, part] = J.all, tally = `${own} of ${n} buildings have their real look, ${part} part of it, ${n - own - part} still plain`;
-  const perched = { name: 'Its chimney', what: tally, x: spots[0].x, z: spots[0].z, y: 0, s: 0 };
-  D.patrol = { cruise: 2, stop: spots[0], said: null, free: false, places: spots, step() { const q = flying ? here() : perched; if (q !== this.stop) this.stop = q; return q; }, skip() {}, next() { return spots[(spots.indexOf(here()) + 1) % spots.length]; },
-    text: () => flying ? `${here().name}: ${here().what}` : F.hold ? 'Staying put' : `Back on its chimney. Its report: ${tally}`,
-    voice: () => flying ? `${here().name}. ${here().what[0].toUpperCase()}${here().what.slice(1)}.` : `The ${NAME}'s report on Portsmouth. ${tally}.` };
+  const perched = { name: 'Its chimney', what: tally, x: spots[0].x, z: spots[0].z, y: 0, s: 0 }, far = { name: 'The far end', what: tally, x: spots.at(-1).x, z: spots.at(-1).z, y: 0, s: len };
+  D.patrol = { cruise: 2, stop: spots[0], said: null, free: false, places: spots, step() { const q = flying ? here() : at ? far : perched; if (q !== this.stop) this.stop = q; return q; }, skip() {}, next() { return spots[(spots.indexOf(here()) + 1) % spots.length]; },
+    text: () => flying ? `${here().name}: ${here().what}` : F.hold ? 'Staying put' : J.back ? (at ? `There: ${spots.at(-1).name}. ${tally} along the way` : `Off to ${spots.at(-1).name} in a moment, by the shortest way`) : `Back on its chimney. Its report: ${tally}`,
+    voice: () => flying ? `${here().name}. ${here().what[0].toUpperCase()}${here().what.slice(1)}.` : J.back ? (at ? `${spots.at(-1).name}. That's the end of the way.` : `From ${spots[0].name} to ${spots.at(-1).name}.`) : `The ${NAME}'s report on Portsmouth. ${tally}.` };
   return D;
 }

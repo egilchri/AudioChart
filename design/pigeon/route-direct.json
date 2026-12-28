@@ -1,0 +1,14 @@
+{
+ "name": "Portsmouth",
+ "bird": "direct",
+ "title": "Pigeon to Daniel Street",
+ "open": true,
+ "perch": "Lincoln Avenue",
+ "within": [105, 185],
+ "to": "KAFFEE VONSOLLN",
+ "lights": ["", "-downtown"],
+ "note": "The third pigeon goes one way, by the shortest streets, from Lincoln Avenue to the café on Daniel Street, and back the same way. Each corner is two streets that meet; it follows the first of the two from the corner before.",
+ "corners": [
+  ["Lincoln Avenue", "Wibird Street"], ["Lincoln Avenue", "Broad Street"], ["Broad Street", "Merrimack Street"], ["Merrimack Street", "Miller Avenue"], ["Miller Avenue", "Middle Street"], ["Middle Street", "Congress Street"], ["Congress Street", "Market Street"], ["Daniel Street", "Chapel Street"]
+ ]
+}

@@ -1,5 +1,13 @@
 # Changelog
 
+## v1378 — A pigeon that goes straight there, and its whole way seen from above (Ted's Birdseye only)
+
+- Asked for: a pigeon that flies the direct way, not a patrol's roundabout one. "Pigeon to Daniel Street": from Lincoln Avenue by Broad, Merrimack, Miller, Middle
+  and Congress Streets, a mile in about three minutes, down on a ledge over the café, and back the same way. Chosen from Tours, it starts from the beginning.
+  `design/pigeon/route-direct.json`, `way.py -direct`, `build_pigeon.mjs -direct`.
+- Asked for: "a perspective from much higher where we can get an overall sense of the pigeon's route". 🗺 From above, for each of the three: the whole of its way drawn
+  along the streets, their names beside it, and the pigeon on it, ringed and much larger than life. Drag to turn and tilt; scroll to close in on it.
+
 ## v1377 — The controls at street level take less room, and fold away (Ted's Birdseye only)
 
 - Reported with a snapshot: "Window at top with all the controls takes up too much room. Should also be able to be collapsed out of the way." The bar was held to

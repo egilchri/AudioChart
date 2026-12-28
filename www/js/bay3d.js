@@ -580,8 +580,8 @@ function idleBird(b, dt) {
   F.want += clamp(y - F.want, -8 * dt, 20 * dt); b.update(dt);
 }
 // aboard one that's already on her way: the rest of her tour, its sights named as she comes to them
-function rideBird(b, seat, shot = false) {   // (shot: the pigeon seen from a drone keeping up with it, going slowly round it)
-  if (shot) { if (rideBird(b, false)) seatBird(false, true); return birdOn(); }
+function rideBird(b, seat, shot = false, high = false) {   // (shot: the pigeon seen from a drone keeping up with it, going slowly round it)
+  if (shot || high) { if (rideBird(b, false)) seatBird(false, shot, high); return birdOn(); }
   if (birdOn() && b === bird) { seatBird(seat); return true; }
   if (!window.__meDot?.boardBird(seat, b)) return false;
   if (b.patrol) { b.patrol.said = null; birdTour = { name: b.drone ? b.name : 'Quality Patrol', joined: true, dir: 1, s1: Infinity }; if (!birdSay) birdVoice(); ground.sync?.(); return true; }   // (v1369: round and round, no end to it)
@@ -595,14 +595,15 @@ function stepBird(dt) {
   if (!bird) return; const on = birdOn();
   for (const b of birds) {
     b.F.shown = !fly?.on(); if (!on || b !== bird) idleBird(b, dt);   // (a flyover is one of them)
-    b.group.scale.setScalar(on ? 1 : clamp(camera.position.distanceTo(b.group.position) / (b.big || 180), 1, b.pigeon ? 9 : b.drone ? 14 : 8));   // (big enough to find from up in the map's sky)
+    b.group.scale.setScalar(on ? (b === bird && eye.heli.high ? eye.heli.high.L / 15 * eye.fov / HIGH_FOV : 1) : clamp(camera.position.distanceTo(b.group.position) / (b.big || 180), 1, b.pigeon ? 9 : b.drone ? 14 : 8));   // (big enough to find from up in the map's sky)
   }
   if (!on) { bird.look = bird.sight = null; bird.front = bird.down = walkKeys.tap = false; return; }
   const has = k => walkKeys.has(k) ? 1 : 0, F = bird.F, a0 = F.view ?? F.az;
   const down = !bird.patrol && (has('ArrowDown') || walkKeys.tap); walkKeys.tap = false;   // (v1355: a quick tap counts, let go before a slow frame saw it)
   if (down && !bird.down && (!birdTour || birdTour.joined) && !F.hold) { bird.about(); if (birdTour) { birdTour.dir = F.dir; birdTour.s1 = tourEnd(bird); } } bird.down = !!has('ArrowDown');
   bird.update(dt, birdOn() ? { fast: has('ArrowUp') || walkKeys.shiftHeld, right: has('ArrowRight') - has('ArrowLeft'), up: has('Up') - has('Down'), edge: has('ArrowUp') - has('ArrowDown') } : {}, birdInfo);
-  if (birdOn()) eye.az = (eye.az + turnTo(a0, F.view != null && !eye.heli.seat ? F.view : F.view != null ? (F.view = F.az) : F.az) + 360) % 360;   // (you go round with her; the pigeon says itself when you do, behind it)
+  if (birdOn() && !eye.heli.high) eye.az = (eye.az + turnTo(a0, F.view != null && !eye.heli.seat ? F.view : F.view != null ? (F.view = F.az) : F.az) + 360) % 360;   // (you go round with her; the pigeon says itself when you do, behind it)
+  if (birdOn() && eye.heli.high) bird.group.position.y += bird.group.scale.x * 0.35;   // (as big as it's drawn from up there, its wings clear the roofs)
   if (birdOn() && eye.heli.shot) { if (ground?.drag) eye.heli.held = 4; else if ((eye.heli.held = (eye.heli.held || 0) - dt) < 0) eye.az = (eye.az + 11 * dt) % 360; }   // (slowly round it; where you put it, for a few seconds after a drag)
   if (bird.look) {   // (v1350) and your head to the front, toward what she's turned to see, till you drag
     if (!birdOn() || !F.hold || ground?.drag) bird.look = null;
@@ -681,17 +682,39 @@ function photoNow() {   // (straight after the frame is drawn, while the canvas 
     const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); const q = document.querySelector('.hsave'); if (q) { q.textContent = '✓ Saved to downloads'; setTimeout(() => { q.textContent = '📸 Save picture'; }, 2500); } }, 'image/jpeg', 0.93);
 }
 const SHOT = 2.3;   // metres from the pigeon to the drone filming it
-function seatBird(seat, shot = false) { if (!birdOn()) return; eye.heli.shot = shot; eye.heli.far = shot ? SHOT : bird.far || 30; eye.heli.seat = seat; bird.seat(seat); document.body.classList.toggle('heliseat', seat && !bird.drone); eye.fov = seat ? 72 : 55; eye.pitch = seat ? -8 : shot ? -14 : bird.pigeon ? -23 : -12; eye.az = ((bird.F.view ?? bird.F.az) + (shot ? 35 : 0)) % 360; ground.sync?.(); }
+// (v1378, asked: "a perspective from much higher where we can get an overall sense of the pigeon's route. I thought drone would give us that") the whole
+// of its way from the air, drawn along the streets, and it on it, much larger than life; a drag turns and tilts it, the wheel closes in on it
+let highLine = null;
+function highWay(b) {
+  if (highLine) { scene.remove(highLine); highLine.children.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); highLine = null; } if (!b) return null;
+  const W = b.way, g = new THREE.Group(), n = W.length, dirs = W.map((_, i) => { const a = W[b.round ? (i - 2 + n) % n : Math.max(0, i - 2)], c = W[b.round ? (i + 2) % n : Math.min(n - 1, i + 2)], L = Math.hypot(c[0] - a[0], c[2] - a[2]) || 1; return [-(c[2] - a[2]) / L, (c[0] - a[0]) / L]; });
+  for (const [w, color, o] of [[7.5, 0x1b2328, 0.55], [4.6, 0xffc53a, 0.95]]) { const p = [], ix = []; W.forEach(([x, y, z], i) => { const [u, v] = dirs[i]; p.push(x - u * w / 2, y, z - v * w / 2, x + u * w / 2, y, z + v * w / 2); if (i) { const k = i * 2; ix.push(k - 2, k - 1, k, k - 1, k + 1, k); } });
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G.setIndex(ix); const m = new THREE.Mesh(G, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: o, depthTest: false, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false })); m.renderOrder = 40 + g.children.length; m.frustumCulled = false; g.add(m); }
+  const flat = (geo, color, order) => { const m = new THREE.Mesh(geo.rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); m.renderOrder = order; m.frustumCulled = false; g.add(m); return m; };
+  if (!b.round) for (const q of [W[0], W[n - 1]]) { flat(new THREE.CircleGeometry(13, 28), 0x1b2328, 42).position.set(...q); flat(new THREE.CircleGeometry(9.5, 28), 0xffffff, 43).position.set(...q); }   // (its two ends)
+  const rings = [flat(new THREE.RingGeometry(0.022, 0.032, 48), 0xffffff, 44), flat(new THREE.RingGeometry(0.0235, 0.0305, 48), 0xe8261c, 45)];   // (round the pigeon, to find it by)
+  scene.add(g); highLine = g; const xs = W.map(p => p[0]), zs = W.map(p => p[2]), mid = a => (Math.min(...a) + Math.max(...a)) / 2;
+  return { x: mid(xs), z: mid(zs), y: W.reduce((a, p) => a + p[1], 0) / n, pts: W.filter((_, i) => i % 12 === 0 || i === n - 1), rings, L: 1500 };
+}
+function highCamera(H) {   // (as near as takes in all of it, whichever way it's turned)
+  eye.pitch = clamp(eye.pitch, -88, -24); const F = bird.F, p = eye.pitch * DEG, a = eye.az * DEG, c = Math.cos(p), f = [Math.sin(a) * c, Math.sin(p), -Math.cos(a) * c], r = [Math.cos(a), 0, Math.sin(a)], u = [-Math.sin(a) * Math.sin(p), c, Math.cos(a) * Math.sin(p)], tv = Math.tan(HIGH_FOV / 2 * DEG) * 0.78, th = Math.tan(HIGH_FOV / 2 * DEG) * camera.aspect * 0.86; let L = 200;
+  for (const q of H.pts) { const d = [q[0] - H.x, q[1] - H.y, q[2] - H.z], dot = v => d[0] * v[0] + d[1] * v[1] + d[2] * v[2]; L = Math.max(L, Math.abs(dot(r)) / th - dot(f), Math.abs(dot(u)) / tv - dot(f)); }
+  H.L = L; const k = clamp((HIGH_FOV - eye.fov) / 14, 0, 1), x = H.x + (F.x - H.x) * k, y = H.y + (F.y - H.y) * k, z = H.z + (F.z - H.z) * k; camera.position.set(x - f[0] * L, y - f[1] * L, z - f[2] * L); camera.lookAt(x, y, z);
+  for (const m of H.rings) { m.position.set(F.x, F.y, F.z); m.scale.setScalar(L * eye.fov / HIGH_FOV); }
+  camera.fov = eye.fov; camera.near = 5; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); eye.lon = lonOf(F.x); eye.lat = latOf(F.z); view.x = x; view.z = z; view.az = a; view.dist = L;
+}
+const HIGH_FOV = 45;
+function seatBird(seat, shot = false, high = false) { if (!birdOn()) return; if (!high !== !eye.heli.high) eye.heli.high = highWay(high ? bird : null); eye.heli.shot = shot; eye.heli.far = shot ? SHOT : bird.far || 30; eye.heli.seat = seat; bird.seat(seat); document.body.classList.toggle('heliseat', seat && !bird.drone); eye.fov = high ? HIGH_FOV : seat ? 72 : 55; eye.pitch = high ? -62 : seat ? -8 : shot ? -14 : bird.pigeon ? -23 : -12; eye.az = high ? 0 : ((bird.F.view ?? bird.F.az) + (shot ? 35 : 0)) % 360; ground.sync?.(); }
 function openTours(btn) {
   let m = document.getElementById('insidemenu'); if (m) { m.remove(); return; }
   m = document.createElement('div'); m.id = 'insidemenu'; m.className = 'tours'; m.setAttribute('role', 'menu');
   const head = t => { const h = document.createElement('div'); h.className = 'imtown'; h.textContent = t; m.appendChild(h); };
-  const row = (name, about, acts) => { const d = document.createElement('div'); d.className = 'tour'; const n = document.createElement('span'); n.innerHTML = '<b></b><small></small>'; n.firstChild.textContent = name; n.lastChild.textContent = about; d.appendChild(n);
+  const row = (name, about, acts) => { const d = document.createElement('div'); d.className = acts.length > 3 ? 'tour four' : 'tour'; const n = document.createElement('span'); n.innerHTML = '<b></b><small></small>'; n.firstChild.textContent = name; n.lastChild.textContent = about; d.appendChild(n);
     for (const [t, title, fn] of acts) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.textContent = t; b.title = title; b.addEventListener('click', () => { m.remove(); fn(); }); d.appendChild(b); } m.appendChild(d); };
   if (bird) {
     if (TOUR_LIST) head('Helicopter tours');
     for (const T of TOUR_LIST || []) row(T.name, `${T.about} · ${Math.max(1, Math.round(Math.abs(T.s1 - T.s0) / HSPD[T.speed] / 60))} min`, [['💺 Aboard', 'From the passenger seat', () => startTour(T, true)], ['👁 Outside', 'Flying alongside her', () => startTour(T, false)]]);
-    head(birds[0].T || birds[0].drone ? 'In the air now' : 'No tour'); for (const b of birds) if (b.pigeon) row(b.name, 'Round the streets, checking how real they look', [['👁 Its eyes', 'See what it sees', () => rideBird(b, true)], ['🐦 Behind it', 'Fly just behind', () => rideBird(b, false)], ['🚁 Drone shot', 'See it from a drone going slowly round it, and save a picture', () => rideBird(b, false, true)]]); else if (b.drone) row('Quality Patrol drone', `Low along ${b.patrol.places.map(p => p.name).join(', ')}, improved lately`, [['📷 Its camera', 'See what it sees', () => rideBird(b, true)], ['👁 Behind it', 'Follow just behind', () => rideBird(b, false)]]); else row(b.patrol ? 'Quality Patrol' : b.T ? `${b.col} helicopter` : 'Join her where she is now', b.patrol ? `Round the ${b.patrol.places.length} places improved lately. ${b.patrol.stop ? 'Now' : 'Next'}: ${(b.patrol.stop || b.patrol.next()).name}` : b.T ? `Join her on her way: ${b.T.name}` : `Up and down the ${course.name}`, [['💺 Aboard', 'Sit beside the pilot', () => rideBird(b, true)], ['👁 Outside', 'Fly alongside her', () => rideBird(b, false)]]);
+    head(birds[0].T || birds[0].drone ? 'In the air now' : 'No tour'); for (const b of birds) if (b.pigeon) row(b.name, b.trip || 'Round the streets, checking how real they look', [['👁 Its eyes', 'See what it sees', () => { b.start(); rideBird(b, true); }], ['🐦 Behind it', 'Fly just behind', () => { b.start(); rideBird(b, false); }], ['🚁 Drone shot', 'See it from a drone going slowly round it, and save a picture', () => { b.start(); rideBird(b, false, true); }], ['🗺 From above', 'Its whole way from high up', () => { b.start(); rideBird(b, false, false, true); }]]); else if (b.drone) row('Quality Patrol drone', `Low along ${b.patrol.places.map(p => p.name).join(', ')}, improved lately`, [['📷 Its camera', 'See what it sees', () => rideBird(b, true)], ['👁 Behind it', 'Follow just behind', () => rideBird(b, false)]]); else row(b.patrol ? 'Quality Patrol' : b.T ? `${b.col} helicopter` : 'Join her where she is now', b.patrol ? `Round the ${b.patrol.places.length} places improved lately. ${b.patrol.stop ? 'Now' : 'Next'}: ${(b.patrol.stop || b.patrol.next()).name}` : b.T ? `Join her on her way: ${b.T.name}` : `Up and down the ${course.name}`, [['💺 Aboard', 'Sit beside the pilot', () => rideBird(b, true)], ['👁 Outside', 'Fly alongside her', () => rideBird(b, false)]]);
   }
   const bt = document.getElementById('bridgetour'); if (bt && !bt.hidden) { head(bird ? 'Flyover' : 'Helicopter tours'); row(bt.textContent.replace(/^✈ /, ''), 'Over the big bridges, one after another', [['▶ Fly', bt.title, () => { if (ground) window.__meDot?.up(); bt.click(); }]]); }
   const r = btn.getBoundingClientRect(); document.body.appendChild(m); m.style.left = `${clamp(r.left, 8, Math.max(8, innerWidth - m.offsetWidth - 8))}px`; m.style.top = `${r.bottom + 6 + m.offsetHeight < innerHeight ? r.bottom + 6 : Math.max(8, r.top - m.offsetHeight - 6)}px`;   // (over the button where there's no room under it: a phone)
@@ -769,8 +792,8 @@ const endPointer = e => {
 sceneEl.addEventListener('pointerup', endPointer); sceneEl.addEventListener('pointercancel', endPointer);
 sceneEl.addEventListener('wheel', e => {
   e.preventDefault(); fly?.pause();
-  if (birdOn() && !eye.heli.seat) { bird.farTo = bird.far0 = null; eye.heli.far = clamp(eye.heli.far * Math.exp(e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.002)), bird.near || (bird.drone ? 3 : 14), 260); return; }
-  if (ground) { if (eye) eye.fov = clamp((eye.fov ?? 62) * Math.exp(e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.002)), 25, 80); return; }   // (at street level: zoom by the lens)
+  if (birdOn() && !eye.heli.seat && !eye.heli.high) { bird.farTo = bird.far0 = null; eye.heli.far = clamp(eye.heli.far * Math.exp(e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.002)), bird.near || (bird.drone ? 3 : 14), 260); return; }
+  if (ground) { if (eye) eye.fov = clamp((eye.fov ?? 62) * Math.exp(e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.002)), eye.heli?.high ? 12 : 25, eye.heli?.high ? HIGH_FOV : 80); return; }   // (at street level: zoom by the lens)
   if (nest.on) { nest.zoom = clamp(nest.zoom * Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.002)), ...zoomRange()); return; }   // the glasses, or the drone in or out
   anim = null;
   const anchor = groundAt(e.clientX, e.clientY);
@@ -1721,7 +1744,7 @@ function airSigns() {
 }
 function updateStreetSigns(now) {
   const walking = !!(ground && eye), v = walking ? null : signBus();
-  if (walking) { if (now - signT > 250 || signFor !== 'walk') { signT = now; signFor = 'walk'; signs = walkSigns(); } }
+  if (walking) { if (now - signT > 250 || signFor !== 'walk') { signT = now; signFor = 'walk'; signs = eye.heli?.high ? bird.C.sights.filter((q, i, a) => a.findIndex(o => o.name === q.name) === i).map(q => ({ text: shortSt(q.name), x: q.x, z: q.z, tidy: true, beside: true })) : walkSigns(); } }
   else if (!v && REG.airSigns && !follow && !nest.on && !EMPTY) { if (now - signT > 300 || signFor !== 'air') { signT = now; signFor = 'air'; signs = airSigns(); } }
   else if (!v) { if (signs.length) { signs = []; for (const el of signPool) el.hidden = true; } signFor = null; return; }
   else if (now - signT > 300 || signFor !== v) {
@@ -1745,11 +1768,11 @@ function updateStreetSigns(now) {
     if (s.me) signV3.set(s.v.x, Math.max(0, heightAt(lonOf(s.v.x), latOf(s.v.z)) || 0) + (s.low ? 1.5 : 9), s.v.z);
     else signV3.set(s.x, Math.max(0, heightAt(s.lon ?? lonOf(s.x), s.lat ?? latOf(s.z)) || 0) + (s.walk ? 3.6 : s.air ? 0.5 : 6), s.z);   // (walking: at a street sign's height on its pole)
     const p = signV3.project(camera); if (p.z > 1 || Math.abs(p.x) > 1.05 || Math.abs(p.y) > 1.05) continue;
-    if (s.tidy || s.low) { const X = (p.x + 1) / 2 * W, Y = (1 - p.y) / 2 * H - (s.low ? 26 : 0), w = s.text.length * 3.7 + 12; if (drawn.some(o => Math.abs(o[0] - X) < o[2] + w && Math.abs(o[1] - Y) < 22)) continue; drawn.push([X, Y, w]); }   // (the far corners, one over another: the nearest shown)
+    if (s.tidy || s.low) { const X = (p.x + 1) / 2 * W + (s.beside ? s.text.length * 3.7 + 26 : 0), Y = (1 - p.y) / 2 * H - (s.low ? 26 : 0), w = s.text.length * 3.7 + 12; if (drawn.some(o => Math.abs(o[0] - X) < o[2] + w && Math.abs(o[1] - Y) < 22)) continue; drawn.push([X, Y, w]); }   // (the far corners, one over another: the nearest shown)
     let el = signPool[n]; if (!el) { el = document.createElement('div'); signsEl.appendChild(el); signPool[n] = el; }
     if (el.textContent !== s.text) el.textContent = s.text;
     el.className = s.me ? 'on' : s.air ? 'air' : '';
-    el.style.left = (p.x + 1) / 2 * W + 'px'; el.style.top = (1 - p.y) / 2 * H + 'px'; el.hidden = false; n++;
+    el.style.left = (p.x + 1) / 2 * W + (s.beside ? s.text.length * 3.7 + 26 : 0) + 'px'; el.style.top = (1 - p.y) / 2 * H + 'px'; el.hidden = false; n++;
   }
   for (let i = n; i < signPool.length; i++) signPool[i].hidden = true;
 }
@@ -3025,7 +3048,7 @@ function stepPod(dt) {
 }
 function eyeCamera() {
   if (eye.heli) {   // (v1345) beside the pilot, going with her as she banks; or outside, round her at the end of a line
-    const F = bird.F, g = bird.group, p = (eye.pitch || 0) * DEG, a = eye.az * DEG; g.updateMatrixWorld();
+    const F = bird.F, g = bird.group, p = (eye.pitch || 0) * DEG, a = eye.az * DEG; g.updateMatrixWorld(); if (eye.heli.high) { highCamera(eye.heli.high); return; }
     if (eye.heli.seat) { bird.eye(camera.position); camera.quaternion.copy((bird.pigeon ? bird.body : g).quaternion).multiply(_bq.setFromEuler(_be.set(p, -turnTo(F.az, eye.az) * DEG, 0, 'YXZ'))); }
     else { const c = Math.cos(p); let L = eye.heli.far; if (eye.heli.shot) for (let k = 0; k < 6 && inBuilding(F.x - Math.sin(a) * c * L, F.z + Math.cos(a) * c * L); k++) L *= 0.8; const H8 = bird.pigeon ? 0.24 : 0.8; camera.position.set(F.x - Math.sin(a) * c * L, F.y + H8 - Math.sin(p) * L, F.z + Math.cos(a) * c * L); camera.position.y = Math.max(camera.position.y, Math.max(0, heightAt(lonOf(camera.position.x), latOf(camera.position.z)) || 0) + (bird.pigeon ? 0.6 : 2)); camera.lookAt(F.x, F.y + H8, F.z); }
     camera.fov = eye.fov ?? 62; camera.near = eye.heli.seat ? 0.12 : bird.pigeon ? 0.1 : bird.drone ? 0.3 : 1; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
@@ -5554,14 +5577,14 @@ const meDot = (() => {
   }
   function upAgain() {
     if (!ground) return;
-    eyeWheel?.board(null); if (birdOn()) { bird.hover(false); bird.look = bird.farTo = bird.far0 = null; bird.seat(false); document.body.classList.remove('heliseat'); birdTour = null; birdSay?.stop?.(); } endRoute(); endPoem(); for (const I of INTERIORS) { I.inside.visible = false; for (const m of I.panes || []) m.visible = true; } const prev = ground.prev; ground = null; eye = null; gbar.hidden = true; rideFold(false); walkKeys.clear(); droneMesh.visible = false;
+    eyeWheel?.board(null); if (birdOn()) { bird.hover(false); bird.look = bird.farTo = bird.far0 = null; bird.seat(false); document.body.classList.remove('heliseat'); birdTour = null; birdSay?.stop?.(); highWay(null); } endRoute(); endPoem(); for (const I of INTERIORS) { I.inside.visible = false; for (const m of I.panes || []) m.visible = true; } const prev = ground.prev; ground = null; eye = null; gbar.hidden = true; rideFold(false); walkKeys.clear(); droneMesh.visible = false;
     document.getElementById('labels').style.visibility = ''; document.body.classList.remove('atground');
     camera.fov = 50; camera.near = 1; camera.updateProjectionMatrix();
     Object.assign(view, prev); clampView(); placeCamera();
   }
   const gbar = document.createElement('div'); gbar.id = 'groundbar'; gbar.hidden = true;
   gbar.innerHTML = '<b id="groundtxt">At street level</b><span class="gmode"><button type="button" data-m="walk" title="On foot, at eye height">🚶 Walk</button><button type="button" data-m="drone" title="A drone over the street, the camera behind it">🚁 Drone</button><button type="button" data-m="fly" title="Fly a drone yourself, anywhere, over land or water, at any height">🕹 Fly</button></span><span class="gfly" hidden><button type="button" data-k="ArrowLeft" title="Turn left (←)">↶</button><button type="button" data-k="ArrowUp" title="Fly ahead (↑)">⬆</button><button type="button" data-k="ArrowDown" title="Back (↓)">⬇</button><button type="button" data-k="ArrowRight" title="Turn right (→)">↷</button><button type="button" data-k="Up" title="Higher (W)">▲ Up</button><button type="button" data-k="Down" title="Lower (S)">▼ Down</button><em id="gheight"></em></span>'
-    + '<span class="gspd"><button type="button" data-d="-1" title="Slower (-)">−</button><em id="gspeed"></em><button type="button" data-d="1" title="Faster (+)">+</button></span><span id="ghelp"></span><button type="button" class="hhold" hidden></button><button type="button" class="hlook" hidden title="Turn her nose to it"></button><button type="button" class="hview" hidden></button><button type="button" class="hshot" hidden></button><button type="button" class="hsave" hidden title="Save a picture of this view">📸 Save picture</button><button type="button" class="htalk" hidden></button><button type="button" class="htours" hidden title="Helicopter tours">🚁 Tours</button><button type="button" class="river" hidden></button><button type="button" class="flyout" hidden title="Out over the river by drone, from this capsule">🚁 Fly out</button><button type="button" class="door" hidden title="Walk in at its front door (or walk up its steps to it)"></button><button type="button" class="inside" title="Go straight inside a building you can walk into, by town (nearest first)">🏛 Inside…</button><button type="button" class="walkto" title="Type an address or a place, and walk there along the sidewalks">📍 Walk to…</button><button type="button" class="stop" hidden>■ Stop</button><button type="button" class="back">◀ Back up</button><button type="button" class="gfold"></button>';
+    + '<span class="gspd"><button type="button" data-d="-1" title="Slower (-)">−</button><em id="gspeed"></em><button type="button" data-d="1" title="Faster (+)">+</button></span><span id="ghelp"></span><button type="button" class="hhold" hidden></button><button type="button" class="hlook" hidden title="Turn her nose to it"></button><button type="button" class="hview" hidden></button><button type="button" class="hshot" hidden></button><button type="button" class="hhigh" hidden></button><button type="button" class="hsave" hidden title="Save a picture of this view">📸 Save picture</button><button type="button" class="htalk" hidden></button><button type="button" class="htours" hidden title="Helicopter tours">🚁 Tours</button><button type="button" class="river" hidden></button><button type="button" class="flyout" hidden title="Out over the river by drone, from this capsule">🚁 Fly out</button><button type="button" class="door" hidden title="Walk in at its front door (or walk up its steps to it)"></button><button type="button" class="inside" title="Go straight inside a building you can walk into, by town (nearest first)">🏛 Inside…</button><button type="button" class="walkto" title="Type an address or a place, and walk there along the sidewalks">📍 Walk to…</button><button type="button" class="stop" hidden>■ Stop</button><button type="button" class="back">◀ Back up</button><button type="button" class="gfold"></button>';
   const foldGbar = on => { gbar.classList.toggle('small', on); const b = gbar.querySelector('.gfold'); b.textContent = on ? '▾' : '▴ Hide'; b.title = on ? 'Show the controls' : 'Fold these controls out of the way'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-expanded', String(!on)); try { localStorage.setItem('audiochart-bay3d-gbarsmall', on ? '1' : '0'); } catch (_) {} };   // (v1377)
   let gbarSmall = false; try { gbarSmall = localStorage.getItem('audiochart-bay3d-gbarsmall') === '1'; } catch (_) {} foldGbar(gbarSmall);
   gbar.querySelector('.gfold').addEventListener('click', e => { e.currentTarget.blur(); foldGbar(!gbar.classList.contains('small')); }); gbar.querySelector('#groundtxt').addEventListener('click', () => { if (gbar.classList.contains('small')) foldGbar(false); });
@@ -5574,7 +5597,7 @@ const meDot = (() => {
   for (const b of gbar.querySelectorAll('.gspd button')) b.addEventListener('click', () => { setGroundSpeed(+b.dataset.d); b.blur(); });
   gbar.querySelector('.walkto').addEventListener('click', e => { e.currentTarget.blur(); openWalkTo(); });
   gbar.querySelector('.hhold').addEventListener('click', e => { e.currentTarget.blur(); hoverBird(); }); gbar.querySelector('.hlook').addEventListener('click', e => { e.currentTarget.blur(); lookBird(); });
-  gbar.querySelector('.hshot').addEventListener('click', e => { e.currentTarget.blur(); if (birdOn()) seatBird(false, !eye.heli.shot); }); gbar.querySelector('.hsave').addEventListener('click', e => { e.currentTarget.blur(); takePhoto(); });
+  gbar.querySelector('.hhigh').addEventListener('click', e => { e.currentTarget.blur(); if (birdOn()) seatBird(false, false, !eye.heli.high); }); gbar.querySelector('.hshot').addEventListener('click', e => { e.currentTarget.blur(); if (birdOn()) seatBird(false, !eye.heli.shot); }); gbar.querySelector('.hsave').addEventListener('click', e => { e.currentTarget.blur(); takePhoto(); });
   gbar.querySelector('.hview').addEventListener('click', e => { e.currentTarget.blur(); if (birdOn()) seatBird(!eye.heli.seat); });
   gbar.querySelector('.htalk').addEventListener('click', e => { e.currentTarget.blur(); birdTalk = !birdTalk; try { localStorage.setItem('audiochart-bay3d-birdtalk', birdTalk ? '1' : '0'); } catch (_) {} if (!birdTalk) birdSay?.stop?.(); syncGbar(); });
   gbar.querySelector('.htours').addEventListener('click', e => openTours(e.currentTarget));
@@ -5638,16 +5661,16 @@ const meDot = (() => {
   const farTxt = m => m < 300 ? `${Math.round(m * 3.281 / 10) * 10} ft` : `${(m / 1609.34).toFixed(m < 16000 ? 1 : 0)} mi`;
   function syncGbar() {
     if (!ground) return;
-    for (const c of ['.hhold', '.hlook', '.hview', '.htalk', '.htours']) gbar.querySelector(c).hidden = !birdOn(); for (const c of ['.hshot', '.hsave']) gbar.querySelector(c).hidden = !(birdOn() && bird.pigeon);
+    for (const c of ['.hhold', '.hlook', '.hview', '.htalk', '.htours']) gbar.querySelector(c).hidden = !birdOn(); for (const c of ['.hshot', '.hhigh', '.hsave']) gbar.querySelector(c).hidden = !(birdOn() && bird.pigeon);
     if (birdOn()) {   // (v1345)
       const F = bird.F, nb = nextUp(F), S = eye.heli.seat, q = c => gbar.querySelector(c); for (const c of ['.gmode', '.walkto', '.inside', '.stop', '.flyout', '.river', '.door']) q(c).hidden = true; q('.gfly').hidden = !!bird.pigeon; droneMesh.visible = false;   // (the pigeon picks its own height)
       q('#groundtxt').textContent = birdTour ? birdTour.name : bird.drone ? bird.name : bird.T ? `${bird.col} helicopter` : 'Birdseye helicopter'; q('#gheight').textContent = `${Math.round((F.y - bird.base) * 3.281 / 5) * 5} ft up`; q('#gspeed').textContent = bird.pigeon && F.wait ? 'Perched' : (F.hold && !bird.pigeon) || F.wait ? 'Hovering' : `${mph(F.pace ?? HSPD[F.speed])} mph`;
       const L = F.hold && nextLook(); q('.hhold').hidden = !!bird.pigeon && bird.flying; q('.hhold').textContent = F.hold ? '▶ Fly on' : bird.pigeon ? '✋ Stay here' : '✋ Hover'; q('.hhold').title = F.hold ? 'Carry on along the way (space bar)' : 'Stop here and look round (space bar)'; q('.hlook').hidden = !L; if (L) q('.hlook').textContent = `👁 Look at ${L.name.replace('H M S', 'HMS')}`;
       q('.hview').textContent = S ? '👁 From outside' : bird.pigeon ? '👁 Its eyes' : bird.drone ? '📷 Its camera' : '💺 Passenger seat'; q('.hview').title = bird.drone ? (S ? 'Follow just behind it' : 'See what it sees') : S ? 'Fly alongside her' : 'Sit beside the pilot'; q('.htalk').hidden = !birdTour; q('.htalk').textContent = birdTalk ? '🔊' : '🔇'; q('.htalk').title = birdTalk ? 'Stop naming the sights aloud' : 'Name the sights aloud';
       for (const b of gbar.querySelectorAll('.gfly [data-k^=Arrow]')) b.hidden = !!bird.drone;   // (it steers itself)
-      if (bird.pigeon) { q('.hshot').textContent = eye.heli.shot ? '🐦 Behind it' : '🚁 Drone shot'; q('.hshot').title = eye.heli.shot ? 'Fly just behind it' : 'See it from a drone going slowly round it'; } if (bird.pigeon && S) q('.hview').hidden = false;
+      if (bird.pigeon) { q('.hhigh').textContent = eye.heli.high ? '🐦 Behind it' : '🗺 From above'; q('.hhigh').title = eye.heli.high ? 'Fly just behind it' : 'Its whole way from high up'; q('.hshot').textContent = eye.heli.shot ? '🐦 Behind it' : '🚁 Drone shot'; q('.hshot').title = eye.heli.shot ? 'Fly just behind it' : 'See it from a drone going slowly round it'; } if (bird.pigeon && S) q('.hview').hidden = false;
       rideFold(!!bird.drone);
-      if (bird.drone) { q('.hlook').hidden = true; q('#ghelp').textContent = bird.pigeon && bird.sight ? bird.sight.text : `${bird.sight ? `${bird.sight.text} · ` : ''}drag to look round · − and + speed${bird.pigeon ? '' : ' · W higher'}`; return; }
+      if (bird.drone) { q('.hlook').hidden = true; q('#ghelp').textContent = eye.heli.high ? `${bird.sight ? `${bird.sight.text.split(':')[0]} · ` : ''}drag to turn and tilt${matchMedia('(pointer: coarse)').matches ? '' : ' · scroll to close in on it'}` : bird.pigeon && bird.sight ? bird.sight.text : `${bird.sight ? `${bird.sight.text} · ` : ''}drag to look round · − and + speed${bird.pigeon ? '' : ' · W higher'}`; return; }
       q('#ghelp').textContent = F.hold ? `${bird.looked?.length ? `${inPrint(bird.looked.at(-1).name).replace(/^the /, 'The ')} · ` : ''}drag to look round · W and S height · ↑↓ edge along · ←→ ${bird.C.open ? 'left and right' : 'nearer a bank'}` : bird.sight ? bird.sight.text : bird.done && bird.done > performance.now() - 8000 ? 'The end of the tour: she carries on ' + (bird.C.land ? 'over the city' : bird.C.open ? 'along the shore' : 'along the river') : `${nb ? `Next: ${nb[2]} · ` : ''}drag to look round · W and S height · ←→ ${bird.C.open ? 'left and right' : 'nearer a bank'}${birdTour ? '' : ' · ↓ turn about'}`; return;
     }
     for (const b of gbar.querySelectorAll('.gfly [data-k^=Arrow]')) b.hidden = false;
