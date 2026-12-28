@@ -9,7 +9,8 @@
 # unless told); turn l/r, its long front along the drive to that side; ell, more boxes of it; over, other outlines it takes in.
 # own, a drawing of its own in portsmouthhouses3d.js (cape), from pictures of it, none kept; add, a part built since the map was made.
 # A block downtown (blocks): its whole outline raised, its walls sorted here into fronts (a street within sight, by name), plain sides and
-# party walls; hi, the height over which it is another, narrower one standing in it.
+# party walls; parts, one outline as two buildings of two heights; own, a drawing of its own in portsmouthown3d.js, ax the two ends of its
+# front, left then right as you face it; tall, its eaves and ridge where the lidar can't say; hi, the height over which it is another, narrower one standing in it.
 import json, math, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); WWW = os.path.join(HERE, '..', '..', 'www', 'data'); R = 6378137.0
@@ -140,7 +141,13 @@ def runs(i, q, spec):
 for s in SPEC['blocks']:
     i = min(range(len(T['buildings'])), key=lambda i: near(T['buildings'][i], s['at'])); b = T['buildings'][i]
     if near(b, s['at']) > 2: print('NO BLOCK at', s['at']); continue
-    gone.update([i, *(j for a in s.get('over', []) for j, o in enumerate(T['buildings']) if near(o, a) < 1)]); g = ground(rings[i].mean(0), 30) or b['g']; g = min(g, b['g']); k = {a: v for a, v in s.items() if a not in ('at', 'hi', 'hc', 'over')}; p, R = runs(i, rings[i], s); blocks.append({**k, 'p': p, 'g': g, 'w': R, 'rc': b['rc']})
+    gone.update([i, *(j for a in s.get('over', []) for j, o in enumerate(T['buildings']) if near(o, a) < 1)]); g = ground(rings[i].mean(0), 30) or b['g']; g = min(g, b['g']); k = {a: v for a, v in s.items() if a not in ('at', 'hi', 'hc', 'over', 'parts', 'tall', 'lift')};
+    if 'tall' in s: b['e'], b['r'] = s['tall']   # (built since the lidar was flown, or its roof read wrong)
+    if 'own' in s: blocks.append({**k, 'p': b['p'], 'g': round(b['g'] + s.get('lift', 0), 2), 'rc': b['rc']}); print('own', s['own']); continue
+    if 'parts' in s:   # one outline, two heights: each part raised by itself
+        for q in s['parts']: p, R = runs(i, np.array([xy(a) for a in q['q']]), s); blocks.append({**k, **{a: v for a, v in q.items() if a != 'q'}, 'p': p, 'g': g, 'w': R, 'rc': b['rc']}); print('part', q['e'], [(w, len(k)) for w, k in R])
+        continue
+    p, R = runs(i, rings[i], s); blocks.append({**k, 'p': p, 'g': g, 'w': R, 'rc': b['rc']})
     if 'hi' in s:
         c = rings[i].mean(0); H = X[(np.hypot(*(X[:, :2] - c).T) < 60)]; H = H[H[:, 2] - g > s['hi']]; H = H[[inside(rings[i], h[:2]) for h in H]]; best = None
         for a in np.radians(np.arange(0, 90, 1)): u = np.array([math.cos(a), math.sin(a)]); v = np.array([-u[1], u[0]]); U, V = H[:, :2] @ u, H[:, :2] @ v; lo, hi = np.percentile(U, [.5, 99.5]), np.percentile(V, [.5, 99.5]); A = (lo[1] - lo[0]) * (hi[1] - hi[0]); best = min(best or (1e9,), (A, a, lo, hi), key=lambda t: t[0])

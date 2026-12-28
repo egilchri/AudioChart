@@ -1,5 +1,14 @@
 # Changelog
 
+## v1383 — The old Academy, Brick Market, and the tall block at Fleet Street (Ted's Birdseye only)
+
+- Three buildings downtown, until now plain or roughly guessed. The Portsmouth Academy (1809; Discover Portsmouth): its toothed cornice, pediment, two pillared doors and tall chimneys, the
+  glass-fronted link beside it, the Benedict House, the red telephone box. Brick Market (2023), which the 2019 height data doesn't have: its glass tower at Penhallow Street, timber piers, bowed
+  copper bands and eaves, leaf-shaped solar roof; sizes from the drawings its architects filed with the city. New `portsmouthown3d.js`; `street_houses.json`: `own`, `ax`, `tall`, `lift`.
+- The tall brick block at Congress and Fleet Streets has its seven levels, a wall of glass over its shop, and its lower back part (`parts`; looks `mz`, `pb`, `ark`, `ln`, `bl`).
+- Two trees that stood where Brick Market is now are taken out (`lidar_trees.py`: `GONE`). Looks are by eye from pictures, none kept.
+- The new wing on the Lincoln Avenue house of v1382 has a flat roof, not a low hipped one (`cape()`).
+
 ## v1382 — A Lincoln Avenue house as it is today (Ted's Birdseye only)
 
 - One house on Lincoln Avenue is drawn by itself, all the way round, from pictures taken this month (reference only, none kept): its long front with the roof running down over a lower room,

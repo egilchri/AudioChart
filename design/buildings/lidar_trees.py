@@ -46,6 +46,8 @@ for arg in sys.argv[2:]:
         t[3] = max(1.6, min(t[3], max(D[k], Q[k, 4] + 0.9) - 1.6))   # (its crown trimmed over the roadway, as a town's are: 3 m clear down the middle)
         trees.append((W + t[0] / mx, S + t[1] / my, t[2], t[3]))
     print(tid, len(got), 'trees,', moved, 'moved to the kerb; median height', round(float(np.median([t[2] for t in got])), 1))
+GONE = [(-70.756407, 43.077266), (-70.756385, 43.077217)] if sys.argv[1] == 'portsmouth' else []   # (where Brick Market was built, after the 2019 lidar)
+trees = [t for t in trees if all(math.hypot((t[0] - x) * 81300, (t[1] - y) * 111132) > 0.8 for x, y in GONE)]
 W, S = boxes[0][:2]; flat = [v for lo, la, h, r in trees for v in (round((lo - W) * 1e6), round((la - S) * 1e6), round(h * 10), round(r * 10))]
 os.makedirs(os.path.join(WWW, 'trees'), exist_ok=True); dst = os.path.join(WWW, 'trees', sys.argv[1] + '.json')
 json.dump({'credit': 'Trees from USGS 3DEP lidar', 'boxes': boxes, 'trees': flat}, open(dst, 'w'), separators=(',', ':')); print(len(trees), 'trees ->', os.path.getsize(dst) // 1024, 'KB')

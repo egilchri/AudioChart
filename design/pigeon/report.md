@@ -11,10 +11,10 @@ Counted from the data (build_pigeon.mjs), buildings within 28 m of its way and o
 | Union Street | 594 | 74 | 60 | 0 | 14 |
 | Chapel Street | 236 | 23 | 5 | 7 | 11 |
 | Market Street | 129 | 32 | 3 | 19 | 10 |
-| Lincoln Avenue | 382 | 34 | 25 | 0 | 9 |
+| Lincoln Avenue | 382 | 35 | 26 | 0 | 9 |
 | Bow Street | 131 | 14 | 0 | 8 | 6 |
 | Court Street | 164 | 6 | 0 | 1 | 5 |
 | Marcy Street | 53 | 3 | 0 | 0 | 3 |
 | Washington Street | 64 | 4 | 0 | 2 | 2 |
 | Congress Street | 12 | 2 | 2 | 0 | 0 |
-| **All** | 4605 | 422 | 102 | 58 | 262 |
+| **All** | 4605 | 423 | 103 | 58 | 262 |

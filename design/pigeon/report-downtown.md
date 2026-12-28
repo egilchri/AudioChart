@@ -8,13 +8,13 @@ Counted from the data (build_pigeon.mjs), buildings within 28 m of its way and o
 | Pleasant Street | 180 | 15 | 0 | 3 | 12 |
 | State Street | 237 | 22 | 0 | 10 | 12 |
 | Parrott Avenue | 525 | 10 | 0 | 0 | 10 |
-| Middle Street | 495 | 29 | 22 | 0 | 7 |
 | Chapel Street | 84 | 10 | 2 | 1 | 7 |
-| Daniel Street | 212 | 28 | 19 | 4 | 5 |
+| Middle Street | 495 | 29 | 23 | 0 | 6 |
+| Daniel Street | 212 | 28 | 20 | 3 | 5 |
 | Lincoln Avenue | 207 | 17 | 12 | 0 | 5 |
 | Broad Street | 263 | 13 | 12 | 0 | 1 |
 | Junkins Avenue | 103 | 1 | 0 | 0 | 1 |
 | Congress Street | 306 | 27 | 26 | 1 | 0 |
 | Miller Avenue | 111 | 4 | 4 | 0 | 0 |
 | Merrimack Street | 119 | 6 | 6 | 0 | 0 |
-| **All** | 3115 | 206 | 103 | 20 | 83 |
+| **All** | 3115 | 206 | 105 | 19 | 82 |
