@@ -1,5 +1,10 @@
 # Changelog
 
+## v1376 — A drone shot of the pigeon (Ted's Birdseye only)
+
+- Asked: "Can we add an option to take a drone shot of the pigeon?" 🚁 Drone shot, beside Its eyes and Behind it: a camera 2.3 m off, keeping up with it and going
+  slowly round; drag to put it where you like. 📸 Save picture saves the view without the buttons, its data credit in the corner.
+
 ## v1375 — Portsmouth: Daniel, Congress, Middle and Union Streets as they look, and a second pigeon (Ted's Birdseye only)
 
 - 45 downtown buildings (Daniel Street, Market Square, Congress Street, some on Middle Street) with their brick, cornices, mansards, bays, awnings and
