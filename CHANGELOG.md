@@ -1,5 +1,11 @@
 # Changelog
 
+## v1379 — Drop down and land on the street (Ted's Birdseye only)
+
+- Asked: "While hovering, should be able to drop down, and land on the street." From above, a click or tap on a street glides you down to stand on it, ready to walk.
+  🚶 Land here does the same from beside a pigeon, the patrol's drone or a helicopter, to the nearest street (in Boston, which has none drawn, the nearest open ground). Flying your own drone, 🚶 Walk over a roof or the water
+  used to refuse; it lands you on the nearest street.
+
 ## v1378 — A pigeon that goes straight there, and its whole way seen from above (Ted's Birdseye only)
 
 - Asked for: a pigeon that flies the direct way, not a patrol's roundabout one. "Pigeon to Daniel Street": from Lincoln Avenue by Broad, Merrimack, Miller, Middle
