@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Photo walk</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f4ee;--fg:#1c2429;--dim:#5b676e;--card:#fff;--line:#d5d3cb;--go:#0b5c57;--gofg:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#13191c;--fg:#eef1f0;--dim:#a3afb4;--card:#1e272b;--line:#36434a;--go:#7fd0c6;--gofg:#0d1f1d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.4 system-ui,sans-serif}main{max-width:520px;margin:auto;padding:16px 16px 48px}
+h1{font-size:22px;margin:0 0 8px}p{margin:8px 0}.dim{color:var(--dim);font-size:16px}
+button{font:600 18px system-ui,sans-serif;min-height:54px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);width:100%}
+button.main{background:var(--go);color:var(--gofg);border-color:var(--go)}button:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.row{display:flex;gap:10px;margin-top:10px}#now{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+#now.here{border:3px solid var(--go)}#dist{font-size:40px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}#name{font-size:24px;font-weight:650;margin:4px 0}
+svg{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:12px}
+ol{padding:0;list-style:none;margin:8px 0}li{display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:1px solid var(--line);padding:10px 0}li button{width:auto;min-height:44px;font-size:16px;padding:6px 12px}
+h2{font-size:18px;margin:24px 0 4px}[hidden]{display:none!important}
+</style></head><body><main>
+<h1>Photo walk</h1>
+<section id="intro"><p>Seven buildings to photograph. This page chimes and speaks as you come up to each one.</p>
+<p class="dim">Turn the sound up and leave this page open. It can't speak while the phone is locked or another app is in front. Your location stays on this phone.</p>
+<button class="main" id="start">Start</button><div class="row"><button id="sound">Test the sound</button><button id="pretend">Pretend walk</button></div></section>
+<section id="walk" hidden><p id="msg" class="dim" role="status">Finding where you are…</p>
+<div id="now"><div id="dist">–</div><div id="name"></div><p id="where"></p><p id="how" class="dim"></p>
+<button class="main" id="got">Got it</button><div class="row"><button id="again">Say it again</button><button id="skip">Skip</button></div></div>
+<svg id="map" role="img" aria-label="Map of the walk: the stops and where you are"></svg></section>
+<h2>All the stops</h2><ol id="list"></ol>
+<h2>If you have time</h2><p>Film slowly along one side of Congress Street and Daniel Street, then come back along the other side. The signs and awnings are the useful part.</p>
+</main><script>
+const STOPS = [
+ {
+  "name": "Brick building by Richards Avenue",
+  "side": "right",
+  "where": "Middle Street, just after Richards Avenue. The brick building.",
+  "at": [
+   43.073046,
+   -70.761451
+  ],
+  "b": [
+   43.072981,
+   -70.761228
+  ]
+ },
+ {
+  "name": "Brick house behind the trees",
+  "side": "left",
+  "where": "Middle Street, a bit before the church, near the Langley Boardman house. The brick house set back behind trees.",
+  "at": [
+   43.073434,
+   -70.761251
+  ],
+  "b": [
+   43.073524,
+   -70.761593
+  ]
+ },
+ {
+  "name": "Middle Street Baptist Church",
+  "side": "left",
+  "where": "Middle Street at State Street. The church.",
+  "at": [
+   43.074466,
+   -70.760575
+  ],
+  "b": [
+   43.074497,
+   -70.760815
+  ]
+ },
+ {
+  "name": "Old Portsmouth Academy",
+  "side": "left",
+  "where": "Middle Street at Islington Street. The old academy, later the library.",
+  "at": [
+   43.075438,
+   -70.760619
+  ],
+  "b": [
+   43.075387,
+   -70.760839
+  ]
+ },
+ {
+  "name": "Tall brick building on Congress",
+  "side": "left",
+  "where": "Congress Street, just before Fleet Street. The tall brick building.",
+  "at": [
+   43.076342,
+   -70.759274
+  ],
+  "b": [
+   43.076595,
+   -70.759476
+  ]
+ },
+ {
+  "name": "Corner of Market Street",
+  "side": "left",
+  "where": "The start of Daniel Street, at Market Street. The corner building that faces the square.",
+  "at": [
+   43.077164,
+   -70.757263
+  ],
+  "b": [
+   43.07729,
+   -70.757317
+  ]
+ },
+ {
+  "name": "Brick Market building",
+  "side": "right",
+  "where": "Daniel Street, at Penhallow Street. The new brick building.",
+  "at": [
+   43.077289,
+   -70.75675
+  ],
+  "b": [
+   43.077066,
+   -70.75665
+  ]
+ }
+];
+const ROUTE = [[43.072708,-70.76162],[43.072759,-70.761595],[43.07281,-70.761571],[43.072861,-70.761546],[43.072912,-70.761521],[43.072962,-70.761495],[43.073013,-70.761469],[43.073063,-70.761443],[43.073114,-70.761416],[43.073164,-70.76139],[43.073215,-70.761364],[43.073265,-70.761338],[43.073316,-70.761312],[43.073366,-70.761286],[43.073417,-70.76126],[43.073468,-70.761235],[43.073518,-70.76121],[43.073569,-70.761185],[43.073619,-70.761157],[43.073668,-70.761127],[43.073716,-70.761093],[43.073764,-70.761058],[43.073811,-70.761021],[43.073856,-70.760981],[43.073901,-70.76094],[43.073946,-70.7609],[43.073991,-70.76086],[43.074037,-70.760821],[43.074084,-70.760783],[43.074132,-70.760751],[43.07418,-70.760717],[43.074228,-70.760683],[43.074276,-70.76065],[43.074326,-70.760623],[43.074378,-70.760599],[43.07443,-70.760584],[43.074484,-70.760571],[43.074537,-70.760562],[43.074591,-70.760555],[43.074645,-70.760553],[43.074699,-70.76055],[43.074753,-70.760547],[43.074807,-70.760545],[43.074861,-70.760543],[43.074915,-70.760542],[43.074969,-70.760544],[43.075023,-70.760546],[43.075077,-70.760547],[43.075131,-70.760549],[43.075185,-70.76055],[43.075239,-70.760552],[43.075292,-70.760557],[43.075344,-70.760579],[43.075395,-70.760601],[43.075447,-70.760623],[43.075498,-70.760645],[43.07555,-70.760667],[43.075601,-70.76069],[43.075653,-70.760713],[43.075704,-70.760737],[43.075747,-70.760736],[43.075775,-70.760673],[43.075802,-70.760609],[43.075828,-70.760544],[43.075854,-70.76048],[43.07588,-70.760415],[43.075906,-70.760351],[43.075932,-70.760286],[43.075958,-70.760221],[43.075984,-70.760157],[43.076011,-70.760092],[43.076037,-70.760027],[43.076063,-70.759963],[43.076088,-70.759898],[43.076113,-70.759832],[43.076139,-70.759767],[43.076164,-70.759702],[43.07619,-70.759637],[43.076215,-70.759572],[43.076242,-70.759508],[43.076269,-70.759444],[43.076296,-70.75938],[43.076323,-70.759317],[43.076351,-70.759253],[43.076378,-70.759189],[43.076405,-70.759125],[43.076432,-70.759062],[43.076454,-70.758995],[43.076476,-70.758927],[43.076498,-70.75886],[43.076522,-70.758794],[43.076547,-70.758728],[43.076573,-70.758663],[43.076599,-70.758599],[43.076628,-70.758536],[43.076657,-70.758474],[43.076688,-70.758414],[43.076719,-70.758354],[43.076749,-70.758292],[43.076778,-70.75823],[43.076807,-70.758168],[43.076836,-70.758105],[43.076865,-70.758043],[43.076895,-70.757982],[43.076923,-70.757919],[43.076951,-70.757856],[43.076978,-70.757792],[43.077006,-70.757729],[43.077033,-70.757665],[43.077061,-70.757602],[43.077089,-70.757539],[43.077114,-70.757473],[43.077131,-70.757403],[43.077147,-70.757333],[43.077164,-70.757263],[43.077181,-70.757193],[43.077198,-70.757123],[43.077215,-70.757053],[43.077233,-70.756983],[43.07725,-70.756913],[43.077267,-70.756843],[43.077283,-70.756773],[43.0773,-70.756703],[43.077317,-70.756633],[43.077334,-70.756563],[43.077351,-70.756493],[43.077368,-70.756423],[43.077385,-70.756353],[43.077403,-70.756283],[43.077422,-70.756214],[43.07744,-70.756144],[43.077458,-70.756075],[43.077476,-70.756005],[43.077494,-70.755936],[43.077512,-70.755866],[43.07753,-70.755797]];
+const $ = id => document.getElementById(id), NEAR = 23, KEY = 'photowalk';   // metres before a stop to speak: about 25 yards
+let done = {}; try { done = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (_) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (_) {} };
+const metres = (a, b) => Math.hypot((a[0] - b[0]) * 111120, (a[1] - b[1]) * 81321);
+const HOW = 'Stand across the street, hold the phone sideways, and get the whole front with its roof. Then one from the corner, to show a side.';
+let me = null, acc = 0, cur = -1, said = new Set(), ac = null, lock = null, watch = null, pre = null, last = 0;
+function chime() { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); [660, 880].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.22; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.4, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.55); }); } catch (_) {} if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
+function say(text) { window.__said = text; if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.95; speechSynthesis.speak(u); }
+const words = s => `On your ${s.side}: ${s.name}. ${s.where} ${HOW} Mind the traffic when you cross.`;
+const speak = s => { chime(); setTimeout(() => say(words(s)), 700); };
+const yards = m => { const y = m * 1.0936; return y > 880 ? (y / 1760).toFixed(1) + ' miles' : Math.round(y / 5) * 5 + ' yards'; };
+const nextStop = () => STOPS.findIndex((_, i) => !done[i]);
+function pick() {   // the nearest one left that you're close to, or else the next in order
+  let best = -1, d = 1e9; if (me) STOPS.forEach((s, i) => { const m = metres(me, s.at); if (!done[i] && m < NEAR + Math.min(acc, 20) * 0.5 && m < d) { d = m; best = i; } });
+  if (best >= 0) { if (!said.has(best)) { said.add(best); speak(STOPS[best]); } return best; }
+  if (cur >= 0 && !done[cur] && said.has(cur) && me && metres(me, STOPS[cur].at) < 70) return cur;   // (stepped back for the picture: still this one)
+  return nextStop();
+}
+function draw() {
+  $('list').replaceChildren(...STOPS.map((s, i) => { const li = document.createElement('li'), t = document.createElement('span'), b = document.createElement('button'); t.textContent = `${i + 1}. ${s.name}` + (done[i] ? (done[i] === 1 ? ' (done)' : ' (skipped)') : ''); b.textContent = done[i] ? 'Undo' : 'Read it'; b.setAttribute('aria-label', `${b.textContent}: ${s.name}`); b.onclick = () => { if (done[i]) { delete done[i]; said.delete(i); save(); draw(); } else say(words(s)); }; li.append(t, b); return li; }));
+  cur = pick(); const s = STOPS[cur], all = !s;
+  $('got').hidden = $('again').hidden = $('skip').hidden = all; $('now').classList.toggle('here', !all && said.has(cur));
+  if (all) { $('dist').textContent = 'All done'; $('name').textContent = ''; $('where').textContent = 'Every stop is ticked off. Thank you!'; $('how').textContent = ''; }
+  else { $('dist').textContent = me ? (said.has(cur) ? 'Here, on your ' + s.side : yards(metres(me, s.at))) : '–'; $('name').textContent = `${cur + 1}. ${s.name}`; $('where').textContent = s.where; $('how').textContent = HOW; }
+  map();
+}
+function map() {
+  const P = ROUTE.concat(STOPS.map(s => s.b)), la = P.map(p => p[0]), lo = P.map(p => p[1]), n = Math.max(...la), w = Math.min(...lo), x = p => (p[1] - w) * 81321 + 30, y = p => (n - p[0]) * 111120 + 30, W = (Math.max(...lo) - w) * 81321 + 60, H = (n - Math.min(...la)) * 111120 + 60;
+  let h = `<polyline points="${ROUTE.map(p => x(p).toFixed(0) + ',' + y(p).toFixed(0)).join(' ')}" fill="none" stroke="var(--line)" stroke-width="12" stroke-linejoin="round"/>`;
+  STOPS.forEach((s, i) => { h += `<circle cx="${x(s.b)}" cy="${y(s.b)}" r="${i === cur ? 19 : 15}" fill="${done[i] ? 'var(--line)' : 'var(--go)'}"/><text x="${x(s.b)}" y="${y(s.b) + 7}" text-anchor="middle" font-size="20" font-weight="700" fill="${done[i] ? 'var(--fg)' : 'var(--gofg)'}">${i + 1}</text>`; });
+  if (me) h += `<circle cx="${Math.max(12, Math.min(W - 12, x(me)))}" cy="${Math.max(12, Math.min(H - 12, y(me)))}" r="11" fill="#1e74e6" stroke="#fff" stroke-width="4"/>`;
+  $('map').setAttribute('viewBox', `0 0 ${W.toFixed(0)} ${H.toFixed(0)}`); $('map').innerHTML = h;
+}
+function at(p, a) { me = p; acc = a; last = Date.now(); $('msg').textContent = pre ? 'Pretend walk: not your real location.' : a > 60 ? `Your location is only good to about ${yards(a)}. It should sharpen outdoors.` : 'Listening for the next stop. Keep this page open.'; draw(); }
+function locate() {
+  if (pre) return; if (!navigator.geolocation) { $('msg').textContent = "This browser can't give your location. Use the list below."; return; } if (watch != null) navigator.geolocation.clearWatch(watch);
+  watch = navigator.geolocation.watchPosition(g => at([g.coords.latitude, g.coords.longitude], g.coords.accuracy), e => { $('msg').textContent = e.code === 1 ? "Location is turned off for this page. Allow it in your phone's settings, then reload. The list below still works." : 'Still looking for your location…'; }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 });
+}
+async function awake() { try { lock = await navigator.wakeLock?.request('screen'); } catch (_) {} }
+function begin(text) { $('intro').hidden = true; $('walk').hidden = false; chime(); say(text); awake(); draw(); }
+$('start').onclick = () => { begin("Photo walk started. I'll speak up before each stop."); locate(); };
+$('sound').onclick = () => { chime(); setTimeout(() => say('This is how I will sound. Turn me up if the street is noisy.'), 700); };
+$('pretend').onclick = () => { done = {}; said.clear(); pre = { i: 0 }; begin('Pretend walk. Tap Got it at each stop.'); const go = setInterval(() => { if (cur >= 0 && said.has(cur) && !done[cur]) return; pre.i = Math.min(pre.i + 1, ROUTE.length - 1); at(ROUTE[pre.i], 5); if (nextStop() < 0) { clearInterval(go); try { done = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (_) { done = {}; } $('msg').textContent = 'The pretend walk is over. Reload the page to start the real one.'; } }, 250); };
+const mark = v => { if (cur < 0) return; done[cur] = v; if (!pre) save(); const n = STOPS[nextStop()]; say(n ? `${v === 1 ? 'Thank you' : 'Skipped'}. Next: ${n.name}.` : 'That was the last one. Thank you!'); draw(); };
+$('got').onclick = () => mark(1); $('skip').onclick = () => mark(2); $('again').onclick = () => { if (cur >= 0) speak(STOPS[cur]); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('walk').hidden) { awake(); ac?.resume(); locate(); } });
+setInterval(() => { if (!$('walk').hidden && !pre && last && Date.now() - last > 45000) $('msg').textContent = 'No new location for a while. Still looking…'; }, 10000);
+draw();
+</script></body></html>
