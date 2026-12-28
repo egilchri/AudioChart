@@ -1,5 +1,11 @@
 # Changelog
 
+## v1382 — A Lincoln Avenue house as it is today (Ted's Birdseye only)
+
+- One house on Lincoln Avenue is drawn by itself, all the way round, from pictures taken this month (reference only, none kept): its long front with the roof running down over a lower room,
+  the garage set back beside it, and a new wing behind that the 2019 height data and the map don't have. Building work going on there is shown finished. `portsmouthhouses3d.js`: `cape()`;
+  `street_houses.json`: `own`, `add` (an outline newer than the map, so trees and walkers know of it). Two front-yard trees that are gone since 2019 are taken out (`street_trees.py`: `GONE`).
+
 ## v1381 — What's in the shop windows (Ted's Birdseye only)
 
 - Asked: "keep improving the shops along the way." Each window has what that kind of shop has (OpenStreetMap says which kind): dressed stands and rails of clothes, books to the ceiling,

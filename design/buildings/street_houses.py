@@ -7,6 +7,7 @@
 # its colours, doors, windows, bays, porches, dormers. Its stock block is marked lm: 'by', left undrawn.
 # A house (houses): at, the middle of its outline, or box, its corners where the map had none; s, the street it fronts on (Lincoln Avenue
 # unless told); turn l/r, its long front along the drive to that side; ell, more boxes of it; over, other outlines it takes in.
+# own, a drawing of its own in portsmouthhouses3d.js (cape), from pictures of it, none kept; add, a part built since the map was made.
 # A block downtown (blocks): its whole outline raised, its walls sorted here into fronts (a street within sight, by name), plain sides and
 # party walls; hi, the height over which it is another, narrower one standing in it.
 import json, math, os, sys
@@ -97,9 +98,13 @@ for s in SPEC['houses']:
     x0, x1, z0, z1 = masses[0]['b']; o = c + rt * (x0 + x1) / 2 + n * z1
     for M in masses: M['b'] = [round(M['b'][0] - (x0 + x1) / 2, 2), round(M['b'][1] - (x0 + x1) / 2, 2), round(M['b'][2] - z1, 2), round(M['b'][3] - z1, 2)]
     d, _ = toway(o, s.get('s')); ax = math.degrees(math.atan2(n[0], n[1])) % 360
-    out.append({**{k: v for k, v in s.items() if k not in ('at', 'e', 'r', 'f', 's', 'turn', 'box', 'ell', 'over', 'whole')}, 'at': ll(o), 'g': b['g'], 'faces': round(ax, 1), 'to': round(d, 1), 'm': masses, 'rc': b['rc']})
+    out.append({**{k: v for k, v in s.items() if k not in ('at', 'e', 'r', 'f', 's', 'turn', 'box', 'ell', 'over', 'whole', 'add')}, 'at': ll(o), 'g': b['g'], 'faces': round(ax, 1), 'to': round(d, 1), 'm': masses, 'rc': b['rc']})
     gone.add(i)
     for a in s.get('over', []): gone.update(j for j, b in enumerate(T['buildings']) if near(b, a) < 1)
+    for A in s.get('add', []):   # a part newer than the map: its outline kept with the others, for trees, birds and walkers
+        c1 = ll(np.mean([xy(p) for p in A['p']], 0)); j = next((j for j, o in enumerate(T['buildings']) if near(o, c1) < .5), None)
+        if j is None: T['buildings'].append(dict(p=A['p'], e=A['e'], r=A['r'], s='flat', rc=b['rc'], wc=[236, 234, 226], g=b['g'], bx=1)); j = len(T['buildings']) - 1
+        gone.add(j)
     for j, t in enumerate(T['buildings']):   # the porch, the ell cut off it before, and what's left of it: part of this house now
         if j != i and (near(t, ll(o)) < 14) and ('po' in t or (len(t['p']) == 4 and t['s'] == 'flat')):
             Q = np.array([xy(p) for p in t['p']]); L = np.stack([(Q - o) @ rt, (Q - o) @ n], 1); mid = L.mean(0); w = (x1 - x0) / 2

@@ -12,6 +12,8 @@ mx, my = 111320 * math.cos(math.radians(43.068)), 111132.0; way = np.array(json.
 # the ground that's theirs: a strip each side of the street and round its ends
 d = way[-1] - way[0]; d = d / np.hypot(*d); n = np.array([-d[1], d[0]]); a = (way - way[0]) @ d; c = (way - way[0]) @ n; a0, a1, c0, c1 = a.min() - REACH / 2, a.max() + REACH / 2, c.min() - REACH, c.max() + REACH
 q = np.stack([lon * mx, lat * my], 1) - way[0]; k = (q @ d > a0) & (q @ d < a1) & (q @ n > c0) & (q @ n < c1) & (lon > W) & (lon < E) & (lat > S) & (lat < N); lon, lat, h, r = lon[k], lat[k], t[k, 2] / 10, t[k, 3] / 10
+GONE = [(-70.761375, 43.067656), (-70.761461, 43.067646)]   # (standing in the 2019 lidar, not there in December 2026)
+k = np.all([np.hypot((lon - x) * mx, (lat - y) * my) > 1.5 for x, y in GONE], 0); lon, lat, h, r = lon[k], lat[k], h[k], r[k]
 box = [way[0] + d * x + n * y for x, y in ((a0, c0), (a1, c0), (a1, c1), (a0, c1))]; park = [[round(p[0] / mx, 7), round(p[1] / my, 7)] for p in box]
 lo0, lo1, la0, la1 = min(p[0] for p in park) - 1e-3, max(p[0] for p in park) + 1e-3, min(p[1] for p in park) - 1e-3, max(p[1] for p in park) + 1e-3
 merc = lambda y: np.log(np.tan(np.pi / 4 + np.radians(y) / 2)); NX = NY = 60000; out = bytearray(); kinds = [0] * 6; rnd = np.random.default_rng(7)
