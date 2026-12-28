@@ -1,0 +1,9 @@
+{
+ "name": "Portsmouth",
+ "note": "The pigeon's round: each corner is two streets that meet; it follows the first of the two from the corner before.",
+ "corners": [
+  ["Lincoln Avenue", "Miller Avenue"], ["Lincoln Avenue", "Union Street"], ["Union Street", "State Street"], ["State Street", "Pleasant Street"], ["Pleasant Street", "Congress Street"],
+  ["Congress Street", "Market Street"], ["Market Street", "Bow Street"], ["Bow Street", "Chapel Street"], ["Chapel Street", "State Street"], ["State Street", "Washington Street"], ["Washington Street", "Court Street"],
+  ["Court Street", "Pleasant Street"], ["Pleasant Street", "Marcy Street"], ["Marcy Street", "South Street"], ["South Street", "Richards Avenue"], ["Richards Avenue", "Lincoln Avenue"]
+ ]
+}

@@ -1,5 +1,17 @@
 # Changelog
 
+## v1373 — Portsmouth: the Quality Patrol pigeon (Ted's Birdseye only)
+
+- Asked for by name, tried on one street, kept: "Yes, keep it". Its job as asked: "fly around Portsmouth streets, and check the level of detail,
+  so they can report back", without stopping much.
+- A town pigeon at its true size, in an orange-chequered vest with the compass logo on its back (`www/js/pigeon3d.js`, drawn in code). In 🚁 Tours:
+  "Its eyes" or "Behind it". `?pigeon=0` leaves it out.
+- It flies 4.6 km of streets, low down the middle, in about ten minutes, and comes down on one chimney a round. Street by street it says how many
+  buildings have their real look and how many are still plain guesses; on its chimney, the whole count.
+- Its way and its count come from `design/pigeon/` (corners in `route.json`, then `way.py` and `build_pigeon.mjs`; the count is in `report.md`).
+- Found on its first round: hardly a house is drawn along South Street or the streets off it, though the photo shows their drives.
+- Chimneys on Lincoln Avenue have a mortar cap and a clay flue.
+
 ## v1372 — New York: Brooklyn, Long Island City and the New Jersey side, "mowing the lawn" (Ted's Birdseye only)
 
 - Asked: "Start all of it. New York flies all 3,463 stops". What Manhattan got in v1366, for the other twelve districts: six in
