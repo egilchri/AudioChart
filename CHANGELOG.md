@@ -1,5 +1,14 @@
 # Changelog
 
+## v1380 — The Vonsolln run ends at the café's front door, and the shops have fronts of their own (Ted's Birdseye only)
+
+- Asked: "in the Vonsolln Run, stop at the front door to that cafe, and even show the drawing at the entrance of the little girl." The pigeon that goes straight there comes down on
+  a blue table outside; you see the whole front, then the doorway, then the girl painted on the boards beside it. ✋ Stay here keeps you there; drag to look round. Kaffee Vonsolln's
+  front is drawn by itself (`shopfronts3d.js`): black brick, the blue and gold board, the shield, the lettering on the glass, the flag, the tables. The girl is our own drawing, after the painted one.
+- Asked: "iterate on the quality of items along the way, especially the shops." Every shop on Daniel Street, Market Square and Congress Street has a doorway set back from the street and lit windows
+  you see into, and about thirty have their names (from OpenStreetMap, some checked against photographs), on boards, awnings and hanging signs. What's on the shelves is made up.
+  The names are painted on one sheet, so they cost one drawing. `design/buildings/street_houses.json`: `name`, `at` (on the awning), `hg` (hanging), `br` (brick piers), `k`.
+
 ## v1379 — Drop down and land on the street (Ted's Birdseye only)
 
 - Asked: "While hovering, should be able to drop down, and land on the street." From above, a click or tap on a street glides you down to stand on it, ready to walk.

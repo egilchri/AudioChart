@@ -6,6 +6,7 @@
 // A house's own frame, metres: x to the right as you face it, y up from its ground, z out toward the street, 0 at its front wall.
 import * as THREE from 'three';
 import { kit } from './landmarkkit3d.js';
+import { shopfront, paintSigns } from './shopfronts3d.js';
 const FH = 0.75, BRICK = '#8f5746', STEP = '#a9a69d', GREY = '#77777a';
 const SC = new THREE.Color(), soft = c => { SC.set(c); const l = 0.3 * SC.r + 0.59 * SC.g + 0.11 * SC.b, k = 0.34; return '#' + SC.setRGB(...[SC.r, SC.g, SC.b].map(v => Math.min(1, (v + (l - v) * k) * 1.06 + 0.012))).getHexString(); };   // (the view's own light deepens a colour: a paint chip's, let down a third)
 const hash = (a, b = 0) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
@@ -138,7 +139,7 @@ const ICO = new THREE.IcosahedronGeometry(1, 3).attributes.position;
 function bush(H, x, y, z, r, h, col, seed = 0) { for (let i = 0; i < ICO.count; i += 3) { const p = [0, 1, 2].map(j => { const a = ICO.getX(i + j), b = ICO.getY(i + j), c = ICO.getZ(i + j), k = 0.84 + 0.3 * hash(Math.round(a * 50) + seed, Math.round(b * 50) + Math.round(c * 50) * 7); return [x + a * r * k, Math.max(-0.4, y + (b * 0.5 + 0.42) * h * k), z + c * r * k]; }); H.t('leaf', ...p, col, [(p[0][0] - x) / r, (p[0][1] - y - h * 0.42) / h + 0.15, (p[0][2] - z) / r]); } }
 const GREENS = ['#3f5f2a', '#4a6b30', '#35552a', '#567434'];
 
-export function house(K, o, place) {
+export function house(K, o, place, signs = []) {
   const a = o.faces * Math.PI / 180, nx = Math.sin(a), nz = -Math.cos(a), G = frame(place, -Math.cos(a), -Math.sin(a), nx, nz), H = tools(K, G), M = o.m[0], [x0, x1, z0, z1] = M.b, W = x1 - x0, D = z1 - z0, f = M.f, fl = o.fl || 2, seed = Math.round((place[0] + place[2]) * 10) / 10;
   let e = M.e, r = M.r; const run = (f === 'gf' ? W : f === 'gs' ? D : Math.min(W, D)) / 2;
   if (f !== 'flat' && f !== 'mans') { if (!o.lo && !o.gam) { if (fl > 1) e = Math.max(e, 5.5); const want = run * (f === 'hip' ? 0.5 : 0.72); if (r - e < want) e = Math.max(fl > 1 ? 5.5 : 3, r - want); r = Math.max(r, e + run * 0.42); } }   // (a Victorian's pitch, where the points under a tree said nearly flat)
@@ -146,7 +147,7 @@ export function house(K, o, place) {
   const S = { f, fl, e, r, sh, seed, y: i => FH + i * sh, sill: Math.min(0.75, sh * 0.27), wh: Math.min(o.tall ? 2.5 : 1.6, sh * 0.58), t: '#efeee8', fnd: '#8b8880', kind: KIND, rail: '#e9e8e2', rc: rgb, shut: o.sh, ...Object.fromEntries(['c', 't', 'bc', 'fnd', 'pr', 'rail', 'wc'].filter(k => o[k]).map(k => [k, 'c t bc wc'.includes(k) ? soft(o[k]) : o[k]])) }, at = u => x0 + u * W;
   // the main house: its foundation, its clapboards, corner boards and frieze
   const walls = [[[x1, z1], [x0, z1]], [[x0, z1], [x0, z0]], [[x0, z0], [x1, z0]], [[x1, z0], [x1, z1]]].map(([p, q]) => H.wall(p, q));   // front, left, back, right
-  for (const F of walls) { F.pane('brick', F.L / 2, F.L, -3, FH - 0.2, 0.02, S.fnd); F.pane(S.kind, F.L / 2, F.L, FH - 0.2, e, 0, S.c); if (o.c2) F.pane('shake', F.L / 2, F.L, S.y(1) - 0.15, e, 0.02, o.c2); trimEnds(F, FH - 0.2, e, S); F.pane('plain', F.L / 2, F.L, e - 0.3, e, 0.04, S.t); F.pane('plain', F.L / 2, F.L, FH - 0.28, FH - 0.12, 0.05, S.t); }
+  for (const F of walls) { if (o.shop && F === walls[0]) { F.pane(S.kind, F.L / 2, F.L, S.y(1) - 0.45, e, 0, S.c); F.pane('plain', F.L / 2, F.L, e - 0.3, e, 0.04, S.t); trimEnds(F, S.y(1) - 0.3, e, S); continue; } F.pane('brick', F.L / 2, F.L, -3, FH - 0.2, 0.02, S.fnd); F.pane(S.kind, F.L / 2, F.L, FH - 0.2, e, 0, S.c); if (o.c2) F.pane('shake', F.L / 2, F.L, S.y(1) - 0.15, e, 0.02, o.c2); trimEnds(F, FH - 0.2, e, S); F.pane('plain', F.L / 2, F.L, e - 0.3, e, 0.04, S.t); F.pane('plain', F.L / 2, F.L, FH - 0.28, FH - 0.12, 0.05, S.t); }
   const front = walls[0], U = u => W * (1 - u);   // (walls run from its right to its left: u from the left)
   if (o.brick) front.pane('brick', U((o.brick[0] + o.brick[1]) / 2), W * (o.brick[1] - o.brick[0]), FH - 0.2, S.y(1) - 0.1, 0.03, BRICK);
   (o.w || []).forEach((us, s) => { if (s < fl) for (const u of us) win(front, U(u), S.y(s) + S.sill, 0.9, S.wh, S); });
@@ -169,7 +170,7 @@ export function house(K, o, place) {
   for (const [p, q, d, kind, st] of o.p || []) { const X0 = p * W, X1 = q * W;
     if (kind === 'h' || kind === 'n') { const X = (X0 + X1) / 2; if (kind === 'h') hood(T, Math.max(X0, X - 1.1), Math.min(X1, X + 1.1), d, S, FH + 2.6); else { T.box('plain', X - 0.8, X + 0.8, -1, FH, 0, d, STEP); steps(T, X, d, 1.4, true, S); } sx ??= x0 + X; }
     else { const s = st == null ? (kind === 'e' ? (o.d[0] >= p && o.d[0] <= q ? o.d[0] : null) : Math.min(q - 0.1, Math.max(p + 0.1, o.d[0]))) : st, X = s == null ? null : Math.min(X1 - 0.9, Math.max(X0 + 0.9, s * W)); porch(T, X0, X1, d, kind, X, S); if (X != null) sx = x0 + X; if (kind === 'e' && X != null) { const F = T.wall([X1, d], [X0, d]); F.pane('plain', X1 - X, 1.2, FH, FH + 2.25, 0.05, S.t); F.pane('plain', X1 - X, 0.9, FH + 0.02, FH + 2.08, 0.07, o.d[1]); F.pane('glass', X1 - X, 0.6, FH + 0.95, FH + 1.95, 0.085, '#59666e'); } porched = true; } }
-  if (o.shop) { sx = 0; shopfront(front, 0, W, S.y(1) - 0.35, { sf: o.shop[0], sg: o.shop[1] }); } else if (o.nd) sx = x0 - 2;
+  if (o.shop) { sx = 0; shopfront(front, 0, W, S.y(1) - 0.35, { sf: o.shop[0], sg: o.shop[1], name: o.shop[2], sc: '#35414a' }, { K, signs, mark() {}, soft, hash, pt: G.pt, dir: G.dir }); } else if (o.nd) sx = x0 - 2;
   for (const [u, w] of o.gd || []) { front.pane('plain', U(u), w + 0.3, -0.1, 2.6, 0.04, S.t); front.pane('plain', U(u), w, -0.1, 2.4, 0.06, '#e9e7de'); for (const y of [0.5, 1.1, 1.7]) front.pane('plain', U(u), w, y, y + 0.04, 0.07, '#bdbab0'); }
   if (sx == null) { sx = at(Math.min(0.93, Math.max(0.07, o.d[0]))); steps(T, sx - x0, 0, 1.4, true, S); }
   for (const [u, w, n, first] of o.b || []) { const deep = !first && (o.p || []).some(p => 'oegkb'.includes(p[3]) && u > p[0] && u < p[1]); if (!deep || n > 1) bay(T, u * W, w, n, first, S); }
@@ -195,23 +196,16 @@ export function house(K, o, place) {
 // Downtown: a whole outline raised, its walls sorted into fronts on this street and that, plain sides and party walls (o.w, each run going
 // round with the outside on its right). Along a front, u runs from its left as you face it, 0 to 1.
 const ledge = (F, u, w, y0, y1, out, col) => { F.pane('plain', u, w, y0, y1, out, col); const [a, b] = [u - w / 2, u + w / 2]; F.cap(a, b, y1, out, col, 1); F.cap(a, b, y0, out, col, -1); F.end(a, y0, y1, out, col, -1); F.end(b, y0, y1, out, col, 1); };
-function shopfront(F, a, b, top, L) {   // glass on low panels between piers, a door every third bay, the signboard over it, an awning if it has one
-  const w = b - a, m = (a + b) / 2, n = Math.max(1, Math.round(w / 2.3)), g = w / n, sf = soft(L.sf), sg = soft(L.sg || L.sf), y1 = top - 0.95; F.pane('plain', m, w, -1.5, top, 0.05, sf);
-  for (let i = 0; i < n; i++) { const u = a + g * (i + 0.5), door = n < 2 ? 0 : i % 3 === 1, gw = g - 0.34; if (door) { F.pane('plain', u, 1.24, 0, 2.5, 0.075, '#2c2b2a'); F.pane('glass', u, 0.86, 0.35, 2.3, 0.09, '#5f6d76'); if (gw > 2) for (const s of [-1, 1]) F.pane('lit', u + s * (gw / 4 + 0.36), gw / 2 - 0.8, 0.55, y1, 0.08, '#6b7880'); }
-    else { F.pane(hash(u, w) > 0.5 ? 'lit' : 'glass', u, gw, 0.55, y1, 0.08, '#6b7880'); F.pane('plain', u, 0.06, 0.55, y1, 0.09, sf); F.pane('plain', u, gw, y1 - 0.55, y1 - 0.49, 0.09, sf); } }
-  ledge(F, m, w, top - 0.8, top - 0.12, 0.14, sg); ledge(F, m, w, top - 0.12, top, 0.26, sf);
-  if (L.aw) { const c = soft(L.aw), y = top - 0.85, k = (u, h, e) => F.P(u, h, e); F.q('plain', k(a + 0.1, y, 0.15), k(b - 0.1, y, 0.15), k(b - 0.1, y - 0.6, 1.25), k(a + 0.1, y - 0.6, 1.25), c, [F.o[0], 1.6, F.o[2]]); F.q('plain', k(a + 0.1, y - 0.02, 0.15), k(b - 0.1, y - 0.02, 0.15), k(b - 0.1, y - 0.62, 1.25), k(a + 0.1, y - 0.62, 1.25), c, [0, -1, 0]); F.pane('plain', m, w - 0.2, y - 0.84, y - 0.6, 1.25, c); }
-}
 function arch(F, u, w, y, col, glass, S, rim = 0.16) { const n = 8, fan = (R, e, k, c) => { for (let i = 0; i < n; i++) { const p = Math.PI * i / n, q = Math.PI * (i + 1) / n; F.t(k, F.P(u, y, e), F.P(u + Math.cos(p) * R, y + Math.sin(p) * R, e), F.P(u + Math.cos(q) * R, y + Math.sin(q) * R, e), c, F.o); } }; fan(w / 2 + rim, 0.05, 'plain', col); fan(w / 2, 0.065, glass, S.wc || '#5c6a74'); }
-export function block(K, o, P, place, signs) {
+export function block(K, o, P, place, signs, mark = () => {}) {
   const G = frame(place, 1, 0, 0, 1), H = tools(K, G), N = P.length, fl = o.fl, e = o.e, t = soft(o.t || '#e9e6dd'), kind = o.wall || 'brick', shop = Math.min(4, fl > 1 ? e / fl * 1.22 : e - 0.7), sh = fl > 1 ? (e - 0.35 - shop) / (fl - 1) : 3, rgb = '#' + o.rc.map(v => Math.round(Math.min(150, v * 0.6 + 26)).toString(16).padStart(2, '0')).join('');
   const S = { f: 'flat', fl, e, r: e, sh, seed: P[0][0], y: i => i ? shop + (i - 1) * sh : 0.55, sill: Math.min(0.85, sh * 0.25), wh: Math.min(2.1, sh * 0.6), t, fnd: '#8b8880', kind, rail: '#e9e8e2', rc: rgb, c: soft(o.c), shut: o.sh }, F_ = P.map((p, i) => H.wall(p, P[(i + 1) % N]));
   for (const [what, ks] of o.w) {
     const Fs = ks.map(k => F_[k]), T = Fs.reduce((a, F) => a + F.L, 0), at = s => { for (const F of Fs) { if (s <= F.L + 1e-6 || F === Fs.at(-1)) return [F, s]; s -= F.L; } }, span = (a, b, fn) => { let s = 0; for (const F of Fs) { const p = Math.max(a, s), q = Math.min(b, s + F.L); if (q - p > 0.02) fn(F, (p + q) / 2 - s, q - p); s += F.L; } };
     const party = what === 'x', front = !party && what !== 's', L0 = front ? (what === o.s ? { ...o.D, ...o.R?.[what] } : o.R?.[what] || o.R?.['*'] || { sp: 3.3, ar1: o.D?.ar1 }) : { sp: 3.4 }, segs = (L0.g || [[0, 1, {}]]).map(([a, b, L]) => [T * (1 - b), T * (1 - a), { ...L0, ...L }]);
     for (const [a, b, L] of segs) { const col = L.c ? soft(L.c) : S.c;
-      span(a, b, (F, u, w) => { F.pane(kind, u, w, -2.5, o.c3 ? S.y(fl - 1) - 0.1 : e, 0, col); if (o.c3) { F.pane('side', u, w, S.y(fl - 1) - 0.1, e, 0, soft(o.c3)); ledge(F, u, w, S.y(fl - 1) - 0.3, S.y(fl - 1) - 0.05, 0.16, t); } }); if (party) continue;
-      if (L.sf) span(a, b, (F, u, w) => w > 1 ? shopfront(F, u - w / 2, u + w / 2, shop, L) : (F.pane('plain', u, w, -1.5, shop - 0.95, 0.05, '#6b7880'), ledge(F, u, w, shop - 0.8, shop, 0.14, soft(L.sg || L.sf)))); }
+      span(a, b, (F, u, w) => { F.pane(kind, u, w, L.sf && w > 1 ? shop - 0.1 : -2.5, o.c3 ? S.y(fl - 1) - 0.1 : e, 0, col); if (o.c3) { F.pane('side', u, w, S.y(fl - 1) - 0.1, e, 0, soft(o.c3)); ledge(F, u, w, S.y(fl - 1) - 0.3, S.y(fl - 1) - 0.05, 0.16, t); } }); if (party) continue;
+      let most = 0; span(a, b, (F, u, w) => { most = Math.max(most, w); }); if (L.sf) span(a, b, (F, u, w) => w > 1 ? shopfront(F, u - w / 2, u + w / 2, shop, w === most ? L : { ...L, name: null, hg: null, at: null, kv: 0 }, { K, signs, mark, soft, hash, pt: G.pt, dir: G.dir }) : (F.pane('plain', u, w, -1.5, shop - 0.95, 0.05, '#6b7880'), ledge(F, u, w, shop - 0.8, shop, 0.14, soft(L.sg || L.sf)))); }
     if (party) continue;
     const L = L0, n = L.n ?? Math.max(0, Math.round(T / L.sp)), ww = Math.min(L.ww || 1.05, T / Math.max(1, n) - 0.5), low = segs.some(s => s[2].sf), doors = [L.d, L.d2].filter(Boolean).map(([u, c]) => [T * (1 - u), c]), bays = L.by || [];
     if (n && ww > 0.45 && T > 1.6) for (let s = low ? 1 : 0; s < fl; s++) for (let i = 0; i < n; i++) {
@@ -232,7 +226,6 @@ export function block(K, o, P, place, signs) {
     if (L.tb) { const f = tools(K, local(T * (1 - L.tb[0]))), w = L.tb[1] / 2, top = L.tb[2]; for (const [a, b] of [[[w, 1], [-w, 1]], [[-w, 1], [-w, -3.4]], [[-w, -3.4], [w, -3.4]], [[w, -3.4], [w, 1]]]) { const F = f.wall(a, b); F.pane(kind, F.L / 2, F.L, -1, top - 3, 0, S.c); F.pane('plain', F.L / 2, F.L, top - 3.3, top - 2.9, 0.08, t); for (const y of [4.2, 7.4, 10.6]) if (y < top - 4.6) for (const s of [-0.7, 0.7]) win(F, F.L / 2 + s, y, 0.75, 1.9, S, null); } f.box('plain', -w - 0.4, w + 0.4, top - 3, top - 2.75, -3.8, 1.4, t, true);
       const W2 = w - 0.9; for (const [a, b, c, d, n] of [[[-w, 1], [w, 1], [W2, 0.1], [-W2, 0.1], [0, 0.4, 1]], [[w, -3.4], [-w, -3.4], [-W2, -2.5], [W2, -2.5], [0, 0.4, -1]], [[w, 1], [w, -3.4], [W2, -2.5], [W2, 0.1], [1, 0.4, 0]], [[-w, -3.4], [-w, 1], [-W2, 0.1], [-W2, -2.5], [-1, 0.4, 0]]]) f.q('roof', [a[0], top - 2.75, a[1]], [b[0], top - 2.75, b[1]], [c[0], top, c[1]], [d[0], top, d[1]], soft(o.mans?.[0] || '#77777a'), n); f.box('plain', -W2 - 0.15, W2 + 0.15, top, top + 0.15, -2.65, 0.25, t); porch(f, -1.7, 1.7, 2.6, 'b', 0, { ...S, y: i => 3.6 * i }); }
     if (o.mans && what !== 'x') { const [mc, mh, inn] = o.mans, k = Math.max(1, Math.round(T / 3.6)); if (inn < 3 && T > 3.5) for (let i = 0; i < k; i++) { const f = tools(K, local(T * (i + 0.5) / k)), h = Math.min(1.7, mh - 1.3); f.box('plain', -0.72, 0.72, e + 0.5, e + 1.1 + h, -inn - 0.2, -0.12, t); const A = f.wall([0.72, -0.12], [-0.72, -0.12]); win(A, 0.72, e + 0.8, 0.85, h - 0.2, S, null); f.box('plain', -0.9, 0.9, e + 1.05 + h, e + 1.2 + h, -inn - 0.2, 0.08, t); } }
-    if (L.sign && signs) { const f = local(T / 2), a = f.pt([0, shop - 0.46, 0.17]), d = f.dir([0, 0, 1]); signs.push({ text: L.sign, w: T * 0.8, h: 0.5, at: a, n: d }); }
   }
   // its roof: flat, or a mansard's slopes round a flat top
   const cap = (R, y, col) => { for (const T of THREE.ShapeUtils.triangulateShape(R.map(p => new THREE.Vector2(p[0], p[1])), [])) H.t('roof', ...T.map(i => [R[i][0], y, R[i][1]]), col, [0, 1, 0]); };
@@ -264,14 +257,14 @@ export function makeHouses({ wx, wz, data }) {
     lattice: M(0.06, 0xffe8c8, 'float w = fwidth(p.y / 0.13), a = abs(fract((al + p.y) / 0.13) - 0.5), b = abs(fract((al - p.y) / 0.13) - 0.5); diffuseColor.rgb *= mix(max(step(0.3, a), step(0.3, b)) * 0.75 + 0.25, 0.72, smoothstep(0.2, 0.6, w));'),
     roof: M(0.03, 0xffffff, 'float r = p.y / 0.095, w = fwidth(r); float c = hh(vec2(floor(al / 0.3 + 0.37 * floor(r)), floor(r))); diffuseColor.rgb *= mix(0.78 + 0.4 * c, 0.97, smoothstep(0.35, 1.0, w)) * (0.9 + 0.2 * hn(vec2(al, p.y) * 0.35));'),
     leaf: M(0.03, 0xffffff, 'vec2 u = vec2(al * 1.0 + p.y * 0.7, p.y * 1.0 + p.x * 0.6 - p.z * 0.8); float w = fwidth(u.x * 14.0), k = hn(u * 14.0) * 0.6 + hn(vec2(p.x - p.z, p.y * 1.3) * 31.0) * 0.4; diffuseColor.rgb *= mix(0.3 + 1.5 * smoothstep(0.2, 0.85, k), 1.0, smoothstep(0.6, 2.0, w));') };
+  P.sheen = M(0, 0xffffff, '', 0.1); Object.assign(P.sheen, { transparent: true, opacity: 0.13, depthWrite: false });   // (the glass over a shop window)
   const white = new THREE.Color(1, 1, 1), light = () => { for (const m of mats) { const { day, night, glow } = m.userData; m.emissive.copy(white).lerp(glow, dark); m.emissiveIntensity = day + (night - day) * dark; } }; light();
   const mid = data.houses[Math.floor(data.houses.length / 2)].at, C = [wx(mid[0]), wz(mid[1])]; group.position.set(C[0], 0, C[1]);
   const L = data.houses.map(o => ({ o, x: wx(o.at[0]) - C[0], z: wz(o.at[1]) - C[1] })).sort((a, b) => a.x - b.x), near = (x, z) => L.reduce((m, h) => { const d = Math.hypot(h.x - x, h.z - z); return d < m[0] ? [d, h.o.g] : m; }, [1e9, 0])[1], todo = [];
-  let acc = null, held = 0; const signs = [], B = (data.blocks || []).map(o => ({ o, P: o.p.map(p => [wx(p[0]) - C[0], wz(p[1]) - C[1]]) })); for (let i = 0; i < B.length; i += 3) todo.push(K => { for (const { o, P: Q } of B.slice(i, i + 3)) { const [x, z] = Q[0]; block(K, o, Q.map(p => [p[0] - x, p[1] - z]), [x, o.g, z], signs); } while (signs.length) sign(signs.shift()); });
-  const sign = s => { if (typeof document === 'undefined') return; const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * s.h / s.w); const g = c.getContext('2d'); g.fillStyle = '#e3c26a'; g.font = `600 ${Math.round(c.height * 0.8)}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s.text, 512, c.height * 0.54, 1000);
-    const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), new THREE.MeshLambertMaterial({ map: x, transparent: true, alphaTest: 0.3, emissive: 0x554422, emissiveMap: x })); m.position.set(...s.at); m.rotation.y = Math.atan2(s.n[0], s.n[2]); group.add(m); };
-  for (let i = 0; i < L.length; i += 6) todo.push(K => { for (const { o, x, z } of L.slice(i, i + 6)) house(K, o, [x, o.g, z]); }); todo.push(K => poles(K, data.poles.map(p => { const x = wx(p[0]) - C[0], z = wz(p[1]) - C[1]; return [x, near(x, z), z]; })));
-  return { group, mats, night(k) { dark = Math.min(1, Math.max(0, k)); light(); },
+  let acc = null, held = 0; const signs = [], marks = {}, B = (data.blocks || []).map(o => ({ o, P: o.p.map(p => [wx(p[0]) - C[0], wz(p[1]) - C[1]]) })); for (let i = 0; i < B.length; i += 3) todo.push(K => { for (const { o, P: Q } of B.slice(i, i + 3)) { const [x, z] = Q[0]; block(K, o, Q.map(p => [p[0] - x, p[1] - z]), [x, o.g, z], signs, (n, m) => { const at = ([x, y, z]) => [x + C[0], y, z + C[1]]; marks[n] = { out: m.out, seat: at(m.seat), see: m.see.map(s => s.map(at)) }; }); } });
+  for (let i = 0; i < L.length; i += 6) todo.push(K => { for (const { o, x, z } of L.slice(i, i + 6)) house(K, o, [x, o.g, z], signs); }); todo.push(K => poles(K, data.poles.map(p => { const x = wx(p[0]) - C[0], z = wz(p[1]) - C[1]; return [x, near(x, z), z]; })));
+  todo.push(() => { const m = paintSigns(signs, m => { mats.push(m); light(); }); if (m) group.add(m); });
+  return { group, mats, marks, night(k) { dark = Math.min(1, Math.max(0, k)); light(); },
     // built six at a time, a frame each
     update(cam) { if (!todo.length || Math.hypot(C[0] - cam.x, cam.y, C[1] - cam.z) > 30000) return; const K = acc ??= kit(); todo.shift()(K); if (++held < 4 && todo.length) return; group.add(...K.meshes(P)); acc = null; held = 0; } };   // (four frames' to a set of meshes)
 }

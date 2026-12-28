@@ -1,7 +1,8 @@
 {
  "name": "Portsmouth",
  "bird": "direct",
- "title": "Pigeon to Daniel Street",
+ "title": "The Vonsolln run",
+ "place": "Kaffee Vonsolln's front door",
  "open": true,
  "perch": "Lincoln Avenue",
  "within": [105, 185],
