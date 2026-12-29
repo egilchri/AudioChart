@@ -265,7 +265,7 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null, 
     // (facing up whichever way across it runs: o0 to o1 rightward turns the other winding)
     for (let k = 0; k + 1 < pts.length; k++) { const a = base + k * 2; if (o1 < o0) idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); else idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   }
-  const WHITE = [0.86, 0.86, 0.82], YELLOW = [0.86, 0.66, 0.16], PAD = SF ? [0.72, 0.56, 0.12] : [0.55, 0.2, 0.15];   // (PAD: a kerb ramp's warning pad, brick red)
+  const GRAVEL = [0.47, 0.41, 0.33], WHITE = [0.86, 0.86, 0.82], YELLOW = [0.86, 0.66, 0.16], PAD = SF ? [0.72, 0.56, 0.12] : [0.55, 0.2, 0.15];   // (PAD: a kerb ramp's warning pad, brick red)
   const W = []; for (const r of data.ways) if (r.p.length >= 2 && !r.g) { const Q = resample(r.p.map(([lo, la]) => ({ x: wx(lo), z: wz(la) })), new Map(r.j || [])); W.push({ r, Q, N: sides(Q) }); if (W.length % 32 === 0) yield; }
   // where each road's own points are, with the ways off them (her points' neighbours): a crossing street's side
   const ends = new Map();
@@ -346,6 +346,7 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null, 
         s = Math.max(s, c1);
       }
     }
+    if (r.u) { strip(B.paint, Q, N, -hwL * 0.8, hw * 0.8, 0, L, lift.road - 0.02, GRAVEL); continue; }   // (an unpaved lane: Strawbery Banke's)
     strip(B.road, Q, N, -hwL, hw, 0, L, lift.road);
     if (r.b) {   // (v1269) a bridge's sides: a concrete fascia under the deck's edge and a parapet a metre up, each side
       const e = hw + (r.sw ? r.k || SIDEWALK : 0) + 0.25;

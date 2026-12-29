@@ -1,5 +1,12 @@
 # Changelog
 
+## v1384 — Strawbery Banke and Prescott Park (Ted's Birdseye only)
+
+- Strawbery Banke's houses are drawn one by one: 37 buildings in their own colours, with their doors, small-paned windows, dormers and big brick chimneys, among them the Pitt Tavern, the Sherburne, Wheelwright, Chase, Oracle and Goodwin houses, Stoodley's Tavern and the Players' Ring. A few looks are a best guess where no clear picture was found.
+- The museum's lanes are gravel instead of asphalt, with the Goodwin garden's rounds, its greenhouse and the vegetable garden in its white fence.
+- Prescott Park has its brick walks, benches and lamps, the formal garden's three fountains, the trial gardens' flower beds, the Sheafe Warehouse out over the river, and the old stones of Point of Graves.
+- The South Ward Meetinghouse has its porch, clock and belfry. Marcy Street, missing until now, is there, with Mechanic and Gardner Streets.
+
 ## v1383 — The old Academy, Brick Market, and the tall block at Fleet Street (Ted's Birdseye only)
 
 - Three buildings downtown, until now plain or roughly guessed. The Portsmouth Academy (1809; Discover Portsmouth): its toothed cornice, pediment, two pillared doors and tall chimneys, the

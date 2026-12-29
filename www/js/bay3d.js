@@ -1968,13 +1968,21 @@ if (REG.eye && !EMPTY) import('./londoneye3d.js').then(m => { eyeWheel = m.makeE
 let landmarks = null;
 let banks = null;   // (v1357: the Thames's embankments, londonbanks3d.js)
 if (REG.paved && !EMPTY) Promise.all([import('./londonbanks3d.js'), getJSON('./data/rivers/london-banks.json')]).then(([m, J]) => { banks = m.makeBanks({ J, wx, wz }); scene.add(banks.group); banks.night(env.lightsK); }).catch(err => console.warn('[bay3d] banks', err));
+// (Portsmouth) Strawbery Banke's and Prescott Park's grounds, laid on the 10 m ground the detail tiles draw
+async function strawberyBanke(houses) {
+  const [m, data] = await Promise.all([import('./strawberybanke3d.js'), getJSON('./data/landmarks/strawbery-banke.json')]), [w, s, e, n] = [-70.7556, 43.0733, -70.7488, 43.0782], dem = await demFor(w, s, e, n, true);
+  const hAt = (lon, lat) => { const c = (lon - dem.west) / dem.dx - 0.5, r = (dem.north - lat) / dem.dy - 0.5; if (c < 0 || r < 0 || c >= dem.w - 1 || r >= dem.h - 1) return heightAt(lon, lat);
+    const ci = Math.floor(c), ri = Math.floor(r), fc = c - ci, fr = r - ri, i = ri * dem.w + ci, E = dem.elev; return (E[i] * (1 - fc) + E[i + 1] * fc) * (1 - fr) + (E[i + dem.w] * (1 - fc) + E[i + dem.w + 1] * fc) * fr; };
+  for (const fn of m.grounds({ data, wx, wz, hAt })) houses.add(fn);
+  for (const [text, lo, la, up] of m.NAMES) landmarks.labels.push({ text, x: wx(lo), y: hAt(lo, la) + up, z: wz(la), far: 1600 });
+}
 if (REG.landmarks === 'sf' && !EMPTY) import('./sflandmarks3d.js').then(m => { landmarks = m.makeLandmarks({ wx, wz, clock: () => clockMin() }); scene.add(landmarks.group); landmarks.night(env.lightsK); })   // (v1343: the Ferry Building, the Pyramid, Coit Tower, Salesforce Tower)
   .catch(err => console.warn('[bay3d] landmarks', err));
 else if (REG.landmarks === 'nyc' && !EMPTY) Promise.all([import('./nyclandmarks3d.js'), getJSON('./data/landmarks/new-york.json')]).then(([m, data]) => { landmarks = m.makeLandmarks({ wx, wz, data }); scene.add(landmarks.group); landmarks.night(env.lightsK); })   // (the Intrepid, the Empire State and Chrysler Buildings, One World Trade Center, the United Nations)
   .catch(err => console.warn('[bay3d] landmarks', err));
 else if (REG.landmarks === 'boston' && !EMPTY) Promise.all([import('./bostonlandmarks3d.js'), getJSON('./data/landmarks/boston.json')]).then(([m, data]) => { landmarks = m.makeLandmarks({ wx, wz, data, clock: () => clockMin() }); scene.add(landmarks.group); landmarks.night(env.lightsK); })   // (the State House, the Custom House Tower, the USS Constitution; v1363: the Hancock, Old North, the Longfellow, Fenway)
   .catch(err => console.warn('[bay3d] landmarks', err));
-else if (REG.landmarks === 'portsmouth' && !EMPTY) Promise.all([import('./portsmouthlandmarks3d.js'), getJSON('./data/landmarks/portsmouth.json'), import('./portsmouthhouses3d.js'), getJSON('./data/landmarks/portsmouth-houses.json')]).then(([m, data, hs, street]) => { landmarks = m.makeLandmarks({ wx, wz, data, clock: () => clockMin(), houses: hs.makeHouses({ wx, wz, data: street }) }); scene.add(landmarks.group); landmarks.night(env.lightsK); })   // (North Church, St John's)
+else if (REG.landmarks === 'portsmouth' && !EMPTY) Promise.all([import('./portsmouthlandmarks3d.js'), getJSON('./data/landmarks/portsmouth.json'), import('./portsmouthhouses3d.js'), getJSON('./data/landmarks/portsmouth-houses.json')]).then(([m, data, hs, street]) => { const houses = hs.makeHouses({ wx, wz, data: street }); landmarks = m.makeLandmarks({ wx, wz, data, clock: () => clockMin(), houses }); scene.add(landmarks.group); landmarks.night(env.lightsK); strawberyBanke(houses).catch(err => console.warn('[bay3d] Strawbery Banke', err)); })   // (North Church, St John's)
   .catch(err => console.warn('[bay3d] landmarks', err));
 else if (REG.landmarks && !EMPTY) Promise.all([import('./londonlandmarks3d.js'), getJSON('./data/landmarks/tower-of-london.json').catch(() => null), import('./londondocks3d.js').catch(() => null)]).then(([m, castleData, dk]) => { landmarks = m.makeLandmarks({ wx, wz, castleData, docks: dk?.DOCKS }); scene.add(landmarks.group); landmarks.night(env.lightsK); })
   .catch(err => console.warn('[bay3d] landmarks', err));

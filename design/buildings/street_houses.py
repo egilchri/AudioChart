@@ -6,7 +6,7 @@
 # like is in street_houses.json, written by eye from the City of Portsmouth assessor's photographs (no photograph is kept or published):
 # its colours, doors, windows, bays, porches, dormers. Its stock block is marked lm: 'by', left undrawn.
 # A house (houses): at, the middle of its outline, or box, its corners where the map had none; s, the street it fronts on (Lincoln Avenue
-# unless told); turn l/r, its long front along the drive to that side; ell, more boxes of it; over, other outlines it takes in.
+# unless told); turn l/r, its long front along the drive to that side; ell, more boxes of it; dp, its front part's depth, an ell behind it; over, other outlines it takes in.
 # own, a drawing of its own in portsmouthhouses3d.js (cape), from pictures of it, none kept; add, a part built since the map was made.
 # A block downtown (blocks): its whole outline raised, its walls sorted here into fronts (a street within sight, by name), plain sides and
 # party walls; parts, one outline as two buildings of two heights; own, a drawing of its own in portsmouthown3d.js, ax the two ends of its
@@ -82,7 +82,7 @@ for s in SPEC['houses']:
         for r in (np.array([v[1], -v[0]]) / L, np.array([-v[1], v[0]]) / L):
             if best is None or r @ n + L * 0.004 > best[0]: best = (r @ n + L * 0.004, r)
     n = best[1]; n = np.array([-n[1], n[0]]) if s.get('turn') == 'l' else np.array([n[1], -n[0]]) if s.get('turn') == 'r' else n; rt = np.array([-n[1], n[0]])   # n out of its front, rt to the right as you face it
-    loc = np.stack([(q - c) @ rt, (q - c) @ n], 1); B = [[*map(float, (loc[:, 0].min(), loc[:, 0].max(), loc[:, 1].min(), loc[:, 1].max()))]] if s.get('whole') else biggest(loc); form = s['f']; near_ = X[np.hypot(X[:, 0] - c[0], X[:, 1] - c[1]) < 26]; px, pz = (near_[:, :2] - c) @ rt, (near_[:, :2] - c) @ n; h = near_[:, 2] - b['g']; masses = []
+    loc = np.stack([(q - c) @ rt, (q - c) @ n], 1); B = [[*map(float, (loc[:, 0].min(), loc[:, 0].max(), loc[:, 1].min(), loc[:, 1].max()))]] if s.get('whole') else biggest(loc); B = [[float(loc[:, 0].min()), float(loc[:, 0].max()), float(loc[:, 1].max()) - s['dp'], float(loc[:, 1].max())], [float((k := loc[loc[:, 1] < loc[:, 1].max() - s['dp'] - .6])[:, 0].min()), float(k[:, 0].max()), float(k[:, 1].min()), float(loc[:, 1].max()) - s['dp']]] if 'dp' in s else B; form = s['f']; near_ = X[np.hypot(X[:, 0] - c[0], X[:, 1] - c[1]) < 26]; px, pz = (near_[:, :2] - c) @ rt, (near_[:, :2] - c) @ n; h = near_[:, 2] - b['g']; masses = []
     for k, bx in enumerate(B):
         i0 = (px > bx[0] + .3) & (px < bx[1] - .3) & (pz > bx[2] + .3) & (pz < bx[3] - .3) & (h > 1.8) & (h < 19)
         if i0.sum() < 12 and (k or 'e' not in s): continue
@@ -99,7 +99,7 @@ for s in SPEC['houses']:
     x0, x1, z0, z1 = masses[0]['b']; o = c + rt * (x0 + x1) / 2 + n * z1
     for M in masses: M['b'] = [round(M['b'][0] - (x0 + x1) / 2, 2), round(M['b'][1] - (x0 + x1) / 2, 2), round(M['b'][2] - z1, 2), round(M['b'][3] - z1, 2)]
     d, _ = toway(o, s.get('s')); ax = math.degrees(math.atan2(n[0], n[1])) % 360
-    out.append({**{k: v for k, v in s.items() if k not in ('at', 'e', 'r', 'f', 's', 'turn', 'box', 'ell', 'over', 'whole', 'add')}, 'at': ll(o), 'g': b['g'], 'faces': round(ax, 1), 'to': round(d, 1), 'm': masses, 'rc': b['rc']})
+    out.append({**{k: v for k, v in s.items() if k not in ('at', 'e', 'r', 'f', 's', 'turn', 'box', 'ell', 'over', 'whole', 'add', 'dp')}, 'at': ll(o), 'g': b['g'], 'faces': round(ax, 1), 'to': round(d, 1), 'm': masses, 'rc': b['rc']})
     gone.add(i)
     for a in s.get('over', []): gone.update(j for j, b in enumerate(T['buildings']) if near(b, a) < 1)
     for A in s.get('add', []):   # a part newer than the map: its outline kept with the others, for trees, birds and walkers
