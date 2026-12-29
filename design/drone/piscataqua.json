@@ -1,8 +1,17 @@
 {
   "name": "Portsmouth",
   "pace": 4,
+  "streets": "portsmouth",
+  "start": "Strawbery Banke",
+  "from": [-70.754654, 43.07012],
   "legs": [
-    { "street": "Lincoln Avenue", "streets": "portsmouth", "h": 12,
-      "name": "Lincoln Avenue", "what": "its houses as they look, porches and all, and its trees" }
+    { "name": "Lincoln Avenue", "what": "its houses as they look, porches and all, and its trees", "h": 12, "way": [["Lincoln Avenue", "Middle Street"]] },
+    { "name": "Middle Street", "what": "the old Portsmouth Academy, at the corner with Islington Street", "h": 12, "way": [["Middle Street", "Congress Street"]] },
+    { "name": "Congress Street", "what": "its shop fronts and signs, and what's in the windows, as far as Market Square and North Church", "h": 12, "way": [["Congress Street", "Daniel Street"]] },
+    { "name": "Daniel Street", "what": "Brick Market, the shops, and the café with the little girl drawn by its door", "h": 12, "way": [["Daniel Street", "Chapel Street"], ["Chapel Street", "State Street"]] },
+    { "name": "State Street to Strawbery Banke", "what": "Chapel Street, then the Pitt Tavern and the Shapley House", "h": 12, "way": [["State Street", "Atkinson Street"], ["Atkinson Street", "Jefferson Street"]] },
+    { "name": "Strawbery Banke", "what": "its houses one by one, in their own colours, along gravel lanes round the old Puddle Dock", "h": 12, "way": [["Atkinson Street", "Puddle Lane"], ["Puddle Lane", "end"]] },
+    { "name": "Prescott Park", "what": "the brick walks, the fountains and flower beds, and the Sheafe Warehouse out over the river", "h": 17, "line": [[-70.75232, 43.07652], [-70.75214, 43.07678], [-70.75186, 43.07696], [-70.75146, 43.07704], [-70.75108, 43.07692], [-70.75092, 43.07666], [-70.75086, 43.07632], [-70.75088, 43.07596]] },
+    { "name": "Point of Graves and the South Ward Meetinghouse", "what": "the old burial ground's stones, then the meetinghouse with its clock and belfry", "h": 16, "line": [[-70.75096, 43.07568], [-70.75118, 43.07554], [-70.75152, 43.07549], [-70.751761, 43.075482]], "way": [["Marcy Street", "Pleasant Street"]] }
   ]
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1385 — The Quality Patrol drone's longer round in Portsmouth (Ted's Birdseye only)
+
+- The Quality Patrol's drone now flies one round past every part of Portsmouth improved so far: Lincoln Avenue, Middle Street, Congress and Daniel Streets, then Strawbery Banke, Prescott Park, Point of Graves and the South Ward Meetinghouse, and back. It says what is new at each.
+- In Tours, "Newest places" joins it at Strawbery Banke, and while you ride, a button takes it straight on to the next place.
+
 ## v1384 — Strawbery Banke and Prescott Park (Ted's Birdseye only)
 
 - Strawbery Banke's houses are drawn one by one: 37 buildings in their own colours, with their doors, small-paned windows, dormers and big brick chimneys, among them the Pitt Tavern, the Sherburne, Wheelwright, Chase, Oracle and Goodwin houses, Stoodley's Tavern and the Players' Ring. A few looks are a best guess where no clear picture was found.
