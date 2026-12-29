@@ -203,10 +203,10 @@ function picture(renderer, geos, map) {
 }
 const reach = sh => Math.hypot(sh.w * 1.12, sh.h / 2) + 0.6;   // the ball a tree fits in, m
 
-function farMaterial(col, nrm, rows, U) {
+function farMaterial(pics, rows, U) {
   const m = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U, { uCol: { value: col }, uNrm: { value: nrm } });
+    Object.assign(s.uniforms, U, pics);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute float aRow; attribute vec3 aNom; varying vec2 vQ; varying vec3 vTw; flat varying vec4 vPick; flat varying vec3 vMixr; flat varying vec3 vToCam; flat varying vec2 vTurn;`)
       .replace('#include <begin_vertex>', `
@@ -267,6 +267,7 @@ export async function makeParkTrees({ scene, renderer, url, wx, wz, ground, sun,
   const lightRT = new THREE.WebGLRenderTarget(tw, th, { depthBuffer: false, format: THREE.RGFormat }), lightMat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: U, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `varying vec2 u; ${SUNLIT} void main() { vec2 t = textureLod(uTop, u, 0.0).rg; vec3 w = vec3(u.x * uTopRect.z + uTopRect.x, t.g + uTopY + 0.3, u.y * uTopRect.w + uTopRect.y); gl_FragColor = vec4(sunlit(w, 0.6), smoothstep(1.5, 5.0, t.r - t.g), 0.0, 1.0); }` });
   const lightScene = new THREE.Scene(), lq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), lightMat); lq.frustumCulled = false; lightScene.add(lq); const lightCam = new THREE.Camera();
+  let loY = 0, bare = false, bared = null;   // (bare: winter, below)
   // the trees stood on the ground as it is now, and the canopy's top from them: a job for slice.js's sliced()
   function* stand() {
     const Yn = new Float32Array(n); for (let i = 0; i < n; i++) { if (i % 256 === 0) yield; const g = ground(X[i], Z[i]); Yn[i] = g == null || g < -3 ? NaN : g - 0.1; }
@@ -276,22 +277,25 @@ export async function makeParkTrees({ scene, renderer, url, wx, wz, ground, sun,
     const G0 = 24, gw = Math.ceil(tw * PX / G0) + 2, gh = Math.ceil(th * PX / G0) + 2, g = new Float32Array(gw * gh); let lo = 1e9; for (let r = 0; r < gh; r++) { yield; for (let q = 0; q < gw; q++) { const y = ground(x0 + q * G0, z0 + r * G0); g[r * gw + q] = y ?? NaN; if (y != null) lo = Math.min(lo, y); } } if (lo > 1e8) return;
     const T = new Float32Array(tw * th), Gr = new Float32Array(tw * th); for (let r = 0; r < th; r++) { if (r % 16 === 0) yield; for (let q = 0; q < tw; q++) { const a = (q + 0.5) * PX / G0, b = (r + 0.5) * PX / G0, i = Math.floor(b) * gw + Math.floor(a), f = a % 1, k = b % 1, y = (g[i] * (1 - f) + g[i + 1] * f) * (1 - k) + (g[i + gw] * (1 - f) + g[i + gw + 1] * f) * k; T[r * tw + q] = Gr[r * tw + q] = Number.isNaN(y) ? 0 : y - lo; } }
     for (let i = 0; i < n; i++) { if (i % 256 === 0) yield; if (Number.isNaN(Y[i])) continue; const R = Ra[i] * 0.95, a = (X[i] - x0) / PX, b = (Z[i] - z0) / PX, m = R / PX; for (let r = Math.max(0, Math.floor(b - m)); r <= Math.min(th - 1, b + m); r++) for (let q = Math.max(0, Math.floor(a - m)); q <= Math.min(tw - 1, a + m); q++) { const d2 = ((q + 0.5 - a) ** 2 + (r + 0.5 - b) ** 2) / (m * m); if (d2 < 1) { const y = Y[i] - lo + H[i] * (0.42 + 0.56 * Math.sqrt(1 - d2)), k = r * tw + q; if (y > T[k]) T[k] = y; } } }
-    const tp = new Uint16Array(tw * th * 2); for (let i = 0; i < tw * th; i++) { if (i % 16384 === 0) yield; tp[i * 2] = half(T[i]); tp[i * 2 + 1] = half(Gr[i]); } top.set(tp); U.uTopY.value = lo; topTex.needsUpdate = true;
+    const tp = new Uint16Array(tw * th * 2); for (let i = 0; i < tw * th; i++) { if (i % 16384 === 0) yield; tp[i * 2] = half(T[i]); tp[i * 2 + 1] = half(Gr[i]); } top.set(tp); loY = lo; U.uTopY.value = bare ? lo - 1000 : lo; topTex.needsUpdate = true;
   }
   const light = () => { const was = renderer.getRenderTarget(); renderer.setRenderTarget(lightRT); renderer.render(lightScene, lightCam); renderer.setRenderTarget(was); if (shade) { shade.uShade.value = lightRT.texture; shade.uShadeRect.value.copy(U.uTopRect.value); shade.uShadeOn.value = 1; } };
 
   const map = sheet(aniso), group = new THREE.Group(); group.name = 'parktrees'; scene.add(group);
   const geos = []; SHAPES.forEach((sh, k) => { sh.row = geos.length; for (let v = 0; v < sh.vars; v++) geos.push({ sh, geo: makeGeo(sh, 1201 + k * 37 + v * 911) }); });
-  const [col, nrm] = picture(renderer, geos, map), rowOf = i => { const s = SHAPES[Kd[i]]; return s.row + (Sd[i] & 1) % s.vars; };
+  const [col, nrm] = picture(renderer, geos, map), pics = { uCol: { value: col }, uNrm: { value: nrm } }, rowOf = i => { const s = SHAPES[Kd[i]]; return s.row + (Sd[i] & 1) % s.vars; };
   const mk = (g, m, cap) => { const im = new THREE.InstancedMesh(g, m, cap); im.count = 0; im.visible = false; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.setColorAt(0, new THREE.Color(1, 1, 1)); group.add(im); return im; };
   const nearMat = nearMaterial(map, U), near = geos.map(({ geo }) => mk(geo, nearMat, 260));
   const card = new THREE.PlaneGeometry(2, 2), aRow = new THREE.InstancedBufferAttribute(new Float32Array(n), 1), aNom = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); card.setAttribute('aRow', aRow); card.setAttribute('aNom', aNom); aRow.setUsage(THREE.DynamicDrawUsage); aNom.setUsage(THREE.DynamicDrawUsage);
-  const far = mk(card, farMaterial(col, nrm, geos.length, U), n), all = [...near, far];
+  const far = mk(card, farMaterial(pics, geos.length, U), n), all = [...near, far];
   let at = null, stale = true, busy = false, fresh = false, cutWas = null; const sunWas = new THREE.Vector3();
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), pv = new THREE.Vector3(), sc = new THREE.Vector3(), cc = new THREE.Color();
   return {
     credit: J.credit, covers, count: n, get drawn() { return { near: near.map(m => m.count), far: far.count, tris: geos.map(g => g.geo.index.count / 3), wood: geos.map(g => g.geo.userData.wood) }; }, pictures: [col, nrm], U, far, near,
     dirty() { stale = true; },
+    // (for the snow, snow3d.js) the leaves off all but the firs, and what sun they kept off let through
+    winter(on) { if (on === bare) return; bare = on; for (const { sh, geo } of geos) geo.setDrawRange(0, on && !sh.fir ? geo.userData.wood * 3 : Infinity);
+      if (on) bared ||= picture(renderer, geos, map); [pics.uCol.value, pics.uNrm.value] = on ? bared : [col, nrm]; U.uTopY.value = on ? loY - 1000 : loY; sunWas.set(0, 0, 0); at = null; },
     update(cam, on, cut = -Infinity) {
       const p = cam.position, moved = !at || Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) > Math.min(40, 5 + Math.max(0, p.y) * 0.05); let relight = false;
       const s = sun ? sun() : null; if (s) { U.uSun.value.copy(s).normalize(); if (U.uSun.value.distanceToSquared(sunWas) > 1e-5) { sunWas.copy(U.uSun.value); relight = true; } }

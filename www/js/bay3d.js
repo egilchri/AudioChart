@@ -1285,6 +1285,13 @@ const TREES = (() => {
   return { near: mk(detailed), far: mk(simple), K: 900, at: null, did: -1e9, tune: false };
 })();
 let treesDirty = false, treeFogCut = -Infinity;   // above a fog bank, trees standing in it are hidden (v871)
+// (snow3d.js) a tree in winter: bare, its bark grey-brown, a little different each; about one in seven an evergreen
+function winterTree(WT, A, i, d2, wide) {
+  const u = Math.abs(Math.sin(A[i] * 12.99 + A[i + 2] * 78.23) * 43758.5) % 1, fir = u < 0.14, near = d2 < (fir ? 360000 : 62500), m = fir ? (near ? WT.firNear : WT.firFar) : near ? WT.near : WT.far; if (m.count >= m.instanceMatrix.count) return;
+  const w = A[i + 4] * wide * (fir ? 0.62 : 1), M = m.instanceMatrix.array, C = m.instanceColor.array, k = m.count++, o = k * 16, c = Math.cos(A[i + 5]) * w, s = Math.sin(A[i + 5]) * w;
+  M[o] = c; M[o + 2] = -s; M[o + 5] = A[i + 3]; M[o + 8] = s; M[o + 10] = c; M[o + 12] = A[i]; M[o + 13] = A[i + 1]; M[o + 14] = A[i + 2]; M[o + 15] = 1;
+  const b = fir ? 0.8 + u * 3 : 0.8 + 0.5 * ((u * 7) % 1); C.set(fir ? [0.045 * b, 0.075 * b, 0.05 * b] : [0.115 * b, 0.10 * b, 0.088 * b], k * 3);
+}
 function updateTrees() {
   const cp = camera.position, on = view.dist < DETAIL_BELOW;
   const moved = !TREES.at || Math.hypot(cp.x - TREES.at.x, cp.y - TREES.at.y, cp.z - TREES.at.z) > Math.max(40, view.dist * 0.06);
@@ -1294,10 +1301,10 @@ function updateTrees() {
   if (parkTrees) { if (due && !TREES.tune) { parkTrees.dirty(); parkWater?.dirty(); } parkTrees.update(camera, on, treeFogCut); }
   if (!due && !moved) return;
   if (due) { treesDirty = TREES.tune = false; TREES.did = performance.now(); } TREES.at = cp.clone();
-  let nN = 0, nF = 0;
+  let nN = 0, nF = 0; const WT = snow?.trees; if (WT) for (const m of Object.values(WT)) m.count = 0;   // (WT: the winter's trees, snow3d.js)
   if (on) {
     const R = clamp(view.dist * 2.4, 1500, 6000), K2 = TREES.K * TREES.K;
-    for (const mesh of [TREES.near, TREES.far]) mesh.instanceColor ||= new THREE.InstancedBufferAttribute(new Float32Array(TREE_CAP * 3).fill(1), 3);
+    for (const mesh of WT ? [] : [TREES.near, TREES.far]) mesh.instanceColor ||= new THREE.InstancedBufferAttribute(new Float32Array(TREE_CAP * 3).fill(1), 3);
     let wanted = 0;
     for (const T of tiles) {
       if (!T.spots || rectDist(T, view.x, view.z) > R) continue;
@@ -1310,6 +1317,7 @@ function updateTrees() {
         if (roadCells.length && A[i + 5] < 50) { const j = i / SP; if (!rd[j]) { const x = A[i], z = A[i + 2], k = cellOf(x, z); rd[j] = roadCells.some(C => C.at ? C.at(x, z) : C.has(k)) ? 2 : 1; } if (rd[j] === 2) continue; }
         { const ex = A[i] - view.x, ez = A[i + 2] - view.z; if (ex * ex + ez * ez > R * R) continue; }
         wanted++;
+        if (WT) { winterTree(WT, A, i, d2, Math.min(2.5, 1 / Math.sqrt(keep))); continue; }
         const near = d2 < NEAR_TREE * NEAR_TREE, mesh = near ? TREES.near : TREES.far, k = near ? nN : nF;
         if (k >= TREE_CAP) continue;
         const wide = Math.min(2.5, 1 / Math.sqrt(keep));
@@ -1323,6 +1331,7 @@ function updateTrees() {
     // keep the total near the cap: thin harder next time if over, less if well under
     if (wanted > TREE_CAP * 1.6) TREES.K *= 0.85; else if (wanted < TREE_CAP * 0.6 && TREES.K < 1800) { TREES.K *= 1.15; treesDirty = TREES.tune = true; }
   }
+  if (WT) for (const m of Object.values(WT)) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
   for (const [mesh, n] of [[TREES.near, nN], [TREES.far, nF]]) {
     mesh.count = n; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }
@@ -1586,6 +1595,7 @@ async function townStreets(t, T) {
   const group = t.group, made = await sliced(makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn, cells: !!REG.cityWalls, city }), () => 1e4 + Math.hypot(t.x - view.x, t.z - view.z), () => t.group === group);   // (after the buildings)
   if (made && t.group === group) await warm(made.group);
   if (!made) return; if (t.group !== group) { disposeGroup(made.group); return; }
+  if (REG.snow) { made.group.userData.snowLow = true; t.winter = { get group() { return t.group === group && group; }, streets: made.group, W: made.W, yAt: made.yAt, lights: made.lights, buildings: T.buildings }; }
   t.streets = slim(made.group); t.streetsUp = 0; t.group.add(t.streets); showStreets(t);
   if (data.style === 'sf' || city) {   // (v1364) San Francisco's street trees and parked cars; London's
     const job = city?.streetsJob || (await import('./sfstreets3d.js')).sfStreetsJob; if (t.group !== group) return;
@@ -2141,6 +2151,34 @@ const glows = litNavs.filter(l => l.fl).map(l => {
   return { sp, fl: l.fl, sec: l.sec, only: l.only, phase: Math.random() * 6, range: (ashore ? 9 : 3.5) * 1852 };
 });
 let wxPanel = null, aboveFog = null;
+// ── Snow (asked: "could you also add Snow to the weather widget, where I can pick an amount of snow?"; snow3d.js) ──
+// a row of its own in the Weather panel, where the region has it (regions3d.js `snow`); loaded when first picked
+let snow = null, snowKey = 'none', snowBtns = [], snowMod = null;
+const SNOWS = [['none', 'None'], ['dusting', 'Dusting'], ['6', '6 in'], ['12', '1 ft'], ['24', '2 ft']], snowStore = 'birdseye-snow';
+async function setSnow(k) {
+  if (!SNOWS.some(o => o[0] === k)) k = 'none'; snowKey = k; for (const b of snowBtns) b.classList.toggle('on', b.dataset.snow === k); document.body.classList.toggle('snowy', k !== 'none');
+  try { sessionStorage.setItem(snowStore, k); } catch (_) {}
+  if (!snow && k === 'none') return;
+  try { const m = await (snowMod ??= import('./snow3d.js')); snow ||= m.makeSnow({ scene, renderer, wx, wz, treeCap: TREE_CAP,
+    roots: () => { const kind = m => m.customProgramCacheKey().includes('graded') ? 2 : 1, L = [...tiles.flatMap(T => [T.full, T.coarse, ...(T.rocks || [])]), ...ovPieces.map(P => P.mesh), ...patchMeshes()].filter(Boolean).map(o => ({ o, kind }));
+      for (const t of townList) if (t.group) L.push({ o: t.group, kind: m => ({ road: 3, walk: 4, paint: 5 })[m.name] || 1 }); if (landmarks?.group) L.push({ o: landmarks.group, kind: () => 1 });   // (the bridges: plowed bare)
+      if (parkTrees) for (const m of [parkTrees.near[0], parkTrees.far]) L.push({ o: m, kind: () => 9 }); return L; },
+    blocks: () => [...townList.map(t => t.group), landmarks?.group].filter(Boolean), towns: () => townList.filter(t => t.group && t.winter).map(t => t.winter) }); }
+  catch (err) { snowMod = null; console.warn('[bay3d] snow', err); return; }
+  if (snowKey === k) { snow.set(k); treesDirty = true; TREES.did = -1e9; for (const m of [TREES.near, TREES.far]) m.count = 0; }
+}
+const patchMeshes = () => tiles.flatMap(T => (T.patches || []).flatMap(P => P.meshes || []));
+const _snowLook = new THREE.Vector3();
+function updateSnow() {
+  parkTrees?.winter(snow.S.on); if (!snow.S.on) return; camera.getWorldDirection(_snowLook); const c = camera.position;
+  snow.update({ camera, dir: dl.position.clone().normalize(), look: _snowLook, y0: Math.max(0, heightAt(lonOf(c.x), latOf(c.z)) || 0), dark: env.night ? 1 : env.T.lights, sun: env.over || env.foggy ? 0 : env.night ? 0.6 : 1 });
+}
+function snowRow() {
+  const panel = document.getElementById('wxpanel'); if (!REG.snow || EMPTY || !panel) return; const row = document.createElement('div'); row.className = 'wxrow'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Snow'); row.innerHTML = '<span>Snow</span>'; row.title = 'How much has fallen: the storm over, the streets plowed';
+  snowBtns = SNOWS.map(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.snow = k; b.addEventListener('click', () => setSnow(k)); row.append(b); return b; });
+  (panel.querySelector('[data-k="wind"]')?.parentElement || panel.lastElementChild).before(row);
+  let k = params.get('snow'); try { k ??= sessionStorage.getItem(snowStore); } catch (_) {} setSnow(k || 'none');
+}
 function applyConditions(next = {}) {
   env.apply(next);
   TOWN_NIGHT.value = env.lightsK; bridges?.night(env.lightsK); moored?.night(env.lightsK); eyeWheel?.night(env.lightsK); for (const b of birds) b.lit(env.lightsK); landmarks?.night(env.lightsK); banks?.night(env.lightsK); freeway?.night(env.lightsK);
@@ -6608,7 +6646,7 @@ function frame(now) {
   if (EMPTY) { water.visible = waterLevel > WATER_MIN; env.foam.visible = false; }   // (the weather turns the whitecaps on in a breeze)
   sky.position.copy(camera.position);
   updateNight();
-  updateWeather(dt, t);
+  updateWeather(dt, t); if (snow) updateSnow();
   updateFleet(dt);
   updateTraffic();
   bridges?.update(dt);   // the cars on them (v1043)
@@ -6642,10 +6680,10 @@ function frame(now) {
 // choosing a time of day yourself (a Time button, N, Forecast now) takes the light back from the clock until you
 // move the clock again (v975: after a clock change, lightForClock undid the choice within a second)
 wxPanel = weatherPanel({ host: document.getElementById('scale'), panelParent: document.body, where: () => [lonOf(view.x), latOf(view.z)], pick: c => { if ('time' in c) simClock.light = false; applyConditions(c); } });
-applyConditions(startConditions(params));
+applyConditions(startConditions(params)); snowRow();
 statusEl.hidden = true;
 warm(scene).then(() => requestAnimationFrame(frame));
-window.__bay3d = {   // for AudioChart (returning to the chart where you were) and for testing
+window.__bay3d = { get snow() { return snow; }, setSnow, get drawn() { return { ...renderer.info.render, programs: renderer.info.programs.length, near: snow?.trees?.near.count, far: snow?.trees?.far.count }; },   // for AudioChart (returning to the chart where you were) and for testing
   get parkWater() { return parkWater; }, get parkBridges() { return parkBridges; }, drawnGround,
   // Clear Screen on the chart (v953): drop the route's waypoints and line, as the chart drops its routes
   clearRoute: () => { showRoute('', false); clearPins(); },

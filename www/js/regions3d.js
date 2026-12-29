@@ -89,6 +89,7 @@ export const REGIONS3D = {
     airSigns: true,   // (street signs flying low over the town, not only walking)
     landmarks: 'portsmouth',   // (North Church, St John's: portsmouthlandmarks3d.js)
     parkTrees: 'lincoln-avenue',   // (round Lincoln Avenue, grown branch by branch as Central Park's are: design/buildings/street_trees.py)
+    snow: true,   // (Snow in the Weather panel: snow3d.js)
     treesAt: 'portsmouth',   // (each where the lidar has it: www/data/trees/, design/buildings/lidar_trees.py)
     chartWater: [-70.97, 42.88, -70.39, 43.22],   // (Great Bay's flats and the back channels, as SF's)
     tz: 'America/New_York',

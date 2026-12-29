@@ -28,6 +28,7 @@ function mats() {
     mall: off(new THREE.MeshLambertMaterial({ map: mallTexture() }), 1),
     curb: off(new THREE.MeshLambertMaterial({ color: 0xc4c1b8, side: THREE.DoubleSide }), 1),   // (v1199: granite)
   };
+  for (const k in MATS) MATS[k].name = k;   // (which is which, for the snow: snow3d.js)
   return MATS;
 }
 
@@ -495,5 +496,5 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null, 
     }
   }
   group.userData.credit = data.credit;
-  return { group, W, yAt };
+  return { group, W, yAt, lights };
 }

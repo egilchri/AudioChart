@@ -1,5 +1,13 @@
 # Changelog
 
+## v1386 — Snow on Portsmouth, the streets plowed (Ted's Birdseye only)
+
+- Asked: "could you also add Snow to the weather widget, where I can pick an amount of snow? I think I'd like to see the streets, after plowing. And of course integrate with day and
+  night views." ☀ Weather has a Snow row in Portsmouth: None, Dusting, 6 in, 1 ft, 2 ft (also `?snow=dusting|6|12|24`). The storm is over: wet streets with a little left on them, banks along the
+  curbs by the amount, open at corners, crosswalks and driveways (where the driveways are is made up), sidewalks shoveled to a path, bare trees, dusted evergreens, open water. Strawbery Banke's and Prescott Park's flowers and fountains are put away. New `snow3d.js`.
+- It goes with every Time, Sky and Visibility: buildings' blue shadows by day; at night the street lamps' and windows' light on it. It gives no light of its own.
+- Other places have no Snow row (regions3d.js: `snow`). With None nothing of it is loaded or drawn. AudioChart's helm view and its Weather panel are as they were.
+
 ## v1385 — The Quality Patrol drone's longer round in Portsmouth (Ted's Birdseye only)
 
 - The Quality Patrol's drone now flies one round past every part of Portsmouth improved so far: Lincoln Avenue, Middle Street, Congress and Daniel Streets, then Strawbery Banke, Prescott Park, Point of Graves and the South Ward Meetinghouse, and back. It says what is new at each.
