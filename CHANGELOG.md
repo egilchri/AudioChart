@@ -1,5 +1,12 @@
 # Changelog
 
+## v1392 — Over the Memorial Bridge in the Quality Patrol's truck (Ted's Birdseye only)
+
+- Asked: an approach to Portsmouth from the Kittery side of the Memorial Bridge, and "a road-based Quality Patrol vehicle ... something rugged and outdoorsy looking. Maybe jeep-like." Tours, "Over the Memorial Bridge": a boxy green four-by-four with a cream top and a kayak on its rack, from Kittery's Foreside over Badger's Island and the bridge to Market Square, out Middle Street to Lincoln Avenue, and back round; about 12 minutes. At the wheel or from behind it; stop, skip to the next place, or get out and walk. It keeps to the right, goes only the way the one-way streets do, and has other cars for company.
+- The Memorial Bridge drawn from photographs of it: its trusses with the bracing overhead, the four-legged lift towers with their counterweights and sheaves, the operator's cabin, the railings, and the memorial panel with its eagle at Portsmouth's end. The Badger's Island bridge is a road bridge now, and both have two lanes with a double yellow line, in place of a highway's three.
+- Kittery's streets, sidewalks, signs and lights (`www/data/streets/kittery.json`, 328 roads from OpenStreetMap). Close up, Kittery's Foreside uses the national photo, not Maine's 2021 one with its purple shadows.
+- `design/drive/` (the way and its builder); `design/streets/build_streets.py` splits an area too big for one request. Not in the app: `design/pending/kittery-drive`, which films the drive.
+
 ## v1391 — True colors on Portsmouth's waterfront (Ted's Birdseye only)
 
 - Close up, the ground between the buildings by the river could turn bright blue-green: Maine's 2021 aerial photo, which takes in the edge of downtown, has that cast in its shadows. The national photo is used there now.

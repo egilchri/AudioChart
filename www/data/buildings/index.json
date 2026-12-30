@@ -77,7 +77,7 @@
   {"file": "san-jose.json", "name": "San Jose, Diridon and downtown", "bbox": [-121.915, 37.318, -121.875, 37.342]},
   {"file": "portsmouth.json", "name": "Portsmouth", "bbox": [-70.78, 43.06, -70.752, 43.087], "roads": 1},
   {"file": "portsmouth-south-end.json", "name": "The South End, Portsmouth", "bbox": [-70.752, 43.06, -70.735, 43.074], "roads": 1},
-  {"file": "kittery.json", "name": "Kittery and the Navy Yard", "bbox": [-70.752, 43.074, -70.725, 43.098]},
+  {"file": "kittery.json", "name": "Kittery and the Navy Yard", "bbox": [-70.752, 43.074, -70.725, 43.098], "roads": 1},
   {"file": "new-castle.json", "name": "New Castle", "bbox": [-70.735, 43.055, -70.705, 43.078]},
   {"file": "kittery-point.json", "name": "Kittery Point", "bbox": [-70.715, 43.076, -70.69, 43.092]},
   {"file": "isles-of-shoals.json", "name": "Isles of Shoals", "bbox": [-70.625, 42.965, -70.6, 42.995]},

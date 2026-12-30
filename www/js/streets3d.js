@@ -225,7 +225,7 @@ function sides(Q) {
 
 // → { group } (y up, the ground's own frame); data: the area's streets; hAt(lon, lat): the ground's height
 export const makeStreets = o => now(makeStreetsJob(o));   // (makeStreetsJob: the same as a job for slice.js's sliced())
-export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null, cells = false, city = null }) {   // (city: a city's own way of laying them: ldnstreets3d.js)
+export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null, cells = false, city = null, clear: free = null }) {   // (free(x, z): is a spot open for a lamp post?)   (city: a city's own way of laying them: ldnstreets3d.js)
   // (v1263) a Maine village's streets (data.style 'village', build_streets.py STYLE=village): sidewalks only where the data
   // gives them (r.sw: b both, l left, r right), and none of the city's meters or litter baskets; a through road (Route 1,
   // tagged trunk) is a street with its double yellow, not an expressway; a side street has no centre line
@@ -477,6 +477,7 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null, 
     const near1 = [...shelters, ...stands], near2 = [...stairs, ...lifts], away = o => !near1.some(b => Math.hypot(b.x - o.x, b.z - o.z) < 3.2) && !near2.some(b => Math.hypot(b.x - o.x, b.z - o.z) < 3.6);
     for (const list of [lights, hydrants, meters, bins]) { const keep = list.filter(away); list.length = 0; list.push(...keep); }
   }
+  if (free) for (const list of [lights, hydrants]) { const keep = list.filter(o => free(o.x, o.z)); list.length = 0; list.push(...keep); }
   // the street lights and hydrants (v1199): instanced, on the sidewalk; a light's arm out over her roadway
   yield;
   if (shelters.length || stands.length || stairs.length || lifts.length) {

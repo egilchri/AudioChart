@@ -10,7 +10,7 @@
 #     point that's a junction with another street, the widest other street's roadway width there], ...], n: name }] }
 # A junction is where streets of different names meet (a street split in pieces along its length, and the driveways and
 # service roads off it, aren't: no crosswalk mid-block).
-import re, json, math, os, sys, time, urllib.parse, urllib.request
+import re, json, math, os, sys, time, urllib.error, urllib.parse, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 IDX = json.load(open(os.path.join(HERE, '..', '..', 'www', 'data', 'buildings', 'index.json')))
 UA = {'User-Agent': 'streets-build/1.0'}
@@ -33,7 +33,11 @@ def fetch(q, tries=5):
 def fetch_osmapi(S, W, N, E):
     import re
     u = f'https://api.openstreetmap.org/api/0.6/map.json?bbox={W},{S},{E},{N}'
-    d = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=240).read())
+    try: d = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=240).read())
+    except urllib.error.HTTPError as err:   # (400: more than 50,000 nodes: in quarters)
+        if err.code != 400 or N - S < 0.003: raise
+        y, x = (S + N) / 2, (W + E) / 2; time.sleep(2)
+        return {'elements': list({e['id']: e for q in ((S, W, y, x), (S, x, y, E), (y, W, N, x), (y, x, N, E)) for e in fetch_osmapi(*q)['elements']}.values())}
     nodes = {e['id']: e for e in d['elements'] if e['type'] == 'node'}
     out = []
     for e in d['elements']:
@@ -137,8 +141,11 @@ for tid in sys.argv[1:]:
             if bridge and ADD_BRIDGES: rec.pop('sw', None); rec.update(swOf(rec))
         if UK and hw not in ('service', 'motorway') and g.get('sidewalk') not in ('no', 'none'): rec['sw'] = {'left': 'l', 'right': 'r'}.get(g.get('sidewalk'), 'b')
         out.append(rec)
+    have = {(tuple(r['p'][0]), tuple(r['p'][-1])) for o in os.environ.get('NOT_IN', '').split(',') if o for r in json.load(open(os.path.join(HERE, '..', '..', 'www', 'data', 'streets', o + '.json')))['ways']}
+    out = [r for r in out if (tuple(r['p'][0]), tuple(r['p'][-1])) not in have]   # (NOT_IN=portsmouth,portsmouth-south-end: streets those already draw)
     dst = os.path.join(HERE, '..', '..', 'www', 'data', 'streets', tid + '.json'); os.makedirs(os.path.dirname(dst), exist_ok=True)
     if ADD_BRIDGES: out = OLD + out   # (the area's other streets as they were, its bridges after them)
+    # (kittery: OSMAPI=1 STYLE=village WALK=1 NOT_IN=portsmouth,portsmouth-south-end)
     LOOK = {'portsmouth': {'brick': ['Congress Street', 'State Street/pri', 'State Street/ter'], 'lantern': ['Congress Street', 'Daniel Street', 'State Street/pri', 'State Street/ter'], 'seen': [[[-70.759959, 43.076064], {'w': 8.0, 'l': 2, 'k': 3.0}]]}}   # (v1387: brick sidewalks and black lantern posts, by street, seen there (/pri: only where it's that class of road); seen: a street's own width, by its first point)
     for at, to in LOOK.get(os.path.splitext(os.path.basename(dst))[0], {}).pop('seen', []): [r.update(to) for r in out if r['p'][0] == at and r.get('n')]
     json.dump({'credit': 'Streets © OpenStreetMap contributors (ODbL)', **({'style': 'village'} if VILLAGE else {'style': 'uk'} if UK else {}), **LOOK.get(os.path.splitext(os.path.basename(dst))[0], {}), 'ways': out}, open(dst, 'w'), separators=(',', ':'))

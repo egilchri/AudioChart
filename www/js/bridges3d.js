@@ -20,6 +20,7 @@ export async function makeBridges(rid, heightAt, eye) {
   try { const r = await fetch(`./data/bridges/${rid}.json`); if (!r.ok) return null; J = await r.json(); } catch (_) { return null; }
   let own = null; const laid = []; if (rid === 'london') try { own = await import('./londonbridges3d.js'); } catch (_) {}   // (v1350: the Thames's, each as itself: here only its deck, its road and its cars)
   const lf = rid === 'boston-harbor' ? await import('./longfellow.js').catch(() => null) : null;   // (v1363: the Longfellow, modelled whole in bostonlandmarks2.js; here only her cars and her rails' height)
+  const mb = rid === 'piscataqua' ? await import('./memorialbridge3d.js').catch(() => null) : null, nights = [];   // (Memorial Bridge's steel, close to)
   const group = new THREE.Group(), mats = new Map(), labels = new Map();
   const mat = c => { if (!mats.has(c)) mats.set(c, new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.25 })); return mats.get(c); };
   const lineMat = c => new THREE.LineBasicMaterial({ color: new THREE.Color(c).multiplyScalar(0.8) });
@@ -28,6 +29,7 @@ export async function makeBridges(rid, heightAt, eye) {
   const put = (x, z, y0, y1, along, across, az, c) => { if (y1 - y0 > 0.1) parts.push([x, (y0 + y1) / 2, z, across, y1 - y0, along, Math.PI - az, c]); };   // (az: the deck's bearing)
 
   const roads = [];   // [deck points, bridge] for the traffic
+  const byName = new Map();   // (each deck's line and heights, by name: the patrol's truck drives them)
   const railDecks = [], roadDecks = [];   // (v1126) the rail bridges' deck tops, for the drawn tracks to lie on
   const places = new Map();   // the big ones, as places to fly to (v1047): by name, the longest part of each
   if (lf) { const L = lf.lay(wx, wz); railDecks.push(L.rail); roads.push(...L.roads); for (const [P] of L.roads) roadDecks.push(Object.assign(P.map(p => ({ x: p.x, z: p.z, h: p.h })), { along: true })); places.set(L.place.name, L.place); }
@@ -44,7 +46,7 @@ export async function makeBridges(rid, heightAt, eye) {
       for (let k = i; k < j; k++) P[k].h = a.h + (b.h - a.h) * (k - i + 1) / (j - i + 1);
     }
     for (const p of P) p.h = Math.max(p.h, ground(p.lon, p.lat));
-    if (mine) laid.push({ P, B });
+    if (!byName.has(B.name)) byName.set(B.name, P); if (mine) laid.push({ P, B });
     // the deck: a box section along the line (top, bottom and both sides)
     const pos = [], idx = [], w2 = B.w / 2;
     P.forEach((p, i) => {
@@ -65,7 +67,12 @@ export async function makeBridges(rid, heightAt, eye) {
       const lay = c => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); q.setIndex(ri); q.computeVertexNormals(); const m = new THREE.Mesh(q, B.road ? new THREE.MeshLambertMaterial({ color: c }) : mat(c)); m.material.side = THREE.DoubleSide; group.add(m); rp.length = ri.length = 0; };
       const kerb = B.road === 2 ? w2 : w2 - Math.min(4, B.w * 0.16); add(-kerb, kerb, 0.12); lay(B.road ? 0x4e5155 : 0x4b4d50); if (B.road !== 2) { add(-w2 + 0.3, -kerb, 0.2); add(kerb, w2 - 0.3, 0.2); lay(0xa8a59d); }
     }
-    if (!B.minor && !/rail/i.test(B.name)) roads.push([P, B]);
+    if (B.road === 1) {   // a two-lane road's lines: double yellow, a white edge line inside each shoulder
+      const lines = (offs, c) => { const p = [], ix = []; for (const [o0, o1] of offs) { const b0 = p.length / 3; P.forEach((q, i) => { p.push(q.x + q.nx * o0, q.h + 0.15, q.z + q.nz * o0, q.x + q.nx * o1, q.h + 0.15, q.z + q.nz * o1); if (i) { const o = b0 + (i - 1) * 2; ix.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); } }); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); group.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); };
+      const e = Math.min(3.45, B.w / 2 - Math.min(4, B.w * 0.16) - 0.25); lines([[-0.17, -0.06], [0.06, 0.17]], 0xd9a92e); lines([[-e - 0.12, -e], [e, e + 0.12]], 0xe6e4da);
+    }
+    if (!B.minor && !/rail/i.test(B.name) && !(rid === 'piscataqua' && B.road)) roads.push([P, B]);   // (Memorial Bridge's cars are the town's own: patroltruck3d.js)
     if (/rail/i.test(B.name)) railDecks.push(P.map(p => ({ x: p.x, z: p.z, h: p.h })));
     else if (!B.minor) roadDecks.push(P.map(p => ({ x: p.x, z: p.z, h: p.h })));   // (v1128: the freeways' traffic leaves these to ours)
     {   // a place: a main bridge, or any named road bridge 700 m long (New York's are drawn plain, so "minor")
@@ -76,6 +83,7 @@ export async function makeBridges(rid, heightAt, eye) {
         places.set(name, { name, x: P[i].x, z: P[i].z, az: Math.atan2(b.x - a.x, -(b.z - a.z)), L, big: !B.minor || !!places.get(name)?.big });   // (big: one of the bridges with a spec of its own, for the bridges tour: v1065)
       }
     }
+    if (mb && B.name === 'Memorial Bridge') { const m = mb.memorialBridge(B, P); group.add(m.group); nights.push(m.night); B.towers = []; B.truss = []; }
     // piers: two columns under a wide deck, a wall under a narrow one, where the deck is over the water or low ground
     for (const [lon, lat, top, az] of B.piers) {
       const gy = heightAt(lon, lat), x = wx(lon), z = wz(lat), a = az * Math.PI / 180;
@@ -189,8 +197,8 @@ export async function makeBridges(rid, heightAt, eye) {
   const dress = laid.length ? own.dressBridges(laid) : null; if (dress) group.add(dress.group);
   const cars = makeTraffic(roads, eye, rid === 'london');
   if (cars) group.add(cars.mesh);
-  const night = k => { for (const m of mats.values()) m.emissive.copy(m.color).multiplyScalar(0.3 * k); cars?.night(k); dress?.night(k); };
-  return { group, labels: [...labels.values()], places: [...places.values()].sort((a, b) => a.name.localeCompare(b.name)), credit: J.credit, railDecks, roadDecks, night, update: dt => { cars?.update(dt); if (dress && eye) dress.update(eye); } };
+  const night = k => { for (const m of mats.values()) m.emissive.copy(m.color).multiplyScalar(0.3 * k); cars?.night(k); dress?.night(k); for (const f of nights) f(k); };
+  return { group, labels: [...labels.values()], places: [...places.values()].sort((a, b) => a.name.localeCompare(b.name)), credit: J.credit, railDecks, roadDecks, deckOf: n => byName.get(n) || null, night, update: dt => { cars?.update(dt); if (dress && eye) dress.update(eye); } };
 }
 
 // the traffic: one instanced mesh of boxes, each car a distance along its deck and a lane, moved on every frame

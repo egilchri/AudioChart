@@ -16,7 +16,7 @@ def at(la):
 SPANS = [(43.07832, 43.079126), (43.079126, 43.079918), (43.079918, 43.080717)]; KNOTS = [s for q in SPANS for s in q]; pts = []
 for (x0, y0), (x1, y1) in zip(LINE, LINE[1:]):
     n = max(1, round(math.hypot((x1 - x0) * 81300, (y1 - y0) * 111000) / 8)); pts += [[round(x0 + (x1 - x0) * i / n, 6), round(y0 + (y1 - y0) * i / n, 6)] for i in range(n)]
-pts.append([*LINE[-1]]); pts = [[lo, la, at(la)] for lo, la in pts]; pts[-1][2] = None
+pts.append([*LINE[-1]]); pts = [[lo, la, at(la)] for lo, la in pts]; pts += [[-70.751782, 43.081688, 7.3], [-70.751627, 43.082091, 7.0]]   # (its Kittery end carried on along Route 1 to firm ground: the 10 m ground falls away to the river under the approach)
 near = lambda la: min(range(len(pts)), key=lambda i: abs(pts[i][1] - la)); truss = []
 for a, b in SPANS:
     i0, i1 = near(a), near(b); truss.append({'i0': i0, 'i1': i1, 'above': [1.5 if i in (i0, i1) else 6.1 for i in range(i0, i1 + 1)], 'below': 0})
@@ -28,6 +28,13 @@ ramp = lambda name, ends: {'name': name, 'short': 'Memorial Bridge', **base, 'de
 DUTTON = [(-70.75351, 43.077725, None), (-70.753475, 43.077754, 6.95), (-70.75338, 43.077804, 7.15), (-70.753209, 43.077966, 7.55), (-70.753141, 43.078116, 7.85)]
 SCOTT = [(-70.753977, 43.077898, None), (-70.75385, 43.07791, 6.7), (-70.75365, 43.077935, 6.9), (-70.75345, 43.07799, 7.3), (-70.753276, 43.078044, 7.55), (-70.753141, 43.078116, 7.85)]
 J['bridges'] = [b for b in J['bridges'] if b['short'] != 'Memorial Bridge'] + [main, ramp('Dutton Avenue ramp', [list(p) for p in DUTTON]), ramp('Scott Avenue ramp', [list(p) for p in SCOTT])]
+# Route 1 on into Kittery, over the back channel: asphalt between its walks as the big bridge's, near level from the island to where the avenues
+# split, as the road is (the 10 m ground dips to the water at both its ends, and its builder's guess was a hump between)
+for b in J['bridges']:
+    if b['name'] == 'Badger Island Bridge':
+        L = [(-70.750833, 43.084243), (-70.750897, 43.084084), (-70.751384, 43.082766), (-70.751436, 43.082613), (-70.751466, 43.082534), (-70.751525, 43.082371)]; q = []
+        for (x0, y0), (x1, y1) in zip(L, L[1:]): n = max(1, round(math.hypot((x1 - x0) * 81300, (y1 - y0) * 111000) / 10)); q += [[round(x0 + (x1 - x0) * i / n, 6), round(y0 + (y1 - y0) * i / n, 6), 6.5] for i in range(n)]
+        q.append([*L[-1], 6.95]); q[0][2] = 5.95; b.update(road=1, w=11.2, depth=1.3, pts=q); [p.__setitem__(2, 5.0) for p in b['piers']]
 st = os.path.join(os.path.dirname(f), '..', 'streets', 'portsmouth.json'); W = json.load(open(st)); same = lambda p, q: abs(p[0] - q[0]) < 2e-6 and abs(p[1] - q[1]) < 2e-6
 gone = [w for w in W['ways'] if (w.get('n'), True) in (('Dutton Avenue', any(same(w['p'][0], q) for q in DUTTON)), ('Scott Avenue', same(w['p'][0], SCOTT[4])))]
 W['ways'] = [w for w in W['ways'] if w not in gone]; json.dump(W, open(st, 'w'), separators=(',', ':'), ensure_ascii=False); print(len(gone), 'streets now ramps:', [w['n'] for w in gone])

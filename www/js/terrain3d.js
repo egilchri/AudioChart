@@ -249,7 +249,7 @@ const MAINE_SETS = [
   ['Maine_Orthoimagery_Coastal_Penobscot_Bay_2024', [-69.26, 43.754, -68.493, 44.681]],
   ['orthoCoastalMidcoast2023', [-70.005, 43.677, -69.113, 44.393]],
   ['orthoCoastalCascoBay2022', [-70.385, 43.507, -69.723, 43.987]],
-  ['orthoCoastalSouthCoast2021', [-70.746, 43.036, -70.178, 43.634]]];   // (v1391: not Portsmouth's waterfront, whose edge it just takes in: its shadows there are bright blue-green)
+  ['orthoCoastalSouthCoast2021', [-70.735, 43.036, -70.178, 43.634]]];   // (v1391: not Portsmouth's waterfront, nor Kittery's Foreside (v1392): its shadows there are bright blue-green and purple)
 let maineFails = 0;
 // New York State's (NYS ITS), 15 cm, leaf-off in spring: Central Park's ground close up, its paths, lawns and rock under the
 // bare trees, where the summer photo has only their crowns and black shade. A regional box, as Maine's flights are.

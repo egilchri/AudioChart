@@ -1,0 +1,268 @@
+{
+ "name": "Kittery to Portsmouth",
+ "streets": [
+  "portsmouth",
+  "portsmouth-south-end",
+  "kittery"
+ ],
+ "bridges": {
+  "Memorial Bridge": 9.8,
+  "Badger Island Bridge": 8,
+  "Scott Avenue ramp": 0,
+  "Dutton Avenue ramp": 0
+ },
+ "via": [
+  [
+   -70.744032,
+   43.085642
+  ],
+  [
+   -70.743066,
+   43.086235
+  ],
+  [
+   -70.748394,
+   43.087321
+  ],
+  [
+   -70.749653,
+   43.087598
+  ],
+  [
+   -70.750198,
+   43.08617
+  ],
+  [
+   -70.750833,
+   43.084243
+  ],
+  [
+   -70.751384,
+   43.082766
+  ],
+  [
+   -70.751856,
+   43.081482
+  ],
+  [
+   -70.753977,
+   43.077898
+  ],
+  [
+   -70.756994,
+   43.07723
+  ],
+  [
+   -70.757489,
+   43.07711
+  ],
+  [
+   -70.760755,
+   43.075739
+  ],
+  [
+   -70.76228,
+   43.07158
+  ],
+  [
+   -70.759428,
+   43.068513
+  ],
+  [
+   -70.762713,
+   43.067464
+  ],
+  [
+   -70.764049,
+   43.069895
+  ],
+  [
+   -70.760548,
+   43.074731
+  ],
+  [
+   -70.754155,
+   43.077227
+  ],
+  [
+   -70.753141,
+   43.078116
+  ],
+  [
+   -70.751856,
+   43.081482
+  ],
+  [
+   -70.750833,
+   43.084243
+  ],
+  [
+   -70.749894,
+   43.085606
+  ],
+  [
+   -70.745873,
+   43.085532
+  ],
+  [
+   -70.744032,
+   43.085642
+  ]
+ ],
+ "pace": {
+  "Wallingford Square": 6.5,
+  "Walker Street": 10.5,
+  "State Road": 11,
+  "Memorial Bridge": 11,
+  "Badger Island Bridge": 11,
+  "Daniel Street": 7.5,
+  "Congress Street": 6.5,
+  "Church Street": 5.5,
+  "State Street": 8.5,
+  "": 10,
+  "Middle Street": 10,
+  "Miller Avenue": 9,
+  "Lincoln Avenue": 7.5,
+  "Union Street": 7.5
+ },
+ "stops": [
+  {
+   "name": "Kittery Foreside",
+   "what": "the Maine side: Wallingford Square and Walker Street, with their streets newly drawn",
+   "at": [
+    -70.7437,
+    43.0859
+   ],
+   "s": [
+    0,
+    330
+   ]
+  },
+  {
+   "name": "Badger's Island",
+   "what": "the last of Maine, between the back channel and the river",
+   "at": [
+    -70.7514,
+    43.0823
+   ],
+   "near": [
+    [
+     -70.750897,
+     43.084084
+    ],
+    [
+     -70.751856,
+     43.081482
+    ]
+   ]
+  },
+  {
+   "name": "The Memorial Bridge",
+   "what": "into New Hampshire at the middle of the river, under the two lift towers",
+   "at": [
+    -70.75257,
+    43.07952
+   ],
+   "near": [
+    [
+     -70.751856,
+     43.081482
+    ],
+    [
+     -70.753141,
+     43.078116
+    ]
+   ]
+  },
+  {
+   "name": "Daniel Street",
+   "what": "up from the bridge to Market Square, with the steeple ahead",
+   "at": [
+    -70.7557,
+    43.0775
+   ],
+   "near": [
+    [
+     -70.753977,
+     43.077898
+    ],
+    [
+     -70.756994,
+     43.07723
+    ]
+   ]
+  },
+  {
+   "name": "Market Square",
+   "what": "North Church and the brick shops round it",
+   "at": [
+    -70.7576,
+    43.077
+   ],
+   "near": [
+    [
+     -70.756994,
+     43.07723
+    ],
+    [
+     -70.757617,
+     43.077054
+    ]
+   ]
+  },
+  {
+   "name": "Middle Street",
+   "what": "out past the big old houses",
+   "at": [
+    -70.7612,
+    43.0735
+   ],
+   "near": [
+    [
+     -70.760755,
+     43.075739
+    ],
+    [
+     -70.76228,
+     43.07158
+    ]
+   ]
+  },
+  {
+   "name": "Lincoln Avenue",
+   "what": "a street of houses and tall trees, each drawn as it is",
+   "at": [
+    -70.7611,
+    43.0678
+   ],
+   "near": [
+    [
+     -70.759428,
+     43.068513
+    ],
+    [
+     -70.762713,
+     43.067464
+    ]
+   ]
+  },
+  {
+   "name": "State Street",
+   "what": "the brick row down to the river",
+   "at": [
+    -70.7556,
+    43.0766
+   ],
+   "near": [
+    [
+     -70.7593,
+     43.0751
+    ],
+    [
+     -70.754155,
+     43.077227
+    ]
+   ]
+  }
+ ]
+}
