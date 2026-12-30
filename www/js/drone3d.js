@@ -37,36 +37,40 @@ function makeModel() {
   return { group: g, rotors, lit };
 }
 
-export async function makeDrone({ region, scene, wx, wz, heightAt, turn }) {
-  const res = await fetch(`./data/drone/${region}.json`); if (!res.ok) throw new Error(`drone ${res.status}`); const J = await res.json();
+// (v1390) which: '-high', its tour of the whole city from high up (design/drone/build_high.py): a loop, its heights above the sea, its own pace at each
+// point, and a camera that keeps itself on the place it's come to see (F.lookAz, F.lookPitch)
+export async function makeDrone({ region, which = '', scene, wx, wz, heightAt, turn }) {
+  const res = await fetch(`./data/drone/${region}${which}.json`); if (!res.ok) throw new Error(`drone ${res.status}`); const J = await res.json();
   const P = J.pts.map(([lon, lat]) => [wx(lon), wz(lat)]), n = P.length, step = J.step, len = (n - 1) * step;
   const height0 = i => Math.max(0, heightAt(...J.pts[i]) || 0), G = J.pts.map((_, i) => height0(i)), along = (A, s) => { const i = clamp(s / step, 0, A.length - 1.001), k = Math.floor(i); return A[k] + (A[k + 1] - A[k]) * (i - k); };
   const base = s => { let t = 0; for (const d of [-16, -8, 0, 8, 16]) t += along(G, clamp(s + d, 0, len)); return t / 5; };
   const at = s => { let x = 0, z = 0; for (const d of [-5, -2.5, 0, 2.5, 5]) { const i = clamp((s + d) / step, 0, n - 1.001), k = Math.floor(i), f = i - k; x += (P[k][0] + (P[k + 1][0] - P[k][0]) * f) / 5; z += (P[k][1] + (P[k + 1][1] - P[k][1]) * f) / 5; } return [x, z]; };
   const { group: model, rotors, lit } = makeModel(), group = new THREE.Group(); group.name = 'Quality Patrol drone'; group.add(model); scene.add(group);
-  const F = { s: Math.min(len, J.start || 30), dir: 1, v: 0, w: 0, az: 0, y: 0, up: 0, lift: 0, want: 0, roll: 0, pitch: 0, speed: 1, pace: J.pace, x: 0, z: 0, lo: 0, hi: len, shown: true, hold: false, face: null };
+  const high = !!J.high, KL = high && J.look.map(([lon, lat, h]) => [wx(lon), wz(lat), h]), round = s => (s % len + len) % len, name = high ? J.name : 'Quality Patrol drone';
+  const F = { s: high ? 0 : Math.min(len, J.start || 30), dir: 1, v: 0, w: 0, az: 0, y: 0, up: 0, lift: 0, want: 0, roll: 0, pitch: 0, speed: 1, pace: J.pace, x: 0, z: 0, lo: 0, hi: len, shown: true, hold: false, face: null };
   const C = { name: J.name, open: true, land: true, step, len, lo: 0, hi: len, P, bridges: [], sights: J.stops.map(p => ({ ...p, x: wx(p.at[0]), z: wz(p.at[1]), s: (p.s0 + p.s1) / 2, y: Math.max(0, heightAt(...p.at) || 0) })) };
-  const aim = () => { const a = at(clamp(F.s - 6, 0, len)), b = at(clamp(F.s + 6, 0, len)); return (Math.atan2((b[0] - a[0]) * F.dir, -(b[1] - a[1]) * F.dir) / DEG + 360) % 360; };
+  const near = high ? round : s => clamp(s, 0, len), aim = () => { const a = at(near(F.s - 6)), b = at(near(F.s + 6)); return (Math.atan2((b[0] - a[0]) * F.dir, -(b[1] - a[1]) * F.dir) / DEG + 360) % 360; };
   const survey = (a = 0, b = n) => { for (let i = Math.max(0, a); i < Math.min(n, b); i++) G[i] = height0(i); };   // (the ground under it as it's drawn now: finer as you come near)
   let t = 0, inside = false, ahead = 0;
   const put = () => { group.position.set(F.x, F.y, F.z); group.rotation.set(F.pitch, -F.az * DEG, -F.roll, 'YXZ'); };
-  const place = () => { [F.x, F.z] = at(F.s); }, height = () => base(F.s) + along(J.h, F.s) + F.lift;
-  place(); F.az = aim(); F.y = height(); put();
+  const place = () => { [F.x, F.z] = at(F.s); }, height = () => (high ? 0 : base(F.s)) + along(J.h, F.s) + F.lift;
+  const look = () => { if (!high) return; const q = [0, 1, 2].map(c => { const i = clamp(F.s / step, 0, n - 1.001), k = Math.floor(i); return KL[k][c] + (KL[k + 1][c] - KL[k][c]) * (i - k); }), dx = q[0] - F.x, dz = q[1] - F.z; F.lookAz = (Math.atan2(dx, -dz) / DEG + 360) % 360; F.lookPitch = Math.atan2(q[2] - F.y, Math.hypot(dx, dz)) / DEG; };
+  place(); F.az = aim(); F.y = height(); look(); put();
   const D = {
-    drone: true, big: 26, far: 7, group, F, C, body: model, label: '🛸 Quality Patrol drone', name: 'Quality Patrol drone', get seated() { return inside; }, get base() { return base(F.s); },
+    drone: true, tour: high, big: 26, far: 7, group, F, C, body: model, label: `🛸 ${name}`, name, get seated() { return inside; }, get base() { return base(F.s); },
     lit: k => { for (const m of lit) m.emissiveIntensity = 0.62 * Math.min(1, k); },   // (floodlit)
     seat(on) { inside = on; model.visible = !on; }, eye: v => group.updateMatrixWorld() || group.localToWorld(v.set(0, -0.17, -0.45)),
-    hover(on) { F.hold = on; }, range() {}, about() { F.dir = -F.dir; }, go(s, dir) { F.s = clamp(s, 0, len); F.dir = dir; F.lift = 0; survey(Math.floor(F.s / step) - 12, Math.floor(F.s / step) + 40); place(); F.az = aim(); F.y = height(); put(); },
+    hover(on) { F.hold = on; }, range() {}, about() { F.dir = -F.dir; }, go(s, dir) { F.s = clamp(s, 0, len); F.dir = dir; F.lift = 0; survey(Math.floor(F.s / step) - 12, Math.floor(F.s / step) + 40); place(); F.az = aim(); F.y = height(); look(); put(); },
     // down the round and, at its end, about and back again; turning on the spot; no faster than it can stop
     update(dt, k = {}) {
-      dt = Math.min(dt, 0.1); t += dt; ahead = (ahead + 1) % 40; { const i = Math.floor(F.s / step) + (ahead - 8) * F.dir; survey(i, i + 1); } if (F.s >= len - 0.5 && F.dir > 0) F.dir = -1; else if (F.s <= 0.5 && F.dir < 0) F.dir = 1;
-      const off = turn(F.az, aim()), left = F.dir > 0 ? len - F.s : F.s; F.pace = J.pace * SPEEDS[F.speed];
+      dt = Math.min(dt, 0.1); t += dt; ahead = (ahead + 1) % 40; { const i = Math.floor(F.s / step) + (ahead - 8) * F.dir; survey(i, i + 1); } if (high) ; else if (F.s >= len - 0.5 && F.dir > 0) F.dir = -1; else if (F.s <= 0.5 && F.dir < 0) F.dir = 1;
+      const off = turn(F.az, aim()), left = F.dir > 0 ? len - F.s : F.s; F.pace = (high ? along(J.v, F.s) : J.pace) * SPEEDS[F.speed];
       F.w += (clamp(off * 1.4, -48, 48) - F.w) * Math.min(1, dt * 3); F.az = (F.az + F.w * dt + 360) % 360;
-      const go = F.hold ? (k.edge || 0) * 2 : Math.min(F.pace * (k.fast ? 1.8 : 1), Math.sqrt(2 * 0.9 * left) + 0.25) * (Math.abs(off) > 50 ? 0 : Math.cos(off * DEG)), v0 = F.v;
-      F.v += clamp(F.dir * go - F.v, -2.2 * dt, 2.2 * dt); F.s = clamp(F.s + F.v * dt, 0, len); place();
-      F.lift = clamp(F.lift + (k.up || 0) * 4 * dt, 0, 60);   // (you may take it higher, never lower than its round)
-      const vy = clamp((height() - F.y) * 1.2, -3, 3); F.up += (vy - F.up) * Math.min(1, dt * 2.5); F.y = Math.max(F.y + F.up * dt, height() - 1);
-      const e = Math.min(1, dt * 3), acc = (Math.abs(F.v) - Math.abs(v0)) / Math.max(dt, 0.001); F.roll += (clamp(Math.abs(F.v) * F.w * DEG / 9.81, -0.2, 0.2) - F.roll) * e; F.pitch += (-(Math.abs(F.v) * 0.010 + clamp(acc, -2, 2) * 0.03) - F.pitch) * e;
+      const go = F.hold ? (k.edge || 0) * 2 : Math.min(F.pace * (k.fast ? 1.8 : 1), high ? 1e9 : Math.sqrt(2 * 0.9 * left) + 0.25) * (Math.abs(off) > 50 ? 0 : Math.cos(off * DEG)), v0 = F.v;
+      F.v += clamp(F.dir * go - F.v, -(high ? 9 : 2.2) * dt, (high ? 9 : 2.2) * dt); F.s = high ? round(F.s + F.v * dt) : clamp(F.s + F.v * dt, 0, len); place();
+      F.lift = clamp(F.lift + (k.up || 0) * (high ? 15 : 4) * dt, 0, high ? 200 : 60);   // (you may take it higher, never lower than its round)
+      const vy = clamp((height() - F.y) * 1.2, high ? -40 : -3, high ? 40 : 3); F.up += (vy - F.up) * Math.min(1, dt * 2.5); F.y = Math.max(F.y + F.up * dt, height() - 1); look();
+      const e = Math.min(1, dt * 3), acc = (Math.abs(F.v) - Math.abs(v0)) / Math.max(dt, 0.001); F.roll += (clamp(Math.abs(F.v) * F.w * DEG / 9.81, -0.2, 0.2) - F.roll) * e; F.pitch += (-(Math.min(12, Math.abs(F.v)) * 0.010 + clamp(acc, -2, 2) * 0.03) - F.pitch) * e;
       put(); group.visible = F.shown; for (let i = 0; i < 4; i++) rotors[i].rotation.y += dt * (i % 3 ? 47 : -47);
     },
   };

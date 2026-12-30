@@ -1,5 +1,11 @@
 # Changelog
 
+## v1390 — High over Portsmouth, by drone (Ted's Birdseye only)
+
+- Asked: "a tour with the drone much higher up, to get more overall perspective of the city ... then dip down into specific areas of interest". Tours, "High over Portsmouth": round the whole city from about 1,100 feet, then down for a slow look at Market Square, the Memorial Bridge, Prescott Park and Strawbery Banke, and back up; about 9 minutes. Its camera keeps itself on each place; drag to look elsewhere, and it eases back after a few seconds. ⏭ skips to the next place.
+- `design/drone/piscataqua-high.json` and `build_high.py`: the way, checked to clear every roof, the steeples and the bridge's towers. It's the same drone: its street round is out of the sky while you're on the tour.
+- Tour narration (not in the app): `design/pending/bus-video/eleven.py` drafts with the free voice, shows what a paid voice would cost and spends nothing without `--spend`, and keeps every clip so a line is paid for once.
+
 ## v1389 — The Quality Patrol drone goes down State Street (Ted's Birdseye only)
 
 - The Quality Patrol drone's round in Portsmouth takes in State Street, from the bridge end to Middle Street, with South Church and the Rockingham, then comes back along Court Street to Strawbery Banke. "Newest places", under Tours, now joins it on State Street. There and back is about 43 minutes at its usual pace.

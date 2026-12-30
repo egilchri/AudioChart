@@ -30,8 +30,7 @@ const narr = {
 };
 // (voiced again only when the words change: ElevenLabs charges by the character)
 const same = fs.existsSync('narr/durations.json') && fs.existsSync('narr.json') && fs.readFileSync('narr.json', 'utf8') === JSON.stringify(narr, null, 1);
-fs.writeFileSync('narr.json', JSON.stringify(narr, null, 1));
-if (same) log('narration as voiced before'); else { log('voicing'); execFileSync('python3', ['-I', '../bus-video/eleven.py', 'narr', VOICE, 'narr.json', 'narr'], { stdio: 'inherit' }); }
+if (same) log('narration as voiced before'); else { log('voicing'); fs.writeFileSync('narr.next.json', JSON.stringify(narr, null, 1)); execFileSync('python3', ['-I', '../bus-video/eleven.py', 'narr', VOICE, 'narr.next.json', 'narr'], { stdio: 'inherit' }); fs.renameSync('narr.next.json', 'narr.json'); }   // (stops with the cost unless EL_SPEND=N allows it; narr.json only once voiced)
 const D = JSON.parse(fs.readFileSync('narr/durations.json', 'utf8'));
 
 // ── the shots: [narration, shot, leg, seconds more] ──

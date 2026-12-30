@@ -559,11 +559,21 @@ async function birdInit() {
 }
 // the Quality Patrol's drone (drone3d.js), where a region has one (REG.drone): another of the birds, with no need of a course or tours
 let droneWanted = null;   // (picked in Tours before it was in: it waits for the close-up ground, which the whole bay's view never loads)
-const droneBird = () => birds.find(b => b.drone && !b.pigeon);
+const droneBird = () => birds.find(b => b.drone && !b.pigeon && !b.tour);
 function rideDrone(how) {   // new: from the newest place; eye: by its camera; behind
   const b = droneBird(); if (!b) { droneWanted = how; if (ground) window.__meDot?.up(); anim = null; heroDrift = false; Object.assign(view, { x: wx(REG.drone[0]), z: wz(REG.drone[1]), dist: 450, tilt: 58 * DEG }); clampView(); placeCamera(); return; }
   if (rideBird(b, how === 'eye') && how === 'new' && b.patrol.fresh) { b.patrol.jump(b.patrol.fresh); eye.az = b.F.az; }
 }
+// (v1390, asked: "a tour with the drone much higher up, to get more overall perspective of the city ... then dip down into specific areas of
+// interest") the same drone on a second way, high round the city and down to its best places: fetched when it's first picked, and in the sky
+// only while you're with it (the round's then out of it: there's one drone)
+let highDrone = null;
+async function rideHigh(how) {
+  highDrone ??= import('./drone3d.js').then(m => m.makeDrone({ region: RID, which: '-high', scene, wx, wz, heightAt, turn: turnTo })).then(b => { b.lit(env.lightsK); birds.push(b); return b; });
+  let b; try { b = await highDrone; } catch (err) { highDrone = null; console.warn('[bay3d] high tour', err); return; }
+  b.F.speed = 1; b.go(0, 1); b.patrol.step(); if (!rideBird(b, how !== 'behind')) return; eye.az = b.F.lookAz; eye.pitch = b.F.lookPitch; ground.sync?.();
+}
+const touring = () => birdOn() && !!bird.tour;
 const droneActs = fresh => [...(fresh ? [['🆕 Newest places', fresh.name ? `Start at ${fresh.name}` : 'Start at the newest', () => rideDrone('new')]] : []), ['📷 Its camera', 'See what it sees', () => rideDrone('eye')], ['👁 Behind it', 'Follow just behind', () => rideDrone('behind')]];
 if (REG.drone && !EMPTY) (async () => {
   const m = await import('./drone3d.js'); while (!window.__bay3d) await new Promise(r => setTimeout(r, 200));
@@ -601,7 +611,7 @@ const birdOn = () => !!eye?.heli;
 function stepBird(dt) {
   if (!bird) return; const on = birdOn();
   for (const b of birds) {
-    b.F.shown = !fly?.on(); if (!on || b !== bird) idleBird(b, dt);   // (a flyover is one of them)
+    b.F.shown = !fly?.on() && (b.tour ? on && b === bird : !(b === droneBird() && touring())); if (b.tour && !b.F.shown) { b.group.visible = false; continue; } if (!on || b !== bird) idleBird(b, dt);   // (a flyover is one of them)
     b.group.scale.setScalar(on ? (b === bird && eye.heli.high ? eye.heli.high.L / 15 * eye.fov / HIGH_FOV : 1) : clamp(camera.position.distanceTo(b.group.position) / (b.big || 180), 1, b.pigeon ? 9 : b.drone ? 14 : 8));   // (big enough to find from up in the map's sky)
   }
   if (!on) { bird.look = bird.sight = null; bird.front = bird.down = walkKeys.tap = false; return; }
@@ -609,7 +619,7 @@ function stepBird(dt) {
   const down = !bird.patrol && (has('ArrowDown') || walkKeys.tap); walkKeys.tap = false;   // (v1355: a quick tap counts, let go before a slow frame saw it)
   if (down && !bird.down && (!birdTour || birdTour.joined) && !F.hold) { bird.about(); if (birdTour) { birdTour.dir = F.dir; birdTour.s1 = tourEnd(bird); } } bird.down = !!has('ArrowDown');
   bird.update(dt, birdOn() ? { fast: has('ArrowUp') || walkKeys.shiftHeld, right: has('ArrowRight') - has('ArrowLeft'), up: has('Up') - has('Down'), edge: has('ArrowUp') - has('ArrowDown') } : {}, birdInfo);
-  if (birdOn() && !eye.heli.high) eye.az = (eye.az + turnTo(a0, F.view != null && !eye.heli.seat ? F.view : F.view != null ? (F.view = F.az) : F.az) + 360) % 360;   // (you go round with her; the pigeon says itself when you do, behind it)
+  if (birdOn() && !eye.heli.high && !(bird.tour && !eye.heli.held)) eye.az = (eye.az + turnTo(a0, F.view != null && !eye.heli.seat ? F.view : F.view != null ? (F.view = F.az) : F.az) + 360) % 360;   // (you go round with her; the pigeon says itself when you do, behind it)
   if (birdOn() && eye.heli.high) bird.group.position.y += bird.group.scale.x * 0.35;   // (as big as it's drawn from up there, its wings clear the roofs)
   if (birdOn() && eye.heli.shot) { if (ground?.drag) eye.heli.held = 4; else if ((eye.heli.held = (eye.heli.held || 0) - dt) < 0) eye.az = (eye.az + 11 * dt) % 360; }   // (slowly round it; where you put it, for a few seconds after a drag)
   if (bird.look) {   // (v1350) and your head to the front, toward what she's turned to see, till you drag
@@ -631,6 +641,10 @@ function patrolView(dt) {
   if (was && !q) bird.front = !P.free;
   if (q !== (bird.sight?.q || null)) { bird.sight = q && { q, t: performance.now(), text: P.text(q) }; ground?.sync?.(); }
   if (q && P.said !== q && birdSay) { P.said = q; birdSay(P.voice(q)); }
+  if (bird.tour) {   // (its camera keeps itself on the place; a drag's yours for a few seconds, and it eases back)
+    H.held = ground?.drag ? 5 : Math.max(0, (H.held || 0) - dt); if (H.held) { H.back = 0; return; } H.back = Math.min(1, (H.back ?? 1) + dt / 2.5); const e = H.back >= 1 ? 1 : Math.min(1, dt * (1 + 5 * H.back));
+    const up = H.seat ? 0 : 7; eye.az = (eye.az + turnTo(eye.az, F.lookAz) * e + 360) % 360; eye.pitch += (clamp(F.lookPitch - up, -80, 10) - eye.pitch) * e; return;
+  }
   if (bird.drone) return;   // (its places are the street under it: eyes ahead, or wherever you've turned them)
   if (walkKeys.has('ArrowUp') && !F.hold) P.skip();
   if (ground?.drag) P.free = true; if (F.hold || P.free) return;
@@ -719,9 +733,10 @@ function openTours(btn) {
   const row = (name, about, acts) => { const d = document.createElement('div'); d.className = acts.length > 2 ? 'tour four' : 'tour'; const n = document.createElement('span'); n.innerHTML = '<b></b><small></small>'; n.firstChild.textContent = name; n.lastChild.textContent = about; d.appendChild(n);
     for (const [t, title, fn] of acts) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.textContent = t; b.title = title; b.addEventListener('click', () => { m.remove(); fn(); }); d.appendChild(b); } m.appendChild(d); };
   if (bird) {
+    if (REG.highTour && !EMPTY) { head('Drone tour'); row(REG.highTour.name, REG.highTour.about, [['📷 Its camera', 'From the start, seeing what it sees', () => rideHigh('eye')], ['👁 Behind it', 'From the start, following just behind', () => rideHigh('behind')]]); }
     if (TOUR_LIST) head('Helicopter tours');
     for (const T of TOUR_LIST || []) row(T.name, `${T.about} · ${Math.max(1, Math.round(Math.abs(T.s1 - T.s0) / HSPD[T.speed] / 60))} min`, [['💺 Aboard', 'From the passenger seat', () => startTour(T, true)], ['👁 Outside', 'Flying alongside her', () => startTour(T, false)]]);
-    head(birds[0].T || birds[0].drone ? 'In the air now' : 'No tour'); for (const b of birds) if (b.pigeon) row(b.name, b.trip || 'Round the streets, checking how real they look', [['👁 Its eyes', 'See what it sees', () => { b.start(); rideBird(b, true); }], ['🐦 Behind it', 'Fly just behind', () => { b.start(); rideBird(b, false); }], ['🚁 Drone shot', 'See it from a drone going slowly round it, and save a picture', () => { b.start(); rideBird(b, false, true); }], ['🗺 From above', 'Its whole way from high up', () => { b.start(); rideBird(b, false, false, true); }]]); else if (b.drone) row('Quality Patrol drone', `${b.patrol.places.length} places improved lately, from ${b.patrol.places[0].name} to ${b.patrol.places.at(-1).name}. Now: ${(b.patrol.stop || b.patrol.places[0]).name}`, droneActs(b.patrol.fresh)); else row(b.patrol ? 'Quality Patrol' : b.T ? `${b.col} helicopter` : 'Join her where she is now', b.patrol ? `Round the ${b.patrol.places.length} places improved lately. ${b.patrol.stop ? 'Now' : 'Next'}: ${(b.patrol.stop || b.patrol.next()).name}` : b.T ? `Join her on her way: ${b.T.name}` : `Up and down the ${course.name}`, [['💺 Aboard', 'Sit beside the pilot', () => rideBird(b, true)], ['👁 Outside', 'Fly alongside her', () => rideBird(b, false)]]);
+    head(birds[0].T || birds[0].drone ? 'In the air now' : 'No tour'); for (const b of birds) if (b.tour) continue; else if (b.pigeon) row(b.name, b.trip || 'Round the streets, checking how real they look', [['👁 Its eyes', 'See what it sees', () => { b.start(); rideBird(b, true); }], ['🐦 Behind it', 'Fly just behind', () => { b.start(); rideBird(b, false); }], ['🚁 Drone shot', 'See it from a drone going slowly round it, and save a picture', () => { b.start(); rideBird(b, false, true); }], ['🗺 From above', 'Its whole way from high up', () => { b.start(); rideBird(b, false, false, true); }]]); else if (b.drone) row('Quality Patrol drone', `${b.patrol.places.length} places improved lately, from ${b.patrol.places[0].name} to ${b.patrol.places.at(-1).name}. Now: ${(b.patrol.stop || b.patrol.places[0]).name}`, droneActs(b.patrol.fresh)); else row(b.patrol ? 'Quality Patrol' : b.T ? `${b.col} helicopter` : 'Join her where she is now', b.patrol ? `Round the ${b.patrol.places.length} places improved lately. ${b.patrol.stop ? 'Now' : 'Next'}: ${(b.patrol.stop || b.patrol.next()).name}` : b.T ? `Join her on her way: ${b.T.name}` : `Up and down the ${course.name}`, [['💺 Aboard', 'Sit beside the pilot', () => rideBird(b, true)], ['👁 Outside', 'Fly alongside her', () => rideBird(b, false)]]);
     if (REG.drone && !EMPTY && !droneBird()) row('Quality Patrol drone', 'Past the places improved lately. Pick one and it takes you there: a few seconds', droneActs(true));   // (v1389, asked: "I don't see a quality patrol drone": listed before it's in)
   }
   const bt = document.getElementById('bridgetour'); if (bt && !bt.hidden) { head(bird ? 'Flyover' : 'Helicopter tours'); row(bt.textContent.replace(/^✈ /, ''), 'Over the big bridges, one after another', [['▶ Fly', bt.title, () => { if (ground) window.__meDot?.up(); bt.click(); }]]); }
@@ -1706,7 +1721,7 @@ function crossingsAhead(x, z, hx, hz, R) {
 // you're on in the bar, and a sign at each corner within 220 m you can see from where you stand (no wall between)
 const groundTxt = () => ground?.mode === 'fly' ? null : document.getElementById('groundtxt');   // (flying, its bar says so itself: v1330)
 function walkSigns() {
-  const dr = eye.heli && bird?.drone ? bird.F : null; if (eye.heli && !dr) return [];   // (v1345: no street signs from the helicopter; the patrol's drone is low enough to read them)
+  const dr = eye.heli && bird?.drone && !bird.tour ? bird.F : null; if (eye.heli && !dr) return [];   // (v1345: no street signs from the helicopter; the patrol's drone is low enough to read them)
   if (eye.pod) {   // (v1338) riding the London Eye: how high, and which way you're going
     const gt = groundTxt(), db = document.querySelector('#groundbar .door'), up = eyeWheel.podAt(eye.pod.i).y, rise = Math.sin(eyeWheel.turn + eye.pod.i * Math.PI / 16) < 0;
     if (db) { db.hidden = false; db.textContent = '🚪 Step off'; db.title = 'Off the wheel, onto the riverbank beside it'; db.door = null; }
@@ -3113,13 +3128,14 @@ function dropView() {
 function eyeCamera() {
   if (eye.heli) {   // (v1345) beside the pilot, going with her as she banks; or outside, round her at the end of a line
     const F = bird.F, g = bird.group, p = (eye.pitch || 0) * DEG, a = eye.az * DEG; g.updateMatrixWorld(); if (eye.heli.high) { highCamera(eye.heli.high); return; }
-    if (eye.heli.seat) { bird.eye(camera.position); camera.quaternion.copy((bird.pigeon ? bird.body : g).quaternion).multiply(_bq.setFromEuler(_be.set(p, -turnTo(F.az, eye.az) * DEG, 0, 'YXZ'))); }
+    if (eye.heli.seat && bird.tour) { bird.eye(camera.position); camera.quaternion.setFromEuler(_be.set(p, -a, 0, 'YXZ')); }   // (level, however it leans)
+    else if (eye.heli.seat) { bird.eye(camera.position); camera.quaternion.copy((bird.pigeon ? bird.body : g).quaternion).multiply(_bq.setFromEuler(_be.set(p, -turnTo(F.az, eye.az) * DEG, 0, 'YXZ'))); }
     else { const c = Math.cos(p); let L = eye.heli.far; if (eye.heli.shot) for (let k = 0; k < 6 && inBuilding(F.x - Math.sin(a) * c * L, F.z + Math.cos(a) * c * L); k++) L *= 0.8; const H8 = bird.pigeon ? 0.24 : 0.8; camera.position.set(F.x - Math.sin(a) * c * L, F.y + H8 - Math.sin(p) * L, F.z + Math.cos(a) * c * L); camera.position.y = Math.max(camera.position.y, Math.max(0, heightAt(lonOf(camera.position.x), latOf(camera.position.z)) || 0) + (bird.pigeon ? 0.6 : 2)); camera.lookAt(F.x, F.y + H8, F.z);
       const sc = bird.scene; if (sc) {   // (at the café's door: from the street, then the doorway, then the girl painted beside it; dragging still turns you)
         const { p: P, q: Q, k } = sc, o = turnTo(F.view, eye.az), da = eye.heli.shot ? 0 : turnTo(sc.o ??= o, o) * DEG, dp = eye.heli.shot ? 0 : (eye.pitch - (sc.dp ??= eye.pitch)) * DEG, vx = Q[0] - P[0], vy = Q[1] - P[1], vz = Q[2] - P[2], h = Math.hypot(vx, vz) || 1, up = clamp(Math.atan2(vy, h) + dp, -1.3, 1.3), H = (Math.atan2(vx, -vz)) + da, mix = (a, b) => a + (b - a) * k, L2 = Math.hypot(h, vy);
         camera.position.set(mix(camera.position.x, P[0]), mix(camera.position.y, P[1]), mix(camera.position.z, P[2])); camera.lookAt(mix(F.x, P[0] + Math.sin(H) * Math.cos(up) * L2), mix(F.y + H8, P[1] + Math.sin(up) * L2), mix(F.z, P[2] - Math.cos(H) * Math.cos(up) * L2)); }
     }
-    camera.fov = eye.fov ?? 62; camera.near = eye.heli.seat ? 0.12 : bird.pigeon ? 0.1 : bird.drone ? 0.3 : 1; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    camera.fov = eye.fov ?? 62; camera.near = bird.tour ? (eye.heli.seat ? clamp(F.y * 0.02, 0.5, 6) : 1.5) : eye.heli.seat ? 0.12 : bird.pigeon ? 0.1 : bird.drone ? 0.3 : 1; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     eye.lon = lonOf(F.x); eye.lat = latOf(F.z); view.x = F.x; view.z = F.z; view.az = a; view.dist = clamp(F.y * 5, 900, 2600); return;
   }
   if (eye.pod) {
@@ -4694,6 +4710,7 @@ const _tp = new THREE.Vector3();
 function birdNear(cx, cy) {   // (on the screen: where, if that's on her)
   if (!bird?.F.shown || ground) return null; const r = renderer.domElement.getBoundingClientRect(); let best = null, bd = 1e9;
   for (const b of birds) {   // (the nearest to the finger, of those it's on)
+    if (!b.F.shown) continue;
     const p = b.group.position, d = camera.position.distanceTo(p), R = 7 * b.group.scale.x / d * r.height / 2 / Math.tan(camera.fov * DEG / 2); _tp.copy(p).project(camera); if (_tp.z > 1) continue;
     const x = r.left + (_tp.x + 1) / 2 * r.width, y = r.top + (1 - _tp.y) / 2 * r.height, o = Math.hypot(x - cx, y - cy); if (o < Math.max(20, R) && o < bd) { bd = o; best = { x, y, b }; }
   }

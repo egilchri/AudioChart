@@ -1,0 +1,12 @@
+{
+  "name": "High over Portsmouth",
+  "buildings": ["portsmouth", "portsmouth-south-end", "kittery"],
+  "tall": [["North Church", -70.757824, 43.076717, 66, 12], ["St John's", -70.755538, 43.078525, 45, 12], ["Memorial Bridge", -70.752718, 43.079126, 60, 12], ["Memorial Bridge", -70.75243, 43.079918, 60, 12]],
+  "legs": [
+    { "name": "The whole city", "what": "round it from high up: the river and its bridges, downtown between the two mill ponds, and the old South End", "round": [-70.7570, 43.0762], "r": 850, "h": 330, "from": 350, "to": 600, "pace": 28, "look": [-70.7568, 43.0764, 0] },
+    { "name": "Market Square", "what": "North Church, with the brick shops of Congress, Daniel and Market Streets meeting round it", "round": [-70.7576, 43.0770], "r": 125, "h": 88, "from": 230, "to": 675, "pace": 13, "look": [-70.7577, 43.0769, 16] },
+    { "name": "The Memorial Bridge", "what": "its lift span between two towers, over the Piscataqua River to Kittery", "round": [-70.75257, 43.07952], "r": 210, "h": 95, "from": 300, "to": 460, "pace": 15, "look": [-70.75257, 43.07952, 25] },
+    { "name": "Prescott Park", "what": "its gardens, fountains and docks along the river, and the Sheafe Warehouse", "round": [-70.7514, 43.0769], "r": 135, "h": 58, "from": 40, "to": 165, "pace": 8, "look": [-70.7515, 43.0769, 3] },
+    { "name": "Strawbery Banke", "what": "the old houses of Puddle Dock, each in its own colors, with their gardens and gravel lanes", "round": [-70.7530, 43.0758], "r": 125, "h": 58, "from": 120, "to": 290, "pace": 8, "look": [-70.7530, 43.0758, 3] }
+  ]
+}
