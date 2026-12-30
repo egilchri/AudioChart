@@ -262,11 +262,12 @@ function updateDetail() {
   if (EMPTY) return;
   // (v1263, at street level too: the ground round you was the coarse overview's smear) standing, the box is round
   // where you are and a little ahead of you, 450 m across: the photo's best, 15 cm where Maine has flown
-  const at = ground && eye ? { x: wx(eye.lon) + Math.sin(eye.az * DEG) * 80, z: wz(eye.lat) - Math.cos(eye.az * DEG) * 80 } : null;
+  const T = touring() ? bird.F : null;   // (v1391: on the drone's high tour, round the place it's looking at, not under the drone: one photo to a place)
+  const at = T ? { x: T.lookX, z: T.lookZ } : ground && eye ? { x: wx(eye.lon) + Math.sin(eye.az * DEG) * 80, z: wz(eye.lat) - Math.cos(eye.az * DEG) * 80 } : null;
   const want = at || view.dist < 1000;
   if (!want) { if (DET.on.value) DET.on.value = 0; DET.key = ''; return; }
   const cx = at ? at.x : view.x, cz = at ? at.z : view.z;
-  const S = at ? 450 : clamp(view.dist * 2.6, 450, 1800), k = `${Math.round(cx / (S * 0.25))},${Math.round(cz / (S * 0.25))},${Math.round(Math.log(S) / Math.log(1.5))}`;
+  const S = T ? (T.y > 200 ? 1800 : 800) : at ? 450 : clamp(view.dist * 2.6, 450, 1800), k = `${Math.round(cx / (S * 0.25))},${Math.round(cz / (S * 0.25))},${Math.round(Math.log(S) / Math.log(1.5))}`;
   if (k !== DET.last) { DET.last = k; DET.still = performance.now(); return; }   // (wait for it to settle)
   if (k === DET.key || DET.busy || performance.now() - DET.still < 700) return;
   DET.busy = true; DET.key = k;
@@ -6708,7 +6709,7 @@ wxPanel = weatherPanel({ host: document.getElementById('scale'), panelParent: do
 applyConditions(startConditions(params)); snowRow();
 statusEl.hidden = true;
 warm(scene).then(() => requestAnimationFrame(frame));
-window.__bay3d = { get snow() { return snow; }, setSnow, get drawn() { return { ...renderer.info.render, programs: renderer.info.programs.length, near: snow?.trees?.near.count, far: snow?.trees?.far.count }; },   // for AudioChart (returning to the chart where you were) and for testing
+window.__bay3d = { get photoBusy() { return DET.busy; }, get photoOn() { return DET.on.value && DET.key; }, get snow() { return snow; }, setSnow, get drawn() { return { ...renderer.info.render, programs: renderer.info.programs.length, near: snow?.trees?.near.count, far: snow?.trees?.far.count }; },   // for AudioChart (returning to the chart where you were) and for testing
   get parkWater() { return parkWater; }, get parkBridges() { return parkBridges; }, drawnGround,
   // Clear Screen on the chart (v953): drop the route's waypoints and line, as the chart drops its routes
   clearRoute: () => { showRoute('', false); clearPins(); },

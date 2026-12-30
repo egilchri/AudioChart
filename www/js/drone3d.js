@@ -54,7 +54,7 @@ export async function makeDrone({ region, which = '', scene, wx, wz, heightAt, t
   let t = 0, inside = false, ahead = 0;
   const put = () => { group.position.set(F.x, F.y, F.z); group.rotation.set(F.pitch, -F.az * DEG, -F.roll, 'YXZ'); };
   const place = () => { [F.x, F.z] = at(F.s); }, height = () => (high ? 0 : base(F.s)) + along(J.h, F.s) + F.lift;
-  const look = () => { if (!high) return; const q = [0, 1, 2].map(c => { const i = clamp(F.s / step, 0, n - 1.001), k = Math.floor(i); return KL[k][c] + (KL[k + 1][c] - KL[k][c]) * (i - k); }), dx = q[0] - F.x, dz = q[1] - F.z; F.lookAz = (Math.atan2(dx, -dz) / DEG + 360) % 360; F.lookPitch = Math.atan2(q[2] - F.y, Math.hypot(dx, dz)) / DEG; };
+  const look = () => { if (!high) return; const q = [0, 1, 2].map(c => { const i = clamp(F.s / step, 0, n - 1.001), k = Math.floor(i); return KL[k][c] + (KL[k + 1][c] - KL[k][c]) * (i - k); }), dx = q[0] - F.x, dz = q[1] - F.z; F.lookAz = (Math.atan2(dx, -dz) / DEG + 360) % 360; F.lookX = q[0]; F.lookZ = q[1]; F.lookPitch = Math.atan2(q[2] - F.y, Math.hypot(dx, dz)) / DEG; };
   place(); F.az = aim(); F.y = height(); look(); put();
   const D = {
     drone: true, tour: high, big: 26, far: 7, group, F, C, body: model, label: `🛸 ${name}`, name, get seated() { return inside; }, get base() { return base(F.s); },

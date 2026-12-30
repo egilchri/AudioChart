@@ -1,5 +1,11 @@
 # Changelog
 
+## v1391 — True colors on Portsmouth's waterfront (Ted's Birdseye only)
+
+- Close up, the ground between the buildings by the river could turn bright blue-green: Maine's 2021 aerial photo, which takes in the edge of downtown, has that cast in its shadows. The national photo is used there now.
+- "High over Portsmouth": the sharp ground photo is of the place the drone's camera is on, not of what's under the drone, so each place has one and keeps it.
+- Not in the app: `design/pending/portsmouth-tour`, the narrated video of that tour (plan.mjs, record.mjs, build.py); two respellings in the free voice's lexicon (Piscataqua, Prescott).
+
 ## v1390 — High over Portsmouth, by drone (Ted's Birdseye only)
 
 - Asked: "a tour with the drone much higher up, to get more overall perspective of the city ... then dip down into specific areas of interest". Tours, "High over Portsmouth": round the whole city from about 1,100 feet, then down for a slow look at Market Square, the Memorial Bridge, Prescott Park and Strawbery Banke, and back up; about 9 minutes. Its camera keeps itself on each place; drag to look elsewhere, and it eases back after a few seconds. ⏭ skips to the next place.
