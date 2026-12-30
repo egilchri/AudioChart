@@ -116,3 +116,30 @@ export function chestnutarch(H, X) {
   // the scroll at its crown, on both faces
   for (const z of [-0.42, 0.42]) { let p = null; for (let i = 0; i <= 26; i++) { const t = i / 26 * 4.6 * Math.PI / 2, r = 0.7 - i * 0.022, q = at([m + Math.cos(t) * r, 9.5 + Math.sin(t) * r, z]); if (p) K.rod(p, q, 0.075, 0.075, DK, 6); p = q; } K.ball?.(at([m, 9.5, z]), 0.16, AU); for (const s of [-1, 1]) K.rod(at([m + s * 0.55, 9.25, z]), at([m + s * 1.5, 9.05, z]), 0.09, 0.03, V2, 6); }
 }
+
+// South Church, State Street (1826): grey granite, a porch of four columns under a wide pediment, a square belfry behind it.
+// Its roof's and tower's heights are the lidar's; the porch's parts are by eye. Its porch's front: x = 0 to X.span, z = 0.
+export function southchurch(H, X) {
+  const { K, at } = X, L = X.span, m = L / 2, G = '#b7b3a8', G2 = '#a39f94', PALE = '#c4c0b5', RED = '#6d2a2c', SL = '#6f7377', hw = 10.6, zb = -3.9, ze = -37.6, eave = 10.5, ridge = 15.9, gr = 0.65, fl = 1.7;
+  const face = (a, b, y0, y1, c = G) => { const F = H.wall(a, b); F.pane('plain', F.L / 2, F.L, y0, y1, 0, c); for (let y = y0 + 0.65; y < y1 - 0.2; y += 0.65) F.pane('plain', F.L / 2, F.L, y, y + 0.04, 0.015, G2); return F; };
+  const round = (F, u, y, w, h, frame = PALE) => { F.pane('plain', u, w + 0.36, y - 0.18, y + h, 0.04, frame); X.arch(F, u, w, y + h, frame, 'glass', { wc: '#4d565c' }, 0.18); F.pane('glass', u, w, y, y + h, 0.06, '#4d565c'); for (const s of [-1, 0, 1]) F.pane('plain', u + s * w / 4, 0.05, y, y + h, 0.075, '#d8d5cc'); for (let k = y + 0.7; k < y + h; k += 0.7) F.pane('plain', u, w, k, k + 0.04, 0.075, '#d8d5cc'); };
+  // the body: its long sides with tall arched windows, its front wall with three doors, its back
+  const x0 = m - hw, x1 = m + hw, front = face([x1, zb], [x0, zb], -1.5, eave), left = face([x0, zb], [x0, ze], -1.5, eave), right = face([x1, ze], [x1, zb], -1.5, eave); face([x0, ze], [x1, ze], -1.5, eave);
+  for (const F of [left, right]) for (let i = 0; i < 5; i++) round(F, F.L * (i + 0.7) / 5.4, 3, 1.9, 4.6);
+  for (const [k, w, h] of [[-4.4, 1.7, 3.1], [0, 1.9, 3.4], [4.4, 1.7, 3.1]]) { const u = hw - k; front.pane('plain', u, w + 0.5, fl, fl + h + 0.3, 0.05, PALE); front.pane('plain', u, w, fl, fl + h, 0.08, RED); front.pane('plain', u, 0.05, fl, fl + h, 0.09, '#4a1c1e'); X.ledge(front, u, w + 0.8, fl + h + 0.3, fl + h + 0.5, 0.25, PALE); }
+  // the porch: its floor and steps, four columns, a square pier at each end
+  H.box('plain', 0, L, -1.5, fl, zb, 0, G2); for (let i = 0; i < 5; i++) H.box('plain', 0.8, L - 0.8, -1.5, fl - (i + 1) * (fl - gr) / 6, 0, 0.34 * (i + 1), i % 2 ? PALE : G2);
+  const top = eave - 1.3, turn = (x, z, prof, c, n = 14) => { const q = at([x, 0, z]); K.turn('plain', q[0], q[2], prof.map(([r, y]) => [r, q[1] + y]), n, c); };
+  for (let i = 0; i < 4; i++) { const x = 0.85 + (L - 1.7) * i / 3; H.box('plain', x - 0.72, x + 0.72, fl, fl + 0.22, -1.52, -0.08, PALE); turn(x, -0.8, [[0.62, fl + 0.22], [0.6, fl + 2.5], [0.49, top - 0.35], [0.66, top - 0.2]], G); H.box('plain', x - 0.7, x + 0.7, top - 0.2, top, -1.5, -0.1, PALE, true); }
+  for (const x of [0.6, L - 0.6]) H.box('plain', x - 0.5, x + 0.5, fl, top, zb, zb + 0.35, PALE);
+  H.box('plain', 0, L, top, eave, zb, -0.1, G, true); H.box('plain', -0.35, L + 0.35, eave - 0.12, eave + 0.2, zb, 0.35, PALE, true);
+  // the roofs: the porch's a little lower than the body's; a pediment on each
+  const gable = (a0, a1, z0, z1, e, r, oh, wall) => { const c = (a0 + a1) / 2, sl = (r - e) / ((a1 - a0) / 2), E = e - oh * sl; for (const [x, s] of [[a0 - oh, -1], [a1 + oh, 1]]) { H.q('roof', [x, E + 0.2, z0], [x, E + 0.2, z1], [c, r + 0.2, z1], [c, r + 0.2, z0], SL, [s * sl, 1, 0]); for (const [z, n] of [[z1, 1], [z0, -1]]) H.q('plain', [x, E - 0.25, z], [c, r - 0.3, z], [c, r + 0.22, z], [x, E + 0.24, z], PALE, [0, 0, n]); H.q('plain', [x, E - 0.25, z0], [x, E - 0.25, z1], [x, E + 0.24, z1], [x, E + 0.24, z0], PALE, [s, 0, 0]); } for (const [z, n] of wall) H.t('plain', [a0, e, z], [a1, e, z], [c, r, z], G, [0, 0, n]); };
+  gable(x0, x1, ze, zb + 0.25, eave, ridge, 0.4, [[zb, 1], [ze, -1]]); gable(0, L, zb - 0.5, 0.35, eave + 0.15, 14.6, 0.35, [[-0.12, 1]]);
+  // the belfry: plain below, two arched openings a side above, a cornice and a low roof
+  const t = 3.75, tz0 = zb - 0.3, tz1 = tz0 - 2 * t, T = [[[m + t, tz0], [m - t, tz0]], [[m - t, tz0], [m - t, tz1]], [[m - t, tz1], [m + t, tz1]], [[m + t, tz1], [m + t, tz0]]];
+  for (const [a, b] of T) { const F = face(a, b, 11, 20.4); round(F, t, 15.7, 1.7, 2.3); F.pane('plain', t, t * 2, 14.9, 15.1, 0.06, PALE); for (const u of [0.35, t * 2 - 0.35]) F.pane('plain', u, 0.7, 15.1, 20.2, 0.05, PALE); }
+  H.box('plain', m - t - 0.2, m + t + 0.2, 20.1, 20.4, tz1 - 0.2, tz0 + 0.2, PALE, true); H.box('plain', m - t - 0.5, m + t + 0.5, 20.4, 20.8, tz1 - 0.5, tz0 + 0.5, PALE, true); X.hipped(H, m - t, m + t, tz1, tz0, 20.85, 21.5, { t: PALE, rc: SL }, 0.35);
+  // its iron fence between granite posts, open at the steps
+  const zf = 3.6; for (const [a, b] of [[x0, m - 3.2], [m + 3.2, x1]]) { const n = 2; for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n; H.box('plain', x - 0.24, x + 0.24, -1, gr + 1.35, zf - 0.24, zf + 0.24, PALE); } for (const y of [gr + 0.25, gr + 1.0]) H.box('plain', a, b, y, y + 0.05, zf - 0.02, zf + 0.02, '#222426'); for (let x = a + 0.3; x < b - 0.2; x += 0.17) H.box('plain', x - 0.012, x + 0.012, gr + 0.1, gr + 1.15, zf - 0.012, zf + 0.012, '#222426'); }
+}

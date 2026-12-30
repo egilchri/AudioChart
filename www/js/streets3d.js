@@ -316,7 +316,7 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null, 
     const hwL = mall ? Math.max(Math.min(hw, mall - 3), r.l * 1.6 + 0.5, 3) : hw;
     // where the crosswalks across her land (as drawn below: past each crossing street's kerb)
     const crossAt = big || svc || bare || UK || L < 12 ? [] : Q.filter(q => q.j && crosses(r, Q, N, q)).flatMap(q => [q.s - q.j / 2 - 2, q.s + q.j / 2 + 2]).filter(c => c >= 2 && c <= L - 2);
-    const walk = data.brick?.includes(r.n) ? B.brick : B.walk, lan = !!data.lantern?.includes(r.n);   // (v1387: brick sidewalks, lantern posts: build_streets.py LOOK)
+    const its = L => !!L?.some(n => n === r.n || n === r.n + '/' + r.c), walk = its(data.brick) ? B.brick : B.walk, lan = its(data.lantern);   // (v1387: brick sidewalks, lantern posts: build_streets.py LOOK)
     // the sidewalks (v1199, asked: "add real curbs to the sidewalks"): 15 cm up on their kerbs, a granite face down to the
     // roadway and its granite top along the edge; each side stopping at the kerb line of a street crossing from that side
     // (the far side of a T runs on), the crossing street's own sidewalks taking the corner

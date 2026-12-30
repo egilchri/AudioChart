@@ -147,11 +147,12 @@ def rounded(p, R, spec):   # an outline's corner made round: 'c' walls round it 
 def muralled(p, spec):   # which wall of its own a painting is on, and where along it
     if 'mural' not in spec: return {}
     k = min(range(len(p)), key=lambda k: np.hypot(*(xy(p[k]) - xy(spec['mural'][:2])))); return {'mural': [k, *spec['mural'][2:]]}
+for a in SPEC.get('gone', []): gone.update(j for j, b in enumerate(T['buildings']) if near(b, a) < 2)   # (pulled down since the map was made)
 for s in SPEC['blocks']:
     if 'arch' in s: blocks.append({'own': s['arch'], 'ax': s['ax'], 'p': [s['ax'][0]], 'g': round(ground(np.mean([xy(p) for p in s['ax']], 0)) + s['lift'], 2), 'w': [], 'rc': [110, 110, 110]}); continue
     i = min(range(len(T['buildings'])), key=lambda i: near(T['buildings'][i], s['at'])); b = T['buildings'][i]
     if near(b, s['at']) > 2: print('NO BLOCK at', s['at']); continue
-    gone.update([i, *(j for a in s.get('over', []) for j, o in enumerate(T['buildings']) if near(o, a) < 1)]); g = ground(rings[i].mean(0), 30) or b['g']; g = min(g, b['g']); k = {a: v for a, v in s.items() if a not in ('at', 'hi', 'hc', 'over', 'parts', 'tall', 'lift')};
+    gone.update([i, *(j for a in s.get('over', []) for j, o in enumerate(T['buildings']) if near(o, a) < 1)]); g = ground(rings[i].mean(0), 30) or b['g']; g = round(min(g, b['g']) + s.get('sit', 0), 2); k = {a: v for a, v in s.items() if a not in ('at', 'hi', 'hc', 'over', 'parts', 'tall', 'lift', 'sit')};   # (sit: the walk before its front stands that much over the lowest ground round it)
     if 'tall' in s: b['e'], b['r'] = s['tall']   # (built since the lidar was flown, or its roof read wrong)
     if 'own' in s: blocks.append({**k, 'p': b['p'], 'g': round(b['g'] + s.get('lift', 0), 2), 'rc': b['rc']}); print('own', s['own']); continue
     if 'parts' in s:   # one outline, two heights: each part raised by itself
@@ -167,12 +168,25 @@ for s in SPEC['blocks']:
 for i, b in enumerate(T['buildings']):
     if i in gone: b['lm'] = 'by'
 json.dump(T, open(f, 'w'), separators=(',', ':'), ensure_ascii=False)
+# no lidar tree stands inside a building
+ft = os.path.join(WWW, 'trees', 'portsmouth.json'); TR = json.load(open(ft)); q = np.array(TR['trees']).reshape(-1, 4); w0, s0 = TR['boxes'][0][:2]; at_ = np.array([xy([w0 + a / 1e6, s0 + b / 1e6]) for a, b in q[:, :2]]); keep = np.ones(len(q), bool)
+for r in rings:
+    for j in np.nonzero(np.all((at_ > r.min(0)) & (at_ < r.max(0)), 1))[0]: keep[j] &= not inside(r, at_[j])
+if not keep.all(): TR['trees'] = q[keep].ravel().tolist(); json.dump(TR, open(ft, 'w'), separators=(',', ':')); print((~keep).sum(), 'trees inside buildings dropped')
 # its utility poles, along the north side, clear of the crossings (by eye: every 38 m or so)
 poles, run, nxt = [], 0.0, 12.0
 for a, b in zip(WAY, WAY[1:]):
     d = b - a; L = float(np.hypot(*d))
     while L > .01 and run + L >= nxt: u = d / L; q = a + u * (nxt - run) + np.array([-u[1], u[0]]) * -SPEC['poles']; nxt += 38; poles += [ll(q)] if len(poles) < 28 else []   # (Lincoln Avenue's alone, the first 28: the drone's round goes on downtown)
     run += L
-dst = os.path.join(WWW, 'landmarks', 'portsmouth-houses.json'); json.dump({'credit': SPEC['credit'], 'houses': out, 'blocks': blocks, 'poles': poles}, open(dst, 'w'), separators=(',', ':'))
+lines = []   # other streets' poles and wires: [street, metres to its right going east, from, to (metres along it from its west end), every so many]
+for name, off, a0, a1, step in SPEC.get('lines', []):
+    pts = sorted((p for w in LINES[name] for p in w), key=lambda p: p[0]); pts = [p for p, n in zip(pts, pts[1:] + [pts[-1] + 9]) if np.hypot(*(n - p)) > .3]; pts = [p for p in pts if p[0] > a0]; run, nxt, L_ = 0.0, 0.0, []
+    for a, b in zip(pts, pts[1:]):
+        d = b - a; L = float(np.hypot(*d))
+        while run + L >= nxt and nxt <= a1: u = d / L; q = a + u * (nxt - run) + np.array([u[1], -u[0]]) * off; L_.append([*ll(q), ground(q, 4)]); nxt += step
+        run += L
+    lines.append(L_)
+dst = os.path.join(WWW, 'landmarks', 'portsmouth-houses.json'); json.dump({'credit': SPEC['credit'], 'houses': out, 'blocks': blocks, 'poles': poles, 'lines': lines}, open(dst, 'w'), separators=(',', ':'))
 print(len(out), 'houses,', nh - len(out), 'porches folded in,', len(blocks), 'blocks,', len(poles), 'poles ->', os.path.getsize(dst) // 1024, 'KB')
 for h in out: print(h['at'], h['faces'], 'to', h['to'], [(m_['f'], m_['e'], m_['r'], [round(m_['b'][1] - m_['b'][0], 1), round(m_['b'][3] - m_['b'][2], 1)]) for m_ in h['m']])

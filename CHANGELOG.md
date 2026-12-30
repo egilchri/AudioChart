@@ -1,5 +1,13 @@
 # Changelog
 
+## v1388 — State Street as it is now (Ted's Birdseye only)
+
+- State Street from Middle Street to the Memorial Bridge: 39 buildings in their own colors, roofs, doors and shopfronts, in place of plain stand-ins. South Church has its granite columns, red doors, belfry and iron fence; the old Custom House its stone courses and arched windows; also the Rockingham, the brick double houses with paired arched doors, Temple Israel, the navy-blue corner at Chapel Street.
+- Signs for Kane Insurance, Redhead, Small Talk, Red Rover Creamery, Fezziwig's, the antique shop, The Rosa, Sushi & Bar and the two banks. Where a sign couldn't be read, the shop has no name.
+- Brick sidewalks and black lantern posts; wooden poles and wires down the south side. The old Daily Times building is gone, as it is there.
+- 84 trees standing inside buildings, all over Portsmouth, taken out: their branches came through the walls (`street_houses.py`).
+- `street_houses.json`: `pit` (pitched roofs on blocks), `ch`, `crs`, `crest`, `dmr`, `sit`, `gone`, `lines`. Colors and small parts are by eye from pictures, none kept; roof heights are the lidar's.
+
 ## v1387 — Congress Street as it is now (Ted's Birdseye only)
 
 - Congress Street has its brick sidewalks and black lantern posts, always lit (Daniel Street has the posts too; `build_streets.py`: `LOOK`), in place of city street lamps and concrete. Its last stretch, to Middle Street, is two lanes, not three.
