@@ -1,5 +1,12 @@
 # Changelog
 
+## v1393 — Kittery's Foreside, house by house (Ted's Birdseye only)
+
+- The Maine end of "Over the Memorial Bridge" was plain blocks and few trees. Now 73 of its houses and nine of its shop blocks (Wallingford Square's among them) are drawn one by one from photographs of them, along Walker, Newmarch and Government Streets, Hunter Avenue and Badger's Island: their colours, porches, bays, doors, dormers and shop signs (`www/data/landmarks/kittery-houses.json`). The other houses there have their real roofs, porches and ells. The two churches' steeples aren't drawn yet.
+- Some 3,600 trees where the USGS's height survey has them, and the utility poles and wires on Walker and Government Streets.
+- The national aerial photo's shadows are blue, and made navy ground round the houses close up: a plain dark now, in Portsmouth and Kittery.
+- `design/buildings/`: `street_houses.py` draws other towns' houses (`TOWN=kittery`, `kittery_houses.json`), `lidar_trees.py` can add one place's trees and keep the rest (`ADD=1`), `kittery_split.py`.
+
 ## v1392 — Over the Memorial Bridge in the Quality Patrol's truck (Ted's Birdseye only)
 
 - Asked: an approach to Portsmouth from the Kittery side of the Memorial Bridge, and "a road-based Quality Patrol vehicle ... something rugged and outdoorsy looking. Maybe jeep-like." Tours, "Over the Memorial Bridge": a boxy green four-by-four with a cream top and a kayak on its rack, from Kittery's Foreside over Badger's Island and the bridge to Market Square, out Middle Street to Lincoln Avenue, and back round; about 12 minutes. At the wheel or from behind it; stop, skip to the next place, or get out and walk. It keeps to the right, goes only the way the one-way streets do, and has other cars for company.

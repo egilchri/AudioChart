@@ -1,6 +1,7 @@
 # Some streets' houses and shops, each as it looks: www/data/landmarks/portsmouth-houses.json, for www/js/portsmouthhouses3d.js.
 #
 #   python street_houses.py <pts.npy>       (run last, after downtown_brick.py; safe to run again)
+#   TOWN=kittery python street_houses.py <pts.npy>      (Kittery's Foreside: kittery_houses.json, before fit_houses.py there)
 #
 # Where each house stands, its size and its roof's heights are the outline's (OpenStreetMap) and the lidar's (USGS, 2019). What it looks
 # like is in street_houses.json, written by eye from the City of Portsmouth assessor's photographs (no photograph is kept or published):
@@ -14,12 +15,12 @@
 import json, math, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); WWW = os.path.join(HERE, '..', '..', 'www', 'data'); R = 6378137.0
-f = os.path.join(WWW, 'buildings', 'portsmouth.json'); T = json.load(open(f)); SPEC = json.load(open(os.path.join(HERE, 'street_houses.json')))
-LAT = 43.068; STREETS = json.load(open(os.path.join(WWW, 'streets', 'portsmouth.json')))['ways']; my = 111132.0; mx = 111320 * math.cos(math.radians(LAT)); O = (-70.7605, LAT)
+TOWN = os.environ.get('TOWN', 'portsmouth'); PM = TOWN == 'portsmouth'; f = os.path.join(WWW, 'buildings', TOWN + '.json'); T = json.load(open(f)); SPEC = json.load(open(os.path.join(HERE, 'street_houses.json' if PM else TOWN + '_houses.json')))
+LAT = SPEC.get('origin', [0, 43.068])[1]; STREETS = json.load(open(os.path.join(WWW, 'streets', TOWN + '.json')))['ways']; my = 111132.0; mx = 111320 * math.cos(math.radians(LAT)); O = (SPEC.get('origin', [-70.7605])[0], LAT)
 xy = lambda p: np.array([(p[0] - O[0]) * mx, (p[1] - O[1]) * my]); ll = lambda q: [round(O[0] + float(q[0]) / mx, 7), round(O[1] + float(q[1]) / my, 7)]
 P = np.load(sys.argv[1], mmap_mode='r'); m = np.isin(np.asarray(P[:, 3]), (1, 2)); cl = np.asarray(P[:, 3])[m]; lon = np.degrees(np.asarray(P[:, 0])[m] / R); lat = np.degrees(2 * np.arctan(np.exp(np.asarray(P[:, 1])[m] / R)) - math.pi / 2)
 X = np.stack([(lon - O[0]) * mx, (lat - O[1]) * my, np.asarray(P[:, 2])[m]], 1); GR = X[cl == 2]; X = X[cl == 1]; X = X[(np.abs(X[:, 0]) < 800) & (X[:, 1] > -450) & (X[:, 1] < 1250)]
-WAY = [xy(p) for p in json.load(open(os.path.join(WWW, 'drone', 'piscataqua.json')))['pts']]
+WAY = [xy(p) for p in json.load(open(os.path.join(WWW, 'drone', 'piscataqua.json')))['pts']] if PM else []
 LINES = {}
 for w in STREETS: LINES.setdefault(w.get('n'), []).append([xy(p) for p in w['p']])
 def toway(p, street=None):   # how far to its street, and which way
@@ -177,7 +178,7 @@ if not keep.all(): TR['trees'] = q[keep].ravel().tolist(); json.dump(TR, open(ft
 poles, run, nxt = [], 0.0, 12.0
 for a, b in zip(WAY, WAY[1:]):
     d = b - a; L = float(np.hypot(*d))
-    while L > .01 and run + L >= nxt: u = d / L; q = a + u * (nxt - run) + np.array([-u[1], u[0]]) * -SPEC['poles']; nxt += 38; poles += [ll(q)] if len(poles) < 28 else []   # (Lincoln Avenue's alone, the first 28: the drone's round goes on downtown)
+    while L > .01 and run + L >= nxt: u = d / L; q = a + u * (nxt - run) + np.array([-u[1], u[0]]) * -SPEC.get('poles', 0); nxt += 38; poles += [ll(q)] if len(poles) < 28 else []   # (Lincoln Avenue's alone, the first 28: the drone's round goes on downtown)
     run += L
 lines = []   # other streets' poles and wires: [street, metres to its right going east, from, to (metres along it from its west end), every so many]
 for name, off, a0, a1, step in SPEC.get('lines', []):
@@ -187,6 +188,6 @@ for name, off, a0, a1, step in SPEC.get('lines', []):
         while run + L >= nxt and nxt <= a1: u = d / L; q = a + u * (nxt - run) + np.array([u[1], -u[0]]) * off; L_.append([*ll(q), ground(q, 4)]); nxt += step
         run += L
     lines.append(L_)
-dst = os.path.join(WWW, 'landmarks', 'portsmouth-houses.json'); json.dump({'credit': SPEC['credit'], 'houses': out, 'blocks': blocks, 'poles': poles, 'lines': lines}, open(dst, 'w'), separators=(',', ':'))
+dst = os.path.join(WWW, 'landmarks', TOWN + '-houses.json'); json.dump({'credit': SPEC['credit'], 'houses': out, 'blocks': blocks, 'poles': poles, 'lines': lines}, open(dst, 'w'), separators=(',', ':'))
 print(len(out), 'houses,', nh - len(out), 'porches folded in,', len(blocks), 'blocks,', len(poles), 'poles ->', os.path.getsize(dst) // 1024, 'KB')
 for h in out: print(h['at'], h['faces'], 'to', h['to'], [(m_['f'], m_['e'], m_['r'], [round(m_['b'][1] - m_['b'][0], 1), round(m_['b'][3] - m_['b'][2], 1)]) for m_ in h['m']])

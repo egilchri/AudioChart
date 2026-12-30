@@ -47,7 +47,7 @@ def roof(a, c, z, B):   # the best of a gable along a, one along c, and a hip: (
 new, fit, porch, ell, bad = [], 0, 0, 0, 0
 for b in J['buildings']:
     new.append(b)
-    if 'n' in b or 'g' not in b: continue
+    if 'n' in b or 'g' not in b or b.get('lm') == 'by': continue   # (by: drawn by itself, street_houses.py)
     cx, cy = (sum(p[i] for p in b['p']) / len(b['p']) for i in (0, 1))
     if any(w <= cx <= e and s <= cy <= n for w, s, e, n in KEEP): continue
     q = np.array([xy(*p) for p in b['p']]); area = abs(sum(q[i - 1][0] * q[i][1] - q[i][0] * q[i - 1][1] for i in range(len(q)))) / 2

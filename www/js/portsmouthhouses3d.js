@@ -3,6 +3,7 @@
 // stands, its size and its roof's heights are the outline's and the lidar's; its colours, doors, windows, bays, porches and
 // dormers were read by eye off the City of Portsmouth assessor's photographs (www/data/landmarks/portsmouth-houses.json;
 // design/buildings/street_houses.py). Small parts' sizes, the planting and the poles are by eye too, not measured.
+// Across the river, Kittery's Foreside the same way, off its own town's (kittery-houses.json; design/buildings/kittery_houses.json).
 // A house's own frame, metres: x to the right as you face it, y up from its ground, z out toward the street, 0 at its front wall.
 import * as THREE from 'three';
 import { kit } from './landmarkkit3d.js';
@@ -368,7 +369,7 @@ export function makeHouses({ wx, wz, data }) {
   P.bloom = M(0.1, 0xffe8c8, '', 0.16); P.bloom.userData.summer = true;   // (flowers, garden rows, a fountain's jets: put away for the snow, snow3d.js)
   P.sheen = M(0, 0xffffff, '', 0.1); Object.assign(P.sheen, { transparent: true, opacity: 0.13, depthWrite: false });   // (the glass over a shop window)
   const white = new THREE.Color(1, 1, 1), light = () => { for (const m of mats) { const { day, night, glow } = m.userData; m.emissive.copy(white).lerp(glow, dark); m.emissiveIntensity = day + (night - day) * dark; } }; light();
-  const mid = data.houses[Math.floor(data.houses.length / 2)].at, C = [wx(mid[0]), wz(mid[1])]; group.position.set(C[0], 0, C[1]);
+  const mid = data.mid || data.houses[Math.floor(data.houses.length / 2)].at, C = [wx(mid[0]), wz(mid[1])]; group.position.set(C[0], 0, C[1]);
   const L = data.houses.map(o => ({ o, x: wx(o.at[0]) - C[0], z: wz(o.at[1]) - C[1] })).sort((a, b) => a.x - b.x), near = (x, z) => L.reduce((m, h) => { const d = Math.hypot(h.x - x, h.z - z); return d < m[0] ? [d, h.o.g] : m; }, [1e9, 0])[1], todo = [];
   let acc = null, held = 0; const signs = [], marks = {}, B = (data.blocks || []).map(o => ({ o, P: o.p.map(p => [wx(p[0]) - C[0], wz(p[1]) - C[1]]) })); for (let i = 0; i < B.length; i += 3) todo.push(K => { for (const { o, P: Q } of B.slice(i, i + 3)) { const [x, z] = Q[0]; block(K, o, Object.assign(Q.map(p => [p[0] - x, p[1] - z]), { ax: o.ax?.map(p => [wx(p[0]) - C[0] - x, wz(p[1]) - C[1] - z]) }), [x, o.g, z], signs, (n, m) => { const at = ([x, y, z]) => [x + C[0], y, z + C[1]]; marks[n] = { out: m.out, seat: at(m.seat), see: m.see.map(s => s.map(at)) }; }); } });
   for (let i = 0; i < L.length; i += 6) todo.push(K => { for (const { o, x, z } of L.slice(i, i + 6)) house(K, o, [x, o.g, z], signs); }); for (const l of data.lines || []) todo.push(K => poles(K, l.map(([x, z, y]) => [wx(x) - C[0], y, wz(z) - C[1]]))); todo.push(K => poles(K, data.poles.map(p => { const x = wx(p[0]) - C[0], z = wz(p[1]) - C[1]; return [x, near(x, z), z]; })));

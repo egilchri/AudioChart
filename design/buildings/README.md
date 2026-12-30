@@ -78,3 +78,7 @@ South End's tile, -70.7520,43.0640,-70.7480,43.0745. Then the trees, and the pig
 
 Lincoln Avenue, last of all (after `downtown_brick.py`, `lidar_trees.py` and the drone's round): `python street_houses.py <pts.npy>` (its houses and those of Union, Middle, Miller, Merrimack and Broad Streets, and downtown's blocks and shopfronts, from
 `street_houses.json`) and `python street_trees.py <naip.jpg>` (its trees). Run both again if the tile is rebuilt.
+
+Kittery's Foreside (v1393; lidar NH_Coastal_1_2019, box -70.7535,43.0800,-70.7415,43.0890), in this order on a fresh `kittery.json`: `TOWN=kittery python street_houses.py <pts.npy>` (from `kittery_houses.json`), `python3 design/buildings/kittery_split.py`,
+`python fit_houses.py kittery <pts.npy>` (after them: it splits porches off the houses it fits, and skips the ones drawn one by one), `ADD=1 python lidar_trees.py portsmouth "kittery=<pts.npy>@-70.752,43.0800,-70.7416,43.0890"`, then `street_houses.py` once more
+if a tree stands in a building (it drops them).

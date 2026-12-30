@@ -310,6 +310,11 @@ export const SUMMER = `vec3 summer(vec3 c) { float l = dot(c, vec3(0.2126, 0.715
   float brown = smoothstep(1.15, 1.7, c.r / max(c.b, 0.004)) * (1.0 - smoothstep(0.16, 0.34, l)); return mix(c, l * vec3(0.88, 1.10, 0.42), 0.5 * brown); }`;
 export const DETAIL = { spring: { value: 0 }, tex: { value: null }, rect: { value: new THREE.Vector4(0, 0, -1, -1) }, on: { value: 0 }, busy: false, key: '', still: 0, last: '' };
 DETAIL.tex.value = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); DETAIL.tex.value.needsUpdate = true;
+// (v1393) The national photo's shadows are blue, and Kittery's Foreside, half shade in it, was navy ground round every house:
+// what's dark and bluer than it is red or green goes a plain dark, a little lighter. (linear colours)
+const PLAIN_SHADE = `
+  { vec3 c = diffuseColor.rgb; float l = dot(c, vec3(0.2126, 0.7152, 0.0722)), k = (1.0 - smoothstep(0.05, 0.16, l)) * smoothstep(1.0, 1.25, c.b / max(0.002, max(c.r, c.g)));
+    diffuseColor.rgb = mix(c, vec3(1.04, 1.0, 0.90) * (l * 0.8 + 0.028), k); }`;
 export function detailPhoto(mat) {
   const was = mat.onBeforeCompile, key = mat.customProgramCacheKey, DET = DETAIL;
   mat.onBeforeCompile = (sh, r) => {
@@ -319,7 +324,7 @@ export function detailPhoto(mat) {
     sh.fragmentShader = 'uniform sampler2D uDet;\nuniform vec4 uDetRect;\nuniform float uDetOn;\nuniform float uDetSpring;\nvarying vec2 vDetW;\n' + SUMMER + '\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
   if (uDetOn > 0.0) { vec2 du = (vDetW - uDetRect.xy) / (uDetRect.zw - uDetRect.xy);
     vec2 eg = min(du, 1.0 - du); float k = smoothstep(0.0, 0.12, min(eg.x, eg.y)) * uDetOn;
-    if (k > 0.0) { vec3 dc = texture2D(uDet, du).rgb; if (uDetSpring > 0.5) dc = summer(dc); diffuseColor.rgb = mix(diffuseColor.rgb, dc, k); } }`);
+    if (k > 0.0) { vec3 dc = texture2D(uDet, du).rgb; if (uDetSpring > 0.5) dc = summer(dc); diffuseColor.rgb = mix(diffuseColor.rgb, dc, k); } }${REGION3D === 'piscataqua' ? PLAIN_SHADE : ''}`);
   };
   mat.customProgramCacheKey = () => (key ? key.call(mat) : '') + '+det';
   return mat;

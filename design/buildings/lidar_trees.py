@@ -1,6 +1,7 @@
 # A town's trees, each where the lidar has it and as tall (Portsmouth): www/data/trees/<out>.json, for bay3d.js (regions3d.js treesAt).
 #
-#   python lidar_trees.py <out> <building tile id>=<pts.npy> ...
+#   python lidar_trees.py <out> <building tile id>=<pts.npy>[@w,s,e,n] ...      (@: only that part of the tile)
+#   ADD=1: put in with the trees already in the file, its other boxes left as they are (Kittery's Foreside, after Portsmouth's)
 #
 # The tops of the canopy, off the buildings; one over a roadway or its sidewalk is moved to the back of them. Wires and poles have too little round them to count.
 #   { credit, boxes: [[w, s, e, n], ...], trees: [dlon 1e-6, dlat 1e-6, height dm, crown radius dm, ... from boxes[0]'s corner] }
@@ -13,14 +14,15 @@ def blur(g, s):
     n = int(s * 3); w = np.exp(-np.arange(-n, n + 1) ** 2 / (2 * s * s)); w /= w.sum()
     for ax in (0, 1): g = np.apply_along_axis(lambda v: np.convolve(v, w, 'same'), ax, g)
     return g
+OLD = json.load(open(os.path.join(WWW, 'trees', sys.argv[1] + '.json'))) if os.environ.get('ADD') else None
 for arg in sys.argv[2:]:
-    tid, npy = arg.split('='); T = json.load(open(os.path.join(WWW, 'buildings', tid + '.json'))); W, S, E, N = T['bbox']; boxes.append(T['bbox'])
+    tid, npy = arg.split('='); npy, _, part = npy.partition('@'); T = json.load(open(os.path.join(WWW, 'buildings', tid + '.json'))); BB = [*map(float, part.split(','))] if part else T['bbox']; W, S, E, N = BB; boxes.append(BB)
     my = 110574.0; mx = 111320 * math.cos(math.radians((S + N) / 2)); w, h = int((E - W) * mx) + 1, int((N - S) * my) + 1
     P = np.load(npy, mmap_mode='r'); cl = np.asarray(P[:, 3]); lon = np.degrees(np.asarray(P[:, 0]) / R); lat = np.degrees(2 * np.arctan(np.exp(np.asarray(P[:, 1]) / R)) - math.pi / 2)
     x, y, z = ((lon - W) * mx).astype(int).clip(0, w - 1), ((lat - S) * my).astype(int).clip(0, h - 1), np.asarray(P[:, 2])
-    G = 6; gw, gh = w // G + 1, h // G + 1; m = (cl == 2) | (cl == 9); s, n = np.zeros((gh, gw)), np.zeros((gh, gw)); np.add.at(s, (y[m] // G, x[m] // G), z[m]); np.add.at(n, (y[m] // G, x[m] // G), 1)
+    G = 6; gw, gh = w // G + 1, h // G + 1; m = ((cl == 2) | (cl == 9)) & (lon >= W) & (lon < E) & (lat >= S) & (lat < N); s, n = np.zeros((gh, gw)), np.zeros((gh, gw)); np.add.at(s, (y[m] // G, x[m] // G), z[m]); np.add.at(n, (y[m] // G, x[m] // G), 1)
     ground = blur(s, 1.2) / np.maximum(blur(n, 1.2), 1e-6)
-    m = cl == 1; c = np.zeros((h, w)); np.maximum.at(c, (y[m], x[m]), (z[m] - ground[y[m] // G, x[m] // G]).clip(0, 32))
+    IN = (lon >= W) & (lon < E) & (lat >= S) & (lat < N); m = (cl == 1) & IN; c = np.zeros((h, w)); np.maximum.at(c, (y[m], x[m]), (z[m] - ground[y[m] // G, x[m] // G]).clip(0, 32))
     im = Image.new('1', (w, h)); d = ImageDraw.Draw(im)
     for t in ALL or [T]:
         for b in t['buildings']:
@@ -48,6 +50,9 @@ for arg in sys.argv[2:]:
     print(tid, len(got), 'trees,', moved, 'moved to the kerb; median height', round(float(np.median([t[2] for t in got])), 1))
 GONE = [(-70.756407, 43.077266), (-70.756385, 43.077217)] if sys.argv[1] == 'portsmouth' else []   # (where Brick Market was built, after the 2019 lidar)
 trees = [t for t in trees if all(math.hypot((t[0] - x) * 81300, (t[1] - y) * 111132) > 0.8 for x, y in GONE)]
+if OLD:   # (this part done before: its old trees out first)
+    new = [tuple(b) for b in boxes]; w0, s0 = OLD['boxes'][0][:2]; q = OLD['trees']; old = [(w0 + q[i] / 1e6, s0 + q[i + 1] / 1e6, q[i + 2] / 10, q[i + 3] / 10) for i in range(0, len(q), 4)]
+    trees = [t for t in old if not any(w <= t[0] < e and s <= t[1] < n for w, s, e, n in new)] + trees; boxes = [b for b in OLD['boxes'] if tuple(b) not in new] + boxes
 W, S = boxes[0][:2]; flat = [v for lo, la, h, r in trees for v in (round((lo - W) * 1e6), round((la - S) * 1e6), round(h * 10), round(r * 10))]
 os.makedirs(os.path.join(WWW, 'trees'), exist_ok=True); dst = os.path.join(WWW, 'trees', sys.argv[1] + '.json')
 json.dump({'credit': 'Trees from USGS 3DEP lidar', 'boxes': boxes, 'trees': flat}, open(dst, 'w'), separators=(',', ':')); print(len(trees), 'trees ->', os.path.getsize(dst) // 1024, 'KB')
