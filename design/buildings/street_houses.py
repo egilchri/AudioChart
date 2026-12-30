@@ -138,7 +138,17 @@ def runs(i, q, spec):
         if m and kind == R[-1][0] and turn(k - 1, k) < 50: R[-1][1].append(k)
         else: R.append([kind, [k]])
     return [ll(p) for p in q], R
+def rounded(p, R, spec):   # an outline's corner made round: 'c' walls round it (block() draws them plain, with the cornice)
+    for lo, la, r in spec.get('round', []):
+        n = len(p); q = [xy(a) for a in p]; i = min(range(n), key=lambda k: np.hypot(*(q[k] - xy((lo, la))))); u = q[i - 1] - q[i]; v = q[(i + 1) % n] - q[i]; a, b = q[i] + u / np.hypot(*u) * r, q[i] + v / np.hypot(*v) * r; M = 6
+        arc = [ll(a * (1 - t) ** 2 + 2 * q[i] * t * (1 - t) + b * t * t) for t in np.linspace(0, 1, M + 1)]; p = p[:i] + arc + p[i + 1:]
+        R = [[w, [k + M if k >= i else k for k in ks]] for w, ks in R] + [['c', list(range(i, i + M))]]
+    return p, R
+def muralled(p, spec):   # which wall of its own a painting is on, and where along it
+    if 'mural' not in spec: return {}
+    k = min(range(len(p)), key=lambda k: np.hypot(*(xy(p[k]) - xy(spec['mural'][:2])))); return {'mural': [k, *spec['mural'][2:]]}
 for s in SPEC['blocks']:
+    if 'arch' in s: blocks.append({'own': s['arch'], 'ax': s['ax'], 'p': [s['ax'][0]], 'g': round(ground(np.mean([xy(p) for p in s['ax']], 0)) + s['lift'], 2), 'w': [], 'rc': [110, 110, 110]}); continue
     i = min(range(len(T['buildings'])), key=lambda i: near(T['buildings'][i], s['at'])); b = T['buildings'][i]
     if near(b, s['at']) > 2: print('NO BLOCK at', s['at']); continue
     gone.update([i, *(j for a in s.get('over', []) for j, o in enumerate(T['buildings']) if near(o, a) < 1)]); g = ground(rings[i].mean(0), 30) or b['g']; g = min(g, b['g']); k = {a: v for a, v in s.items() if a not in ('at', 'hi', 'hc', 'over', 'parts', 'tall', 'lift')};
@@ -147,7 +157,7 @@ for s in SPEC['blocks']:
     if 'parts' in s:   # one outline, two heights: each part raised by itself
         for q in s['parts']: p, R = runs(i, np.array([xy(a) for a in q['q']]), s); blocks.append({**k, **{a: v for a, v in q.items() if a != 'q'}, 'p': p, 'g': g, 'w': R, 'rc': b['rc']}); print('part', q['e'], [(w, len(k)) for w, k in R])
         continue
-    p, R = runs(i, rings[i], s); blocks.append({**k, 'p': p, 'g': g, 'w': R, 'rc': b['rc']})
+    p, R = rounded(*runs(i, rings[i], s), s); blocks.append({**k, **muralled(p, s), 'p': p, 'g': g, 'w': R, 'rc': b['rc']})
     if 'hi' in s:
         c = rings[i].mean(0); H = X[(np.hypot(*(X[:, :2] - c).T) < 60)]; H = H[H[:, 2] - g > s['hi']]; H = H[[inside(rings[i], h[:2]) for h in H]]; best = None
         for a in np.radians(np.arange(0, 90, 1)): u = np.array([math.cos(a), math.sin(a)]); v = np.array([-u[1], u[0]]); U, V = H[:, :2] @ u, H[:, :2] @ v; lo, hi = np.percentile(U, [.5, 99.5]), np.percentile(V, [.5, 99.5]); A = (lo[1] - lo[0]) * (hi[1] - hi[0]); best = min(best or (1e9,), (A, a, lo, hi), key=lambda t: t[0])
@@ -161,7 +171,7 @@ json.dump(T, open(f, 'w'), separators=(',', ':'), ensure_ascii=False)
 poles, run, nxt = [], 0.0, 12.0
 for a, b in zip(WAY, WAY[1:]):
     d = b - a; L = float(np.hypot(*d))
-    while L > .01 and run + L >= nxt: u = d / L; q = a + u * (nxt - run) + np.array([-u[1], u[0]]) * -SPEC['poles']; poles.append(ll(q)); nxt += 38
+    while L > .01 and run + L >= nxt: u = d / L; q = a + u * (nxt - run) + np.array([-u[1], u[0]]) * -SPEC['poles']; nxt += 38; poles += [ll(q)] if len(poles) < 28 else []   # (Lincoln Avenue's alone, the first 28: the drone's round goes on downtown)
     run += L
 dst = os.path.join(WWW, 'landmarks', 'portsmouth-houses.json'); json.dump({'credit': SPEC['credit'], 'houses': out, 'blocks': blocks, 'poles': poles}, open(dst, 'w'), separators=(',', ':'))
 print(len(out), 'houses,', nh - len(out), 'porches folded in,', len(blocks), 'blocks,', len(poles), 'poles ->', os.path.getsize(dst) // 1024, 'KB')

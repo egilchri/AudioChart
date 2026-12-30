@@ -90,10 +90,11 @@ export function gateway(F, u, w, X) {
   F.pane('lit', u, 2 * R, 0, y - 0.14, 0.17, '#7d6f5e'); for (let i = 0; i <= 6; i++) F.pane('plain', u - R + 2 * R * i / 6, 0.1, 0, y - 0.14, 0.19, wh); for (const v of [0.04, 0.95, 2.5, 3.3]) F.pane('plain', u, 2 * R, v, v + (v === 2.5 ? 0.22 : 0.09), 0.192, wh); for (let i = 1; i < 6; i++) { const x = -R + 2 * R * i / 6; F.pane('plain', u + x, 0.06, y, y + Math.sqrt(R * R - x * x), 0.115, wh); } for (const k of [0.38, 0.7]) F.pane('plain', u, 2 * Math.sqrt(1 - k * k) * R, y + R * k - 0.03, y + R * k + 0.03, 0.116, wh);
   for (const s of [-1, 1]) { const x = u + s * (R + 0.28); F.pane('plain', x, 0.26, 2.35, 3.0, 0.42, '#2a2724'); F.pane('lit', x, 0.18, 2.42, 2.9, 0.43, '#e6c47c'); F.pane('plain', x, 0.36, 3.0, 3.08, 0.44, '#2a2724'); }
 }
-function hanging(p, L, y) {   // [text, shape, ground, letters, metres from the left]: a board on an iron arm, square to the wall
-  const [text, shape, bg, fg, v] = L.hg, W = shape === 'rect' ? 0.95 : 0.85, H = shape === 'round' ? 0.85 : 0.6; p.rod([v, y + H + 0.12, 0], [v, y + H + 0.12, W + 0.35], 0.018, '#1f1f20'); p.rod([v, y + H - 0.25, 0], [v, y + H + 0.1, 0.4], 0.012, '#1f1f20');
+function hanging(p, L, y, hg = L.hg) {   // [text, shape, ground, letters, metres from the left, a picture (ART) or null, its width and height]: a board on an iron arm, square to the wall
+  if (Array.isArray(hg[0])) { for (const h of hg) hanging(p, L, y, h); return; }
+  const [text, shape, bg, fg, v, art, size] = hg, [W, H] = size || [shape === 'rect' ? 0.95 : 0.85, shape === 'round' ? 0.85 : 0.6]; p.rod([v, y + H + 0.12, 0], [v, y + H + 0.12, W + 0.35], 0.018, '#1f1f20'); p.rod([v, y + H - 0.25, 0], [v, y + H + 0.1, 0.4], 0.012, '#1f1f20');
   for (const e of [0.35, W + 0.1]) p.rod([v, y + H - 0.04, e], [v, y + H + 0.12, e], 0.008, '#1f1f20', 4);
-  const s = { draw: 'board', text, shape, bg, fg, w: W, h: H }, a = 0.22, b = a + W; p.paint(s, [v - 0.012, y, b], [v - 0.012, y, a], [v - 0.012, y + H, a], [v - 0.012, y + H, b]); p.paint(s, [v + 0.012, y, a], [v + 0.012, y, b], [v + 0.012, y + H, b], [v + 0.012, y + H, a]);
+  const s = { draw: 'board', text, shape, bg, fg, w: W, h: H, art: art || undefined }, a = 0.22, b = a + W; p.paint(s, [v - 0.012, y, b], [v - 0.012, y, a], [v - 0.012, y + H, a], [v - 0.012, y + H, b]); p.paint(s, [v + 0.012, y, a], [v + 0.012, y, b], [v + 0.012, y + H, b], [v + 0.012, y + H, a]);
 }
 
 export function shopfront(F, a, b, top, L, X) {
@@ -115,6 +116,9 @@ export function shopfront(F, a, b, top, L, X) {
   if (L.aw) awning(p, L, X, top);
   if (L.name) { const W = Math.min(w - 0.7, L.name.length * 0.3), Y = top - 0.46; if (L.pn) p.face({ draw: 'panel', bg: L.pn }, w / 2, Y, 0.146, Math.min(w - 0.5, W + 0.5), 0.56); p.face(L.tl ? { draw: 'tiles', text: L.name } : { text: L.name, col: L.sc || '#efe9da', ft: L.ft }, w / 2, Y, 0.152, W, L.tl ? 0.62 : 0.4); if (L.gn) for (let v = w / 2 - W / 2; v <= w / 2 + W / 2 + 0.01; v += W / 2) { p.rod([v, top + 0.1, 0.1], [v, top + 0.28, 0.5], 0.015, '#232325', 4); p.rod([v, top + 0.28, 0.5], [v, top + 0.12, 0.62], 0.05, '#232325', 6); } }
   if (L.hg) hanging(p, L, top + 0.05);
+  for (const v of L.ab || []) {   // a sandwich board out on the sidewalk, its menu made up
+    const e = 2.0, N = p.P(v + 1, 0, 0).map((q, i) => q - p.P(v, 0, 0)[i]); for (const s of [-1, 1]) { const f = (z, y, k) => p.P(v + s * k, y, e + z), n = N.map((q, i) => q * s + (i === 1 ? 0.3 : 0)); p.q('plain', f(-0.31, 0.02, 0.24), f(0.31, 0.02, 0.24), f(0.31, 1.05, 0.03), f(-0.31, 1.05, 0.03), '#efeee9', n); const m = n.map(q => q * 0.012), g = (z, y, k) => X.pt(f(z, y, k).map((q, i) => q + m[i])), C = [g(-0.27, 0.12, 0.22), g(0.27, 0.12, 0.22), g(0.27, 0.99, 0.042), g(-0.27, 0.99, 0.042)]; X.signs.push({ draw: 'menu', w: 0.54, h: 0.87, col: ['#c2453f', '#3f7f96', '#4a4f54'][Math.floor(X.hash(v, 5) * 3)], c: s > 0 ? [C[1], C[0], C[3], C[2]] : C }); }
+  }
 }
 
 // Kaffee Vonsolln, 79 Daniel Street: black brick and woodwork, the blue board with its gold letters, the shield on its iron
@@ -148,13 +152,29 @@ function vonsolln(p, top, X) {
 const SERIF = 'Georgia, "Times New Roman", serif';
 const FACES = { sans: '"Helvetica Neue", Arial, sans-serif', script: '"Snell Roundhand", "Brush Script MT", "Segoe Script", cursive', slab: 'Rockwell, "Roboto Slab", Georgia, serif' };
 const fit = (g, text, x, y, W, H, col, font = SERIF, wt = 700) => { g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${wt} ${Math.round(H)}px ${font}`; const k = Math.min(1, W / g.measureText(text).width); g.save(); g.translate(x, y); g.scale(Math.max(k, 0.62), 1); if (k < 0.62) { g.font = `${wt} ${Math.round(H * k / 0.62)}px ${font}`; } g.fillText(text, 0, H * 0.04); g.restore(); };
+// the pictures on some hanging boards, simply drawn: a wedge of cheese, a rising sun, a goat, a harp, four petals
+const ART = {
+  cheese(g, W, H, o) { fit(g, 'CHEESE', W / 2, H * 0.2, W * 0.5, H * 0.14, o.fg); fit(g, 'LOUISE', W / 2, H * 0.82, W * 0.5, H * 0.14, o.fg); g.fillStyle = '#eebc2e'; g.beginPath(); g.arc(W * 0.52, H * 0.5, H * 0.2, 0, 7); g.fill(); g.fillStyle = o.bg; for (const [x, y, r] of [[0.46, 0.44, 0.045], [0.58, 0.52, 0.06], [0.48, 0.59, 0.035]]) { g.beginPath(); g.arc(W * x, H * y, H * r, 0, 7); g.fill(); } },
+  sun(g, W, H, o) { for (const [r, c] of [[0.3, '#c8402c'], [0.22, '#e58a2c'], [0.14, '#f2c53c']]) { g.fillStyle = c; g.beginPath(); g.arc(W / 2, H * 0.66, H * r, Math.PI, 0); g.fill(); } fit(g, 'Flatbread Co', W / 2, H * 0.24, W * 0.62, H * 0.2, o.fg, FACES.script); fit(g, 'WOOD FIRED PIZZA', W / 2, H * 0.78, W * 0.6, H * 0.11, o.fg); },
+  goat(g, W, H, o) { g.fillStyle = '#f1efe8'; g.beginPath(); g.arc(W / 2, H / 2, H * 0.4, 0, 7); g.fill(); const s = H / 100; g.save(); g.translate(W / 2, H / 2); g.scale(s, s); g.fillStyle = o.bg; g.beginPath(); for (const [i, [x, y]] of [[-22, -4], [-19, -9], [8, -8], [15, -20], [13, -28], [17, -23], [20, -29], [20, -21], [28, -14], [26, -10], [19, -10], [16, 4], [14, 8], [15, 26], [11, 26], [9, 10], [-12, 9], [-14, 26], [-18, 26], [-18, 9], [-22, 4], [-25, -8]].entries()) i ? g.lineTo(x, y) : g.moveTo(x, y); g.closePath(); g.fill(); g.restore(); },
+  harp(g, W, H, o) { g.strokeStyle = o.fg; g.lineWidth = H * 0.05; g.beginPath(); g.moveTo(W * 0.44, H * 0.24); g.quadraticCurveTo(W * 0.52, H * 0.4, W * 0.6, H * 0.26); g.lineTo(W * 0.48, H * 0.78); g.closePath(); g.stroke(); g.lineWidth = H * 0.015; for (const k of [0.47, 0.51, 0.55]) { g.beginPath(); g.moveTo(W * k, H * 0.34); g.lineTo(W * (0.46 + k * 0.05), H * 0.66); g.stroke(); } },
+  petals(g, W, H, o) { g.fillStyle = o.fg; for (const x of [-1, 1]) for (const y of [-1, 1]) { g.beginPath(); g.roundRect(W / 2 + x * W * 0.2 - W * 0.155, H / 2 + y * H * 0.2 - H * 0.155, W * 0.31, H * 0.31, W * 0.12); g.fill(); g.strokeStyle = o.bg; g.lineWidth = W * 0.02; g.beginPath(); g.arc(W / 2 + x * W * 0.2, H / 2 + y * H * 0.2, W * 0.07, 0, 7); g.stroke(); } },
+  school(g, W, H, o) { g.fillStyle = '#eceae6'; g.fillRect(0, 0, W, H * 0.3); fit(g, 'PAUL MITCHELL', W / 2, H * 0.16, W * 0.88, H * 0.19, '#3a3a3c', FACES.sans, 400); fit(g, 'the school', W / 2, H * 0.65, W * 0.8, H * 0.32, o.fg, FACES.sans); },
+};
 const DRAW = {
   // every letter on a tile of its own, no two alike
   tiles(g, W, H, o) { const L = [...o.text], n = L.length, s = W / n; L.forEach((c, i) => { if (c === ' ') return; g.save(); g.translate(s * (i + 0.5), H / 2); g.rotate((i * 7 % 5 - 2) * 0.03); g.fillStyle = i % 2 ? '#b5342a' : '#e9b93a'; g.fillRect(-s * 0.46, -H * 0.44, s * 0.92, H * 0.88); fit(g, c, 0, 0, s * 0.9, H * 0.78, i % 2 ? '#f3d98a' : '#a02a24', FACES[['slab', 'sans', 'serif'][i % 3]]); g.restore(); }); },
   panel(g, W, H, o) { g.fillStyle = o.bg; g.fillRect(0, 0, W, H); },
   board(g, W, H, o) {
-    const path = d => { g.beginPath(); if (o.shape === 'rect') g.rect(d, d, W - 2 * d, H - 2 * d); else g.ellipse(W / 2, H / 2, W / 2 - d, H / 2 - d, 0, 0, 7); }; path(0.5); g.fillStyle = o.bg; g.fill(); path(W * 0.05); g.strokeStyle = o.fg; g.lineWidth = W * 0.02; g.stroke();
-    const L = o.text.split('|'), h = Math.min(H * 0.3, H * 0.62 / L.length); L.forEach((s, i) => fit(g, s, W / 2, H / 2 + (i - (L.length - 1) / 2) * h * 1.08, W * (o.shape === 'rect' ? 0.82 : 0.74), h, o.fg));
+    const path = d => { g.beginPath(); if (o.shape === 'rect') g.rect(d, d, W - 2 * d, H - 2 * d); else if (o.shape === 'diamond') { const k = d * 1.4; g.moveTo(W / 2, k); g.lineTo(W - k, H / 2); g.lineTo(W / 2, H - k); g.lineTo(k, H / 2); g.closePath(); } else g.ellipse(W / 2, H / 2, W / 2 - d, H / 2 - d, 0, 0, 7); }; path(0.5); g.fillStyle = o.bg; g.fill(); path(W * 0.05); g.strokeStyle = o.fg; g.lineWidth = W * 0.02; g.stroke();
+    if (o.art) { ART[o.art](g, W, H, o); return; } const L = o.text.split('|'), h = Math.min(H * 0.3, H * 0.62 / L.length); L.forEach((s, i) => fit(g, s, W / 2, H / 2 + (i - (L.length - 1) / 2) * h * 1.08, W * (o.shape === 'rect' ? 0.82 : 0.74), h, o.fg));
+  },
+  menu(g, W, H, o) { g.fillStyle = '#f6f4ee'; g.fillRect(0, 0, W, H); g.fillStyle = o.col; g.fillRect(0, 0, W, H * 0.2); g.fillRect(W * 0.2, H * 0.28, W * 0.6, H * 0.26); g.fillStyle = '#55585c'; for (let i = 0; i < 5; i++) g.fillRect(W * (0.14 + (i % 2) * 0.05), H * (0.62 + i * 0.07), W * (0.72 - (i % 2) * 0.1), H * 0.025); },
+  // the flower painted on the side of the yellow shops by Kearsarge House: a big mauve bloom on lemon brick. Our own drawing of it
+  flower(g, W, H) {
+    const petal = (x, y, a, L, w, c) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-w, -L * 0.35, -w * 0.9, -L * 0.85, 0, -L); g.bezierCurveTo(w * 0.9, -L * 0.85, w, -L * 0.35, 0, 0); g.fillStyle = c; g.fill(); g.strokeStyle = 'rgba(110,60,120,0.45)'; g.lineWidth = W * 0.006; for (const k of [-0.35, 0, 0.35]) { g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(w * k, -L * 0.5, w * k * 0.5, -L * 0.88); g.stroke(); } g.restore(); };
+    g.fillStyle = '#b889bd'; g.fillRect(0, H * 0.06, W, H * 0.05); g.strokeStyle = '#6f8f58'; g.lineWidth = W * 0.035; g.beginPath(); g.moveTo(W * 0.52, H * 0.6); g.quadraticCurveTo(W * 0.4, H * 0.8, W * 0.46, H); g.stroke();
+    const x = W * 0.5, y = H * 0.54; for (let i = 0; i < 8; i++) petal(x, y, i * Math.PI / 4 + 0.2, W * 0.5, W * 0.16, ['#c79bcf', '#b487c0'][i % 2]); for (let i = 0; i < 8; i++) petal(x, y, i * Math.PI / 4 + 0.6, W * 0.33, W * 0.1, '#ddbde0'); g.fillStyle = '#8a5a95'; g.beginPath(); g.arc(x, y, W * 0.085, 0, 7); g.fill(); g.fillStyle = '#efe0f0'; for (let i = 0; i < 14; i++) { g.beginPath(); g.arc(x + Math.cos(i * 2.4) * W * 0.019 * Math.sqrt(i), y + Math.sin(i * 2.4) * W * 0.019 * Math.sqrt(i), W * 0.008, 0, 7); g.fill(); }
   },
   blueboard(g, W, H, o) { g.fillStyle = '#1f3f9c'; g.fillRect(0, 0, W, H); g.strokeStyle = '#e3b440'; g.lineWidth = H * 0.05; g.strokeRect(H * 0.05, H * 0.05, W - H * 0.1, H * 0.9); fit(g, o.text, W / 2 + H * 0.03, H * 0.55, W * 0.92, H * 0.72, '#16245c'); fit(g, o.text, W / 2, H * 0.52, W * 0.92, H * 0.72, '#ecc044'); },
   shield(g, W, H) {

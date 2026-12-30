@@ -29,7 +29,16 @@ function mats() {
     curb: off(new THREE.MeshLambertMaterial({ color: 0xc4c1b8, side: THREE.DoubleSide }), 1),   // (v1199: granite)
   };
   for (const k in MATS) MATS[k].name = k;   // (which is which, for the snow: snow3d.js)
+  MATS.brick = off(new THREE.MeshLambertMaterial({ map: brickTexture() }), 0); MATS.brick.name = 'walk';   // (v1387: Congress Street's sidewalks, Portsmouth: snow takes them as any other)
   return MATS;
+}
+
+// (v1387) red brick pavers, laid in rows along the curb, no two quite alike; repeating every 1.6 m
+function brickTexture() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256; const c = cv.getContext('2d'); let sd = 29; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  c.fillStyle = '#7d6a5e'; c.fillRect(0, 0, 256, 256);
+  for (let j = 0; j < 16; j++) for (let i = 0; i < 8; i++) { const v = 0.84 + rnd() * 0.3, x = (i + (j % 2) / 2) * 32; c.fillStyle = `rgb(${150 * v | 0},${114 * v | 0},${98 * v | 0})`; for (const o of [0, -256]) c.fillRect(j * 16 + 0.8, x + o + 0.8, 14.4, 30.4); }
+  const tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(5, 5); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; return tex;
 }
 
 let SFROAD = null;
@@ -99,6 +108,10 @@ function furniture() {
   const arm = new THREE.BoxGeometry(2.4, 0.08, 0.08); arm.rotateZ(0.12); arm.translate(1.15, 9.05, 0);
   const head = new THREE.BoxGeometry(0.75, 0.16, 0.32); head.translate(2.45, 9.2, 0);
   const lens = new THREE.BoxGeometry(0.55, 0.02, 0.24); lens.translate(2.45, 9.11, 0);
+  // (v1387) downtown Portsmouth's lamp posts: black iron, a wide foot, a four-sided lantern on top, always lit
+  const INK = [0.05, 0.055, 0.055], turned = prof => new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 10), four = (a, b, h, y) => { const g = new THREE.CylinderGeometry(a, b, h, 4, 1).rotateY(Math.PI / 4); g.translate(0, y, 0); return g; };
+  const lantern = [turned([[0.24, 0], [0.24, 0.12], [0.18, 0.2], [0.17, 0.62], [0.2, 0.68], [0.13, 0.78], [0.1, 1.0], [0.075, 1.1], [0.055, 3.0], [0.09, 3.05], [0.05, 3.12], [0.05, 3.3], [0.13, 3.38]]), four(0.33, 0.29, 0.05, 3.98), four(0.08, 0.31, 0.22, 4.1), four(0.075, 0.075, 0.1, 4.26), turned([[0.06, 4.31], [0.02, 4.38], [0.04, 4.43], [0.01, 4.55]])];
+  { const g = new THREE.BoxGeometry(0.62, 0.035, 0.035); g.translate(0, 2.92, 0); lantern.push(g); } for (const a of [0, 1, 2, 3]) { const g = new THREE.BoxGeometry(0.026, 0.62, 0.026), t = a * Math.PI / 2 + Math.PI / 4; g.rotateX(0.13 * Math.cos(t)); g.rotateZ(-0.13 * Math.sin(t)); g.translate(Math.sin(t) * 0.245, 3.68, Math.cos(t) * 0.245); lantern.push(g); }
   // a fire hydrant: red, its silver bonnet and nozzle caps, on its base flange
   const RED = [0.66, 0.1, 0.08], SILVER = [0.75, 0.76, 0.78];
   const hb = new THREE.CylinderGeometry(0.13, 0.15, 0.55, 8); hb.translate(0, 0.33, 0);
@@ -170,6 +183,7 @@ function furniture() {
     meter: merge([colGeo(mpost, MGREY), colGeo(mbox, MGREY), colGeo(mtop, MBLUE), colGeo(mscr, DARK), colGeo(mkey, DARK)]),
     bin: merge([colGeo(bin, GREEN), colGeo(binIn, DARK), colGeo(binRim, GREEN), colGeo(binFoot, GREEN)]),
     light: merge([colGeo(pole, GREY), colGeo(base, GREY), colGeo(arm, GREY), colGeo(head, GREY), colGeo(lens, LAMP)]),
+    lantern: merge(lantern.map(g => colGeo(g, INK))), flame: colGeo(four(0.275, 0.185, 0.6, 3.68), [0.98, 0.86, 0.62]),
     hydrant: merge([colGeo(hb, RED), colGeo(fl, RED), colGeo(bon, SILVER), colGeo(nut, SILVER), colGeo(noz, SILVER), colGeo(pump, SILVER)]),
     hydrantW: merge([hb, fl, bon, nut, noz, pump].map(g => colGeo(g.clone(), [0.85, 0.85, 0.82]))),   // (San Francisco's are white)
     trunk: colGeo(trunk, [0.45, 0.42, 0.36]), crown: merge([colGeo(crown, [1, 1, 1]), colGeo(crown2, [1, 1, 1]), colGeo(crown3, [1, 1, 1])]), bench: merge(bench),
@@ -179,7 +193,7 @@ function furniture() {
 }
 // (for the design harness, design/pending/street-look) one piece of the street's furniture, as the streets draw it
 export function furnitureMesh(name, color = null) {
-  const F = furniture(), mat = { glass: F.glassMat, elGlass: F.glassMat, globe: F.globeMat, crown: F.leaf }[name] || F.mat;
+  const F = furniture(), mat = { glass: F.glassMat, elGlass: F.glassMat, globe: F.globeMat, flame: F.globeMat, crown: F.leaf }[name] || F.mat;
   const m = new THREE.Mesh(F[name], mat.clone()); if (color) { m.material.vertexColors = false; m.material.color.set(color); } return m;
 }
 // a polyline in metres, resampled so no two heights are more than STEP apart: [{x, z, s (along), j (a junction: the
@@ -221,7 +235,7 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null, 
   const UK = data.style === 'uk', SF = data.style === 'sf', SIDEWALK = UK ? 3 : SF ? 3.5 : CITY_WALK, NOX = UK ? 1.2 : 4.2;
   const M = city ? city.mats(mats()) : data.style === 'sf' ? { ...mats(), road: sfRoad() } : mats(), lift = city ? city.lift : { walk: 0.45, road: 0.3, paint: 0.36, mall: 0.47 };   // (v1199: the sidewalks 15 cm over the roadway, on their kerbs)
   const trees = [], benches = [], lights = [], hydrants = [], meters = [], bins = [];
-  const buf = () => [new Floats(), new Floats(), new Floats(Uint32Array)], B = { walk: buf(), road: buf(), paint: buf(), mall: buf(), curb: buf() };   // positions, uvs or colours, indices
+  const buf = () => [new Floats(), new Floats(), new Floats(Uint32Array)], B = { walk: buf(), brick: buf(), road: buf(), paint: buf(), mall: buf(), curb: buf() };   // positions, uvs or colours, indices
   // (v1269) a village's short bridges (r.b, build_streets.py): level from bank to bank, the deck straight from one end's
   // ground to the other's, not draped down into the river's gorge; anything within one's width rides on it
   const decks = data.ways.filter(r => r.b && r.p.length >= 2).map(r => {
@@ -302,6 +316,7 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null, 
     const hwL = mall ? Math.max(Math.min(hw, mall - 3), r.l * 1.6 + 0.5, 3) : hw;
     // where the crosswalks across her land (as drawn below: past each crossing street's kerb)
     const crossAt = big || svc || bare || UK || L < 12 ? [] : Q.filter(q => q.j && crosses(r, Q, N, q)).flatMap(q => [q.s - q.j / 2 - 2, q.s + q.j / 2 + 2]).filter(c => c >= 2 && c <= L - 2);
+    const walk = data.brick?.includes(r.n) ? B.brick : B.walk, lan = !!data.lantern?.includes(r.n);   // (v1387: brick sidewalks, lantern posts: build_streets.py LOOK)
     // the sidewalks (v1199, asked: "add real curbs to the sidewalks"): 15 cm up on their kerbs, a granite face down to the
     // roadway and its granite top along the edge; each side stopping at the kerb line of a street crossing from that side
     // (the far side of a T runs on), the crossing street's own sidewalks taking the corner
@@ -317,13 +332,13 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null, 
       let s = 0; for (const [c0, c1] of [...cuts.sort((a, b) => a[0] - b[0]), [L, L]]) {
         if (c0 - s > 0.5) {
           const here = ramps.filter(c => c - 1.6 > s && c + 1.6 < c0);
-          strip(B.walk, Q, N, here.length ? o0r : o0, o1, s, c0, lift.walk);
+          strip(walk, Q, N, here.length ? o0r : o0, o1, s, c0, lift.walk);
           let t = s;
           for (const c of [...here, Infinity]) {
             const e = Math.min(c - 1.6, c0);
-            if (e - t > 0.2) { if (here.length) strip(B.walk, Q, N, o0, o0r, t, e, lift.walk); strip(B.curb, Q, N, o0, o0, t, e, lift.road - 0.05, null, lift.walk); strip(B.curb, Q, N, o0, o0 + sd * 0.18, t, e, lift.walk + 0.004); }
+            if (e - t > 0.2) { if (here.length) strip(walk, Q, N, o0, o0r, t, e, lift.walk); strip(B.curb, Q, N, o0, o0, t, e, lift.road - 0.05, null, lift.walk); strip(B.curb, Q, N, o0, o0 + sd * 0.18, t, e, lift.walk + 0.004); }
             if (c === Infinity) break;
-            strip(B.walk, Q, N, o0, o0r, c - 1.6, c + 1.6, lift.road + 0.01, null, lift.walk);   // the ramp
+            strip(walk, Q, N, o0, o0r, c - 1.6, c + 1.6, lift.road + 0.01, null, lift.walk);   // the ramp
             strip(B.paint, Q, N, o0 + sd * 0.05, o0 + sd * 0.65, c - 1.5, c + 1.5, lift.road + 0.025, PAD, lift.road + 0.025 + (lift.walk - lift.road) * 0.65 / RL);   // its warning pad
             for (const e2 of [c - 1.6, c + 1.6]) {   // its sides: the sidewalk's edge down to the ramp
               const a = at(Q, N, e2, o0), b = at(Q, N, e2, o0r), [pos, aux, idx] = B.curb, k = pos.length / 3;
@@ -335,7 +350,7 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null, 
           // ramps: street lights about every 32 m, the two sides staggered; a hydrant near the corner, past the ramp
           if (!(sd < 0 && mall)) {
             const clear = x => !here.some(c => Math.abs(x - c) < 2.6) && x > s + 1 && x < c0 - 1, edge = o0 + sd * 0.55;
-            for (let x = s + (sd > 0 ? 9 : 25); x < c0 - 4; x += 32) if (clear(x)) lights.push({ ...at(Q, N, x, edge), sd, s: x, side: sd, r });
+            for (let x = s + (lan ? sd > 0 ? 5 : 14 : sd > 0 ? 9 : 25); x < c0 - (lan ? 2 : 4); x += lan ? 19 : 32) if (clear(x)) lights.push({ ...at(Q, N, x, edge), sd, s: x, side: sd, r, lan });
             if (c0 - s > 18 && !UK) { const x = [s + 4.5, s + 5.5, s + 7].find(clear); if (x != null && (sd > 0 || r.o !== 1)) hydrants.push({ ...at(Q, N, x, o0 + sd * 0.7), sd }); }
             // (v1200, asked: "add parking meters and trash cans to the sidewalks") a Muni-Meter mid-block (two on a long
             // block), off the lights; a litter basket at the block's far corner, by the crosswalk
@@ -406,7 +421,7 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null, 
     g.setIndex(new THREE.BufferAttribute(yield* idx.done(), 1)); yield* normals(g); yield* sphere(g);
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; group.add(m);
   }
-  yield* mesh(B.walk, M.walk); yield* mesh(B.road, M.road); yield* mesh(B.paint, M.paint, true); yield* mesh(B.mall, M.mall); yield* mesh(B.curb, M.curb);
+  yield* mesh(B.walk, M.walk); if (B.brick[2].length) yield* mesh(B.brick, mats().brick); yield* mesh(B.road, M.road); yield* mesh(B.paint, M.paint, true); yield* mesh(B.mall, M.mall); yield* mesh(B.curb, M.curb);
   // the mall's trees and benches: instanced, on the ground there
   if (trees.length || benches.length) {
     const F = furniture(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
@@ -479,7 +494,7 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null, 
   }
   if (lights.length || hydrants.length || meters.length || bins.length) {
     const F = furniture(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), Y = new THREE.Vector3(0, 1, 0);
-    for (const [list, geo] of [[lights, F.light], [hydrants, SF ? F.hydrantW : F.hydrant], [meters, F.meter], [bins, F.bin]]) {
+    for (const [list, geo] of [[lights.filter(o => !o.lan), F.light], [lights.filter(o => o.lan), F.lantern], [lights.filter(o => o.lan), F.flame], [hydrants, SF ? F.hydrantW : F.hydrant], [meters, F.meter], [bins, F.bin]]) {
       if (!list.length) continue;
       if (SF || cells || city) {   // (v1364; cells: New York too) in cells, drawn only within 700 m: a whole city's were a million triangles too small to see
         const G = new Map(); for (const o of list) { const k = `${Math.floor(o.x / 320)},${Math.floor(o.z / 320)}`; (G.get(k) || G.set(k, []).get(k)).push(o); }
@@ -490,7 +505,7 @@ export function* makeStreetsJob({ data, wx, wz, hAt, lonOf, latOf, furn = null, 
         }
         continue;
       }
-      const im = new THREE.InstancedMesh(geo, F.mat, list.length);
+      const im = new THREE.InstancedMesh(geo, geo === F.flame ? F.globeMat : F.mat, list.length);
       list.forEach((o, i) => { q.setFromAxisAngle(Y, Math.atan2(o.sd * o.nz, -o.sd * o.nx)); im.setMatrixAt(i, m4.compose(p.set(o.x, yAt(o.x, o.z, lift.walk - 0.01), o.z), q, one)); });
       im.castShadow = geo === F.light; group.add(im);
     }

@@ -139,5 +139,7 @@ for tid in sys.argv[1:]:
         out.append(rec)
     dst = os.path.join(HERE, '..', '..', 'www', 'data', 'streets', tid + '.json'); os.makedirs(os.path.dirname(dst), exist_ok=True)
     if ADD_BRIDGES: out = OLD + out   # (the area's other streets as they were, its bridges after them)
-    json.dump({'credit': 'Streets © OpenStreetMap contributors (ODbL)', **({'style': 'village'} if VILLAGE else {'style': 'uk'} if UK else {}), 'ways': out}, open(dst, 'w'), separators=(',', ':'))
+    LOOK = {'portsmouth': {'brick': ['Congress Street'], 'lantern': ['Congress Street', 'Daniel Street'], 'seen': [[[-70.759959, 43.076064], {'w': 8.0, 'l': 2, 'k': 3.0}]]}}   # (v1387: brick sidewalks and black lantern posts, by street, seen there; seen: a street's own width, by its first point)
+    for at, to in LOOK.get(os.path.splitext(os.path.basename(dst))[0], {}).pop('seen', []): [r.update(to) for r in out if r['p'][0] == at and r.get('n')]
+    json.dump({'credit': 'Streets © OpenStreetMap contributors (ODbL)', **({'style': 'village'} if VILLAGE else {'style': 'uk'} if UK else {}), **LOOK.get(os.path.splitext(os.path.basename(dst))[0], {}), 'ways': out}, open(dst, 'w'), separators=(',', ':'))
     print(tid, len(out), 'roads', round(os.path.getsize(dst) / 1024), 'KB'); time.sleep(5)

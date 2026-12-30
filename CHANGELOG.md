@@ -1,5 +1,12 @@
 # Changelog
 
+## v1387 — Congress Street as it is now (Ted's Birdseye only)
+
+- Congress Street has its brick sidewalks and black lantern posts, always lit (Daniel Street has the posts too; `build_streets.py`: `LOOK`), in place of city street lamps and concrete. Its last stretch, to Middle Street, is two lanes, not three.
+- The copper-green arch over Chestnut Street; Kearsarge House with its rounded corners and the Music Hall's ticketing hub; the lemon-yellow shops with the big flower painted on their side; the grey concrete block whose piers stand up past its roof; the blue-grey building at the corner.
+- About a dozen hanging signs: UBS, Cannoli, Cheese Louise, Noa, the Music Hall, Kearsarge House, Marathon Sports, Celtic Crossing, Flatbread, the school, the goat, Bennett's. Some have only a picture on them where the words couldn't be read; the arch's size is a guess.
+- `street_houses.json`: `round`, `cs`, `fin`, `mural`, `arch`, and more than one `hg`. Looks are by eye from pictures, none kept.
+
 ## v1386 — Snow on Portsmouth, the streets plowed (Ted's Birdseye only)
 
 - Asked: "could you also add Snow to the weather widget, where I can pick an amount of snow? I think I'd like to see the streets, after plowing. And of course integrate with day and

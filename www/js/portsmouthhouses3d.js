@@ -7,8 +7,8 @@
 import * as THREE from 'three';
 import { kit } from './landmarkkit3d.js';
 import { shopfront, gateway, paintSigns } from './shopfronts3d.js';
-import { academy, brickmarket } from './portsmouthown3d.js';
-const OWN = { academy, brickmarket };
+import { academy, brickmarket, chestnutarch } from './portsmouthown3d.js';
+const OWN = { academy, brickmarket, chestnutarch };
 const FH = 0.75, BRICK = '#8f5746', STEP = '#a9a69d', GREY = '#77777a';
 const SC = new THREE.Color(), soft = c => { SC.set(c); const l = 0.3 * SC.r + 0.59 * SC.g + 0.11 * SC.b, k = 0.34; return '#' + SC.setRGB(...[SC.r, SC.g, SC.b].map(v => Math.min(1, (v + (l - v) * k) * 1.06 + 0.012))).getHexString(); };   // (the view's own light deepens a colour: a paint chip's, let down a third)
 const hash = (a, b = 0) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
@@ -277,15 +277,17 @@ export function house(K, o, place, signs = []) {
 const ledge = (F, u, w, y0, y1, out, col) => { F.pane('plain', u, w, y0, y1, out, col); const [a, b] = [u - w / 2, u + w / 2]; F.cap(a, b, y1, out, col, 1); F.cap(a, b, y0, out, col, -1); F.end(a, y0, y1, out, col, -1); F.end(b, y0, y1, out, col, 1); };
 function arch(F, u, w, y, col, glass, S, rim = 0.16, k = 1) { const n = 8, fan = (R, e, m, c) => { for (let i = 0; i < n; i++) { const p = Math.PI * i / n, q = Math.PI * (i + 1) / n; F.t(m, F.P(u, y, e), F.P(u + Math.cos(p) * R, y + Math.sin(p) * R * k, e), F.P(u + Math.cos(q) * R, y + Math.sin(q) * R * k, e), c, F.o); } }; fan(w / 2 + rim, 0.05, 'plain', col); fan(w / 2, 0.065, glass, S.wc || '#5c6a74'); }
 export function block(K, o, P, place, signs, mark = () => {}) {
-  if (o.own) { const [a, b] = P.ax, L = Math.hypot(b[0] - a[0], b[1] - a[1]), rx = (b[0] - a[0]) / L, rz = (b[1] - a[1]) / L, G = frame([place[0] + a[0], place[1], place[2] + a[1]], rx, rz, -rz, rx); OWN[o.own](tools(K, G), { K, at: G.pt, signs, win, arch, ledge, hipped, soft, hash }); return; }
+  if (o.own) { const [a, b] = P.ax, L = Math.hypot(b[0] - a[0], b[1] - a[1]), rx = (b[0] - a[0]) / L, rz = (b[1] - a[1]) / L, G = frame([place[0] + a[0], place[1], place[2] + a[1]], rx, rz, -rz, rx); OWN[o.own](tools(K, G), { K, at: G.pt, span: L, signs, win, arch, ledge, hipped, soft, hash }); return; }
   const G = frame(place, 1, 0, 0, 1), H = tools(K, G), N = P.length, fl = o.fl, e = o.e, t = soft(o.t || '#e9e6dd'), kind = o.wall || 'brick', up = o.up || 0, shop = up + Math.min(4, fl > 1 ? (e - up) / fl * 1.22 : e - up - 0.7), sh = fl > 1 ? (e - 0.35 - shop) / (fl - 1) : 3, rgb = '#' + o.rc.map(v => Math.round(Math.min(150, v * 0.6 + 26)).toString(16).padStart(2, '0')).join('');
   const S = { f: 'flat', fl, e, r: e, sh, seed: P[0][0], y: i => i ? shop + (i - 1) * sh : 0.55, sill: Math.min(0.85, sh * 0.25), wh: Math.min(2.1, sh * 0.6), t, fnd: '#8b8880', kind, rail: '#e9e8e2', rc: rgb, c: soft(o.c), shut: o.sh }, F_ = P.map((p, i) => H.wall(p, P[(i + 1) % N]));
   for (const [what, ks] of o.w) {
     const Fs = ks.map(k => F_[k]), T = Fs.reduce((a, F) => a + F.L, 0), at = s => { for (const F of Fs) { if (s <= F.L + 1e-6 || F === Fs.at(-1)) return [F, s]; s -= F.L; } }, span = (a, b, fn) => { let s = 0; for (const F of Fs) { const p = Math.max(a, s), q = Math.min(b, s + F.L); if (q - p > 0.02) fn(F, (p + q) / 2 - s, q - p); s += F.L; } };
-    const party = what === 'x', front = !party && what !== 's', L0 = front ? (what === o.s ? { ...o.D, ...o.R?.[what] } : o.R?.[what] || o.R?.['*'] || { sp: 3.3, ar1: o.D?.ar1 }) : { sp: 3.4 }, segs = (T < 10 && L0.g2 || L0.g || [[0, 1, {}]]).map(([a, b, L]) => [T * (1 - b), T * (1 - a), { ...L0, ...L }]);
-    for (const [a, b, L] of segs) { const col = L.c ? soft(L.c) : S.c;
-      span(a, b, (F, u, w) => { F.pane(kind, u, w, L.sf && w > 1 ? shop - 0.1 : -2.5, o.c3 ? S.y(fl - 1) - 0.1 : e, 0, col); if (o.c3) { F.pane('side', u, w, S.y(fl - 1) - 0.1, e, 0, soft(o.c3)); ledge(F, u, w, S.y(fl - 1) - 0.3, S.y(fl - 1) - 0.05, 0.16, t); } }); if (party) continue;
+    const round = what === 'c' /* (a rounded corner) */, party = what === 'x' || round, front = !party && what !== 's', L0 = front ? (what === o.s ? { ...o.D, ...o.R?.[what] } : o.R?.[what] || o.R?.['*'] || { sp: 3.3, ar1: o.D?.ar1 }) : { sp: 3.4 }, segs = (T < 10 && L0.g2 || L0.g || [[0, 1, {}]]).map(([a, b, L]) => [T * (1 - b), T * (1 - a), { ...L0, ...L }]);
+    for (const [a, b, L] of segs) { const col = L.c ? soft(L.c) : !front && !round && o.cs ? soft(o.cs) : S.c;
+      span(a, b, (F, u, w) => { F.pane(!front && !round && o.cs ? 'brick' : kind, u, w, L.sf && w > 1 ? shop - 0.1 : -2.5, o.c3 ? S.y(fl - 1) - 0.1 : e, 0, col); if (o.c3) { F.pane('side', u, w, S.y(fl - 1) - 0.1, e, 0, soft(o.c3)); ledge(F, u, w, S.y(fl - 1) - 0.3, S.y(fl - 1) - 0.05, 0.16, t); } }); if (party) continue;
       let most = 0; span(a, b, (F, u, w) => { most = Math.max(most, w); }); if (L.gw) { const m = (a + b) / 2, [F, u] = at(m); F.pane(kind, u, b - a, -1.5, shop + 0.1, 0.02, col); gateway(up ? { ...F, P: (x, y, e) => F.P(x, y + up, e), pane: (k, x, w, y0, y1, e, c) => F.pane(k, x, w, y0 + up, y1 + up, e, c) } : F, u, b - a, { soft }); } else if (L.sf) span(a, b, (F, u, w) => w > 1 ? shopfront(F, u - w / 2, u + w / 2, shop, { ...L, up, ...(w === most ? {} : { name: null, hg: null, at: null, as: null, gl: null, kv: 0 }) }, { K, signs, mark, soft, hash, pt: G.pt, dir: G.dir }) : (F.pane('plain', u, w, -1.5, shop - 0.95, 0.05, '#6b7880'), ledge(F, u, w, shop - 0.8, shop, 0.14, soft(L.sg || L.sf)))); }
+    if (round) { span(0, T, (F, u, w) => { ledge(F, u, w, e - 0.5, e + 0.2, 0.12, soft(o.cn[0])); ledge(F, u, w + 0.25, e - 0.05, e + 0.28, o.cn[1], soft(o.cn[0])); if (o.bands) for (let s = 1; s < fl; s++) F.pane('plain', u, w, S.y(s) - 0.12, S.y(s) + 0.1, 0.05, soft(o.bands)); }); }
+    if (o.mural && ks.includes(o.mural[0])) { const F = F_[o.mural[0]], [, u, w, y0, y1] = o.mural, q = (x, y) => G.pt(F.P(x, y, 0.03)); signs.push({ draw: 'flower', w: w, h: y1 - y0, c: [q(u + w, y0), q(u, y0), q(u, y1), q(u + w, y1)] }); }
     if (party) continue;
     for (const [a, b, q] of segs) if (q.mz) { const y0 = S.y(1) + 0.3, y1 = S.y(2) - 0.35, m = Math.max(1, Math.round((b - a) / 1.6)); span(a, b, (F, u, w) => { F.pane('plain', u, w - 0.5, y0 - 0.1, y1 + 0.1, 0.05, t); F.pane('lit', u, w - 0.7, y0, y1, 0.065, '#7f8c90'); for (let i = 0; i <= m; i++) F.pane('plain', u - w / 2 + 0.35 + (w - 0.7) * i / m, 0.09, y0, y1, 0.08, i % 3 ? '#4b4f52' : t); }); }
     if (L0.ln) span(0, T, (F, u, w) => ledge(F, u, w - 0.4, S.y(2) - 0.05, S.y(2) + 0.13, 0.08, soft(L0.ln)));
@@ -299,6 +301,7 @@ export function block(K, o, P, place, signs, mark = () => {}) {
     const cn = o.cn; if (cn && T > 1) span(0, T, (F, u, w) => { ledge(F, u, w, e - 0.5, e + 0.2, 0.12, soft(cn[0])); ledge(F, u, w + cn[1], e - 0.05, e + 0.28, cn[1], soft(cn[0])); if (cn[2]) for (let x = 0.4; x < w; x += 0.8) ledge(F, u - w / 2 + x, 0.16, e - 0.5, e - 0.05, cn[1] * 0.75, soft(cn[0])); });
     if (o.bands) for (let s = 1; s < fl; s++) span(0, T, (F, u, w) => F.pane('plain', u, w, S.y(s) - 0.12, S.y(s) + 0.1, 0.05, soft(o.bands)));
     if (o.q && front) for (const [u, F] of [[0.22, Fs[0]], [Fs.at(-1).L - 0.22, Fs.at(-1)]]) for (let y = shop; y < e - 0.7; y += 0.62) F.pane('plain', u, 0.44, y, y + 0.36, 0.04, soft(o.q));
+    if (L.fin) for (let i = 0; i <= L.fin[0]; i++) { const [F, u] = at(T * i / L.fin[0]), x = Math.min(F.L - 0.45, Math.max(0.45, u)), c = soft(L.fin[1]); for (const [w, k, z] of [[0.9, 0.5, 0.14], [0.62, 1.0, 0.2], [0.3, 1.55, 0.26]]) ledge(F, x, w, shop, e + k, z, c); }   // (concrete piers, standing up past the roof in steps)
     if (L.pi && T > 10) for (let i = 0; i <= 4; i++) { const [F, u] = at(T * i / 4); F.pane('brick', Math.min(F.L - 0.4, Math.max(0.4, u)), 0.8, -1, e - 0.1, 0.16, soft(L.pi)); }
     if (L.pb) for (let i = 0; i <= n; i++) { const [F, u] = at(T * i / n); ledge(F, Math.min(F.L - 0.45, Math.max(0.45, u)), 0.9, S.y(2) + 0.13, e - 0.5, 0.14, S.c); F.pane('brick', Math.min(F.L - 0.45, Math.max(0.45, u)), 0.9, S.y(2) + 0.13, e - 0.5, 0.145, S.c); }
     if (L.pil) for (let i = 0; i <= n; i++) { const [F, u] = at(T * i / n); F.pane('plain', Math.min(F.L - 0.2, Math.max(0.2, u)), 0.4, shop, e - 0.4, 0.09, soft(L.pil)); }
@@ -353,5 +356,5 @@ export function makeHouses({ wx, wz, data }) {
   todo.push(() => { const m = paintSigns(signs, m => { mats.push(m); light(); }); if (m) group.add(m); });
   return { group, mats, marks, add(fn) { todo.push(K => fn(K, { C, tools, frame, win, gable, hipped, trimEnds, bush, soft, hash })); }, night(k) { dark = Math.min(1, Math.max(0, k)); light(); },
     // built six at a time, a frame each
-    update(cam) { if (!todo.length || Math.hypot(C[0] - cam.x, cam.y, C[1] - cam.z) > 30000) return; const K = acc ??= kit(); todo.shift()(K); if (++held < 4 && todo.length) return; group.add(...K.meshes(P)); acc = null; held = 0; } };   // (four frames' to a set of meshes)
+    update(cam) { if (!todo.length || Math.hypot(C[0] - cam.x, cam.y, C[1] - cam.z) > 30000) return; const K = acc ??= kit(); todo.shift()(K); if (++held < 4 && todo.length) return; const ms = K.meshes(P); if (ms.length) group.add(...ms); acc = null; held = 0; } };   // (four frames' to a set of meshes)
 }

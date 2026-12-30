@@ -155,10 +155,10 @@ export function makeSnow({ scene, renderer, wx, wz, roots, blocks, towns, trees,
 
   // ── The streets' lamps ──
   function lampsIn() {
-    const L = towns().flatMap(t => t.lights.map(o => { const a = -o.sd * 2.45, k = Math.hypot(o.nx, o.nz) || 1; return [o.x + o.nx / k * a, t.yAt(o.x, o.z, 0.44), o.z + o.nz / k * a]; }));
+    const L = towns().flatMap(t => t.lights.map(o => { const a = o.lan ? 0 : -o.sd * 2.45, k = Math.hypot(o.nx, o.nz) || 1; return [o.x + o.nx / k * a, t.yAt(o.x, o.z, 0.44), o.z + o.nz / k * a, o.lan ? 3.7 : 9.05]; }));
     if (!L.length || (lamps && lamps.count === L.length)) return; if (lamps) { lampScene.remove(lamps); scene.remove(heads); lamps.dispose(); heads.geometry.dispose(); }
-    const m4 = new THREE.Matrix4(); lamps = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), DISC, L.length); lamps.frustumCulled = false; L.forEach((p, i) => lamps.setMatrixAt(i, m4.makeScale(15, 1, 15).setPosition(p[0], p[1] + 9, p[2]))); lampScene.add(lamps);
-    heads = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(L.flatMap(p => [p[0], p[1] + 9.05, p[2]]), 3)), new THREE.PointsMaterial({ color: 0xffd9a0, size: 1.1, map: glow(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    const m4 = new THREE.Matrix4(); lamps = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), DISC, L.length); lamps.frustumCulled = false; L.forEach((p, i) => lamps.setMatrixAt(i, m4.makeScale(p[3] < 5 ? 10 : 15, 1, p[3] < 5 ? 10 : 15).setPosition(p[0], p[1] + 9, p[2]))); lampScene.add(lamps);
+    heads = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(L.flatMap(p => [p[0], p[1] + p[3], p[2]]), 3)), new THREE.PointsMaterial({ color: 0xffd9a0, size: 1.1, map: glow(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
     heads.name = 'snow lamps'; heads.visible = false; scene.add(heads); box = null;
   }
   let GLOW = null; const glow = () => { if (GLOW) return GLOW; const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'), g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(0.18, '#fff'); g.addColorStop(0.4, 'rgba(255,255,255,0.18)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); return (GLOW = new THREE.CanvasTexture(cv)); };

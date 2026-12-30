@@ -1,4 +1,4 @@
-// Two of downtown Portsmouth's buildings that no pattern would do for, each drawn on its own: the old Portsmouth Academy (James
+// Downtown Portsmouth's things that no pattern would do for, each drawn on its own: the old Portsmouth Academy (James
 // Nutter's, 1809; the Historical Society's Discover Portsmouth now), with its glass-fronted link and the Benedict House, on Middle Street;
 // and Brick Market (2023), its glass tower and copper bands, at Daniel and Penhallow Streets. The Academy's sizes are the outline's and the
 // lidar's; Brick Market was built after the lidar was flown, and its sizes are read off the drawings its architects filed with the city.
@@ -91,4 +91,28 @@ export function brickmarket(H, X) {   // its front on Daniel Street; its other s
   for (const [a, b] of [[D[3], D[2]], [D[1], D[0]], [E[3], E[2]]]) { const n = 8, p = i => [a[0] + (b[0] - a[0]) * i / n + (a[0] === b[0] ? 1.6 : 0), a[1] + (b[1] - a[1]) * i / n - (a[1] === b[1] ? 1.6 : 0)]; for (let i = 0; i < n; i++) { const [q, r] = [p(i), p(i + 1)]; for (const y of [11.9, 11.4]) K.rod(at([q[0], y, q[1]]), at([r[0], y, r[1]]), 0.025, 0.025, steel, 4); K.rod(at([q[0], f4, q[1]]), at([q[0], 11.9, q[1]]), 0.025, 0.025, steel, 4); } }
   for (const [[x, z], [dx, dz], c] of [[[8.6, 1.0], [0, 1], '#c98a3a'], [[-0.55, -8.3], [-1, 0], '#2a2b2d']]) { const y = 4.7, r = 0.62, R = [dz, dx], c0 = [x + dx * 0.95, y, z + dz * 0.95], q = a => [c0[0] + dx * Math.cos(a) * r, y + Math.sin(a) * r, c0[2] + dz * Math.cos(a) * r], off = s => [Math.abs(dz) * 0.05 * s, 0, Math.abs(dx) * 0.05 * s]; for (const s of [-1, 1]) for (let i = 0; i < 20; i++) { const o = off(s), m = v => v.map((k, j) => k + o[j]); H.t('plain', m(c0), m(q(TAU * i / 20)), m(q(TAU * (i + 1) / 20)), c, o.map(v => v * 20)); }
     K.rod(at([x - dx * 0.8, y + 0.85, z - dz * 0.8]), at([x + dx * 1.7, y + 0.85, z + dz * 1.7]), 0.03, 0.03, '#1c1d1f', 5); K.rod(at([c0[0], y + r, c0[2]]), at([c0[0], y + 0.85, c0[2]]), 0.015, 0.015, '#1c1d1f', 4); }
+}
+
+// (v1387) the copper-green arch over Chestnut Street, at Congress: a riveted post each side on a granite block, a ribbed arch
+// between them under a curving top, lit gold from inside, a scroll at its crown. By eye from pictures, none kept; its sizes are guessed
+// from the building beside it. x from its left end as you look down Chestnut Street
+export function chestnutarch(H, X) {
+  const { K, at } = X, L = X.span, m = L / 2, V = '#8fb0a5', V2 = '#7d9c91', DK = '#65766f', AU = '#d8c07c', gran = '#a9a9a6', lerp = (a, b, k) => a + (b - a) * k;
+  for (const x of [0, L]) {
+    H.box('plain', x - 0.56, x + 0.56, -1.5, 0.28, -0.56, 0.56, gran); H.box('plain', x - 0.48, x + 0.48, 0.28, 1.75, -0.48, 0.48, gran); H.box('plain', x - 0.54, x + 0.54, 1.68, 1.8, -0.54, 0.54, '#b8b8b4');
+    H.box('plain', x - 0.4, x + 0.4, 1.8, 2.3, -0.4, 0.4, V2); H.box('plain', x - 0.31, x + 0.31, 2.3, 5.25, -0.31, 0.31, V); for (const [a, b] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) H.box('plain', x + a * 0.3 - 0.05, x + a * 0.3 + 0.05, 2.3, 5.25, b * 0.3 - 0.05, b * 0.3 + 0.05, V2);
+    H.box('plain', x - 0.4, x + 0.4, 5.2, 5.34, -0.4, 0.4, V2, true); H.box('lit', x - 0.29, x + 0.29, 5.34, 5.5, -0.29, 0.29, AU); H.box('plain', x - 0.45, x + 0.45, 5.5, 5.66, -0.45, 0.45, V2, true);
+    for (const y of [1.93, 2.16]) for (const s of [-1, 1]) for (const k of [-0.24, 0, 0.24]) { H.box('plain', x + k - 0.03, x + k + 0.03, y - 0.03, y + 0.03, s * 0.4 - 0.02, s * 0.4 + 0.02, DK); H.box('plain', x + s * 0.4 - 0.02, x + s * 0.4 + 0.02, y - 0.03, y + 0.03, k - 0.03, k + 0.03, DK); }
+  }
+  // a rib from one post to the other: its lower and upper edges, z metres deep each way
+  const N = 28, rib = (lo, hi, z, c, k = 'plain') => { for (let i = 0; i < N; i++) { const a = i / N, b = (i + 1) / N, A = lo(a), B = lo(b), C = hi(b), D = hi(a), u = (p, q, s) => [-(q[1] - p[1]) * s, (q[0] - p[0]) * s, 0];
+    for (const s of [-1, 1]) H.q(k, [...A, s * z], [...B, s * z], [...C, s * z], [...D, s * z], c, [0, 0, s]); H.q(k, [...D, z], [...C, z], [...C, -z], [...D, -z], c, u(D, C, 1)); H.q(k, [...A, z], [...B, z], [...B, -z], [...A, -z], c, u(A, B, -1)); } };
+  const ell = (r, h, y0) => k => { const t = Math.PI * (1 - k); return [m + Math.cos(t) * r, y0 + Math.sin(t) * h]; };
+  const inner = ell(m - 0.28, 3.0, 5.66), outer = ell(m - 0.02, 3.3, 5.66), crown = k => { const d = Math.abs(k - 0.5) * 2, y = 9.75 - 1.35 * Math.pow(Math.min(1, d / 0.62), 1.6) + (d > 0.62 ? Math.pow((d - 0.62) / 0.38, 2) * 0.55 : 0); return [lerp(-0.3, L + 0.3, k), y]; };
+  rib(inner, outer, 0.36, V); rib(ell(m - 0.36, 2.92, 5.66), inner, 0.2, AU, 'lit'); rib(k => { const [x, y] = crown(k); return [x, y - 0.24]; }, crown, 0.36, V); for (const x of [-0.2, L + 0.2]) H.box('plain', x - 0.13, x + 0.13, 5.66, 8.8, -0.33, 0.33, DK);
+  // struts between arch and crown, with gold-lit panels up by the middle
+  for (const k of [0.13, 0.24, 0.37, 0.63, 0.76, 0.87]) { const a = outer(k), b = crown(lerp(0.5, k, 0.96)); K.rod(at([a[0], a[1], 0]), at([b[0], b[1] - 0.2, 0]), 0.09, 0.07, V2, 6); }
+  for (const s of [0, 1]) { const f = (k, up) => { const c = s ? 1 - k : k, a = outer(c), b = crown(c); return [b[0], up ? b[1] - 0.3 : Math.min(b[1] - 0.4, a[1] + 0.12)]; }; for (let i = 0; i < 5; i++) { const a = 0.36 + i * 0.024, b = a + 0.024; for (const z of [-0.1, 0.1]) H.q('lit', [...f(a), z], [...f(b), z], [...f(b, 1), z], [...f(a, 1), z], AU, [0, 0, z]); } }
+  // the scroll at its crown, on both faces
+  for (const z of [-0.42, 0.42]) { let p = null; for (let i = 0; i <= 26; i++) { const t = i / 26 * 4.6 * Math.PI / 2, r = 0.7 - i * 0.022, q = at([m + Math.cos(t) * r, 9.5 + Math.sin(t) * r, z]); if (p) K.rod(p, q, 0.075, 0.075, DK, 6); p = q; } K.ball?.(at([m, 9.5, z]), 0.16, AU); for (const s of [-1, 1]) K.rod(at([m + s * 0.55, 9.25, z]), at([m + s * 1.5, 9.05, z]), 0.09, 0.03, V2, 6); }
 }
