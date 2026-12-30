@@ -1,5 +1,11 @@
 # Changelog
 
+## v1389 — The Quality Patrol drone goes down State Street (Ted's Birdseye only)
+
+- The Quality Patrol drone's round in Portsmouth takes in State Street, from the bridge end to Middle Street, with South Church and the Rockingham, then comes back along Court Street to Strawbery Banke. "Newest places", under Tours, now joins it on State Street. There and back is about 43 minutes at its usual pace.
+- Asked: "I don't see a quality patrol drone." Tours lists it from the start, even from the wide view of the whole bay (it used to turn up only once the ground close up had loaded, or after two minutes); pick it and you are taken there.
+- `design/drone/build_drone.py`: a leg can end with points of its own (`then`).
+
 ## v1388 — State Street as it is now (Ted's Birdseye only)
 
 - State Street from Middle Street to the Memorial Bridge: 39 buildings in their own colors, roofs, doors and shopfronts, in place of plain stand-ins. South Church has its granite columns, red doors, belfry and iron fence; the old Custom House its stone courses and arched windows; also the Rockingham, the brick double houses with paired arched doors, Temple Israel, the navy-blue corner at Chapel Street.

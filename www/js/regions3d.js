@@ -85,7 +85,7 @@ export const REGIONS3D = {
     whole: { lon: -70.73, lat: 43.06, dist: 30000 },
     trees: 'broadleaf',   // (a city's street and garden trees, not spruce)
     pigeons: ['', '-downtown', '-direct'],   // (its three pigeons: data/pigeon/, pigeon3d.js)
-    drone: [-70.7609, 43.0681],   // (the Quality Patrol's drone, and where its round is: data/drone/, drone3d.js)
+    drone: [-70.7540, 43.0773],   // (the Quality Patrol's drone, and by where its newest places start: data/drone/, drone3d.js)
     airSigns: true,   // (street signs flying low over the town, not only walking)
     landmarks: 'portsmouth',   // (North Church, St John's: portsmouthlandmarks3d.js)
     parkTrees: 'lincoln-avenue',   // (round Lincoln Avenue, grown branch by branch as Central Park's are: design/buildings/street_trees.py)

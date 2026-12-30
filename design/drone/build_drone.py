@@ -3,7 +3,7 @@
 #   python3 design/drone/build_drone.py piscataqua
 #
 # One line past every place improved, there and back. Each leg is a place: its way is streets followed one after another, each as far as
-# the next one named (or its own far end), along their middles (www/data/streets/); line, before that, is points of its own. `start` is where it sets out. It flies `h` metres up, higher
+# the next one named (or its own far end), along their middles (www/data/streets/); line, before that, is points of its own, and then, after it. `start` is where it sets out. It flies `h` metres up, higher
 # where it must be clear of a crown under or beside it (half its span and half a metre to spare: www/data/trees/) or of a roof (3 m), rising
 # and coming down gently on either side. It fails if a street or a corner isn't there, or it would fly below the street lamps.
 import heapq, json, math, os, sys
@@ -38,6 +38,7 @@ for leg in L['legs']:
             if math.dist(X(p), X(at)) > 15: raise SystemExit(f'{street} is not at the corner before it')
             at = p
         s = follow(at, street, to); line += s; at = s[-1]
+    if 'then' in leg: line += [tuple(p) for p in leg['then']]; at = line[-1]
     ends.append(len(line) - 1)
 P = [X(line[0])]; D = [0.0]; S = [0.0]
 for p in line[1:]: q = X(p); D.append(D[-1] + math.dist(P[-1], q)); P.append(q)
