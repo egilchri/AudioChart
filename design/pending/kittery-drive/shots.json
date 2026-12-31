@@ -1,9 +1,10 @@
 {
- "about": "The drive from Kittery to Lincoln Avenue, for a video: s, where on the truck's loop each shot starts and ends (www/data/drive/piscataqua.json); cam: [part of the shot, degrees round from behind, tilt, metres off]; seat: from the driver's; speed: 0-3. The last shot stops at end.s, or at the place in END (a file of { s, look }, kept out of the project).",
+ "about": "The drive from Kittery to Lincoln Avenue, for a video: s, where on the truck's loop each shot starts and ends (www/data/drive/piscataqua.json); cam: [part of the shot, degrees round from behind, tilt, metres off]; seat: from the driver's; speed: 0-3. keep: only its first seconds, in the video (to get to the bridge sooner). The last shot stops at end.s, or at the place in END (a file of { s, look }, kept out of the project).",
  "end": {"s": 3630, "look": 200},
  "shots": [
-  {"from": 150, "to": 345, "speed": 1, "cam": [[0, 158, -9, 7.5], [0.35, 150, -9, 8], [0.8, 8, -11, 9], [1, 0, -10, 9]]},
-  {"from": 1010, "to": 1345, "speed": 3, "name": "Badger's Island", "cam": [[0, 0, -11, 9.5], [1, 0, -7, 9]]},
+  {"from": 22, "keep": 12.3, "to": 150, "speed": 1, "name": "Wallingford Square, Kittery", "at": 6, "cam": [[0, -9, -9, 10], [0.45, -5, -8, 9.5], [1, 10, -9, 9]]},
+  {"from": 165, "keep": 8.2, "to": 445, "speed": 2, "name": "Walker Street", "cam": [[0, 150, -9, 8], [0.3, 140, -9, 8.5], [0.65, 8, -10, 9], [1, 0, -9, 9]]},
+  {"from": 1190, "to": 1345, "speed": 3, "name": "Badger's Island", "at": 3, "cam": [[0, 0, -11, 9.5], [1, 0, -7, 9]]},
   {"from": 1345, "to": 1545, "speed": 2, "name": "The Memorial Bridge", "seat": true, "cam": [[0, 0, 1, 9], [0.7, 0, 3, 9], [1, 0, 1, 9]]},
   {"from": 1545, "to": 1690, "speed": 2, "cam": [[0, -62, -5, 50], [1, -118, -5, 50]]},
   {"from": 1690, "to": 1850, "speed": 2, "cam": [[0, 0, -5, 9], [1, 0, -9, 9]]},

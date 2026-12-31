@@ -1,5 +1,11 @@
 # Changelog
 
+## v1394 — Pause and Play, drones that land straight down, and a jogger (Ted's Birdseye only)
+
+- Asked: "can we have a jogger with a Quality Patrol jersey ... of about 73 years of age, but in reasonable, but not amazing, shape". Tours, "A jog round downtown": he runs a mile-long loop on Portsmouth's sidewalks at a little over 5 mph, by Market Square, Daniel Street, Prescott Park, Strawbery Banke, the South End and Pleasant Street. From just behind him or as he sees it; he waits at the curb for a car, and paused, he stands and gets his breath back (`www/js/patroljogger3d.js`, `design/jog/`).
+- Asked: pause and play buttons on the patrol's vehicles. One ⏸ Pause / ▶ Play button, in the same place on the truck, the drones, the pigeons, the jogger and the helicopters; still there with the bar folded; the space bar does the same. The pigeons can be paused in the air now, too.
+- Asked: "when you land a drone, you should show it going straight down". Land here on the Quality Patrol's drone, and on the high tour: seen from outside, straight down to the street under it, its rotors stopping, and you're on foot beside it (over a roof or water it goes level to the nearest street first). It waits there: Take off goes straight up again. Your own drone comes down beside you when you go from Fly or Drone to Walk.
+
 ## v1393 — Kittery's Foreside, house by house (Ted's Birdseye only)
 
 - The Maine end of "Over the Memorial Bridge" was plain blocks and few trees. Now 73 of its houses and nine of its shop blocks (Wallingford Square's among them) are drawn one by one from photographs of them, along Walker, Newmarch and Government Streets, Hunter Avenue and Badger's Island: their colours, porches, bays, doors, dormers and shop signs (`www/data/landmarks/kittery-houses.json`). The other houses there have their real roofs, porches and ells. The two churches' steeples aren't drawn yet.

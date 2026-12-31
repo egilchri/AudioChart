@@ -102,7 +102,9 @@ export async function makeTruck({ region, scene, wx, wz, roadY, deck, turn, eye 
   const cars = [], fleet = makeFleet({ max: 80, eye }); scene.add(fleet.group); for (let s = 60; s < len - 40; s += 95 + Math.random() * 170) { let c = pickVehicle(0.03); while (/semi|bus|moto/.test(c.kind)) c = pickVehicle(0.03); cars.push({ ...c, s, v: 0, ease: 0.95 + Math.random() * 0.25, L: LEN[c.kind] || 5 }); }
   const me = { s: 0, v: 0, L: 4.5, me: true }, line = [...cars, me];
   const gapTo = c => { let g = 1e9, a = null; for (const o of line) if (o !== c) { const d = round(o.s - c.s); if (d < g) { g = d; a = o; } } return a ? { d: g - (a.L + c.L) / 2, v: a.v } : { d: 1e9, v: 0 }; };
-  const drive = (c, want, dt) => { const q = gapTo(c), top = q.d < 60 ? Math.max(0, Math.min(want, q.v + (q.d - 3.5 - 0.9 * q.v) * 0.55)) : want; c.v = Math.max(0, c.v + clamp(top - c.v, -3.6 * dt, 1.6 * dt)); };
+  // and stopping for the jogger, when he's in the road ahead (T.walker: his F)
+  const afoot = c => { const w = T.walker, h = c.me ? F.az * DEG : c.az, x = c.me ? F.x : c.x; if (!w?.road || x == null) return 1e9; const dx = w.x - x, dz = w.z - (c.me ? F.z : c.z), d = dx * Math.sin(h) - dz * Math.cos(h) - c.L / 2; return d < -1 || d > 26 || Math.abs(dx * Math.cos(h) + dz * Math.sin(h)) > 3.4 ? 1e9 : Math.max(0, (d - 2.2) * 0.75); };
+  const drive = (c, want, dt) => { const q = gapTo(c), top = q.d < 60 ? Math.max(0, Math.min(want, q.v + (q.d - 3.5 - 0.9 * q.v) * 0.55)) : want, stop = afoot(c), to = Math.min(top, stop); c.v = Math.max(0, c.v + clamp(to - c.v, (stop < c.v ? -6 : -3.6) * dt, 1.6 * dt)); };
   let t = 0, inside = false, roll = 0, lean = 0, squat = 0, laps = 0;
   const put = dt => {
     const [ax, az] = at(F.s + BASE), [bx, bz] = at(F.s - BASE), ya = roadAt(F.s + BASE), yb = roadAt(F.s - BASE), a0 = F.az; F.x = (ax + bx) / 2; F.z = (az + bz) / 2; F.y = (ya + yb) / 2; F.az = (Math.atan2(ax - bx, -(az - bz)) / DEG + 360) % 360; F.pitch = Math.atan2(ya - yb, 2 * BASE);
@@ -121,11 +123,13 @@ export async function makeTruck({ region, scene, wx, wz, roadY, deck, turn, eye 
       const was = me.v; F.pace = mixed(J.v, F.s) * SPEEDS[F.speed = Math.min(F.speed, SPEEDS.length - 1)]; drive(me, F.hold ? 0 : F.pace * (k.fast ? 1.4 : 1), dt); F.v = me.v; F.s = me.s = round(F.s + F.v * dt); roll += F.v * dt / WHEEL;
       put(dt); const e = Math.min(1, dt * 5), acc = (me.v - was) / Math.max(dt, 1e-3), bump = F.v > 0.5 ? Math.sin(t * 9.3) * 0.0016 + Math.sin(t * 14.1) * 0.0011 : 0;
       lean += (clamp(F.v * F.w * DEG * 0.011, -0.045, 0.045) - lean) * e; squat += (clamp(acc * 0.008, -0.03, 0.02) - squat) * e; body.rotation.set(squat + bump, 0, lean + bump * 0.7); M.aerial.rotation.x = 0.12 + Math.min(0.35, F.v * 0.02) + Math.sin(t * 6) * 0.02; M.flag.rotation.y = Math.sin(t * 8) * 0.25;
-      fleet.begin(); for (const c of cars) { drive(c, mixed(J.v, c.s) * c.ease, dt); c.s = round(c.s + c.v * dt); const h = c.L * 0.3, [ax, az] = at(c.s + h), [bx, bz] = at(c.s - h); fleet.put(c.kind, (ax + bx) / 2, roadAt(c.s), (az + bz) / 2, Math.atan2(ax - bx, az - bz), c.col, c.col2); } fleet.end(); fleet.visible = group.visible = F.shown;
+      fleet.begin(); for (const c of cars) { drive(c, mixed(J.v, c.s) * c.ease, dt); c.s = round(c.s + c.v * dt); const h = c.L * 0.3, [ax, az] = at(c.s + h), [bx, bz] = at(c.s - h); c.x = (ax + bx) / 2; c.z = (az + bz) / 2; c.az = Math.atan2(ax - bx, -(az - bz)); fleet.put(c.kind, (ax + bx) / 2, roadAt(c.s), (az + bz) / 2, Math.atan2(ax - bx, az - bz), c.col, c.col2); } fleet.end(); fleet.visible = group.visible = F.shown;
     },
   };
   const S = C.sights; T.patrol = { cruise: 1, stop: null, said: null, free: false, places: S, fresh: null, step() { return (T.patrol.stop = S.find(p => F.s >= p.s0 && F.s <= p.s1) || null); }, skip() {},
     next: () => S.filter(p => p !== T.patrol.stop).map(p => ({ p, d: round(p.s0 - F.s) })).sort((a, b) => a.d - b.d)[0]?.p,
     jump(to = T.patrol.next()) { F.hold = false; T.patrol.said = null; go(to.s0 + 1); T.patrol.step(); }, text: p => `${p.name}: ${p.what}`, voice: p => `${p.name}. ${p.what[0].toUpperCase()}${p.what.slice(1)}.` };
+  // anything that will be within r m of (x, z) in the next few seconds: for someone waiting to cross
+  T.coming = (x, z, r, secs) => [{ x: F.x, z: F.z, az: F.az * DEG, v: F.v }, ...cars].some(c => { if (c.x == null) return false; const dx = x - c.x, dz = z - c.z, d = dx * Math.sin(c.az) - dz * Math.cos(c.az); return d > -r - 2 && d < Math.max(0, c.v * secs) + r + 2 && Math.abs(dx * Math.cos(c.az) + dz * Math.sin(c.az)) < r; });
   T.roadAt = roadAt; T.patrol.step(); return T;
 }

@@ -1,0 +1,13 @@
+{
+ "name": "Downtown Portsmouth",
+ "streets": ["portsmouth", "portsmouth-south-end"],
+ "via": [[-70.757489, 43.07711], [-70.756994, 43.07723], [-70.754148, 43.077922], [-70.753252, 43.077584], [-70.750845, 43.073112], [-70.755737, 43.074737], [-70.756788, 43.075445], [-70.757103, 43.075963], [-70.757617, 43.077054], [-70.757489, 43.07711]],
+ "stops": [
+  {"name": "Market Square", "what": "North Church and the brick shops round it", "at": [-70.7576, 43.077], "near": [[-70.757489, 43.07711], [-70.756994, 43.07723]]},
+  {"name": "Daniel Street", "what": "its shops and signs, down toward the Memorial Bridge", "at": [-70.7557, 43.0775], "near": [[-70.756900, 43.07725], [-70.754148, 43.077922]]},
+  {"name": "Prescott Park", "what": "its flower beds and brick walks, by the river", "at": [-70.7517, 43.0768], "near": [[-70.75300, 43.0771], [-70.75210, 43.0761]]},
+  {"name": "Strawbery Banke", "what": "its old houses one by one, in their own colors", "at": [-70.7528, 43.0755], "near": [[-70.75205, 43.0760], [-70.75165, 43.0748]]},
+  {"name": "The South End", "what": "the narrow end of Marcy Street, and its old wooden houses", "at": [-70.7512, 43.0738], "near": [[-70.75150, 43.0746], [-70.750845, 43.073112]]},
+  {"name": "Pleasant Street", "what": "the long way back up to Market Square", "at": [-70.7545, 43.0743], "near": [[-70.7513, 43.0733], [-70.757495, 43.076726]]}
+ ]
+}

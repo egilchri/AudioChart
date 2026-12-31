@@ -127,11 +127,11 @@ export async function makePigeon({ region, which = '', scene, wx, wz, heightAt, 
         look = look.map((v, i) => v + (aim[i] - v) * Math.min(1, dt * 16)); sit(); F.y -= t < 0.28 && t > 0 ? 0.022 * Math.sin((0.28 - t) / 0.28 * Math.PI) : 0;   // (a crouch, and it springs)
         if (t <= 0) { flying = true; u = 0.05; F.v = 1.6; F.wait = false; beat = 0; }
       } else {
-        const L = total(), left = L - u, h = heading(u), top = Math.min(F.pace * (k.fast ? 1.35 : 1), Math.sqrt(2 * 3.1 * left) * 0.92 + 0.45), was = F.az;
+        const L = total(), left = L - u, h = heading(u), top = F.hold ? 0 : Math.min(F.pace * (k.fast ? 1.35 : 1), Math.sqrt(2 * 3.1 * left) * 0.92 + 0.45), was = F.az;
         F.v += clamp(top - F.v, -7 * dt, 4.6 * dt); u += F.v * dt; const p = along(legs[at], u); F.x = p[0]; F.y = p[1]; F.z = p[2]; F.s = at && J.back ? L - u : u;
         F.az = angle(F.az, h.az, Math.min(1, dt * 5)); yaw = F.az; F.w += (turn(was, F.az) / Math.max(dt, 0.001) - F.w) * Math.min(1, dt * 5); swing(F.az, 2.4, dt);
         F.roll += (clamp(F.v * F.w * DEG / 9.81 * 1.2, -0.75, 0.75) - F.roll) * Math.min(1, dt * 5); F.pitch += (h.climb * 0.75 + clamp((5 - F.v) * 0.05, 0, 0.2) - F.pitch) * Math.min(1, dt * 5);
-        fold = Math.max(0, fold - dt * 7); const slow = left < 5, want = slow ? clamp((5 - left) / 3.4, 0, 1) : 0; brake += (want - brake) * Math.min(1, dt * 9);
+        fold = Math.max(0, fold - dt * 7); const slow = left < 5, want = F.hold ? 0.72 : slow ? clamp((5 - left) / 3.4, 0, 1) : 0; brake += (want - brake) * Math.min(1, dt * 9);
         // bursts of beats and short glides; no gliding climbing, setting off or landing
         const work = h.climb > 0.06 || u < 14 || slow || F.v < 5, burst = work ? 1 : (T % 3.1) < 2.0 ? 0.72 : 0; flap += ((work ? (slow ? 1.05 : 1.1) : burst) - flap) * Math.min(1, dt * 7); beat = (beat + dt * (slow ? 8 : u < 6 ? 8.5 : 5.8)) % 1;
         aim = [clamp(F.w * 0.004, -0.3, 0.3), 0, 0]; look = look.map((v, i) => v + (aim[i] - v) * Math.min(1, dt * 6));

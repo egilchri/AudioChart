@@ -51,7 +51,21 @@ export async function makeDrone({ region, which = '', scene, wx, wz, heightAt, t
   const C = { name: J.name, open: true, land: true, step, len, lo: 0, hi: len, P, bridges: [], sights: J.stops.map(p => ({ ...p, x: wx(p.at[0]), z: wz(p.at[1]), s: (p.s0 + p.s1) / 2, y: Math.max(0, heightAt(...p.at) || 0) })) };
   const near = high ? round : s => clamp(s, 0, len), aim = () => { const a = at(near(F.s - 6)), b = at(near(F.s + 6)); return (Math.atan2((b[0] - a[0]) * F.dir, -(b[1] - a[1]) * F.dir) / DEG + 360) % 360; };
   const survey = (a = 0, b = n) => { for (let i = Math.max(0, a); i < Math.min(n, b); i++) G[i] = height0(i); };   // (the ground under it as it's drawn now: finer as you come near)
-  let t = 0, inside = false, ahead = 0;
+  let t = 0, inside = false, ahead = 0, spin = 1, land = null;
+  // (2026-12-30, asked: "when you land a drone, you should show it going straight down") land: { x, z, y (its feet's ground), t, x0, z0, y0, over (seconds level
+  // to the spot first, when it can't come down where it is), up (going back up) }. Straight down, slower the lower it is; its rotors wind down; and straight up again
+  const FEET = 0.362, landing = dt => {
+    const L = land; L.t += dt; F.v = 0; const e = Math.min(1, dt * 3), calm = () => { F.roll *= 1 - e; F.pitch *= 1 - e; F.w *= 1 - e; };
+    if (L.up) {
+      spin = Math.min(1, spin + dt * 0.8); if (spin > 0.85) F.up = Math.min(Math.max(3.5, (L.y0 - L.y) / 7), F.up + 2.2 * dt, 0.3 + (L.y0 - F.y) * 1.4); F.y += F.up * dt; calm();
+      if (F.y > L.y0 - 0.15) { const k = L.over ? Math.min(1, (L.back = (L.back || 0) + dt) / L.over) : 1, u = k * k * (3 - 2 * k); F.x = L.x + (L.x0 - L.x) * u; F.z = L.z + (L.z0 - L.z) * u; F.up = 0; if (k === 1) land = null; }
+    } else if (L.t < L.over) { const k = L.t / L.over, u = k * k * (3 - 2 * k); F.x = L.x0 + (L.x - L.x0) * u; F.z = L.z0 + (L.z - L.z0) * u; F.pitch += (-0.12 * Math.sin(k * 2 * Math.PI) - F.pitch) * e; }
+    else {
+      F.x = L.x; F.z = L.z; const h = F.y - (L.y + FEET), top = h > 0.002 ? Math.max(0.45, Math.min(h * 0.8, Math.max(3.2, (L.y0 - L.y) / 5))) : 0; F.up = -Math.min(top, -F.up + 6 * dt + (L.y0 - L.y) / 5 * dt); F.y = Math.max(L.y + FEET, F.y + F.up * dt); calm();
+      if (h <= 0.002) { L.down = (L.down || 0) + dt; F.up = F.roll = F.pitch = 0; spin = Math.max(0, spin - dt * 0.42); }
+    }
+    put(); group.visible = F.shown; for (let i = 0; i < 4; i++) { const r = rotors[i]; r.rotation.y += dt * (i % 3 ? 47 : -47) * spin; r.children[0].visible = spin > 0.35; }
+  };
   const put = () => { group.position.set(F.x, F.y, F.z); group.rotation.set(F.pitch, -F.az * DEG, -F.roll, 'YXZ'); };
   const place = () => { [F.x, F.z] = at(F.s); }, height = () => (high ? 0 : base(F.s)) + along(J.h, F.s) + F.lift;
   const look = () => { if (!high) return; const q = [0, 1, 2].map(c => { const i = clamp(F.s / step, 0, n - 1.001), k = Math.floor(i); return KL[k][c] + (KL[k + 1][c] - KL[k][c]) * (i - k); }), dx = q[0] - F.x, dz = q[1] - F.z; F.lookAz = (Math.atan2(dx, -dz) / DEG + 360) % 360; F.lookX = q[0]; F.lookZ = q[1]; F.lookPitch = Math.atan2(q[2] - F.y, Math.hypot(dx, dz)) / DEG; };
@@ -60,10 +74,11 @@ export async function makeDrone({ region, which = '', scene, wx, wz, heightAt, t
     drone: true, tour: high, big: 26, far: 7, group, F, C, body: model, label: `🛸 ${name}`, name, get seated() { return inside; }, get base() { return base(F.s); },
     lit: k => { for (const m of lit) m.emissiveIntensity = 0.62 * Math.min(1, k); },   // (floodlit)
     seat(on) { inside = on; model.visible = !on; }, eye: v => group.updateMatrixWorld() || group.localToWorld(v.set(0, -0.17, -0.45)),
-    hover(on) { F.hold = on; }, range() {}, about() { F.dir = -F.dir; }, go(s, dir) { F.s = clamp(s, 0, len); F.dir = dir; F.lift = 0; survey(Math.floor(F.s / step) - 12, Math.floor(F.s / step) + 40); place(); F.az = aim(); F.y = height(); look(); put(); },
+    get landing() { return land; }, land(x, z, y) { const d = Math.hypot(x - F.x, z - F.z); land = { x, z, y, t: 0, x0: F.x, z0: F.z, y0: F.y, over: d < 0.05 ? 0 : clamp(d / 7, 1.2, 3.5) }; F.v = F.up = 0; }, rise() { if (land && !land.up) { land.up = true; F.up = 0; } }, stay() { land = null; spin = 1; },   // (down on the ground there; and off again)
+    hover(on) { F.hold = on; }, range() {}, about() { F.dir = -F.dir; }, go(s, dir) { land = null; spin = 1; F.s = clamp(s, 0, len); F.dir = dir; F.lift = 0; survey(Math.floor(F.s / step) - 12, Math.floor(F.s / step) + 40); place(); F.az = aim(); F.y = height(); look(); put(); },
     // down the round and, at its end, about and back again; turning on the spot; no faster than it can stop
     update(dt, k = {}) {
-      dt = Math.min(dt, 0.1); t += dt; ahead = (ahead + 1) % 40; { const i = Math.floor(F.s / step) + (ahead - 8) * F.dir; survey(i, i + 1); } if (high) ; else if (F.s >= len - 0.5 && F.dir > 0) F.dir = -1; else if (F.s <= 0.5 && F.dir < 0) F.dir = 1;
+      dt = Math.min(dt, 0.1); t += dt; if (land) { landing(dt); return; } ahead = (ahead + 1) % 40; { const i = Math.floor(F.s / step) + (ahead - 8) * F.dir; survey(i, i + 1); } if (high) ; else if (F.s >= len - 0.5 && F.dir > 0) F.dir = -1; else if (F.s <= 0.5 && F.dir < 0) F.dir = 1;
       const off = turn(F.az, aim()), left = F.dir > 0 ? len - F.s : F.s; F.pace = (high ? along(J.v, F.s) : J.pace) * SPEEDS[F.speed];
       F.w += (clamp(off * 1.4, -48, 48) - F.w) * Math.min(1, dt * 3); F.az = (F.az + F.w * dt + 360) % 360;
       const go = F.hold ? (k.edge || 0) * 2 : Math.min(F.pace * (k.fast ? 1.8 : 1), high ? 1e9 : Math.sqrt(2 * 0.9 * left) + 0.25) * (Math.abs(off) > 50 ? 0 : Math.cos(off * DEG)), v0 = F.v;

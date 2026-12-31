@@ -3,9 +3,9 @@
 import json, os, shutil, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont
 W, OUT = sys.argv[1], sys.argv[2]; here = os.path.dirname(os.path.abspath(__file__)); FPS, FADE = 24, 14
-SAY = {'a': (0, 3.2), 'b': (1, 1.2), 'c': (2, 1.0), 'd': (3, 0.8), 'e': (5, 1.0), 'f': (6, 1.0), 'g': (7, 4), 'h': (7, 32)}   # line: (the shot, seconds into it)
+SAY = {'a': (0, 3.2), 'a2': (1, 0.6), 'b': (2, 0.8), 'c': (3, 1.0), 'd': (4, 0.8), 'e': (6, 1.0), 'f': (7, 1.0), 'g': (8, 4), 'h': (8, 32)}   # line: (the shot, seconds into it)
 def run(*a): subprocess.run(a, check=True, capture_output=True)
-shots = json.load(open(f'{here}/shots.json'))['shots']; F = [[f'{W}/film/{i}/{f}' for f in sorted(os.listdir(f'{W}/film/{i}'))] for i in range(len(shots))]
+shots = json.load(open(f'{here}/shots.json'))['shots']; F = [[f'{W}/film/{i}/{f}' for f in sorted(os.listdir(f'{W}/film/{i}'))][:int(S.get('keep', 999) * FPS)] for i, S in enumerate(shots)]
 seq = f'{W}/seq'; shutil.rmtree(seq, ignore_errors=True); os.makedirs(seq); files, start = list(F[0]), [0]
 for i, B in enumerate(F[1:], 1):
     A = files[-FADE:]; files = files[:-FADE]; start.append(len(files) / FPS)

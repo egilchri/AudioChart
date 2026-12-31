@@ -88,6 +88,7 @@ export const REGIONS3D = {
     drone: [-70.7540, 43.0773],   // (the Quality Patrol's drone, and by where its newest places start: data/drone/, drone3d.js)
     highTour: { name: 'High over Portsmouth', about: 'Round the whole city from high up, then down to Market Square, the Memorial Bridge, Prescott Park and Strawbery Banke · 9 min' },   // (the drone's: data/drone/piscataqua-high.json)
     drive: { name: 'Over the Memorial Bridge', about: 'In the Quality Patrol\'s truck: from Kittery over the river to Market Square, out Middle Street to Lincoln Avenue, and round again · 12 min', at: [-70.7475, 43.0862] },   // (its truck: data/drive/, patroltruck3d.js)
+    jog: { name: 'A jog round downtown', about: 'With the Quality Patrol\'s jogger, on the sidewalks: Market Square, Daniel Street, Prescott Park, Strawbery Banke, the South End and back up Pleasant Street · 12 min', at: [-70.7540, 43.0755] },   // (data/jog/, patroljogger3d.js)
     airSigns: true,   // (street signs flying low over the town, not only walking)
     landmarks: 'portsmouth',   // (North Church, St John's: portsmouthlandmarks3d.js)
     parkTrees: 'lincoln-avenue',   // (round Lincoln Avenue, grown branch by branch as Central Park's are: design/buildings/street_trees.py)

@@ -65,7 +65,9 @@ body { background: var(--sky); color: var(--ink); font-family: var(--body); font
 #groundbar #ghelp:empty { display: none; }
 #groundbar .gfold { background: rgba(255,255,255,0.12); color: var(--ink); padding: 4px 9px; }
 #groundbar.small { padding: 4px; gap: 4px; }
-#groundbar.small > :not(#groundtxt, .gfold, .door, .stop) { display: none; }   /* (a door you're at, and a way to stop, still show) */
+#groundbar.small > :not(#groundtxt, .gfold, .door, .stop, .hhold, .hup) { display: none; }   /* (a door you're at, and a way to stop, or pause, still show) */
+#groundbar button.hhold { min-width: 5.6em; font-size: 0.9rem; padding: 5px 12px; }   /* (Pause and Play: the same place on every vehicle) */
+#groundbar button.hhold.held { background: #2f9e5b; color: #fff; }
 #groundbar.small .gfold { font-size: 1rem; line-height: 1; padding: 5px 10px; }
 #groundbar.small #groundtxt { cursor: pointer; }
 @media (min-width: 641px) {
