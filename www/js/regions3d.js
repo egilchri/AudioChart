@@ -81,7 +81,7 @@ export const REGIONS3D = {
     origin: [-70.74, 43.07],
     heliport: { name: 'Portsmouth International at Pease', lon: -70.8233, lat: 43.0779 },   // (where the Flyover's helicopter takes off: v1049)
     overview: [-71.0, 42.85, -70.45, 43.25],
-    bay: [-70.92, 42.94, -70.55, 43.18],
+    bay: [-70.97, 42.94, -70.55, 43.18],   // (west to Exeter, for the Academy's campus)
     whole: { lon: -70.73, lat: 43.06, dist: 30000 },
     trees: 'broadleaf',   // (a city's street and garden trees, not spruce)
     pigeons: ['', '-downtown', '-direct'],   // (its three pigeons: data/pigeon/, pigeon3d.js)
