@@ -108,7 +108,7 @@ export const CATALOGUE = [
   // (v1237) the 3D camera: in the chart's own Bird's-eye it's the left rail's sliders (the pad shows in other Bird's-eye windows)
   { t: `Tilt the ${BE} camera`, k: 'tilt angle horizon look down overhead camera view pitch', birdsEye: true, steps: [{ sel: '#tilt-slider' }], where: 'the TILT slider on the left (in other Bird’s-eye windows: the pad on the right, ⤒ ⤓)', noDo: true },
   { t: `Raise or lower the ${BE} camera`, k: 'height higher lower altitude camera up down zoom closer farther', birdsEye: true, steps: [{ sel: '#zoom-slider' }], where: 'the zoom slider on the left (in other Bird’s-eye windows: the pad on the right, ▲ ▼)', noDo: true },
-  { t: 'Switch region (Penobscot, Casco, Portsmouth, SF Bay, New York…)', k: 'region switch casco penobscot sf san francisco new york boston london portsmouth piscataqua kittery new hampshire towns', ...beBtn('towns-toggle', 'Towns ▾ (top left panel)') },
+  { t: 'Switch region (Penobscot, Casco, Portsmouth, SF Bay, New York…)', k: 'region switch casco penobscot sf san francisco new york boston london portsmouth piscataqua kittery new hampshire exeter campus academy towns', ...beBtn('towns-toggle', 'Towns ▾ (top left panel)') },
 ];
 
 // ── Search ─────────────────────────────────────────────────────────────────

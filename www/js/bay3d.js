@@ -69,9 +69,10 @@ const EXAG_KEY = 'audiochart-emptybay-exag';
 let EXAG = 4; try { EXAG = clampNum(Number(localStorage.getItem(EXAG_KEY)) || 4, 1, 10); } catch (_) {}
 function clampNum(v, a, b) { return Math.max(a, Math.min(b, v)); }
 const yOf = EMPTY ? (h => h < 0 ? h * EXAG : h) : null;
-const demFor = (w, s, e, n, fine) => EMPTY ? readTopobathy(w, s, e, n, fine ? 0.0001 : 0.0012) : readDem(w, s, e, n, fine ? 0 : 3, !!REGIONS3D[REGION3D].belowSea).then(chartWater).then(mooredWater).then(pondGround);
+const demFor = (w, s, e, n, fine) => EMPTY ? readTopobathy(w, s, e, n, fine ? 0.0001 : 0.0012) : readDem(w, s, e, n, fine ? 0 : 3, !!REGIONS3D[REGION3D].belowSea).then(chartWater).then(mooredWater).then(pondGround).then(campusDry);
 // (a park's lakes and ponds, v1344: the ground round them never under their level; parkwater3d.js)
 const pondsP = REGIONS3D[REGION3D].parkWater && !EMPTY && !NYCLIVE ? Promise.all([import('./parkwater3d.js'), getJSON(`./data/parkwater/${REGIONS3D[REGION3D].parkWater}.json`)]).catch(err => { console.warn('[bay3d] park water', err); return null; }) : null;
+const campusDry = g => { if (REGIONS3D[REGION3D].campus) for (let i = 0; i < g.elev.length; i++) if (g.elev[i] < 1.5) g.elev[i] = 1.5; return g; };   // (the river beside the campus is none of it: no water there)
 const pondGround = async g => { const P = pondsP && await pondsP; return P ? P[0].levelGround(g, P[1]) : g; };
 const lonOf = x => x / MX + LON0, latOf = z => -z / MY + LAT0;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -98,7 +99,8 @@ const LOAD = (() => {
     if (fin === all.length) { if (!hideT && !held) hideT = setTimeout(() => el.classList.add('gone'), 2500); }
     else if (hideT) { clearTimeout(hideT); hideT = null; }
   }
-  const set = (key, label, state, note = '') => { const r = rows.get(key); if (r && r.state === state && r.note === note) return; rows.set(key, { label: label ?? r?.label ?? key, state, note }); draw(); };
+  const set = (key, label, state, note = '') => { if (REG.campus && /^(live|chart|bridges)$/.test(key)) return; const r = rows.get(key);   // (a campus has none)
+    if (r && r.state === state && r.note === note) return; rows.set(key, { label: label ?? r?.label ?? key, state, note }); draw(); };
   addEventListener('keydown', e => { if ((e.key === 'l' || e.key === 'L') && e.target === document.body && !e.metaKey && !e.ctrlKey) { held = el.classList.contains('gone'); el.classList.toggle('gone', !held); } });
   return { get showing() { return !!el && !el.classList.contains('gone'); }, wait: (k, l, n) => set(k, l, 'wait', n), start: (k, l, n) => set(k, l, 'run', n), done: (k, l, n) => set(k, l, 'done', n), fail: (k, l, n) => set(k, l, 'fail', n), skip: (k, l, n) => set(k, l, 'skip', n), has: k => rows.has(k) };
 })();
@@ -111,7 +113,7 @@ function loadArmchair() {
 }
 // the rows to come, in their order
 LOAD.wait('terrain', 'Elevation'); LOAD.wait('photo', 'Aerial photo'); if (!EMPTY) { LOAD.wait('chart', 'Chart: names and buoys'); LOAD.wait('bridges', 'Bridges'); }
-if (WANT_AC) { LOAD.wait('ac', 'Planes and trains'); if (REG.rail) LOAD.wait('tracks', 'Railway tracks'); if (REG.roads) LOAD.wait('roads', 'Freeways'); if ((REG.airports || []).length) LOAD.wait('airport', 'Airport'); }
+if (WANT_AC) { LOAD.wait('ac', REG.campus ? 'Streets' : 'Planes and trains'); if (REG.rail) LOAD.wait('tracks', 'Railway tracks'); if (REG.roads) LOAD.wait('roads', 'Freeways'); if ((REG.airports || []).length) LOAD.wait('airport', 'Airport'); }
 if (!EMPTY) { LOAD.wait('towns', 'Buildings'); LOAD.wait('detail', 'Close-up ground'); LOAD.wait('live', WANT_AC ? 'Live: ships, planes, trains' : 'Live: ships'); }
 if (WANT_AC) { LOAD.start('ac'); await loadArmchair().then(() => LOAD.done('ac'), e => { LOAD.fail('ac', null, 'failed'); throw e; }); }
 // (until it's loaded, or where it never is: the flight lookups answer nothing)
@@ -162,7 +164,8 @@ statusEl.textContent = LOADING;
 // Armchair bays (v1044, requested): San Francisco and New York have no chart in AudioChart, so Bird's-eye there leaves
 // out what leads to one: the route waypoints (your routes are Maine's), 🗺 Chart, and the link into the app (an
 // "About AudioChart" link to the sailors page instead).
-const ARMCHAIR = !!REG.armchair || TED;
+const ARMCHAIR = !!REG.armchair || TED, PLACES = REG.campus ? 'Places' : 'Towns';
+if (REG.campus) { document.body.classList.add('campus'); const w = document.getElementById('whole'), t = document.getElementById('townsect'); if (w) w.textContent = '⤢ Whole campus'; if (t) t.textContent = 'On campus'; document.getElementById('towns-toggle').textContent = 'Places ▾'; }   // (no ships, planes or trains: bay3d.html hides their buttons)
 if (ARMCHAIR) {
   const wp = document.getElementById('wproute');
   for (const el of [wp?.previousElementSibling, wp, document.getElementById('sailrow'), document.getElementById('sailnote')]) if (el) { el.hidden = true; el.style.display = 'none'; }
@@ -170,7 +173,7 @@ if (ARMCHAIR) {
   // the tours (v1202, asked: a way to the tour page from Ted's Birdseye): the narrated videos, beside About AudioChart
   if (TED && back) { const t = document.createElement('a'); t.className = 'back tours'; t.href = new URL('../birdseye/tour.html', location.href).href; t.target = '_blank'; t.textContent = '🎬 Watch the tours'; t.title = 'Narrated videos of Ted\'s Birdseye: New York\'s buses, San Francisco Bay live'; back.before(t); back.before(document.createTextNode(' ')); }
   const help = document.getElementById('help');
-  if (help) help.textContent = 'Drag to move · right-drag or Shift-drag to turn and tilt · ⤒ Level (or the T key) to look out at the horizon · scroll or pinch to zoom · click a place · 📡 Live for the ships there now; click one for her card · Weather (N)';
+  if (help) help.textContent = 'Drag to move · right-drag or Shift-drag to turn and tilt · ⤒ Level (or the T key) to look out at the horizon · scroll or pinch to zoom · click a place · ' + (REG.campus ? '' : '📡 Live for the ships there now; click one for her card · ') + 'Weather (N)';
 }
 try { if (/bay3d\.html$/.test(location.pathname)) localStorage.setItem(REGION3D_KEY, RID); } catch (_) {}
 {
@@ -345,6 +348,21 @@ function graded(mat) {
 // Central Park, its four corners: the ground tiles it shares with the streets round it are the city's outside it
 const PARK_IN = () => { const [A, B, D] = [[-73.9819, 40.7681], [-73.9730, 40.7644], [-73.9583, 40.8003]].map(([lo, la]) => [wx(lo), wz(la)]), v = P => { const x = P[0] - A[0], z = P[1] - A[1], L = x * x + z * z; return `dot(vCityW.xz - vec2(${A[0].toFixed(1)}, ${A[1].toFixed(1)}), vec2(${(x / L).toExponential(6)}, ${(z / L).toExponential(6)}))`; };
   return `step(abs(${v(B)} - 0.5), 0.5) * step(abs(${v(D)} - 0.5), 0.5)`; };
+// (v1396) a campus and nothing round it (regions3d.js campus): past its own grounds, a plain green. The white of the mask is the campus's (design/buildings/exeter_campus.py)
+const CAMP = { uCamp: { value: new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1) }, uCampRect: { value: new THREE.Vector4(0, 0, 1, 1) } }; CAMP.uCamp.value.needsUpdate = true;
+const campusP = REG.campus && !EMPTY ? getJSON(`./data/landmarks/${REG.campus}.json`) : null;
+campusP?.then(async d => { const [w, s, e, n] = d.box, t = await new THREE.TextureLoader().loadAsync(`./data/landmarks/${REG.campus}-campus.png`); t.flipY = false; t.anisotropy = ANISO; CAMP.uCamp.value = t; CAMP.uCampRect.value.set(wx(w), wz(n), wx(e) - wx(w), wz(s) - wz(n)); }).catch(err => console.warn('[bay3d] campus ground', err));
+function campusOnly(mat) {
+  if (!REG.campus) return mat;
+  const was = mat.onBeforeCompile, key = mat.customProgramCacheKey;
+  mat.onBeforeCompile = (sh, r) => {
+    was.call(mat, sh, r); Object.assign(sh.uniforms, CAMP);
+    sh.vertexShader = 'varying vec2 vCamp;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vCamp = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    sh.fragmentShader = 'uniform sampler2D uCamp;\nuniform vec4 uCampRect;\nvarying vec2 vCamp;\n' + sh.fragmentShader.replace('#include <alphamap_fragment>', `{ vec2 cu = (vCamp - uCampRect.xy) / uCampRect.zw; float k = cu.x > 0.0 && cu.x < 1.0 && cu.y > 0.0 && cu.y < 1.0 ? texture2D(uCamp, cu).r : 0.0;
+    diffuseColor.rgb = mix(vec3(${new THREE.Color(0x66735c).toArray().map(v => v.toFixed(4)).join(', ')}), diffuseColor.rgb, k); }\n#include <alphamap_fragment>`);
+  };
+  mat.customProgramCacheKey = () => key.call(mat) + '+campus'; return mat;
+}
 const paved = mat => REG.paved || REG.cityGround ? cityShader(mat, '', !!REG.cityWalls) : mat;   // (after seabed: graded() starts the shader's changes afresh)
 function seabed(mat) {
   if (!EMPTY) return graded(mat);
@@ -996,8 +1014,8 @@ LOAD.start('photo', null, `0 of ${ovPieces.length}`);
 { let k = 0, bad = 0; const step = ok => { ok ? k++ : bad++; (k + bad === ovPieces.length ? (bad ? LOAD.fail : LOAD.done) : LOAD.start)('photo', null, ovPieces.length > 1 ? `${k} of ${ovPieces.length}` : bad ? 'failed' : ''); };
   for (const P of ovPieces) P.photoP.then(() => step(true), () => step(false)); }
 for (const P of ovPieces) P.photoP.then(async ph => {
-  ph.tex = await photoTexture(ph, renderer, ANISO, -3e6, ov, null, BROADLEAF);
-  const mat = paved(seabed(photoMat(ph, ANISO))), m2 = await sliced(gridMeshJob(ov, ph, OV_STRIDE, ovPieces.length > 1 ? ownPhoto(mat) : mat, yOf), 0);
+  ph.tex = await photoTexture(ph, renderer, ANISO, -3e6, ov, REG.campus ? () => 0 : null, BROADLEAF);
+  const mat = campusOnly(paved(seabed(photoMat(ph, ANISO)))), m2 = await sliced(gridMeshJob(ov, ph, OV_STRIDE, ovPieces.length > 1 ? ownPhoto(mat) : mat, yOf), 0);
   P.ph = ph; P.mat = m2.material; ovMats.add(P.mat);
   scene.remove(P.mesh); P.mesh.geometry.dispose(); P.mesh = m2; scene.add(m2);
   for (const T of tiles) if (T.state === 'ready') sinkOverview(T, true, P);
@@ -1079,7 +1097,7 @@ async function loadTile(T) {
       // nor the city bays (SF, New York, Boston), where low ground is filled land and streets, not ledge and weed
       const SHORE = !EMPTY && !REG.armchair && !REG.belowSea;
       const box = { west: ph.west, east: ph.east, south: ph.south, north: ph.north }; 
-      const mat = treeShade(detailPhoto(ownPhoto(SHORE ? shoreShader(seabed(photoMat(ph, ANISO))) : paved(seabed(photoMat(ph, ANISO))))));
+      const mat = campusOnly(treeShade(detailPhoto(ownPhoto(SHORE ? shoreShader(seabed(photoMat(ph, ANISO))) : paved(seabed(photoMat(ph, ANISO)))))));
       const full = await sliced(gridMeshJob(dem, ph, 1, mat, yOf), near, still), coarse = full && await sliced(gridMeshJob(dem, ph, 4, mat, yOf), near, still);
       if (coarse) await warm(full);
       if (!coarse || !still()) { full?.geometry.dispose(); coarse?.geometry.dispose(); mat.map.dispose(); mat.dispose(); return; }
@@ -1290,15 +1308,13 @@ async function seatTrees(T) {
 const seatAll = () => { for (const T of tiles) if (T.state === 'ready' && T.dem?.canopy) seatTrees(T); treesDirty = true; };
 // a town's trees where the lidar has them (REG.treesAt), in place of the photo's guess inside its boxes; turn 100 and up marks one, let stand by a road
 let treesAt = null; const inTreesAt = (lon, lat) => treesAt && treesAt.boxes.some(([w, s, e, n]) => lon >= w && lon < e && lat >= s && lat < n);
-// (a second file, Exeter's, goes in with the first, counted from the first one's corner)
-const plantAt = file => getJSON(`./data/trees/${file}.json`).then(d => { const a = treesAt; if (a) { const dx = Math.round((d.boxes[0][0] - a.boxes[0][0]) * 1e6), dy = Math.round((d.boxes[0][1] - a.boxes[0][1]) * 1e6); d = { ...a, boxes: [...a.boxes, ...d.boxes], trees: a.trees.concat(d.trees.map((v, i) => i % 4 === 0 ? v + dx : i % 4 === 1 ? v + dy : v)) }; } treesAt = d; seatAll(); }).catch(err => console.warn('[bay3d] trees', err));
-if (REG.treesAt && !EMPTY) plantAt(REG.treesAt);
+if (REG.treesAt && !EMPTY) getJSON(`./data/trees/${REG.treesAt}.json`).then(d => { treesAt = d; seatAll(); }).catch(err => console.warn('[bay3d] trees', err));
 function* treeSpots(T, dem) {
   let seed = Math.round((T.w + 200) * 1e4 + T.s * 1e3); const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const out = new Floats();
   for (let y = 1; y < dem.h - 1; y++) { if (y % 4 === 0) yield; for (let x = 1; x < dem.w - 1; x++) {
     const i = y * dem.w + x;
-    if (dem.elev[i] <= 0.6 || dem.canopy[i] < 0.45 || dem.rock?.[i] > 0.25) continue;   // (none on a cliff's face: v1191)
+    if (REG.campus || dem.elev[i] <= 0.6 || dem.canopy[i] < 0.45 || dem.rock?.[i] > 0.25) continue;   // (none on a cliff's face: v1191)
     const lon = dem.west + (x + rnd()) * dem.dx, lat = dem.north - (y + rnd()) * dem.dy;
     if (lon < T.w || lon >= T.e || lat < T.s || lat >= T.n) continue;   // the overlap belongs to the neighbour
     if (NO_TREES.some(R => inRing(R, lon, lat))) { rnd(); rnd(); rnd(); rnd(); rnd(); rnd(); continue; }   // (v1359: open ground the photo's green would wood over)
@@ -1473,9 +1489,8 @@ if (REG.parkRocks && !EMPTY && !NYCLIVE) import('./parkrocks3d.js').then(m => m.
   parkRocks = p; for (const T of tiles) if (T.spots) p.seat(T.spots, SP); treesDirty = true; try { updateCredit(); } catch (_) {}
 }).catch(err => console.warn('[bay3d] park rocks', err));
 // and its trees (asked: "start on the trees"): each one where the city's lidar has it (parktrees3d.js; design/parks/build_trees.py)
-const growTrees = file => Promise.all([import('./parktrees3d.js'), pondsP]).then(([m, P]) => m.makeParkTrees({ scene, renderer, shrubs: P && { list: P[1].shrubs, west: P[1].west, south: P[1].south }, sun: () => dl.position, shade: SHADE, url: `./data/trees/${file}`, wx, wz, aniso: ANISO,
-  ground: (x, z) => tiles.some(T => T.state === 'ready' && x >= T.x0 && x < T.x1 && z >= T.z0 && z < T.z1) ? heightAt(lonOf(x), latOf(z)) : null }));
-if (REG.parkTrees && !EMPTY && !NYCLIVE) growTrees(REG.parkTrees).then(p => {
+if (REG.parkTrees && !EMPTY && !NYCLIVE) Promise.all([import('./parktrees3d.js'), pondsP]).then(([m, P]) => m.makeParkTrees({ scene, renderer, shrubs: P && { list: P[1].shrubs, west: P[1].west, south: P[1].south }, sun: () => dl.position, shade: SHADE, url: `./data/trees/${REG.parkTrees}`, wx, wz, aniso: ANISO,
+  ground: (x, z) => tiles.some(T => T.state === 'ready' && x >= T.x0 && x < T.x1 && z >= T.z0 && z < T.z1) ? heightAt(lonOf(x), latOf(z)) : null })).then(p => {
   parkTrees = p; seatAll(); try { updateCredit(); } catch (_) {}
 }).catch(err => console.warn('[bay3d] park trees', err));
 // and its lakes and ponds (asked: "start on the Lake"): their real shores and levels, mirroring what's round them (parkwater3d.js)
@@ -1518,7 +1533,7 @@ function updateTiles() {
 
 // ── Towns: listed from index.json, buildings built when you come near ──
 let townsLoading = 0;
-const townList = (await getJSON('./data/buildings/index.json').catch(() => [])).filter(t => { const [w, s, e, n] = t.bbox; return e > OVERVIEW[0] && w < OVERVIEW[2] && n > OVERVIEW[1] && s < OVERVIEW[3]; }).map(t => {
+const townList = (await getJSON('./data/buildings/index.json').catch(() => [])).filter(t => { const [w, s, e, n] = t.bbox; return (!t.region || t.region === RID) && e > OVERVIEW[0] && w < OVERVIEW[2] && n > OVERVIEW[1] && s < OVERVIEW[3]; }).map(t => {
   const [w, s, e, n] = t.bbox, lon = (w + e) / 2, lat = (s + n) / 2;
   return { ...t, id: t.file.replace(/\.json$/, ''), short: t.name.split(/, | and /)[0], lon, lat, x: wx(lon), z: wz(lat), group: null, state: 'idle', credit: '' };
 }).sort((a, b) => a.short.localeCompare(b.short));
@@ -1537,7 +1552,7 @@ const VER = (self.BIRDSEYE_VERSION || self.APP_VERSION) ? `${self.BIRDSEYE_VERSI
 creditEl.textContent = VER + creditEl.textContent;
 function updateCredit() {
   const shown = townList.filter(t => t.group);
-  creditEl.textContent = VER + (REG.armchair && !EMPTY && !NYCLIVE ? OPENWATERS_CREDIT + ' · ' : '') + (EMPTY ? 'Land and seabed NOAA NCEI CUDEM · Photos USDA NAIP' : REG.credit ? REG.credit : `Elevation USGS 3DEP · Photos ${PHOTO_SOURCES.has('usgs') && !PHOTO_SOURCES.has('naip') ? 'USGS The National Map' : PHOTO_SOURCES.has('usgs') ? 'USDA NAIP, USGS The National Map' : 'USDA NAIP'}${PHOTO_SOURCES.has('maine') ? ', Maine GeoLibrary' : ''}${PHOTO_SOURCES.has('nys') ? ', NYS ITS' : ''}`) + (parkRocks ? ' · ' + parkRocks.credit : '') + (parkTrees ? ' · ' + parkTrees.credit : '') + (parkWater ? ' · ' + parkWater.credit : '') + (bridges ? ' · ' + bridges.credit : '') + (freeway ? ' · ' + freeway.credit : '') + (airports.length ? ' · ' + airports[0].credit : '') + (shown.length ? ' · Buildings © OpenStreetMap contributors' + (shown.some(t => /Microsoft/.test(t.credit)) ? ', Microsoft' : '') + (shown.some(t => /NYC Open Data/.test(t.credit)) ? ', NYC Open Data' : '') : '');
+  creditEl.textContent = VER + (REG.armchair && !REG.campus && !EMPTY && !NYCLIVE ? OPENWATERS_CREDIT + ' · ' : '') + (EMPTY ? 'Land and seabed NOAA NCEI CUDEM · Photos USDA NAIP' : REG.credit ? REG.credit : `Elevation USGS 3DEP · Photos ${PHOTO_SOURCES.has('usgs') && !PHOTO_SOURCES.has('naip') ? 'USGS The National Map' : PHOTO_SOURCES.has('usgs') ? 'USDA NAIP, USGS The National Map' : 'USDA NAIP'}${PHOTO_SOURCES.has('maine') ? ', Maine GeoLibrary' : ''}${PHOTO_SOURCES.has('nys') ? ', NYS ITS' : ''}`) + (parkRocks ? ' · ' + parkRocks.credit : '') + (parkTrees ? ' · ' + parkTrees.credit : '') + (parkWater ? ' · ' + parkWater.credit : '') + (bridges ? ' · ' + bridges.credit : '') + (freeway ? ' · ' + freeway.credit : '') + (airports.length ? ' · ' + airports[0].credit : '') + (shown.length ? ' · Buildings © OpenStreetMap contributors' + (shown.some(t => /Microsoft/.test(t.credit)) ? ', Microsoft' : '') + (shown.some(t => /NYC Open Data/.test(t.credit)) ? ', NYC Open Data' : '') : '');
 }
 // An airport's ground (v1111, requested: "let's add lots of detail to San Francisco Airport"; airport3d.js): her
 // runways and their markings, taxiways, aprons, lights, jet bridges, tower, AirTrain, set on the 10 m elevation the
@@ -1954,11 +1969,11 @@ async function waterfront(t) {
   }
   return { x: vx, z: vz };
 }
-async function goTown(t) { markCurrent(t.id); foldPanel(true);
-  if (t.look) { const [lon, lat, dist, az] = t.look; flyTo({ x: wx(lon), z: wz(lat), dist, tilt: 60 * DEG, az: az * DEG }, 3200); return; }   // (a place seen from over itself, not from the water: index.json)
-  const at = await waterfront(t); if (current === t.id) flyTo(townView(at), 3200); }
+async function goTown(t) { markCurrent(t.id); foldPanel(true); const at = await waterfront(t); if (current === t.id) flyTo(townView(at), 3200); }
 function goWhole() { flyTo({ x: wx(WHOLE.lon), z: wz(WHOLE.lat), dist: WHOLE.dist, tilt: WHOLE.tilt, az: WHOLE.az }, 2600); markCurrent('whole'); foldPanel(true); }
-for (const t of townList) {
+const goSight = ([, , lat, lon, dist, az]) => { markCurrent(null); foldPanel(true); flyTo({ x: wx(lon), z: wz(lat), dist, tilt: 58 * DEG, az: az * DEG }, 3200); };
+if (REG.campus) for (const g of REG.sights) { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.textContent = g[0]; b.title = g[1]; b.addEventListener('click', () => goSight(g)); li.append(b); townsUl.appendChild(li); }   // (a campus: its halls, in place of towns)
+else for (const t of townList) {
   const li = document.createElement('li'), b = document.createElement('button');
   b.type = 'button'; b.textContent = t.short; b.title = t.name; b.dataset.id = t.id;
   b.addEventListener('click', () => goTown(t));
@@ -1974,7 +1989,7 @@ function foldPanel(fold, byHand = false) {
   if (fold && document.body.classList.contains('places')) setPlaces(false);   // (inside AudioChart, the places list closes once you've picked)
   if (!byHand && !matchMedia('(max-width: 640px)').matches) return;
   panel.classList.toggle('folded', fold); toggle.setAttribute('aria-expanded', String(!fold));
-  toggle.textContent = fold ? 'Towns ▾' : 'Towns ▴'; toggle.title = fold ? 'Show the towns, harbors and bridges' : 'Fold the list away';
+  toggle.textContent = fold ? PLACES + ' ▾' : PLACES + ' ▴'; toggle.title = fold ? 'Show the towns, harbors and bridges' : 'Fold the list away';
   if (byHand) try { localStorage.setItem(FOLD_KEY, fold ? '1' : '0'); } catch (_) {}
 }
 toggle.addEventListener('click', () => foldPanel(!panel.classList.contains('folded'), true));
@@ -2006,7 +2021,7 @@ if (placesBtn && document.body.classList.contains('embed')) {
   addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('places')) setPlaces(false); });
 }
 foldPanel(true);
-{ let f = null; try { f = localStorage.getItem(FOLD_KEY); } catch (_) {} if (f === '1' && !matchMedia('(max-width: 640px)').matches) panel.classList.add('folded'); const fd = panel.classList.contains('folded'); toggle.textContent = fd ? 'Towns ▾' : 'Towns ▴'; toggle.title = fd ? 'Show the towns, harbors and bridges' : 'Fold the list away'; toggle.setAttribute('aria-expanded', String(!fd)); }
+{ let f = null; try { f = localStorage.getItem(FOLD_KEY); } catch (_) {} if (f === '1' && !matchMedia('(max-width: 640px)').matches) panel.classList.add('folded'); const fd = panel.classList.contains('folded'); toggle.textContent = fd ? PLACES + ' ▾' : PLACES + ' ▴'; toggle.title = fd ? 'Show the towns, harbors and bridges' : 'Fold the list away'; toggle.setAttribute('aria-expanded', String(!fd)); }
 
 // ── Rockland Breakwater (the town file leaves it out; the helm view models it the same way) ──
 if (PENOBSCOT) {
@@ -2052,24 +2067,21 @@ async function strawberyBanke(houses) {
   for (const fn of m.grounds({ data, wx, wz, hAt })) houses.add(fn);
   for (const [text, lo, la, up] of m.NAMES) landmarks.labels.push({ text, x: wx(lo), y: hAt(lo, la) + up, z: wz(la), far: 1600 });
 }
-// (v1396) Phillips Exeter Academy's campus, 16 km up the river from Portsmouth: its own halls and grounds, fetched and built once you come within 6 km
-function exeterCampus(hs) {
-  const at = [wx(-70.9505), wz(42.9796)], go = async () => { plantAt('exeter'); const [c, g, data] = await Promise.all([import('./exetercampus3d.js'), import('./exetergrounds3d.js'), getJSON('./data/landmarks/exeter.json')]), hAt = groundAtOf(await demFor(-70.959, 42.9715, -70.9365, 42.986, true));
-    const H = hs.makeHouses({ wx, wz, data: { mid: [-70.9505, 42.9796], houses: [], poles: [] } }); H.group.name = "Exeter's campus"; g.shaded(H.mats, SHADE); for (const fn of g.grounds({ data, wx, wz, hAt })) H.add(fn); for (const fn of c.halls({ data, wx, wz })) H.add(fn); H.night(env.lightsK); landmarks.group.add(H.group); landmarks.exeter = H; grove = await growTrees('exeter-campus').catch(err => console.warn('[bay3d] campus trees', err));
-    for (const [text, [lo, la], y] of c.LABELS) landmarks.labels.push({ text, x: wx(lo), y, z: wz(la), far: 900 }); };
-  const { update, night } = landmarks; let asked = false, grove = null, town = null;
-  const trees = p => { parkTrees?.update(camera, false); parkTrees = p; if (snow) p.winter(snow.S.on); p.dirty(); seatAll(); };   // (only the nearer of the two woods is ever up: they share the ground's shade)
-  landmarks.update = cam => { update.call(landmarks, cam); const d = Math.hypot(at[0] - cam.x, at[1] - cam.z); if (grove && parkTrees && parkTrees !== grove && d < 5000) { town = parkTrees; trees(grove); } else if (town && parkTrees === grove && d > 7000) trees(town);
-    if (landmarks.exeter) landmarks.exeter.update(cam); else if (!asked && Math.hypot(at[0] - cam.x, cam.y, at[1] - cam.z) < 6000) { asked = true; go().catch(err => console.warn('[bay3d] Exeter', err)); } };
-  landmarks.night = k => { night.call(landmarks, k); landmarks.exeter?.night(k); };
+// (v1396) Phillips Exeter Academy's campus: its own halls and grounds
+async function exeterCampus() {
+  const [hs, c, g, data] = await Promise.all([import('./portsmouthhouses3d.js'), import('./exetercampus3d.js'), import('./exetergrounds3d.js'), campusP]), hAt = groundAtOf(await demFor(-70.959, 42.9715, -70.9365, 42.986, true));
+  const H = hs.makeHouses({ wx, wz, data: { mid: [-70.9505, 42.9796], houses: [], poles: [] } }); H.group.name = "Exeter's campus"; g.shaded(H.mats, SHADE); for (const fn of g.grounds({ data, wx, wz, hAt })) H.add(fn); for (const fn of c.halls({ data, wx, wz })) H.add(fn);
+  const group = new THREE.Group(), labels = c.LABELS.map(([text, [lo, la], y]) => ({ text, x: wx(lo), y, z: wz(la), far: 900 })); group.add(H.group);
+  return { group, labels, update: cam => H.update(cam), night: k => H.night(k) };
 }
+if (REG.campus && !EMPTY) exeterCampus().then(m => { landmarks = m; scene.add(m.group); m.night(env.lightsK); }).catch(err => console.warn('[bay3d] campus', err));
 if (REG.landmarks === 'sf' && !EMPTY) import('./sflandmarks3d.js').then(m => { landmarks = m.makeLandmarks({ wx, wz, clock: () => clockMin() }); scene.add(landmarks.group); landmarks.night(env.lightsK); })   // (v1343: the Ferry Building, the Pyramid, Coit Tower, Salesforce Tower)
   .catch(err => console.warn('[bay3d] landmarks', err));
 else if (REG.landmarks === 'nyc' && !EMPTY) Promise.all([import('./nyclandmarks3d.js'), getJSON('./data/landmarks/new-york.json')]).then(([m, data]) => { landmarks = m.makeLandmarks({ wx, wz, data }); scene.add(landmarks.group); landmarks.night(env.lightsK); })   // (the Intrepid, the Empire State and Chrysler Buildings, One World Trade Center, the United Nations)
   .catch(err => console.warn('[bay3d] landmarks', err));
 else if (REG.landmarks === 'boston' && !EMPTY) Promise.all([import('./bostonlandmarks3d.js'), getJSON('./data/landmarks/boston.json')]).then(([m, data]) => { landmarks = m.makeLandmarks({ wx, wz, data, clock: () => clockMin() }); scene.add(landmarks.group); landmarks.night(env.lightsK); })   // (the State House, the Custom House Tower, the USS Constitution; v1363: the Hancock, Old North, the Longfellow, Fenway)
   .catch(err => console.warn('[bay3d] landmarks', err));
-else if (REG.landmarks === 'portsmouth' && !EMPTY) Promise.all([import('./portsmouthlandmarks3d.js'), getJSON('./data/landmarks/portsmouth.json'), import('./portsmouthhouses3d.js'), getJSON('./data/landmarks/portsmouth-houses.json'), getJSON('./data/landmarks/kittery-houses.json').catch(() => null)]).then(([m, data, hs, street, kittery]) => { street.mid = street.houses[Math.floor(street.houses.length / 2)].at; for (const k of ['houses', 'blocks', 'lines']) street[k].push(...kittery?.[k] || []); const houses = hs.makeHouses({ wx, wz, data: street }); landmarks = m.makeLandmarks({ wx, wz, data, clock: () => clockMin(), houses }); scene.add(landmarks.group); landmarks.night(env.lightsK); strawberyBanke(houses).catch(err => console.warn('[bay3d] Strawbery Banke', err)); exeterCampus(hs); })   // (North Church, St John's)
+else if (REG.landmarks === 'portsmouth' && !EMPTY) Promise.all([import('./portsmouthlandmarks3d.js'), getJSON('./data/landmarks/portsmouth.json'), import('./portsmouthhouses3d.js'), getJSON('./data/landmarks/portsmouth-houses.json'), getJSON('./data/landmarks/kittery-houses.json').catch(() => null)]).then(([m, data, hs, street, kittery]) => { street.mid = street.houses[Math.floor(street.houses.length / 2)].at; for (const k of ['houses', 'blocks', 'lines']) street[k].push(...kittery?.[k] || []); const houses = hs.makeHouses({ wx, wz, data: street }); landmarks = m.makeLandmarks({ wx, wz, data, clock: () => clockMin(), houses }); scene.add(landmarks.group); landmarks.night(env.lightsK); strawberyBanke(houses).catch(err => console.warn('[bay3d] Strawbery Banke', err)); })   // (North Church, St John's)
   .catch(err => console.warn('[bay3d] landmarks', err));
 else if (REG.landmarks && !EMPTY) Promise.all([import('./londonlandmarks3d.js'), getJSON('./data/landmarks/tower-of-london.json').catch(() => null), import('./londondocks3d.js').catch(() => null)]).then(([m, castleData, dk]) => { landmarks = m.makeLandmarks({ wx, wz, castleData, docks: dk?.DOCKS }); scene.add(landmarks.group); landmarks.night(env.lightsK); })
   .catch(err => console.warn('[bay3d] landmarks', err));
@@ -4179,7 +4191,7 @@ function fillUnderway() {
     list.appendChild(li);
   }
 }
-if (uwBtn && uwPanel && !EMPTY) {
+if (uwBtn && uwPanel && !EMPTY && !REG.campus) {
   uwBtn.hidden = false;
   uwBtn.addEventListener('click', () => {
     uwPanel.hidden = !uwPanel.hidden; uwBtn.classList.toggle('on', !uwPanel.hidden);
@@ -4459,7 +4471,7 @@ function syncLiveBtn(state = liveBtn?.dataset.state || 'off', note = '') {
     : state === 'offline' ? `${note || 'Live AIS is unavailable'}. Tap to turn Live off.` : state === 'live' ? `${live.length} vessels broadcasting AIS${air.count ? `, ${air.count} aircraft ADS-B` : ''}${rail.count ? `, ${rail.count} trains` : ''} in the bay now. Tap to turn Live off.\n${REG.armchair ? OPENWATERS_CREDIT + '.' : AIS_CREDIT}${AC ? ` ${AC.ADSB_CREDIT}. ${REG.railFeed === 'tube' ? AC.TFL_CREDIT : AC.TRAIN_CREDIT}.` : ''}` : `${note || 'Listening for ships…'} Tap to turn Live off.`;
   if (liveFeed.on && air.err && !air.count) liveBtn.title += `\nNo planes: the plane feed (adsb.lol) isn't answering just now (${air.err}). They come back by themselves.`;   // (v1326)
 }
-if (liveBtn && !EMPTY) {   // (the relay listens to both bays: relay/ais/core.mjs BOXES; each bay shows its own, by OVERVIEW)
+if (liveBtn && !EMPTY && !REG.campus) {   // (the relay listens to both bays: relay/ais/core.mjs BOXES; each bay shows its own, by OVERVIEW)
   liveBtn.hidden = false;
   liveBtn.addEventListener('click', () => {
     if (liveFeed.on) { liveFeed.stop(); air.stop(); rail.stop(); } else { liveFeed.start(); moversStart(); if (!boatClock) setClock(realMin(), 1, false); }   // live is now: the clock to now
@@ -4524,8 +4536,8 @@ if (NYCLIVE) {
     sb.hidden = false;
     const places = () => [
       ...HERE_IN().map(L => ({ name: libLabel(L), kind: `${L.kind || 'Library'}: go inside`, go: () => goLibrary(L) })),
-      ...townList.map(t => ({ name: t.name, kind: 'Neighbourhood', go: () => goTown(t) })),
-      ...(REG.sights || []).map(([name, kind, lat, lon, dist, az]) => ({ name, kind, tags: /rock/.test(kind) ? 'rock rocks central park rocks' : REG.parkTrees === 'central-park' ? 'central park' : '', go: () => { markCurrent(null); flyTo({ x: wx(lon), z: wz(lat), dist, tilt: 58 * DEG, az: az * DEG }, 3200); } })),
+      ...(REG.campus ? [] : townList).map(t => ({ name: t.name, kind: 'Neighbourhood', go: () => goTown(t) })),
+      ...(REG.sights || []).map(([name, kind, lat, lon, dist, az]) => ({ name, kind, tags: /rock/.test(kind) ? 'rock rocks central park rocks' : REG.campus ? 'campus' : 'central park', go: () => { markCurrent(null); flyTo({ x: wx(lon), z: wz(lat), dist, tilt: 58 * DEG, az: az * DEG }, 3200); } })),
       ...(bridges?.places || []).map(b => ({ name: b.name, kind: 'Bridge', go: () => { markCurrent(null); flyTo(bridgeView(b), 3200); } })),
       ...placesGJ.features.filter(f => f.geometry?.type === 'Point' && f.properties?.name && inBay(f.geometry.coordinates)).map(f => ({ name: f.properties.name, kind: 'Place', lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] })),
     ];
@@ -6203,7 +6215,7 @@ new ResizeObserver(resize).observe(sceneEl); resize();
     heroDrift = true; const help = document.getElementById('help'), stop = () => { heroDrift = false; help?.classList.add('faded'); };
     setTimeout(() => help?.classList.add('faded'), 8000);   // (the help line, there to start with, gone after 8 s or once you begin)
     let pref = null; try { pref = localStorage.getItem(FOLD_KEY); } catch (_) {}
-    if (pref !== '0') { panel.classList.add('folded'); toggle.setAttribute('aria-expanded', 'false'); toggle.textContent = 'Towns ▾'; toggle.title = 'Show the towns, harbors and bridges'; }   // (the towns' list folded away, unless you've opened it before)
+    if (pref !== '0') { panel.classList.add('folded'); toggle.setAttribute('aria-expanded', 'false'); toggle.textContent = PLACES + ' ▾'; toggle.title = 'Show the towns, harbors and bridges'; }   // (the towns' list folded away, unless you've opened it before)
     sceneEl.addEventListener('pointerdown', stop, { once: true }); sceneEl.addEventListener('wheel', stop, { once: true, passive: true }); addEventListener('keydown', stop, { once: true });
   }
   else if (!routeFlew) markCurrent('whole');
@@ -6715,7 +6727,8 @@ const clock = new THREE.Clock();
 }
 // ── The overview map (v1062; overview2d.js), lower right: a tap there flies you to it (pausing a flyover) ──
 try {
-  makeOverview({ el: document.getElementById('ovmap'), rid: RID, box: REG.bay, view, wx, wz, lonOf, latOf, heliAt: () => fly?.heliAt() || (birdOn() ? bird.F : null),
+  const cb = campusP && (await campusP).box;
+  makeOverview({ el: document.getElementById('ovmap'), rid: RID, campus: cb && { url: `./data/landmarks/${REG.campus}-campus.png`, box: cb }, box: cb ? [cb[0] - 0.001, cb[1] - 0.001, cb[2] + 0.001, cb[3] + 0.001] : REG.bay, view, wx, wz, lonOf, latOf, heliAt: () => fly?.heliAt() || (birdOn() ? bird.F : null),
     onPick: (x, z) => { fly?.pause(); anim = null; flyTo({ x, z, dist: view.dist, tilt: view.tilt, az: view.az }, 1800); } });
 } catch (err) { console.warn('[bay3d] overview map', err); }
 pondsP?.then(P => { if (!P) return;

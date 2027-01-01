@@ -11,6 +11,7 @@ export { photoAtCells };
 // World frame: metres east (x) and south (z) of a fixed origin in the middle of the bay shown (mid Penobscot Bay,
 // or Casco Bay since v992: regions3d.js); y up.
 export const REGION3D = region3dId();
+const SEACOAST = REGION3D === 'piscataqua' || REGION3D === 'exeter';   // (Portsmouth and Exeter: the same photo's faults, the same trees)
 export const [LON0, LAT0] = REGIONS3D[REGION3D].origin;
 export const MX = 111320 * Math.cos(LAT0 * Math.PI / 180), MY = 111120;
 export const wx = lon => (lon - LON0) * MX, wz = lat => -(lat - LAT0) * MY;
@@ -229,7 +230,7 @@ export async function photo(w, s, e, n, maxPx = 4000, raw = false, wait = 25000)
     finally { clearTimeout(kill); }
   }
   if (!blob) { blob = await (await cachedFetch(usgsUrl)).blob(); PHOTO_SOURCES.add('usgs'); }
-  else if (REGION3D === 'piscataqua') blob = await fillBlack(blob, usgsUrl).catch(err => { console.warn('[terrain3d] black part of the photo not filled', err?.name || err); return blob; });
+  else if (SEACOAST) blob = await fillBlack(blob, usgsUrl).catch(err => { console.warn('[terrain3d] black part of the photo not filled', err?.name || err); return blob; });
   tmark('photo done');
   // The service grows the box about its centre until the pixels are square; the same rule here
   // reproduces the extent it reports (checked against its f=json answers to ~1e-12°), saving a
@@ -324,7 +325,7 @@ export function detailPhoto(mat) {
     sh.fragmentShader = 'uniform sampler2D uDet;\nuniform vec4 uDetRect;\nuniform float uDetOn;\nuniform float uDetSpring;\nvarying vec2 vDetW;\n' + SUMMER + '\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
   if (uDetOn > 0.0) { vec2 du = (vDetW - uDetRect.xy) / (uDetRect.zw - uDetRect.xy);
     vec2 eg = min(du, 1.0 - du); float k = smoothstep(0.0, 0.12, min(eg.x, eg.y)) * uDetOn;
-    if (k > 0.0) { vec3 dc = texture2D(uDet, du).rgb; if (uDetSpring > 0.5) dc = summer(dc); diffuseColor.rgb = mix(diffuseColor.rgb, dc, k); } }${REGION3D === 'piscataqua' ? PLAIN_SHADE : ''}`);
+    if (k > 0.0) { vec3 dc = texture2D(uDet, du).rgb; if (uDetSpring > 0.5) dc = summer(dc); diffuseColor.rgb = mix(diffuseColor.rgb, dc, k); } }${SEACOAST ? PLAIN_SHADE : ''}`);
   };
   mat.customProgramCacheKey = () => (key ? key.call(mat) : '') + '+det';
   return mat;
@@ -591,11 +592,11 @@ export function broadleaf() {
   const prof = [[0.07, 0], [0.07, 0.32], [0.55, 0.38], [0.92, 0.55], [0.95, 0.7], [0.75, 0.88], [0.4, 0.98], [0.02, 1]];
   const detailed = new THREE.LatheGeometry(prof.map(([r, h]) => new THREE.Vector2(r, h)), 7);
   const simple = new THREE.IcosahedronGeometry(0.75, 0); simple.translate(0, 0.62, 0);
-  if (REGION3D === 'sf-bay' || REGION3D === 'new-york-harbor' || REGION3D === 'london' || REGION3D === 'piscataqua') {   // (v1364; and New York's, and London's) a rounded, uneven crown of three clumps, as its street trees' (sfstreets3d.js)
+  if (REGION3D === 'sf-bay' || REGION3D === 'new-york-harbor' || REGION3D === 'london' || SEACOAST) {   // (v1364; and New York's, and London's) a rounded, uneven crown of three clumps, as its street trees' (sfstreets3d.js)
     const pos = [], add = g => { g = g.index ? g.toNonIndexed() : g; pos.push(...g.attributes.position.array); }, tk = new THREE.CylinderGeometry(0.05, 0.075, 0.5, 5, 1, true); tk.translate(0, 0.25, 0); add(tk);
     for (const [r, x, y, z] of [[0.62, 0, 0.64, 0], [0.45, 0.4, 0.74, 0.2], [0.44, -0.36, 0.72, -0.26]]) { const b = new THREE.IcosahedronGeometry(1, 1), q = b.attributes.position; for (let i = 0; i < q.count; i++) { const X = q.getX(i), Y = q.getY(i), Z = q.getZ(i), k = r * (1 + 0.16 * Math.sin(X * 5.1 + x * 40) * Math.sin(Z * 4.7 + y * 30)); q.setXYZ(i, X * k + x, Y * k * 0.52 + y, Z * k + z); } add(b); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
-    if (REGION3D === 'piscataqua') {   // (seen from a drone among them: round, not faceted, and dappled with leaves)
+    if (SEACOAST) {   // (seen from a drone among them: round, not faceted, and dappled with leaves)
       const p = g.attributes.position, n = g.attributes.normal, v = new THREE.Vector3(), trunk = tk.toNonIndexed().attributes.position.count;
       for (let i = trunk; i < p.count; i++) { const [, x, y, z] = [[0, 0, 0.64, 0], [0, 0.4, 0.74, 0.2], [0, -0.36, 0.72, -0.26]][Math.min(2, Math.floor((i - trunk) / ((p.count - trunk) / 3)))]; v.set(p.getX(i) - x, (p.getY(i) - y) * 2.6, p.getZ(i) - z).normalize(); n.setXYZ(i, v.x, v.y, v.z); }
       const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });

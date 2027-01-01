@@ -81,7 +81,7 @@ export const REGIONS3D = {
     origin: [-70.74, 43.07],
     heliport: { name: 'Portsmouth International at Pease', lon: -70.8233, lat: 43.0779 },   // (where the Flyover's helicopter takes off: v1049)
     overview: [-71.0, 42.85, -70.45, 43.25],
-    bay: [-70.97, 42.94, -70.55, 43.18],   // (west to Exeter, for the Academy's campus)
+    bay: [-70.92, 42.94, -70.55, 43.18],
     whole: { lon: -70.73, lat: 43.06, dist: 30000 },
     trees: 'broadleaf',   // (a city's street and garden trees, not spruce)
     pigeons: ['', '-downtown', '-direct'],   // (its three pigeons: data/pigeon/, pigeon3d.js)
@@ -91,12 +91,30 @@ export const REGIONS3D = {
     jog: { name: 'A jog round downtown', about: 'With the Quality Patrol\'s jogger, on the sidewalks: Market Square, Daniel Street, Prescott Park, Strawbery Banke, the South End and back up Pleasant Street · 12 min', at: [-70.7540, 43.0755] },   // (data/jog/, patroljogger3d.js)
     airSigns: true,   // (street signs flying low over the town, not only walking)
     landmarks: 'portsmouth',   // (North Church, St John's: portsmouthlandmarks3d.js)
-    sights: [['Phillips Exeter Academy', 'Campus in Exeter', 42.9794, -70.9504, 330, 325], ['Academy Building', 'Phillips Exeter Academy', 42.98005, -70.95095, 110, 340], ['Class of 1945 Library', 'Phillips Exeter Academy · Louis Kahn', 42.97885, -70.94945, 100, 130], ['Phillips Church', 'Phillips Exeter Academy', 42.97915, -70.9515, 90, 265], ['Elm Street Dining Hall', 'Phillips Exeter Academy · Louis Kahn', 42.97875, -70.94885, 100, 215], ['Phelps Science Center', 'Phillips Exeter Academy', 42.98005, -70.9522, 110, 245], ['Thompson Field House and Love Gymnasium', 'Phillips Exeter Academy', 42.9758, -70.9478, 260, 235]],   // (v1396: for Search; exetercampus3d.js)
     parkTrees: 'lincoln-avenue',   // (round Lincoln Avenue, grown branch by branch as Central Park's are: design/buildings/street_trees.py)
     snow: true,   // (Snow in the Weather panel: snow3d.js)
     treesAt: 'portsmouth',   // (each where the lidar has it: www/data/trees/, design/buildings/lidar_trees.py)
     chartWater: [-70.97, 42.88, -70.39, 43.22],   // (Great Bay's flats and the back channels, as SF's)
     tz: 'America/New_York',
+  },
+  // Phillips Exeter Academy, in Exeter, New Hampshire (v1396): its campus and nothing round it, a Bird's-eye of its own. What's
+  // drawn is cut to the Academy's own grounds (design/buildings/exeter_campus.py); past them the ground is plain green.
+  'exeter': {
+    name: 'Phillips Exeter Academy', short: 'Exeter campus',
+    origin: [-70.948, 42.978],
+    heliport: { name: 'the playing fields', lon: -70.9410, lat: 42.9785 },   // (where the Flyover's helicopter takes off)
+    overview: [-71.2, 42.82, -70.7, 43.14],
+    bay: [-70.97, 42.955, -70.92, 43.0],
+    whole: { lon: -70.9475, lat: 42.9785, dist: 1700 },
+    hero: { lon: -70.9507, lat: 42.9797, dist: 330, az: 325, tilt: 60 },   // (the opening shot: the library, the lawn and the Academy Building)
+    campus: 'exeter',   // (its halls and grounds: exetercampus3d.js, exetergrounds3d.js; www/data/landmarks/)
+    trees: 'broadleaf',
+    parkTrees: 'exeter-campus',   // (the trees among the halls, grown branch by branch: design/buildings/campus_trees.py)
+    treesAt: 'exeter',   // (each where the lidar has it: www/data/trees/)
+    snow: true,
+    sights: [['Academy Building', 'Hall', 42.98005, -70.95095, 110, 340], ['Class of 1945 Library', 'Louis Kahn, 1971', 42.97885, -70.94945, 100, 130], ['Phillips Church', 'Church', 42.97915, -70.9515, 90, 265], ['Elm Street Dining Hall', 'Louis Kahn, 1971', 42.97875, -70.94885, 100, 215], ['Phelps Science Center', 'Hall', 42.98005, -70.9522, 110, 245], ['Thompson Field House and Love Gymnasium', 'Athletics', 42.9758, -70.9478, 260, 235], ['The stadium', 'Athletics', 42.9755, -70.9405, 300, 300]],
+    tz: 'America/New_York',
+    armchair: true,
   },
   // New York Harbor (v1032, requested: "Manhattan and Brooklyn, etc"): the Lower and Upper Bay, the Hudson to the
   // George Washington Bridge, the East and Harlem Rivers, the Kills, Jamaica Bay. Chart data from the region build.

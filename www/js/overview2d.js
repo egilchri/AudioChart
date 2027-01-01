@@ -3,7 +3,7 @@
 // helicopter; a tap on it takes you there. It folds away to a button (remembered).
 //
 // makeOverview({ el, rid, box: [w, s, e, n], view, wx, wz, lonOf, latOf, heliAt() → {x, z} | null, onPick(x, z) })
-export function makeOverview({ el, rid, box, view, wx, wz, lonOf, latOf, heliAt, onPick }) {
+export function makeOverview({ el, rid, box, view, wx, wz, lonOf, latOf, heliAt, onPick, campus = null }) {
   const [W, S, E, N] = box, k = Math.cos((S + N) / 2 * Math.PI / 180);
   const H = 120, Wd = Math.round(Math.max(90, Math.min(220, H * (E - W) * k / (N - S))));
   const KEY = 'audiochart-bay3d-overview';
@@ -16,7 +16,10 @@ export function makeOverview({ el, rid, box, view, wx, wz, lonOf, latOf, heliAt,
   const base = document.createElement('canvas'); base.width = cv.width; base.height = cv.height;
   const bx = base.getContext('2d'); bx.scale(dpr, dpr);
   bx.fillStyle = '#1e3a50'; bx.fillRect(0, 0, Wd, H);
-  fetch(`./data/regions/${rid}/land.geojson`).then(r => r.ok ? r.json() : null).then(fc => {
+  // (a campus and nothing round it: its grounds, from its mask, { url, box })
+  if (campus) { bx.fillStyle = '#39452f'; bx.fillRect(0, 0, Wd, H); const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height), q = d.data; for (let i = 0; i < q.length; i += 4) { q[i + 3] = q[i]; q[i] = 150; q[i + 1] = 168; q[i + 2] = 112; } g.putImageData(d, 0, 0); const [w, s, e, n] = campus.box; bx.drawImage(c, px(w), py(n), px(e) - px(w), py(s) - py(n)); }; im.src = campus.url; }
+  else fetch(`./data/regions/${rid}/land.geojson`).then(r => r.ok ? r.json() : null).then(fc => {
     if (!fc) return;
     bx.fillStyle = '#5b6b4c';
     for (const f of fc.features || []) {
