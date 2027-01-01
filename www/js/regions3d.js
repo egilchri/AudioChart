@@ -91,6 +91,7 @@ export const REGIONS3D = {
     jog: { name: 'A jog round downtown', about: 'With the Quality Patrol\'s jogger, on the sidewalks: Market Square, Daniel Street, Prescott Park, Strawbery Banke, the South End and back up Pleasant Street · 12 min', at: [-70.7540, 43.0755] },   // (data/jog/, patroljogger3d.js)
     airSigns: true,   // (street signs flying low over the town, not only walking)
     landmarks: 'portsmouth',   // (North Church, St John's: portsmouthlandmarks3d.js)
+    sights: [['Phillips Exeter Academy', 'Campus in Exeter', 42.9794, -70.9504, 330, 325], ['Academy Building', 'Phillips Exeter Academy', 42.98005, -70.95095, 110, 340], ['Class of 1945 Library', 'Phillips Exeter Academy · Louis Kahn', 42.97885, -70.94945, 100, 130], ['Phillips Church', 'Phillips Exeter Academy', 42.97915, -70.9515, 90, 265], ['Elm Street Dining Hall', 'Phillips Exeter Academy · Louis Kahn', 42.97875, -70.94885, 100, 215], ['Phelps Science Center', 'Phillips Exeter Academy', 42.98005, -70.9522, 110, 245], ['Thompson Field House and Love Gymnasium', 'Phillips Exeter Academy', 42.9758, -70.9478, 260, 235]],   // (v1396: for Search; exetercampus3d.js)
     parkTrees: 'lincoln-avenue',   // (round Lincoln Avenue, grown branch by branch as Central Park's are: design/buildings/street_trees.py)
     snow: true,   // (Snow in the Weather panel: snow3d.js)
     treesAt: 'portsmouth',   // (each where the lidar has it: www/data/trees/, design/buildings/lidar_trees.py)

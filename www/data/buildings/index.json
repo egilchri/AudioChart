@@ -79,7 +79,7 @@
   {"file": "portsmouth-south-end.json", "name": "The South End, Portsmouth", "bbox": [-70.752, 43.06, -70.735, 43.074], "roads": 1},
   {"file": "kittery.json", "name": "Kittery and the Navy Yard", "bbox": [-70.752, 43.074, -70.725, 43.098], "roads": 1},
   {"file": "new-castle.json", "name": "New Castle", "bbox": [-70.735, 43.055, -70.705, 43.078]},
-  {"file": "exeter.json", "name": "Phillips Exeter Academy, Exeter", "bbox": [-70.958, 42.9725, -70.9375, 42.985], "roads": 1, "focus": [-70.9505, 42.9796]},
+  {"file": "exeter.json", "name": "Phillips Exeter Academy, Exeter", "bbox": [-70.958, 42.9725, -70.9375, 42.985], "roads": 1, "focus": [-70.9505, 42.9796], "look": [-70.9507, 42.9797, 330, 325]},
   {"file": "kittery-point.json", "name": "Kittery Point", "bbox": [-70.715, 43.076, -70.69, 43.092]},
   {"file": "isles-of-shoals.json", "name": "Isles of Shoals", "bbox": [-70.625, 42.965, -70.6, 42.995]},
   {"file": "nyc-lower-manhattan.json", "name": "Lower Manhattan", "bbox": [-74.025, 40.698, -73.97, 40.718]},

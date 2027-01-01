@@ -9,7 +9,7 @@ import json, math, os, sys
 import numpy as np
 from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__)); WWW = os.path.join(HERE, '..', '..', 'www', 'data'); R = 6378137.0; boxes, trees = [], []
-ALL = [json.load(open(os.path.join(WWW, 'buildings', x + '.json'))) for x in ('portsmouth', 'portsmouth-south-end', 'kittery', 'new-castle')] if 'portsmouth' in sys.argv[1] else []
+ALL = [json.load(open(os.path.join(WWW, 'buildings', x + '.json'))) for x in ('portsmouth', 'portsmouth-south-end', 'kittery', 'new-castle', 'exeter')] if 'portsmouth' in sys.argv[1] else []
 def blur(g, s):
     n = int(s * 3); w = np.exp(-np.arange(-n, n + 1) ** 2 / (2 * s * s)); w /= w.sum()
     for ax in (0, 1): g = np.apply_along_axis(lambda v: np.convolve(v, w, 'same'), ax, g)

@@ -1,5 +1,13 @@
 # Changelog
 
+## v1396 — The Phillips Exeter Academy campus (Ted's Birdseye only)
+
+- Asked: the campus of Phillips Exeter Academy, in Exeter, New Hampshire, "in as much detail as you've done for downtown Portsmouth". Under Portsmouth, in the list of towns and in Search, by day and night and in the Snow.
+- Its 31 halls drawn one by one: the Academy Building with its clock and bell tower, Louis Kahn's Class of 1945 Library and dining hall, Phillips Church, the dormitories and classroom halls of the quads, the science, art, music and theater buildings, the gymnasium under its steel trusses and the field house. Their outlines are OpenStreetMap's, their heights and roofs the USGS's 2019 height survey's; windows, doors and colors are by eye from public pictures, none of them kept (`www/js/exetercampus3d.js`).
+- Round them, 163 clapboard houses, each wing with its own measured roof; the walks, steps, lawns, fences, benches and lamps; the tennis courts, track, diamonds and playing fields with their lines (`www/js/exetergrounds3d.js`).
+- Some 13,500 trees where the survey has them; the 1,968 on campus are grown branch by branch, as Central Park's are.
+- All of it is fetched only when you come near: Portsmouth opens as before.
+
 ## v1395 — The jogger's Maine cap (Ted's Birdseye only)
 
 - Asked: "give the jogger a cap with the Maine logo on the front". A navy cap; on its front, on a buff patch, the pine tree and blue star of Maine's first flag (1901), with MAINE under them (`www/js/patroljogger3d.js`).

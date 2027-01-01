@@ -82,3 +82,10 @@ Lincoln Avenue, last of all (after `downtown_brick.py`, `lidar_trees.py` and the
 Kittery's Foreside (v1393; lidar NH_Coastal_1_2019, box -70.7535,43.0800,-70.7415,43.0890), in this order on a fresh `kittery.json`: `TOWN=kittery python street_houses.py <pts.npy>` (from `kittery_houses.json`), `python3 design/buildings/kittery_split.py`,
 `python fit_houses.py kittery <pts.npy>` (after them: it splits porches off the houses it fits, and skips the ones drawn one by one), `ADD=1 python lidar_trees.py portsmouth "kittery=<pts.npy>@-70.752,43.0800,-70.7416,43.0890"`, then `street_houses.py` once more
 if a tree stands in a building (it drops them).
+
+### Exeter: the Phillips Exeter Academy campus (v1396)
+
+`python build_town.py exeter "Phillips Exeter Academy, Exeter" -70.958,42.9725,-70.9375,42.985 <NH Coastal 1 2019 ept>` (its photo must be asked for with `adjustAspectRatio=false`, or it comes back stretched), `exeter.py`
+(walks, lawns, courts: `www/data/landmarks/exeter.json`), then, on the tile: `exeter_tile.py before`, `KEEP="-70.9497,42.9806,-70.9440,42.9826" cap_trees.py exeter <pts.npy>`, `KEEP="-70.9486,42.9811,-70.9440,42.9826" fit_houses.py exeter <pts.npy>`,
+`exeter_tile.py after <osm.json>`, `exeter_houses.py <pts.npy>` (the clapboard houses, wing by wing; again after any `exeter.py`), `ADD=1 lidar_trees.py portsmouth "exeter=<pts.npy>@-70.958,42.9725,-70.9375,42.985"`, `campus_trees.py <naip.jpg>`.
+The halls are drawn by hand, from their outlines' and the lidar's sizes, in `www/js/exetercampus3d.js`; the grounds are `www/js/exetergrounds3d.js`. Both, and the campus's own trees, are fetched only within 6 km of it.

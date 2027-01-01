@@ -1471,8 +1471,9 @@ if (REG.parkRocks && !EMPTY && !NYCLIVE) import('./parkrocks3d.js').then(m => m.
   parkRocks = p; for (const T of tiles) if (T.spots) p.seat(T.spots, SP); treesDirty = true; try { updateCredit(); } catch (_) {}
 }).catch(err => console.warn('[bay3d] park rocks', err));
 // and its trees (asked: "start on the trees"): each one where the city's lidar has it (parktrees3d.js; design/parks/build_trees.py)
-if (REG.parkTrees && !EMPTY && !NYCLIVE) Promise.all([import('./parktrees3d.js'), pondsP]).then(([m, P]) => m.makeParkTrees({ scene, renderer, shrubs: P && { list: P[1].shrubs, west: P[1].west, south: P[1].south }, sun: () => dl.position, shade: SHADE, url: `./data/trees/${REG.parkTrees}`, wx, wz, aniso: ANISO,
-  ground: (x, z) => tiles.some(T => T.state === 'ready' && x >= T.x0 && x < T.x1 && z >= T.z0 && z < T.z1) ? heightAt(lonOf(x), latOf(z)) : null })).then(p => {
+const growTrees = file => Promise.all([import('./parktrees3d.js'), pondsP]).then(([m, P]) => m.makeParkTrees({ scene, renderer, shrubs: P && { list: P[1].shrubs, west: P[1].west, south: P[1].south }, sun: () => dl.position, shade: SHADE, url: `./data/trees/${file}`, wx, wz, aniso: ANISO,
+  ground: (x, z) => tiles.some(T => T.state === 'ready' && x >= T.x0 && x < T.x1 && z >= T.z0 && z < T.z1) ? heightAt(lonOf(x), latOf(z)) : null }));
+if (REG.parkTrees && !EMPTY && !NYCLIVE) growTrees(REG.parkTrees).then(p => {
   parkTrees = p; seatAll(); try { updateCredit(); } catch (_) {}
 }).catch(err => console.warn('[bay3d] park trees', err));
 // and its lakes and ponds (asked: "start on the Lake"): their real shores and levels, mirroring what's round them (parkwater3d.js)
@@ -1951,7 +1952,9 @@ async function waterfront(t) {
   }
   return { x: vx, z: vz };
 }
-async function goTown(t) { markCurrent(t.id); foldPanel(true); const at = await waterfront(t); if (current === t.id) flyTo(townView(at), 3200); }
+async function goTown(t) { markCurrent(t.id); foldPanel(true);
+  if (t.look) { const [lon, lat, dist, az] = t.look; flyTo({ x: wx(lon), z: wz(lat), dist, tilt: 60 * DEG, az: az * DEG }, 3200); return; }   // (a place seen from over itself, not from the water: index.json)
+  const at = await waterfront(t); if (current === t.id) flyTo(townView(at), 3200); }
 function goWhole() { flyTo({ x: wx(WHOLE.lon), z: wz(WHOLE.lat), dist: WHOLE.dist, tilt: WHOLE.tilt, az: WHOLE.az }, 2600); markCurrent('whole'); foldPanel(true); }
 for (const t of townList) {
   const li = document.createElement('li'), b = document.createElement('button');
@@ -2036,13 +2039,27 @@ if (REG.eye && !EMPTY) import('./londoneye3d.js').then(m => { eyeWheel = m.makeE
 let landmarks = null;
 let banks = null;   // (v1357: the Thames's embankments, londonbanks3d.js)
 if (REG.paved && !EMPTY) Promise.all([import('./londonbanks3d.js'), getJSON('./data/rivers/london-banks.json')]).then(([m, J]) => { banks = m.makeBanks({ J, wx, wz }); scene.add(banks.group); banks.night(env.lightsK); }).catch(err => console.warn('[bay3d] banks', err));
+function groundAtOf(dem) {   // the detail tiles' own ground, at any spot of it
+  return (lon, lat) => { const c = (lon - dem.west) / dem.dx - 0.5, r = (dem.north - lat) / dem.dy - 0.5; if (c < 0 || r < 0 || c >= dem.w - 1 || r >= dem.h - 1) return heightAt(lon, lat);
+    const ci = Math.floor(c), ri = Math.floor(r), fc = c - ci, fr = r - ri, i = ri * dem.w + ci, E = dem.elev; return (E[i] * (1 - fc) + E[i + 1] * fc) * (1 - fr) + (E[i + dem.w] * (1 - fc) + E[i + dem.w + 1] * fc) * fr; };
+}
 // (Portsmouth) Strawbery Banke's and Prescott Park's grounds, laid on the 10 m ground the detail tiles draw
 async function strawberyBanke(houses) {
   const [m, data] = await Promise.all([import('./strawberybanke3d.js'), getJSON('./data/landmarks/strawbery-banke.json')]), [w, s, e, n] = [-70.7556, 43.0733, -70.7488, 43.0782], dem = await demFor(w, s, e, n, true);
-  const hAt = (lon, lat) => { const c = (lon - dem.west) / dem.dx - 0.5, r = (dem.north - lat) / dem.dy - 0.5; if (c < 0 || r < 0 || c >= dem.w - 1 || r >= dem.h - 1) return heightAt(lon, lat);
-    const ci = Math.floor(c), ri = Math.floor(r), fc = c - ci, fr = r - ri, i = ri * dem.w + ci, E = dem.elev; return (E[i] * (1 - fc) + E[i + 1] * fc) * (1 - fr) + (E[i + dem.w] * (1 - fc) + E[i + dem.w + 1] * fc) * fr; };
+  const hAt = groundAtOf(dem);
   for (const fn of m.grounds({ data, wx, wz, hAt })) houses.add(fn);
   for (const [text, lo, la, up] of m.NAMES) landmarks.labels.push({ text, x: wx(lo), y: hAt(lo, la) + up, z: wz(la), far: 1600 });
+}
+// (v1396) Phillips Exeter Academy's campus, 16 km up the river from Portsmouth: its own halls and grounds, fetched and built once you come within 6 km
+function exeterCampus(hs) {
+  const at = [wx(-70.9505), wz(42.9796)], go = async () => { const [c, g, data] = await Promise.all([import('./exetercampus3d.js'), import('./exetergrounds3d.js'), getJSON('./data/landmarks/exeter.json')]), hAt = groundAtOf(await demFor(-70.959, 42.9715, -70.9365, 42.986, true));
+    const H = hs.makeHouses({ wx, wz, data: { mid: [-70.9505, 42.9796], houses: [], poles: [] } }); H.group.name = "Exeter's campus"; g.shaded(H.mats, SHADE); for (const fn of g.grounds({ data, wx, wz, hAt })) H.add(fn); for (const fn of c.halls({ data, wx, wz })) H.add(fn); H.night(env.lightsK); landmarks.group.add(H.group); landmarks.exeter = H; grove = await growTrees('exeter-campus').catch(err => console.warn('[bay3d] campus trees', err));
+    for (const [text, [lo, la], y] of c.LABELS) landmarks.labels.push({ text, x: wx(lo), y, z: wz(la), far: 900 }); };
+  const { update, night } = landmarks; let asked = false, grove = null, town = null;
+  const trees = p => { parkTrees?.update(camera, false); parkTrees = p; if (snow) p.winter(snow.S.on); p.dirty(); seatAll(); };   // (only the nearer of the two woods is ever up: they share the ground's shade)
+  landmarks.update = cam => { update.call(landmarks, cam); const d = Math.hypot(at[0] - cam.x, at[1] - cam.z); if (grove && parkTrees && parkTrees !== grove && d < 5000) { town = parkTrees; trees(grove); } else if (town && parkTrees === grove && d > 7000) trees(town);
+    if (landmarks.exeter) landmarks.exeter.update(cam); else if (!asked && Math.hypot(at[0] - cam.x, cam.y, at[1] - cam.z) < 6000) { asked = true; go().catch(err => console.warn('[bay3d] Exeter', err)); } };
+  landmarks.night = k => { night.call(landmarks, k); landmarks.exeter?.night(k); };
 }
 if (REG.landmarks === 'sf' && !EMPTY) import('./sflandmarks3d.js').then(m => { landmarks = m.makeLandmarks({ wx, wz, clock: () => clockMin() }); scene.add(landmarks.group); landmarks.night(env.lightsK); })   // (v1343: the Ferry Building, the Pyramid, Coit Tower, Salesforce Tower)
   .catch(err => console.warn('[bay3d] landmarks', err));
@@ -2050,7 +2067,7 @@ else if (REG.landmarks === 'nyc' && !EMPTY) Promise.all([import('./nyclandmarks3
   .catch(err => console.warn('[bay3d] landmarks', err));
 else if (REG.landmarks === 'boston' && !EMPTY) Promise.all([import('./bostonlandmarks3d.js'), getJSON('./data/landmarks/boston.json')]).then(([m, data]) => { landmarks = m.makeLandmarks({ wx, wz, data, clock: () => clockMin() }); scene.add(landmarks.group); landmarks.night(env.lightsK); })   // (the State House, the Custom House Tower, the USS Constitution; v1363: the Hancock, Old North, the Longfellow, Fenway)
   .catch(err => console.warn('[bay3d] landmarks', err));
-else if (REG.landmarks === 'portsmouth' && !EMPTY) Promise.all([import('./portsmouthlandmarks3d.js'), getJSON('./data/landmarks/portsmouth.json'), import('./portsmouthhouses3d.js'), getJSON('./data/landmarks/portsmouth-houses.json'), getJSON('./data/landmarks/kittery-houses.json').catch(() => null)]).then(([m, data, hs, street, kittery]) => { street.mid = street.houses[Math.floor(street.houses.length / 2)].at; for (const k of ['houses', 'blocks', 'lines']) street[k].push(...kittery?.[k] || []); const houses = hs.makeHouses({ wx, wz, data: street }); landmarks = m.makeLandmarks({ wx, wz, data, clock: () => clockMin(), houses }); scene.add(landmarks.group); landmarks.night(env.lightsK); strawberyBanke(houses).catch(err => console.warn('[bay3d] Strawbery Banke', err)); })   // (North Church, St John's)
+else if (REG.landmarks === 'portsmouth' && !EMPTY) Promise.all([import('./portsmouthlandmarks3d.js'), getJSON('./data/landmarks/portsmouth.json'), import('./portsmouthhouses3d.js'), getJSON('./data/landmarks/portsmouth-houses.json'), getJSON('./data/landmarks/kittery-houses.json').catch(() => null)]).then(([m, data, hs, street, kittery]) => { street.mid = street.houses[Math.floor(street.houses.length / 2)].at; for (const k of ['houses', 'blocks', 'lines']) street[k].push(...kittery?.[k] || []); const houses = hs.makeHouses({ wx, wz, data: street }); landmarks = m.makeLandmarks({ wx, wz, data, clock: () => clockMin(), houses }); scene.add(landmarks.group); landmarks.night(env.lightsK); strawberyBanke(houses).catch(err => console.warn('[bay3d] Strawbery Banke', err)); exeterCampus(hs); })   // (North Church, St John's)
   .catch(err => console.warn('[bay3d] landmarks', err));
 else if (REG.landmarks && !EMPTY) Promise.all([import('./londonlandmarks3d.js'), getJSON('./data/landmarks/tower-of-london.json').catch(() => null), import('./londondocks3d.js').catch(() => null)]).then(([m, castleData, dk]) => { landmarks = m.makeLandmarks({ wx, wz, castleData, docks: dk?.DOCKS }); scene.add(landmarks.group); landmarks.night(env.lightsK); })
   .catch(err => console.warn('[bay3d] landmarks', err));
@@ -4506,7 +4523,7 @@ if (NYCLIVE) {
     const places = () => [
       ...HERE_IN().map(L => ({ name: libLabel(L), kind: `${L.kind || 'Library'}: go inside`, go: () => goLibrary(L) })),
       ...townList.map(t => ({ name: t.name, kind: 'Neighbourhood', go: () => goTown(t) })),
-      ...(REG.sights || []).map(([name, kind, lat, lon, dist, az]) => ({ name, kind, tags: /rock/.test(kind) ? 'rock rocks central park rocks' : 'central park', go: () => { markCurrent(null); flyTo({ x: wx(lon), z: wz(lat), dist, tilt: 58 * DEG, az: az * DEG }, 3200); } })),
+      ...(REG.sights || []).map(([name, kind, lat, lon, dist, az]) => ({ name, kind, tags: /rock/.test(kind) ? 'rock rocks central park rocks' : REG.parkTrees === 'central-park' ? 'central park' : '', go: () => { markCurrent(null); flyTo({ x: wx(lon), z: wz(lat), dist, tilt: 58 * DEG, az: az * DEG }, 3200); } })),
       ...(bridges?.places || []).map(b => ({ name: b.name, kind: 'Bridge', go: () => { markCurrent(null); flyTo(bridgeView(b), 3200); } })),
       ...placesGJ.features.filter(f => f.geometry?.type === 'Point' && f.properties?.name && inBay(f.geometry.coordinates)).map(f => ({ name: f.properties.name, kind: 'Place', lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] })),
     ];
