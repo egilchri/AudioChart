@@ -1215,7 +1215,7 @@ export function* buildTownJob(T) {   // → a Group of the town's buildings and 
       // smallest rectangle, up to the measured top, no steeper than ~42° (past that, the walls are taller: the eave the
       // lidar gave was too low). The cities' flat roofs are left alone.
       let hip = null;
-      if (T.bbox?.[1] > 42.9 && !b.bk && !b.cw && ridge - eave > (b.hp ? 0.7 : 2.5)) {
+      if ((T.bbox?.[1] > 43 || T.hip) && !b.bk && !b.cw && ridge - eave > (b.hp ? 0.7 : 2.5)) {
         let best = null;
         for (let i = 0; i < P.length; i++) {
           const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % P.length], L = Math.hypot(x2 - x1, z2 - z1); if (L < 1e-3) continue;

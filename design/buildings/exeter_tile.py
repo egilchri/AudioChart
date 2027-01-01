@@ -36,4 +36,5 @@ else:
             w = [[q[0] * 81440, q[1] * 111132] for q in b['p']]; half = min(max(q[0] for q in w) - min(q[0] for q in w), max(q[1] for q in w) - min(q[1] for q in w)) / 2
             b['e'] = round(max(b['e'], b['r'] - min(4.5, half * 0.75)), 1); nl += 1
     print(nb, 'in brick,', nl, 'eaves raised')
+J['hip'] = 1   # (its flat-marked roofs hipped where the lidar tops stand over the eaves, as Maine's are: terrain3d.js)
 json.dump(J, open(F, 'w'), separators=(',', ':'))

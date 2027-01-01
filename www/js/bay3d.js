@@ -1290,7 +1290,9 @@ async function seatTrees(T) {
 const seatAll = () => { for (const T of tiles) if (T.state === 'ready' && T.dem?.canopy) seatTrees(T); treesDirty = true; };
 // a town's trees where the lidar has them (REG.treesAt), in place of the photo's guess inside its boxes; turn 100 and up marks one, let stand by a road
 let treesAt = null; const inTreesAt = (lon, lat) => treesAt && treesAt.boxes.some(([w, s, e, n]) => lon >= w && lon < e && lat >= s && lat < n);
-if (REG.treesAt && !EMPTY) getJSON(`./data/trees/${REG.treesAt}.json`).then(d => { treesAt = d; seatAll(); }).catch(err => console.warn('[bay3d] trees', err));
+// (a second file, Exeter's, goes in with the first, counted from the first one's corner)
+const plantAt = file => getJSON(`./data/trees/${file}.json`).then(d => { const a = treesAt; if (a) { const dx = Math.round((d.boxes[0][0] - a.boxes[0][0]) * 1e6), dy = Math.round((d.boxes[0][1] - a.boxes[0][1]) * 1e6); d = { ...a, boxes: [...a.boxes, ...d.boxes], trees: a.trees.concat(d.trees.map((v, i) => i % 4 === 0 ? v + dx : i % 4 === 1 ? v + dy : v)) }; } treesAt = d; seatAll(); }).catch(err => console.warn('[bay3d] trees', err));
+if (REG.treesAt && !EMPTY) plantAt(REG.treesAt);
 function* treeSpots(T, dem) {
   let seed = Math.round((T.w + 200) * 1e4 + T.s * 1e3); const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const out = new Floats();
@@ -2052,7 +2054,7 @@ async function strawberyBanke(houses) {
 }
 // (v1396) Phillips Exeter Academy's campus, 16 km up the river from Portsmouth: its own halls and grounds, fetched and built once you come within 6 km
 function exeterCampus(hs) {
-  const at = [wx(-70.9505), wz(42.9796)], go = async () => { const [c, g, data] = await Promise.all([import('./exetercampus3d.js'), import('./exetergrounds3d.js'), getJSON('./data/landmarks/exeter.json')]), hAt = groundAtOf(await demFor(-70.959, 42.9715, -70.9365, 42.986, true));
+  const at = [wx(-70.9505), wz(42.9796)], go = async () => { plantAt('exeter'); const [c, g, data] = await Promise.all([import('./exetercampus3d.js'), import('./exetergrounds3d.js'), getJSON('./data/landmarks/exeter.json')]), hAt = groundAtOf(await demFor(-70.959, 42.9715, -70.9365, 42.986, true));
     const H = hs.makeHouses({ wx, wz, data: { mid: [-70.9505, 42.9796], houses: [], poles: [] } }); H.group.name = "Exeter's campus"; g.shaded(H.mats, SHADE); for (const fn of g.grounds({ data, wx, wz, hAt })) H.add(fn); for (const fn of c.halls({ data, wx, wz })) H.add(fn); H.night(env.lightsK); landmarks.group.add(H.group); landmarks.exeter = H; grove = await growTrees('exeter-campus').catch(err => console.warn('[bay3d] campus trees', err));
     for (const [text, [lo, la], y] of c.LABELS) landmarks.labels.push({ text, x: wx(lo), y, z: wz(la), far: 900 }); };
   const { update, night } = landmarks; let asked = false, grove = null, town = null;

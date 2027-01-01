@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); WWW = os.path.join(HERE, '..', '..', 'www', 'data'); W, S, E, N = -70.958, 42.9725, -70.9375, 42.985
 PARK = [[-70.9543, 42.9806], [-70.9530, 42.9817], [-70.9490, 42.9820], [-70.9466, 42.9790], [-70.9462, 42.9772], [-70.9462, 42.9752], [-70.9500, 42.9749], [-70.9520, 42.9770], [-70.9542, 42.9782]]
-T = json.load(open(os.path.join(WWW, 'trees', 'portsmouth.json'))); t = np.array(T['trees'], float).reshape(-1, 4); w0, s0 = T['boxes'][0][:2]; lon, lat = w0 + t[:, 0] / 1e6, s0 + t[:, 1] / 1e6
+T = json.load(open(os.path.join(WWW, 'trees', 'exeter.json'))); t = np.array(T['trees'], float).reshape(-1, 4); w0, s0 = T['boxes'][0][:2]; lon, lat = w0 + t[:, 0] / 1e6, s0 + t[:, 1] / 1e6
 def inside(P, x, y):
     c = np.zeros(len(x), bool); P = np.array(P); Q = np.roll(P, 1, 0)
     for (a, b), (d, e) in zip(P, Q):
