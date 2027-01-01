@@ -1,5 +1,9 @@
 # Changelog
 
+## v1398 — The Maine cap fits (Ted's Birdseye only)
+
+- Told: "the hat doesn't sit correctly on the quality patrol jogger's head". It was a tall, flat-topped cap, level on top of his head. Now it's rounder and lower, down over the back of his head to just above the ears, and its bill curves into the crown. The visitor at Exeter wears the same one (`www/js/patroljogger3d.js`).
+
 ## v1397 — A landing in the quad, and a Quality Patrol round, on the Exeter campus (Ted's Birdseye only)
 
 - Asked: "a demo where we fly in, in a helicopter, from way up high and land in the quad between Phillips Hall and Langdell. Stick the landing", and have a man in a cap with the Maine logo get out and walk around. "Landing in the quad", first in 🚁 Tours on the Exeter campus (or `?region=exeter&show=landing`): from 4,000 feet over the stadium and the library, over the roofs, a pause, and straight down onto the grass in a minute and a quarter; the door opens, he climbs down with a hand on his cap, waves to the pilot and goes round the quad's paths, stopping to look up at the halls. It's filmed as it goes; drag to look for yourself, or ride in his seat and see what he sees. ⏭ goes on to the next part, and 🚶 puts you on foot beside him. (`landing3d.js`, `data/landing/exeter.json`; the helicopter has real windows, the Birdseye helicopter's cabin inside, and a door that opens; the man has the Portsmouth jogger's head and cap, in a checked shirt.)
