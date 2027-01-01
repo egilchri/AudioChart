@@ -1,5 +1,9 @@
 # Changelog
 
+## v1395 — The jogger's Maine cap (Ted's Birdseye only)
+
+- Asked: "give the jogger a cap with the Maine logo on the front". A navy cap; on its front, on a buff patch, the pine tree and blue star of Maine's first flag (1901), with MAINE under them (`www/js/patroljogger3d.js`).
+
 ## v1394 — Pause and Play, drones that land straight down, and a jogger (Ted's Birdseye only)
 
 - Asked: "can we have a jogger with a Quality Patrol jersey ... of about 73 years of age, but in reasonable, but not amazing, shape". Tours, "A jog round downtown": he runs a mile-long loop on Portsmouth's sidewalks at a little over 5 mph, by Market Square, Daniel Street, Prescott Park, Strawbery Banke, the South End and Pleasant Street. From just behind him or as he sees it; he waits at the curb for a car, and paused, he stands and gets his breath back (`www/js/patroljogger3d.js`, `design/jog/`).
