@@ -6,9 +6,9 @@ import * as THREE from 'three';
 
 const DEG = Math.PI / 180, SPEEDS = [0.75, 1, 1.2, 1.4], CRUISE = 2.4;   // m/s: eleven minutes to the mile
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (b - a) * k, ease = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); };
-const HIP = 0.9, THIGH = 0.43, SHIN = 0.415, ANK = 0.085, HX = 0.095, SH = 0.475, DUTY = 0.38, BEAT = 1.32;   // (metres; strides a second)
+export const HIP = 0.9, THIGH = 0.43, SHIN = 0.415, ANK = 0.085, HX = 0.095, SH = 0.475, DUTY = 0.38, BEAT = 1.32;   // (metres; strides a second)
 
-export function joggerModel() {
+export function joggerModel({ paint = null } = {}) {   // (paint: another shirt, drawn on the same picture: landing3d.js)
   const g = new THREE.Group(), lit = [], own = [], keep = x => (own.push(x), x);
   const mat = (color, map = null) => { const m = keep(new THREE.MeshLambertMaterial({ color, map, emissive: map ? 0xffffff : color, emissiveMap: map, emissiveIntensity: 0 })); lit.push(m); return m; };
   const add = (geo, m, x = 0, y = 0, z = 0, to = g) => { const o = new THREE.Mesh(keep(geo), m); o.position.set(x, y, z); to.add(o); return o; }, node = (x, y, z, to) => { const o = new THREE.Group(); o.position.set(x, y, z); to.add(o); return o; };
@@ -20,13 +20,14 @@ export function joggerModel() {
   // the jersey: front in the picture's first half, back in its second
   const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const x = c.getContext('2d'), tex = keep(new THREE.CanvasTexture(c)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.wrapS = THREE.RepeatWrapping; tex.offset.x = 0.25;
   const draw = icon => {
+    if (paint) { paint(x); tex.needsUpdate = true; return; }
     x.fillStyle = '#f6f1e2'; x.fillRect(0, 0, 2048, 1024); x.fillStyle = '#2f5a48'; for (const s of [0, 1024, 2048]) x.fillRect(s - 62, 0, 124, 1024);   // (green down each side)
     for (let i = 0; i < 64; i++) { x.fillStyle = '#f0641e'; x.fillRect(i * 32, 760 + i % 2 * 32, 32, 32); } x.textAlign = 'center'; x.textBaseline = 'middle';
     for (const [mid, back] of [[512, 0], [1536, 1]]) {
       x.fillStyle = '#24402f'; x.font = `800 ${back ? 158 : 118}px system-ui, sans-serif`; x.fillText('QUALITY', mid, back ? 335 : 455, back ? 600 : 470); x.fillText('PATROL', mid, back ? 490 : 575, back ? 600 : 470);
       if (icon) { const R = back ? 74 : 62, cy = back ? 655 : 325; x.save(); x.beginPath(); x.ellipse(mid, cy, R * 1.12, R, 0, 0, 7); x.clip(); x.drawImage(icon, mid - R * 1.12, cy - R, R * 2.24, R * 2); x.restore(); }
     } tex.needsUpdate = true;
-  }; draw(null); const im = new Image(); im.onload = () => draw(im); im.src = './icons/icon-512.png';
+  }; draw(null); if (!paint) { const im = new Image(); im.onload = () => draw(im); im.src = './icons/icon-512.png'; }
   const jersey = mat(0xffffff, tex);
   // his body, from the hips up: shoulders a little rounded, and a bit of a middle, all of it at the front
   const chest = node(0, 0.02, 0, hips), T = [[-0.062, 0.196], [-0.05, 0.199], [0.01, 0.19], [0.09, 0.186], [0.18, 0.188], [0.28, 0.194], [0.36, 0.198], [0.42, 0.188], [0.46, 0.158], [0.49, 0.105], [0.505, 0.066]];
@@ -69,7 +70,7 @@ export function joggerModel() {
     add(new THREE.BoxGeometry(0.044, 0.014, 0.075), white, 0, -0.008, 0.06, A).rotation.x = 0.32; for (const q of [-1, 1]) add(new THREE.BoxGeometry(0.004, 0.022, 0.07), white, q * 0.0445, -0.036, 0.035, A).rotation.x = 0.35; return { L, K, A, s };
   });
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
-  return { group: g, hips, chest, neck, head, arms, legs, lit, dispose() { for (const o of own) o.dispose(); } };
+  return { group: g, hips, chest, neck, head, arms, legs, lit, parts: { mat, add, ball, limb, skin, white, shorts, trim }, dispose() { for (const o of own) o.dispose(); } };
 }
 
 // where a foot is through one stride (its ankle fore and aft in strides, and up, metres; its toe's drop), down on the ground from 0 to DUTY

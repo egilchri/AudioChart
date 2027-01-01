@@ -1,0 +1,12 @@
+{"name": "Landing in the quad", "at": [-70.950556, 42.980973], "az": 331, "trees": "exeter", "origin": [-70.9495, 42.9785],
+  "way": [[1560, -1560, 1250], [1230, -1210, 1120], [830, -830, 860], [470, -500, 570], [235, -260, 330], [76, -18, 150], [18, 87, 82], [-26, 166, 46], [-59, 225, 27], [-76, 255.5, 17], [-86, 273.5, 13], [-86, 273.5, 13], [-86, 273.5, 13]],
+  "shot": [-101, 284],
+  "lead": [[-91.4, 270.6], [-111.6, 307.2]],
+  "round": [[-111.6, 307.2], [-131.4, 297.2], [-102.8, 242.3], [-81.9, 252.1], [-62.0, 261.6], [-70.5, 277.7], [-82.2, 254.0]],
+  "looks": [[-98.5, 283.5, -126, 262, 12, "Phillips Hall"], [-117, 269.7, -50, 278, 2, "the helicopter, and Langdell Hall"], [-82, 252, -128, 196, 14, "the Academy Building"], [-66.5, 270, -52, 281, 8, "Langdell Hall"], [-105.5, 296.2, -113, 318, 9, "Wheelwright Hall"]],
+  "stops": [
+    {"name": "From way up high", "what": "down over the stadium and the playing fields, toward the Phillips Exeter campus"},
+    {"name": "Into the quad", "what": "over the roofs, and straight down between Phillips Hall and Langdell Hall"},
+    {"name": "Out he gets", "what": "a visitor in a Maine cap"},
+    {"name": "A walk round the quad", "what": "Phillips, Wheelwright, Merrill and Langdell Halls, along the paths"}
+  ]}
