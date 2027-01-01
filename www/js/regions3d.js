@@ -112,6 +112,7 @@ export const REGIONS3D = {
     parkTrees: 'exeter-campus',   // (the trees among the halls, grown branch by branch: design/buildings/campus_trees.py)
     treesAt: 'exeter',   // (each where the lidar has it: www/data/trees/)
     snow: true,
+    drone: [-70.9503, 42.9797],   // (the Quality Patrol's drone, round the halls and out to the stadium: data/drone/exeter.json)
     sights: [['Academy Building', 'Hall', 42.98005, -70.95095, 110, 340], ['Class of 1945 Library', 'Louis Kahn, 1971', 42.97885, -70.94945, 100, 130], ['Phillips Church', 'Church', 42.97915, -70.9515, 90, 265], ['Elm Street Dining Hall', 'Louis Kahn, 1971', 42.97875, -70.94885, 100, 215], ['Phelps Science Center', 'Hall', 42.98005, -70.9522, 110, 245], ['Thompson Field House and Love Gymnasium', 'Athletics', 42.9758, -70.9478, 260, 235], ['The stadium', 'Athletics', 42.9755, -70.9405, 300, 300]],
     tz: 'America/New_York',
     armchair: true,

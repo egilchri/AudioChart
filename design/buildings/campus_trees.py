@@ -5,13 +5,14 @@ import numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); WWW = os.path.join(HERE, '..', '..', 'www', 'data'); W, S, E, N = -70.958, 42.9725, -70.9375, 42.985
 PARK = [[-70.9543, 42.9806], [-70.9530, 42.9817], [-70.9490, 42.9820], [-70.9466, 42.9790], [-70.9462, 42.9772], [-70.9462, 42.9752], [-70.9500, 42.9749], [-70.9520, 42.9770], [-70.9542, 42.9782]]
+ALL = [[-70.9547, 42.9728], [-70.9547, 42.9846], [-70.9376, 42.9846], [-70.9376, 42.9728]]   # (the fields' and the stadium's trees too, after those among the halls: the drone goes by them)
 T = json.load(open(os.path.join(WWW, 'trees', 'exeter.json'))); t = np.array(T['trees'], float).reshape(-1, 4); w0, s0 = T['boxes'][0][:2]; lon, lat = w0 + t[:, 0] / 1e6, s0 + t[:, 1] / 1e6
 def inside(P, x, y):
     c = np.zeros(len(x), bool); P = np.array(P); Q = np.roll(P, 1, 0)
     for (a, b), (d, e) in zip(P, Q):
         if b != e: c ^= ((b > y) != (e > y)) & (x < (d - a) * (y - b) / (e - b) + a)
     return c
-k = inside(PARK, lon, lat); lon, lat, h, r = lon[k], lat[k], t[k, 2] / 10, t[k, 3] / 10; n0 = len(lon)
+k = inside(PARK, lon, lat); k = np.r_[np.flatnonzero(k), np.flatnonzero(~k & inside(ALL, lon, lat))]; lon, lat, h, r = lon[k], lat[k], t[k, 2] / 10, t[k, 3] / 10; PARK = ALL; n0 = len(lon)
 for b in json.load(open(os.path.join(WWW, 'buildings', 'exeter.json')))['buildings']:
     k = ~inside(b['p'], lon, lat); lon, lat, h, r = lon[k], lat[k], h[k], r[k]      # (none growing through a roof)
 img = np.asarray(Image.open(sys.argv[1]).convert('RGB')).astype(float); IH, IW = img.shape[:2]; mx, my = 111320 * math.cos(math.radians(42.979)), 111132.0

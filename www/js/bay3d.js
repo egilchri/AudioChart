@@ -628,7 +628,7 @@ if (REG.jog && !EMPTY) (async () => {
   const b = await m.makeJogger({ region: RID, scene, wx, wz, roadY, turn: turnTo, eye: camera.position, traffic: (...a) => !!truckBird()?.coming(...a) }); b.lit(env.lightsK); birds.push(b); (function meet() { const t = truckBird(); if (t) t.walker = b.F; else if (REG.drive) setTimeout(meet, 3000); })(); if (!bird) setBird(b); lblTick = 0; if (jogWanted) { const how = jogWanted; jogWanted = null; if (!ground) rideJogger(how); }
 })().catch(err => console.warn('[bay3d] jogger', err));
 // (and its pigeon: its heights are its own data's, so it needn't wait for the ground as the drone does; ?pigeon=0 leaves it out)
-if (REG.drone && !EMPTY && params.get('pigeon') !== '0') (async () => {
+if (REG.drone && !REG.campus && !EMPTY && params.get('pigeon') !== '0') (async () => {
   const m = await import('./pigeon3d.js'); while (!window.__bay3d) await new Promise(r => setTimeout(r, 200));
   for (const which of REG.pigeons || ['']) { const g = await m.makePigeon({ region: RID, which, scene, wx, wz, heightAt, turn: turnTo }); g.lit(env.lightsK); birds.push(g); if (!bird) setBird(g); lblTick = 0; }
 })().catch(err => console.warn('[bay3d] pigeon', err));
@@ -693,7 +693,13 @@ function patrolView(dt) {
     H.held = ground?.drag ? 5 : Math.max(0, (H.held || 0) - dt); if (H.held) { H.back = 0; return; } H.back = Math.min(1, (H.back ?? 1) + dt / 2.5); const e = H.back >= 1 ? 1 : Math.min(1, dt * (1 + 5 * H.back));
     const up = H.seat ? 0 : 7; eye.az = (eye.az + turnTo(eye.az, F.lookAz) * e + 360) % 360; eye.pitch += (clamp(F.lookPitch - up, -80, 10) - eye.pitch) * e; return;
   }
-  if (bird.drone) return;   // (its places are the street under it: eyes ahead, or wherever you've turned them)
+  if (bird.drone && !P.looks) return;   // (its places are the street under it: eyes ahead, or wherever you've turned them)
+  if (bird.drone) {   // (the Exeter campus: a hall beside its way has a point to look at, and it turns to that, and ahead again; a drag's yours till the next place)
+    if (was !== q) P.free = false; if (ground?.drag) P.free = true; if (F.hold || P.free || bird.landing) return;
+    const L = q?.look, far = L && Math.hypot(wx(L[0]) - F.x, wz(L[1]) - F.z), up = H.seat ? 0 : 9;
+    const az = L ? (Math.atan2(wx(L[0]) - F.x, F.z - wz(L[1])) / DEG + 360) % 360 : F.az, tip = L ? Math.atan2((q.lookY ??= Math.max(0, heightAt(L[0], L[1]) || 0) + L[2]) - F.y, far) / DEG : -6;
+    eye.az = (eye.az + turnTo(eye.az, az) * k + 360) % 360; eye.pitch += (clamp(tip - up, -38, 8) - eye.pitch) * k; return;
+  }
   if (walkKeys.has('ArrowUp') && !F.hold) P.skip();
   if (ground?.drag) P.free = true; if (F.hold || P.free) return;
   const d = q && Math.hypot(q.x - F.x, q.z - F.z), to = q && Math.atan2(q.y + 6 - F.y, d) / DEG;

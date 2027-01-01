@@ -1,5 +1,10 @@
 # Changelog
 
+## v1397 — A Quality Patrol round of the Exeter campus (Ted's Birdseye only)
+
+- Asked: "Start the Quality Patrol round of the campus". The Quality Patrol drone flies twelve places in about six minutes: the Academy Building, Phillips Church, Tan Lane, the quadrangle, the Class of 1945 Library, Elm Street Dining Hall, the south dormitories, the Goel Center, Thompson Field House, the running track, the ball fields and the stadium; then back the same way. It's in 🚁 Tours, by its camera or from behind it, with ⏭ for the next place. Its camera turns to each hall as it goes by; drag, and it's yours till the next place. (`design/drone/exeter.json`, `build_drone.py`'s new `look`; `data/drone/exeter.json`.)
+- What its first round found, mended: the trees round the fields and the stadium were rough shapes close to, and are now grown branch by branch as those among the halls are (2,461 in all, `campus_trees.py`); bare ground showed through the lawn by the Goel Center, and every lawn now follows the ground more closely.
+
 ## v1396 — The Phillips Exeter Academy campus, a Bird's-eye of its own (Ted's Birdseye only)
 
 - Asked: the campus of Phillips Exeter Academy, in Exeter, New Hampshire, "in as much detail as you've done for downtown Portsmouth"; and that it be "a totally different thing ... just the campus itself, not the surrounding area". "Exeter campus" in the row of places at the top left, beside Portsmouth, New York and London (`?region=exeter`). Everything in it is cut to the Academy's own grounds, as OpenStreetMap has them, and the streets between their parts; past them the ground is plain green. Its list is of places on campus; no ships, planes or trains.

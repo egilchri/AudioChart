@@ -89,7 +89,7 @@ export async function makeDrone({ region, which = '', scene, wx, wz, heightAt, t
       put(); group.visible = F.shown; for (let i = 0; i < 4; i++) rotors[i].rotation.y += dt * (i % 3 ? 47 : -47);
     },
   };
-  D.patrol = { cruise: 1, stop: null, said: null, free: false, places: C.sights,
+  D.patrol = { cruise: 1, stop: null, said: null, free: false, places: C.sights, looks: !high && J.stops.some(p => p.look),
     step() { return (D.patrol.stop = C.sights.find(p => F.s >= p.s0 && F.s <= p.s1) || null); }, skip() {},
     // on to the next place, there and then, the way it's going; from the last one, back to the first
     jump(to = D.patrol.next()) { const p = to || (F.dir > 0 ? C.sights[0] : C.sights.at(-1)); F.hold = false; D.patrol.said = null; F.v = 0; D.go(clamp(F.dir > 0 || to === D.patrol.fresh ? p.s0 + 1 : p.s1 - 1, 0, len), to === D.patrol.fresh ? 1 : F.dir); D.patrol.step(); }, fresh: C.sights.find(p => p.s0 === J.start) || null,

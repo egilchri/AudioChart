@@ -5,7 +5,7 @@
 # One line past every place improved, there and back. Each leg is a place: its way is streets followed one after another, each as far as
 # the next one named (or its own far end), along their middles (www/data/streets/); line, before that, is points of its own, and then, after it. `start` is where it sets out. It flies `h` metres up, higher
 # where it must be clear of a crown under or beside it (half its span and half a metre to spare: www/data/trees/) or of a roof (3 m), rising
-# and coming down gently on either side. It fails if a street or a corner isn't there, or it would fly below the street lamps.
+# and coming down gently on either side. `look` (lon, lat, metres up), where a place has one, is what its camera turns to as it goes by. It fails if a street or a corner isn't there, or it would fly below the street lamps.
 import heapq, json, math, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); W = os.path.join(HERE, '..', '..', 'www', 'data'); rid = sys.argv[1]; L = json.load(open(os.path.join(HERE, rid + '.json')))
 load = lambda *a: json.load(open(os.path.join(W, *a))); STEP, HALF, LAMP, RISE = 3.0, 0.82, 10.0, 0.4
@@ -29,7 +29,7 @@ def follow(at, street, to):   # along one street to where it meets the next, or 
     out = [p]
     while out[-1] != at: out.append(back[out[-1]])
     return out[::-1]
-line, ends = [], []; at = min((p for p in on if L['legs'][0]['way'][0][0] in on[p]), key=lambda p: math.dist(X(p), X(O)))
+line, ends = [], []; at = min((p for p in on if L['legs'][0]['way'][0][0] in on[p]), key=lambda p: math.dist(X(p), X(O))) if 'way' in L['legs'][0] else None
 for leg in L['legs']:
     if 'line' in leg: line += [tuple(p) for p in leg['line']]; at = line[-1]
     for street, to in leg.get('way', []):
@@ -70,5 +70,5 @@ for i in range(1, n): hs[i] = max(hs[i], hs[i - 1] - RISE * STEP)
 for i in range(n - 2, -1, -1): hs[i] = max(hs[i], hs[i + 1] - RISE * STEP)
 if min(hs) < LAMP: raise SystemExit('among the lamps')
 for g, leg in enumerate(L['legs']):
-    I = [i for i in range(n) if base[i][1] == g]; stops.append({'name': leg['name'], 'what': leg['what'], 'at': pts[I[len(I) // 2]], 's0': I[0] * STEP, 's1': (I[-1] + 1) * STEP if g < len(L['legs']) - 1 else I[-1] * STEP}); print(leg['name'], len(I) * 3, 'm; as high as', round(max(hs[i] for i in I), 1))
+    I = [i for i in range(n) if base[i][1] == g]; stops.append({'name': leg['name'], 'what': leg['what'], 'at': pts[I[len(I) // 2]], 's0': I[0] * STEP, 's1': (I[-1] + 1) * STEP if g < len(L['legs']) - 1 else I[-1] * STEP} | ({'look': leg['look']} if 'look' in leg else {})); print(leg['name'], len(I) * 3, 'm; as high as', round(max(hs[i] for i in I), 1))
 os.makedirs(os.path.join(W, 'drone'), exist_ok=True); json.dump({'name': L['name'], 'pace': L['pace'], 'step': STEP, 'start': next((s['s0'] for s in stops if s['name'] == L.get('start')), 0), 'pts': pts, 'h': [round(h, 1) for h in hs], 'stops': stops}, open(os.path.join(W, 'drone', rid + '.json'), 'w'), separators=(',', ':')); print(n, 'points;', round(2 * n * STEP / L['pace'] / 60, 1), 'min there and back; climbed over', len(set(why)), 'spots')

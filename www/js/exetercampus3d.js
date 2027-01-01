@@ -58,7 +58,7 @@ export const HALLS = [
     w: [{ b: [-80.3, 43.9, -65, -29], e: 9.3, f: 'flat' }, { b: [-92.3, 50, -29, -23], e: 13.9, f: 'flat' }, { b: [-92.3, -32, -23, 7.4], e: 7, f: 'flat' }, { b: [-32, 25, -23, 5.8], e: 10.3, f: 'flat' }, { b: [25, 50, -23, 2], e: 12.2, f: 'flat' }, { b: [31, 45, -20, -7], e: 17.4, f: 'flat' }, { b: [33, 50, 1, 12], e: 9.4, f: 'flat', ends: 1 }, { b: [50, 56.5, -25, 25.5], e: 15.1, f: 'flat' }, { b: [56.5, 92.3, -18.5, 22], e: 9.2, f: 'flat' }, { b: [43.9, 81.8, -52, -18.5], e: 2.9, f: 'flat' }, { b: [49, 71.5, -44, -22], e: 9.1, f: 'flat' },
       { b: [3, 32, -5, 11], e: 7, f: 'flat' }, { b: [4.5, 29.8, 11, 51], e: 13.4, r: 17.4, f: 'z', c: '#c9c3b4', fl: [[1.5, 2.2, 'k'], [6.6, 4, 'k']], sp: 4.2, ww: 2 }, { b: [1.4, 30.9, 50.5, 65], e: 7.1, f: 'flat', c: '#cfc9bb', fl: [[1.4, 3, 'k']], sp: 4.2, ww: 1.5 }] },
   { name: 'Thompson Field House', own: 'fieldhouse', at: [-70.9474771, 42.9756383], faces: 48.1, g: 10.75, up: 20 },
-  { name: 'Goel Center', own: 'goel', at: [-70.947933, 42.9770733], faces: 63.7, g: 13.74, up: 18, c: '#a19e95', base: 0, low: 2, fl: [], trim: '#8f8d86', w: [{ b: [-22.5, -4.2, -23.4, 23.4], e: 14, f: 'flat' }, { b: [-4.2, 22.5, -23.4, 23.4], e: 12.1, f: 'flat' }, { b: [-4, 20, -1.8, 9.6], e: 15, f: 'flat' }] },
+  { name: 'Goel Center', own: 'goel', at: [-70.947933, 42.9770733], faces: 63.7, g: 13.74, up: 18, c: '#a19e95', base: 0, low: 2, fl: [], trim: '#8f8d86', w: [{ b: [-22.5, -4.1, -23.4, 23.4], e: 14, f: 'flat' }, { b: [-4.2, 22.5, -23.4, 23.4], e: 12.1, f: 'flat' }, { b: [-4, 20, -1.8, 9.6], e: 15, f: 'flat' }] },
 ];
 
 const arch = (F, u, r, y, e, k, col, h = 1) => { for (let i = 0; i < 8; i++) { const p = Math.PI * i / 8, q = Math.PI * (i + 1) / 8; F.t(k, F.P(u, y, e), F.P(u + Math.cos(p) * r, y + Math.sin(p) * r * h, e), F.P(u + Math.cos(q) * r, y + Math.sin(q) * r * h, e), col, F.o); } };
@@ -260,6 +260,7 @@ const OWN = {
     H.box('plain', b[0] - 0.5, b[1] + 0.5, 16.1, 16.7, b[2] - 0.5, b[3] + 0.5, '#b4b8b8', true); H.q('plain', [b[0], 16.75, b[2]], [b[1], 16.75, b[2]], [b[1], 16.75, b[3]], [b[0], 16.75, b[3]], '#d9dad6', [0, 1, 0]); H.box('plain', -53.5, -35, -3, 12, -37, -24, '#a9adad'); },
   // the Goel Center for Theater and Dance (Williams & Tsien, 2018): long pale-grey bricks, a few big cut openings, a red-brown wooden door
   goel(D, o) { hall(D, o); const { H } = D, cut = (b, s, u, w, y0, y1, k = 'lit', c = '#64747d') => { const { F } = SIDE(H, b, s); F.pane('plain', F.L * u, w + 0.3, y0 - 0.15, y1 + 0.15, 0.03, '#3a3c3c'); F.pane(k, F.L * u, w, y0, y1, 0.05, c); if (k === 'lit') for (let i = 1; i < w / 1.6; i++) F.pane('plain', F.L * u - w / 2 + 1.6 * i, 0.08, y0, y1, 0.07, '#3a3c3c'); }, [L, R] = o.w.map(w => w.b);
+    for (const s of 'fb') { const { F } = SIDE(H, R, s); F.pane('plain', s === 'f' ? 0.1 : F.L - 0.1, 0.7, -2, 12.1, 0.02, '#a19e95'); }   // (over the joint between its two halves)
     cut(R, 'f', 0.35, 7.5, 0.2, 5); cut(R, 'f', 0.66, 2.6, 0, 6, 'side', '#8d4a33'); cut(R, 'f', 0.82, 3, 5.5, 8); cut(L, 'f', 0.4, 5, 7, 11); cut(R, 'r', 0.3, 9, 0.3, 4.2); cut(R, 'r', 0.72, 4, 5.6, 9); cut(L, 'l', 0.3, 3.2, 1, 4); cut(L, 'l', 0.7, 6, 6.5, 9.5); cut(R, 'b', 0.5, 6, 0.4, 4.4); },
 };
 
