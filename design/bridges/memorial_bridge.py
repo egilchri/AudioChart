@@ -23,11 +23,18 @@ for a, b in SPANS:
 pier = lambda la: [*pts[near(la)][:2], round(at(la) - 1.6, 1), 15]; tower = lambda lo, la: {'lon': lo, 'lat': la, 'top': 57.0, 'az': 15, 'kind': 'lift', 'w': 14.6, 'deck': at(la)}
 base = {'kind': 'girder', 'color': 0x8f9aa0, 'depth': 1.3, 'road': 1, 'towers': [], 'cables': [], 'truss': [], 'blocks': [], 'piers': []}
 main = {'name': 'Memorial Bridge', 'short': 'Memorial Bridge', **base, 'kind': 'truss', 'w': 14.4, 'pts': pts, 'piers': [pier(la) for la in (43.07832, 43.080717, 43.081)], 'towers': [tower(-70.752718, 43.079126), tower(-70.75243, 43.079918)], 'truss': truss}
+def opened(pts, at, thin=0.5, thick=3.5):   # (2027-01-01) Harbour Place and State Street go round under the ramps' ends: solid to `at` metres along, a thin deck from there to the bridge ([lon, lat, height, depth])
+    mx = 111320 * math.cos(math.radians(pts[0][1])); s = 0; out = []
+    for a, b in zip(pts, pts[1:]):
+        l = math.hypot((b[0] - a[0]) * mx, (b[1] - a[1]) * 110574); out.append([*a[:3], thick if s < at else thin])
+        if s < at <= s + l: out += [[round(a[0] + (b[0] - a[0]) * k, 7), round(a[1] + (b[1] - a[1]) * k, 7), round(a[2] + (b[2] - a[2]) * k, 2), d] for k, d in (((at - s) / l, thick), ((at - s + 0.03) / l, thin))]
+        s += l
+    return out + [[*pts[-1][:3], thin]]
 ramp = lambda name, ends: {'name': name, 'short': 'Memorial Bridge', **base, 'depth': 3.5, 'w': 7.6, 'minor': True, 'pts': ends, 'road': 2}   # (road 2: roadway from edge to edge)
 # the two avenues' last blocks go up to it between walls: with it, at their measured heights, not draped on the 10 m ground, which has no such bank
 DUTTON = [(-70.75351, 43.077725, None), (-70.753475, 43.077754, 6.95), (-70.75338, 43.077804, 7.15), (-70.753209, 43.077966, 7.55), (-70.753141, 43.078116, 7.85)]
 SCOTT = [(-70.753977, 43.077898, None), (-70.75385, 43.07791, 6.7), (-70.75365, 43.077935, 6.9), (-70.75345, 43.07799, 7.3), (-70.753276, 43.078044, 7.55), (-70.753141, 43.078116, 7.85)]
-J['bridges'] = [b for b in J['bridges'] if b['short'] != 'Memorial Bridge'] + [main, ramp('Dutton Avenue ramp', [list(p) for p in DUTTON]), ramp('Scott Avenue ramp', [list(p) for p in SCOTT])]
+J['bridges'] = [b for b in J['bridges'] if b['short'] != 'Memorial Bridge'] + [main, ramp('Dutton Avenue ramp', opened([list(p) for p in DUTTON], 34)), ramp('Scott Avenue ramp', opened([list(p) for p in SCOTT], 58.5))]
 # Route 1 on into Kittery, over the back channel: asphalt between its walks as the big bridge's, near level from the island to where the avenues
 # split, as the road is (the 10 m ground dips to the water at both its ends, and its builder's guess was a hump between)
 for b in J['bridges']:

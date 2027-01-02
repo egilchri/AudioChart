@@ -8,20 +8,27 @@ const DEG = Math.PI / 180, SPEEDS = [0.75, 1, 1.2, 1.4], CRUISE = 2.4;   // m/s:
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (b - a) * k, ease = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); };
 export const HIP = 0.9, THIGH = 0.43, SHIN = 0.415, ANK = 0.085, HX = 0.095, SH = 0.475, DUTY = 0.38, BEAT = 1.32;   // (metres; strides a second)
 
-export function joggerModel({ paint = null } = {}) {   // (paint: another shirt, drawn on the same picture: landing3d.js)
+const OUT = 0.72, casts = new Map();
+function sculpture(who) {   // his parts, from www/data/people (design/jog/sculpt_man.mjs says how it's laid out)
+  if (!casts.has(who)) casts.set(who, fetch(`./data/people/${who}.bin`).then(r => { if (!r.ok) throw new Error(`${who} ${r.status}`); return r.arrayBuffer(); }).then(b => {
+    const n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), at = 4 + n, arr = (T, [o, l]) => new T(b, at + o, l), out = {};
+    for (const [k, p] of Object.entries(J.parts)) { const g = new THREE.BufferGeometry(), P = arr(Int16Array, p.pos), F = new Float32Array(P.length); for (let i = 0; i < P.length; i++) F[i] = P[i] / 16000; g.setAttribute('position', new THREE.BufferAttribute(F, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(arr(Int8Array, p.nor), 4, true)); g.setAttribute('color', new THREE.BufferAttribute(arr(Uint8Array, p.col), 4, true)); if (p.uv) { const U = arr(Uint16Array, p.uv), V = new Float32Array(U.length); for (let i = 0; i < U.length; i++) V[i] = U[i] / 65535 * 2; g.setAttribute('uv', new THREE.BufferAttribute(V, 2)); }
+      g.setAttribute('skinIndex', new THREE.BufferAttribute(arr(Uint8Array, p.si), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(arr(Uint8Array, p.sw), 4, true)); g.setIndex(new THREE.BufferAttribute(arr(Uint16Array, p.ix), 1)); out[k] = g; }
+    return out; }));
+  return casts.get(who);
+}
+export function joggerModel({ paint = null, who = 'jogger' } = {}) {   // (paint: another shirt, drawn on the same picture; who: 'visitor', in long sleeves and trousers: landing3d.js)
   const g = new THREE.Group(), lit = [], own = [], keep = x => (own.push(x), x);
   const mat = (color, map = null) => { const m = keep(new THREE.MeshLambertMaterial({ color, map, emissive: map ? 0xffffff : color, emissiveMap: map, emissiveIntensity: 0 })); lit.push(m); return m; };
   const add = (geo, m, x = 0, y = 0, z = 0, to = g) => { const o = new THREE.Mesh(keep(geo), m); o.position.set(x, y, z); to.add(o); return o; }, node = (x, y, z, to) => { const o = new THREE.Group(); o.position.set(x, y, z); to.add(o); return o; };
-  const skin = mat(0xd9a283), ruddy = mat(0xd89d80), lip = mat(0xb87864), hair = mat(0xc4c4c0), white = mat(0xf0eee8), shorts = mat(0x2f5a48), trim = mat(0xf0641e), dark = mat(0x23282d), eyeM = mat(0x2a2320), cream = mat(0xf6f1e2);
+  const dark = mat(0x23282d), cream = mat(0xf6f1e2);
   const ball = (r, x, y, z, m, to, sx = 1, sy = 1, sz = 1) => { const o = add(new THREE.SphereGeometry(r, 20, 14), m, x, y, z, to); o.scale.set(sx, sy, sz); return o; };
-  // a limb's profile, joint to joint down its own -y
-  const limb = (prof, m, to, sz = 1) => { const o = add(new THREE.LatheGeometry(prof.map(([y, r]) => new THREE.Vector2(r, -y)).reverse(), 18), m, 0, 0, 0, to); o.scale.z = sz; return o; };
-  const hips = node(0, HIP, 0, g);
   // the jersey: front in the picture's first half, back in its second
   const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const x = c.getContext('2d'), tex = keep(new THREE.CanvasTexture(c)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.wrapS = THREE.RepeatWrapping; tex.offset.x = 0.25;
   const draw = icon => {
     if (paint) { paint(x); tex.needsUpdate = true; return; }
-    x.fillStyle = '#f6f1e2'; x.fillRect(0, 0, 2048, 1024); x.fillStyle = '#2f5a48'; for (const s of [0, 1024, 2048]) x.fillRect(s - 62, 0, 124, 1024);   // (green down each side)
+    x.fillStyle = '#f6f1e2'; x.fillRect(0, 0, 2048, 1024); x.fillStyle = '#2f5a48'; for (const s of [0, 1024, 2048]) x.fillRect(s - 62, 400, 124, 624);   // (green down each side)
     for (let i = 0; i < 64; i++) { x.fillStyle = '#f0641e'; x.fillRect(i * 32, 760 + i % 2 * 32, 32, 32); } x.textAlign = 'center'; x.textBaseline = 'middle';
     for (const [mid, back] of [[512, 0], [1536, 1]]) {
       x.fillStyle = '#24402f'; x.font = `800 ${back ? 158 : 118}px system-ui, sans-serif`; x.fillText('QUALITY', mid, back ? 335 : 455, back ? 600 : 470); x.fillText('PATROL', mid, back ? 490 : 575, back ? 600 : 470);
@@ -29,21 +36,21 @@ export function joggerModel({ paint = null } = {}) {   // (paint: another shirt,
     } tex.needsUpdate = true;
   }; draw(null); if (!paint) { const im = new Image(); im.onload = () => draw(im); im.src = './icons/icon-512.png'; }
   const jersey = mat(0xffffff, tex);
-  // his body, from the hips up: shoulders a little rounded, and a bit of a middle, all of it at the front
-  const chest = node(0, 0.02, 0, hips), T = [[-0.062, 0.196], [-0.05, 0.199], [0.01, 0.19], [0.09, 0.186], [0.18, 0.188], [0.28, 0.194], [0.36, 0.198], [0.42, 0.188], [0.46, 0.158], [0.49, 0.105], [0.505, 0.066]];
-  { const G = keep(new THREE.LatheGeometry(new THREE.SplineCurve(T.map(([y, r]) => new THREE.Vector2(r, y))).getPoints(34), 44)), P = G.attributes.position; G.scale(1, 1, 0.66);
-    for (let i = 0; i < P.count; i++) { const y = P.getY(i), z = P.getZ(i), px = P.getX(i); if (z > 0) P.setZ(i, z + 0.052 * Math.exp(-(((y - 0.1) / 0.12) ** 2)) * (z / 0.125) * Math.exp(-((px / 0.16) ** 2))); P.setZ(i, P.getZ(i) - 0.022 * ease((y - 0.25) / 0.25)); }
-    G.computeVertexNormals(); { const N = G.attributes.normal, row = 35; for (let j = 0; j < row; j++) for (const a of [0]) { const b = 44 * row + j; for (const k of ['X', 'Y', 'Z']) { const v = (N[`get${k}`](j) + N[`get${k}`](b)) / 2; N[`set${k}`](j + a, v); N[`set${k}`](b, v); } } } add(G, jersey, 0, 0, 0, chest); }
-  add(new THREE.TorusGeometry(0.064, 0.011, 8, 24).rotateX(Math.PI / 2 + 0.16), trim, 0, 0.503, -0.02, chest).scale.z = 0.86;
-  // neck and head: a longish face, lined, ruddy cheeks; hair short at the sides, thin on top; pale brows
-  const neck = node(0, 0.49, -0.018, chest); add(new THREE.CylinderGeometry(0.054, 0.066, 0.11, 18), skin, 0, 0.03, 0.002, neck); const head = node(0, 0.062, 0.014, neck);
-  ball(0.1, 0, 0.115, 0.012, skin, head, 0.8, 1.14, 0.98); ball(0.07, 0, 0.052, 0.032, skin, head, 0.86, 0.74, 0.98); ball(0.015, 0, 0.099, 0.112, ruddy, head, 0.82, 0.9, 0.95); add(new THREE.CapsuleGeometry(0.0085, 0.034, 4, 10), skin, 0, 0.118, 0.106, head).rotation.x = -0.24;
-  for (const s of [-1, 1]) {
-    ball(0.021, s * 0.081, 0.108, -0.004, skin, head, 0.42, 1.3, 0.82); ball(0.034, s * 0.036, 0.086, 0.068, ruddy, head, 1, 0.8, 0.72); ball(0.0125, s * 0.032, 0.129, 0.0915, white, head, 1.1, 0.62, 0.5); ball(0.0068, s * 0.032, 0.1285, 0.097, eyeM, head);
-    ball(0.0135, s * 0.032, 0.1355, 0.0915, skin, head, 1.15, 0.42, 0.62); const b = ball(0.018, s * 0.034, 0.15, 0.0965, hair, head, 1.05, 0.24, 0.4); b.rotation.z = s * 0.05; ball(0.05, s * 0.048, 0.114, -0.026, hair, head, 0.67, 1, 1);
-  }
-  ball(0.095, 0, 0.12, -0.03, hair, head, 0.86, 0.98, 0.86); ball(0.1, 0, 0.15, 0.002, hair, head, 0.8, 0.88, 0.9); for (const s of [-1, 1]) add(new THREE.CapsuleGeometry(0.0042, 0.018, 3, 8).rotateZ(Math.PI / 2), lip, s * 0.01, 0.058, 0.0985, head).rotation.z = s * 0.2;   // (the start of a smile)
-  // his cap (2026-12-31, asked: "a cap with the Maine logo on the front"): navy, and on a buff patch the pine and the blue star of Maine's first flag (1901)
+  // the man himself (2027-01-01, "he looks awful, and fake": he was balls and cylinders): bones here, over them the body, clothes and shoes sculpted whole by
+  // design/jog/sculpt_man.mjs and bent by them. His left is +x, as he faces +z.
+  const bone = (x, y, z, to) => { const o = new THREE.Bone(); o.position.set(x, y, z); to.add(o); return o; };
+  const hips = bone(0, HIP, 0, g), chest = bone(0, 0.02, 0, hips), neck = bone(0, 0.49, -0.018, chest), head = bone(0, 0.062, 0.014, neck);
+  const arms = [-1, 1].map(s => { const S = bone(s * 0.166, 0.415, -0.022, chest), E = bone(0, -0.285, 0, S); return { S, E, H: bone(0, -0.245, 0, E), s }; });
+  const legs = [-1, 1].map(s => { const L = bone(s * HX, -0.02, 0, hips), K = bone(0, -THIGH, 0, L); return { L, K, A: bone(0, -SHIN, 0, K), s }; });
+  for (const { S, s } of arms) S.rotation.z = s * OUT; g.updateMatrixWorld(true);   // (as he was sculpted: his arms out from his sides)
+  const sk = keep(new THREE.Skeleton([hips, chest, neck, head, ...arms.flatMap(a => [a.S, a.E, a.H]), ...legs.flatMap(l => [l.L, l.K, l.A])])); for (const { S } of arms) S.rotation.z = 0;
+  const flesh = [['head', mat(0xffffff)], ['arms', mat(0xffffff)], ['legs', mat(0xffffff)], ['shirt', jersey], ['pants', mat(0xffffff)], ['shoes', mat(0xffffff)]], glow = { head: 0xc89878, arms: 0xc89878, legs: 0xc89878, pants: who === 'jogger' ? 0x2f5a48 : 0xa58d66, shoes: 0xa05028 };
+  let asked = null; const load = () => asked ||= sculpture(who).then(parts => { for (const [k, m] of flesh) if (parts[k]) { m.vertexColors = true; if (glow[k]) m.emissive.set(glow[k]); m.needsUpdate = true; const o = new THREE.SkinnedMesh(parts[k], m); o.frustumCulled = false; o.castShadow = true; g.add(o); o.bind(sk, new THREE.Matrix4()); } }).catch(err => console.warn('[jogger] his body', err));
+  {   // his eyes, grey-blue, behind the lids; and a watch on his left wrist
+    const k = document.createElement('canvas'); k.width = 512; k.height = 256; const y = k.getContext('2d'); y.fillStyle = '#e4ddd2'; y.fillRect(0, 0, 512, 256); const disc = (r, c) => { y.fillStyle = c; y.beginPath(); y.ellipse(128, 128, r, r, 0, 0, 7); y.fill(); };
+    disc(42, '#4c5a63'); disc(38, '#7d919c'); for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; y.strokeStyle = i % 2 ? 'rgba(190,205,210,.6)' : 'rgba(60,76,88,.6)'; y.beginPath(); y.moveTo(128 + 18 * Math.cos(a), 128 + 18 * Math.sin(a)); y.lineTo(128 + 37 * Math.cos(a), 128 + 37 * Math.sin(a)); y.stroke(); } disc(17, '#14161a'); y.fillStyle = '#fff'; y.beginPath(); y.arc(138, 116, 5, 0, 7); y.fill();
+    const t = keep(new THREE.CanvasTexture(k)); t.colorSpace = THREE.SRGBColorSpace; const em = mat(0xd8d8d8, t); for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.0121, 24, 18), em, s * 0.0315, 0.1275, 0.0795, head).rotation.y = -s * 0.03;
+    add(new THREE.CylinderGeometry(0.0285, 0.0295, 0.02, 24, 1, true), dark, 0, -0.208, 0.0005, arms[1].E).scale.x = 0.94; add(new THREE.CylinderGeometry(0.0155, 0.0165, 0.009, 24).rotateZ(Math.PI / 2), dark, 0.0295, -0.208, 0, arms[1].E); }
   { const cap = node(0, 0.151, -0.004, head), navy = mat(0x22395a), under = mat(0x2c4a6e), CX = 0.0905, CZ = 0.112, prof = new THREE.SplineCurve([[1, -0.01], [1.002, 0.012], [0.975, 0.034], [0.895, 0.054], [0.735, 0.072], [0.5, 0.0845], [0.25, 0.0905], [0.001, 0.092]].map(q => new THREE.Vector2(...q)));
     cap.rotation.x = -0.17;   // (v1398, "doesn't sit correctly": down over the back of his head to just above the ears, not level on top of it)
     add(new THREE.LatheGeometry(prof.getSpacedPoints(22), 40), navy, 0, 0, 0, cap).scale.set(CX, 1, CZ); ball(0.0075, 0, 0.092, 0, cream, cap, 1, 0.5, 1);
@@ -57,22 +64,8 @@ export function joggerModel({ paint = null } = {}) {   // (paint: another shirt,
     y.fillStyle = '#22395a'; y.font = '800 128px system-ui, sans-serif'; y.textAlign = 'center'; y.textBaseline = 'middle'; y.fillText('MAINE', 384, 420, 560);
     const fine = prof.getPoints(300), face = Array.from({ length: 14 }, (_, i) => { const h = 0.01 + i / 13 * 0.054, q = fine.find(v => v.y >= h); return new THREE.Vector2(q.x, h); });   // (even steps up the front, so the picture isn't stretched)
     const logo = keep(new THREE.CanvasTexture(k)); logo.colorSpace = THREE.SRGBColorSpace; logo.anisotropy = 8; add(new THREE.LatheGeometry(face, 16, -0.43, 0.86), mat(0xffffff, logo), 0, 0, 0, cap).scale.set(CX * 1.014, 1.004, CZ * 1.014); }
-  // arms: a short sleeve, the forearm, a loose fist, and a watch on his left wrist
-  const arms = [-1, 1].map(s => {
-    const S = node(s * 0.166, 0.415, -0.022, chest); ball(0.055, 0, 0, 0, cream, S, 1, 0.98, 1); limb([[0, 0.055], [0.06, 0.056], [0.12, 0.057], [0.2, 0.06], [0.205, 0.05]], cream, S); add(new THREE.CylinderGeometry(0.0615, 0.0615, 0.022, 20, 1, true), trim, 0, -0.194, 0, S); limb([[0.15, 0.046], [0.22, 0.041], [0.285, 0.038]], skin, S);
-    const E = node(0, -0.285, 0, S); ball(0.039, 0, 0, 0, skin, E); limb([[0, 0.038], [0.06, 0.042], [0.14, 0.034], [0.235, 0.026]], skin, E); if (s > 0) { add(new THREE.CylinderGeometry(0.031, 0.031, 0.022, 18), dark, 0, -0.215, 0, E); add(new THREE.BoxGeometry(0.009, 0.034, 0.03), dark, 0.03, -0.215, 0, E); }
-    const H = node(0, -0.245, 0, E); ball(0.04, 0, -0.035, 0.004, skin, H, 0.62, 1.05, 0.95); ball(0.03, 0, -0.06, 0.018, skin, H, 0.66, 0.8, 1); ball(0.013, -s * 0.014, -0.028, 0.034, skin, H, 0.9, 1.9, 0.9); return { S, E, H, s };
-  });
-  // legs (his left is +x, as he faces +z): shorts to above the knee, thin shins with some calf still, white socks, orange shoes
-  ball(0.17, 0, -0.05, 0, shorts, hips, 0.98, 0.6, 0.62);
-  const legs = [-1, 1].map(s => {
-    const L = node(s * HX, -0.02, 0, hips); limb([[-0.02, 0.05], [0.02, 0.078], [0.07, 0.092], [0.16, 0.094], [0.27, 0.093], [0.275, 0.08]], shorts, L); add(new THREE.CylinderGeometry(0.0945, 0.0945, 0.016, 22, 1, true), trim, 0, -0.262, 0, L); limb([[0.2, 0.066], [0.3, 0.058], [0.38, 0.05], [THIGH, 0.05]], skin, L);
-    const K = node(0, -THIGH, 0, L); ball(0.052, 0, 0, 0.004, skin, K); limb([[0, 0.049], [0.05, 0.047], [0.13, 0.054], [0.22, 0.044], [0.32, 0.033], [SHIN, 0.034]], skin, K); ball(0.044, 0, -0.13, -0.017, skin, K, 0.92, 1.7, 0.9); limb([[0.3, 0.037], [0.31, 0.041], [SHIN, 0.039]], white, K);
-    const A = node(0, -SHIN, 0, K); ball(0.043, 0, -0.018, -0.022, trim, A, 0.96, 1.0, 1.15); const up = add(new THREE.CapsuleGeometry(0.043, 0.165, 6, 16).rotateX(Math.PI / 2), trim, 0, -0.04, 0.052, A); up.scale.set(1.02, 0.84, 1); add(new THREE.CapsuleGeometry(0.047, 0.185, 4, 16).rotateX(Math.PI / 2), white, 0, -0.068, 0.05, A).scale.set(1.02, 0.36, 1);
-    add(new THREE.BoxGeometry(0.044, 0.014, 0.075), white, 0, -0.008, 0.06, A).rotation.x = 0.32; for (const q of [-1, 1]) add(new THREE.BoxGeometry(0.004, 0.022, 0.07), white, q * 0.0445, -0.036, 0.035, A).rotation.x = 0.35; return { L, K, A, s };
-  });
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
-  return { group: g, hips, chest, neck, head, arms, legs, lit, parts: { mat, add, ball, limb, skin, white, shorts, trim }, dispose() { for (const o of own) o.dispose(); } };
+  return { group: g, hips, chest, neck, head, arms, legs, lit, load, dispose() { for (const o of own) o.dispose(); } };
 }
 
 // where a foot is through one stride (its ankle fore and aft in strides, and up, metres; its toe's drop), down on the ground from 0 to DUTY
@@ -106,7 +99,7 @@ export function poseJogger(M, { ph, v, still, t, look = 0, puff = 0 }) {
 export async function makeJogger({ region, scene, wx, wz, roadY, turn, traffic, eye }) {
   const res = await fetch(`./data/jog/${region}.json`); if (!res.ok) throw new Error(`jogger ${res.status}`); const J = await res.json();
   const P = J.pts.map(([lon, lat]) => [wx(lon), wz(lat)]), n = P.length, step = J.step, len = n * step, round = s => (s % len + len) % len, mod = i => (i % n + n) % n, on = new Uint8Array(n); J.walk.forEach(([i, k], j) => on.fill(k, i, J.walk[j + 1]?.[0] ?? n));
-  const G = new Float32Array(n), survey = i => { i = mod(i); G[i] = roadY(P[i][0], P[i][1]) + (on[i] ? 0.15 : 0); };   // (15 cm up on the kerb)
+  const G = new Float32Array(n), survey = i => { i = mod(i); G[i] = roadY(P[i][0], P[i][1]) + (on[i] ? 0.15 : 0) + (J.up?.[i] || 0) / 100; };   // (15 cm up on the kerb; `up`: what the pavement as drawn is off that, in cm: design/jog/footing.mjs)
   const at = s => { const q = round(s) / step, k = Math.floor(q), f = q - k, a = P[mod(k)], b = P[mod(k + 1)]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }, groundAt = s => { const q = round(s) / step, k = Math.floor(q); return mix(G[mod(k)], G[mod(k + 1)], ease((q - k - 0.2) / 0.6)); };
   const M = joggerModel(), group = new THREE.Group(), turned = new THREE.Group(); group.name = 'Quality Patrol jogger'; turned.rotation.y = Math.PI; turned.add(M.group); group.add(turned); scene.add(group);
   const F = { s: 0, dir: 1, v: 0, w: 0, az: 0, y: 0, up: 0, lift: 0, want: 0, roll: 0, pitch: 0, speed: 1, pace: CRUISE, x: 0, z: 0, lo: 0, hi: len, shown: true, hold: false, face: null };
@@ -116,7 +109,7 @@ export async function makeJogger({ region, scene, wx, wz, roadY, turn, traffic, 
   const put = () => { [F.x, F.z] = at(F.s); group.position.set(F.x, F.y, F.z); group.rotation.set(0, -F.az * DEG, 0); };
   const go = s => { F.s = round(s); const k = Math.round(F.s / step); for (let i = -6; i <= 30; i++) survey(k + i); F.v = CRUISE * 0.8; still = 0; wait = 0; F.y = groundAt(F.s); F.az = heading(F.s); put(); };
   // at a kerb, for a car that would be on the crossing as he is
-  const blocked = () => { const k = Math.floor(F.s / step); if (!on[mod(k)]) return false; let i = 1; while (i < 5 && on[mod(k + i)]) i++; if (i >= 5) return false; let j = i; while (j < i + 18 && !on[mod(k + j)]) j++; const [x, z] = P[mod(k + Math.round((i + j) / 2))]; return !!traffic?.(x, z, Math.max(3.2, (j - i) * step / 2 + 0.8), (j - i) / CRUISE + 1.5); };
+  const blocked = () => { const k = Math.floor(F.s / step); if (!on[mod(k)]) return false; let i = 1; while (i < 5 && on[mod(k + i)]) i++; if (i >= 5 || J.cross && !J.cross.some(c => Math.abs(mod(k + i) - c) < 2)) return false; let j = i; while (j < i + 18 && !on[mod(k + j)]) j++; const [x, z] = P[mod(k + Math.round((i + j) / 2))]; return !!traffic?.(x, z, Math.max(3.2, (j - i) * step / 2 + 0.8), (j - i) / CRUISE + 1.5); };
   for (let i = 0; i < n; i++) survey(i); go(0);
   const A = {
     drone: true, runner: true, big: 60, far: 4.6, near: 2, group, F, C, body: M.group, label: '🏃 Quality Patrol jogger', name: 'Quality Patrol jogger', get seated() { return inside; }, get base() { return F.y; },
@@ -128,11 +121,12 @@ export async function makeJogger({ region, scene, wx, wz, roadY, turn, traffic, 
       const top = F.hold || kerb ? 0 : F.pace * (k.fast ? 1.3 : 1); F.v = Math.max(0, F.v + clamp(top - F.v, -2.6 * dt, 1.3 * dt)); F.s = round(F.s + F.v * dt); ph = (ph + dt * BEAT * (0.86 + 0.14 * F.v / CRUISE)) % 1;
       still = clamp(still + (F.hold && F.v < 0.5 ? 1.5 : -2.4) * dt, 0, 1); puff = clamp(puff + (F.hold ? -0.05 : 0.03) * dt, 0.15, 1); const a0 = F.az; F.az = (F.az + turn(F.az, heading(F.s)) * Math.min(1, dt * 5) + 360) % 360; F.w = turn(a0, F.az) / Math.max(dt, 1e-3);
       if ((next -= dt) < 0) { next = 2 + Math.random() * 4; const q = A.patrol.stop; glance = Math.random() < 0.45 ? 0 : q && Math.random() < 0.6 ? clamp(turn(F.az, (Math.atan2(q.x - F.x, -(q.z - F.z)) / DEG + 360) % 360), -62, 62) : (Math.random() - 0.5) * 90; } look += (glance - look) * Math.min(1, dt * 3.2);
-      F.y += (groundAt(F.s) - F.y) * Math.min(1, dt * 14); put(); turned.rotation.z = -clamp(F.w * F.v * 0.0011, -0.07, 0.07); const off = Math.hypot(F.x - eye.x, F.y - eye.y, F.z - eye.z); if (F.shown && off < 900) poseJogger(M, { ph, v: Math.max(F.v, 0.001), still: ease(still), t, look, puff }); group.visible = F.shown && off < 5000;
+      F.y += (groundAt(F.s) - F.y) * Math.min(1, dt * 14); put(); turned.rotation.z = -clamp(F.w * F.v * 0.0011, -0.07, 0.07); const off = Math.hypot(F.x - eye.x, F.y - eye.y, F.z - eye.z); if (off < 900) M.load(); if (F.shown && off < 900) poseJogger(M, { ph, v: Math.max(F.v, 0.001), still: ease(still), t, look, puff }); group.visible = F.shown && off < 5000;
     },
   };
   const S = C.sights; A.patrol = { cruise: 1, stop: null, said: null, free: false, places: S, fresh: null, step() { return (A.patrol.stop = S.find(p => F.s >= p.s0 && F.s <= p.s1) || null); }, skip() {},
     next: () => S.filter(p => p !== A.patrol.stop).map(p => ({ p, d: round(p.s0 - F.s) })).sort((a, b) => a.d - b.d)[0]?.p,
     jump(to = A.patrol.next()) { F.hold = false; A.patrol.said = null; go(to.s0 + 1); A.patrol.step(); }, text: p => `${p.name}: ${p.what}`, voice: p => `${p.name}. ${p.what[0].toUpperCase()}${p.what.slice(1)}.` };
+  A.reach = az => { if (!J.back) return 99; const i = mod(Math.round(F.s / step)), d = (((az + 180) % 360 + 360) % 360) / 15, a = Math.floor(d), q = (k, j) => parseInt(J.back[mod(i + k) * 24 + j % 24], 36) * 0.2; let m = 99; for (const k of [-1, 0, 1, 2]) for (const j of [a, a + 1]) m = Math.min(m, q(k, j)); return m >= 6.8 ? 99 : Math.max(1.3, m - 0.25); };   // (how far back along that bearing before a wall)
   A.patrol.step(); return A;
 }

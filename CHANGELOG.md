@@ -1,5 +1,11 @@
 # Changelog
 
+## v1400 — The jogger runs round things, and looks like a man (Ted's Birdseye only)
+
+- Told: "the man runs through walls and objects like fire hydrants". His way was kept off plain building outlines and no more. Now everything that's drawn is measured along it (`design/jog/obstacles.mjs`) and he's taken round it (`keep_clear.py`): 25 collisions before, none now, in 1,695 m, and nothing nearer than 39 cm. His shoes are on the pavement where a banked road is drawn higher (`footing.mjs`), he waits only at streets he crosses, and the eye that follows him draws in rather than go through a house.
+- Harbour Place and State Street go under the Memorial Bridge's ramps again: the ramps' sides had been drawn across the road (`memorial_bridge.py`).
+- Told: "He looks awful, and fake". He was balls and cylinders. He's sculpted now, as one body bent by his bones: a lined face, hands with fingers, muscles, a creased jersey, shorts and running shoes (`design/jog/sculpt_man.mjs`, `www/data/people/`; loaded only when he's near). The visitor at Exeter is made the same way.
+
 ## v1398 — The Maine cap fits (Ted's Birdseye only)
 
 - Told: "the hat doesn't sit correctly on the quality patrol jogger's head". It was a tall, flat-topped cap, level on top of his head. Now it's rounder and lower, down over the back of his head to just above the ears, and its bill curves into the crown. The visitor at Exeter wears the same one (`www/js/patroljogger3d.js`).
