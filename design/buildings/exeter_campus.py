@@ -57,7 +57,7 @@ for k in ('lawns', 'pitches', 'beds', 'seats'): L[k] = [o for o in L[k] if insid
 pt = lambda o: o if not isinstance(o, dict) else o.get('p') or o.get('at') or o.get('h')
 for k in ('benches', 'lamps', 'trees', 'diamonds'): L[k] = [o for o in L[k] if inside(ALL, pt(o)[:2])]
 T = json.load(open(F('trees'))); w0, s0 = T['boxes'][0][:2]; q = T['trees']; keep = [i for i in range(0, len(q), 4) if inside(ALL, (w0 + q[i] / 1e6, s0 + q[i + 1] / 1e6))]; nt = len(q) // 4; T['trees'] = [v for i in keep for v in q[i:i + 4]]
-if os.environ.get('CUT'):      # (v1396's, the campus and nothing round it; since v1399 it stands in its town, and only the mask is made)
+if os.environ.get('CUT'):      # (v1396's, the campus and nothing round it; since v1401 it stands in its town, and only the mask is made)
   for k, o in (('streets', S), ('buildings', B), ('landmarks', L), ('trees', T)): json.dump(o, open(F(k), 'w'), separators=(',', ':'), ensure_ascii=False)
 mask.filter(ImageFilter.GaussianBlur(1.6)).save(F('landmarks', 'exeter-campus.png'), optimize=True)
 print(w, h, 'buildings', nb, len(B['buildings']), 'trees', nt, len(keep), 'ways', len(ways), {k: (v, len(L[k])) for k, v in was.items()}, os.path.getsize(F('landmarks', 'exeter-campus.png')))

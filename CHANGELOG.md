@@ -1,10 +1,16 @@
 # Changelog
 
-## v1399 — The Exeter campus stands in its town (Ted's Birdseye only)
+## v1401 — The Exeter campus stands in its town (Ted's Birdseye only)
 
 - Told: "we're going to have to add more context, ie the surrounding town of Exeter NH, because the transition to campus is too abrupt, and it is a distraction". The plain green round the campus is gone. Now the campus is in the middle of Exeter: its real ground from the air out to the horizon; about 2,500 buildings, Water Street's brick blocks among them; the streets; 10,000 trees round the campus and downtown, and the woods past them; the Exeter River, and the tidal Squamscott below String Bridge. Within half a mile or so of the campus the houses are as tall as the 2019 height survey has them; farther out their outlines are OpenStreetMap's and their heights are judged by kind and size, not measured. (`design/buildings/exeter_town.py`, `data/buildings/exeter-town.json`, `data/parkwater/exeter.json`.)
 - Its aerial photos (USDA NAIP, three of them) are kept with the site: the photo service can take most of a minute, and till it answers the ground would be plain green again. (`design/buildings/exeter_photos.py`, `data/photos/exeter/`.)
 - Mended: the close-up ground photo never came while the helicopter flew in or after it landed; and where the photo service sends something that isn't a picture, the other photo service is asked.
+
+## v1400 — The jogger runs round things, and looks like a man (Ted's Birdseye only)
+
+- Told: "the man runs through walls and objects like fire hydrants". His way was kept off plain building outlines and no more. Now everything that's drawn is measured along it (`design/jog/obstacles.mjs`) and he's taken round it (`keep_clear.py`): 25 collisions before, none now, in 1,695 m, and nothing nearer than 39 cm. His shoes are on the pavement where a banked road is drawn higher (`footing.mjs`), he waits only at streets he crosses, and the eye that follows him draws in rather than go through a house.
+- Harbour Place and State Street go under the Memorial Bridge's ramps again: the ramps' sides had been drawn across the road (`memorial_bridge.py`).
+- Told: "He looks awful, and fake". He was balls and cylinders. He's sculpted now, as one body bent by his bones: a lined face, hands with fingers, muscles, a creased jersey, shorts and running shoes (`design/jog/sculpt_man.mjs`, `www/data/people/`; loaded only when he's near). The visitor at Exeter is made the same way.
 
 ## v1398 — The Maine cap fits (Ted's Birdseye only)
 

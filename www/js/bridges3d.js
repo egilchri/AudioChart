@@ -36,7 +36,7 @@ export async function makeBridges(rid, heightAt, eye) {
   for (const B of J.bridges) {
     if (lf && B.name === 'Longfellow Bridge') continue;
     const mine = own?.dressed(B); if (mine) { B.piers = []; B.towers = []; B.cables = []; B.depth = mine.kind === 'blade' ? 0.5 : 1.3; B.color = mine.face ?? mine.col; }
-    const P = B.pts.map(([lon, lat, h]) => ({ x: wx(lon), z: wz(lat), h, lon, lat }));
+    const P = B.pts.map(([lon, lat, h, d]) => ({ x: wx(lon), z: wz(lat), h, lon, lat, d }));   // (d: the deck's own depth there, where a road goes under)
     // the heights: the ends on the ground, any unknown run between them ramped from the ground to the first height
     if (P[0].h == null) P[0].h = ground(P[0].lon, P[0].lat);
     if (P.at(-1).h == null) P.at(-1).h = ground(P.at(-1).lon, P.at(-1).lat);
@@ -52,7 +52,7 @@ export async function makeBridges(rid, heightAt, eye) {
     P.forEach((p, i) => {
       const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
       p.tx = (b.x - a.x) / L; p.tz = (b.z - a.z) / L; p.nx = -p.tz; p.nz = p.tx;
-      const lx = p.x + p.nx * w2, lz = p.z + p.nz * w2, rx = p.x - p.nx * w2, rz = p.z - p.nz * w2, y1 = p.h, y0 = p.h - B.depth;
+      const lx = p.x + p.nx * w2, lz = p.z + p.nz * w2, rx = p.x - p.nx * w2, rz = p.z - p.nz * w2, y1 = p.h, y0 = p.h - (p.d ?? B.depth);
       pos.push(lx, y1, lz, rx, y1, rz, lx, y0, lz, rx, y0, rz, lx, y1, lz, lx, y0, lz, rx, y1, rz, rx, y0, rz);
       if (i) {
         const o = (i - 1) * 8, n = i * 8;

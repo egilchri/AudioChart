@@ -1,0 +1,28 @@
+// What stands in the jogger's way, taken from the scene as it's drawn: every triangle between his shins and the top of his head, within 9 m of his way,
+// on a 10 cm grid (design/jog/build_jog.py keeps him clear of it, design/jog/check_jog.py says what he hits). Run in the page, near him: collect(s0, s1).
+export const collector = `(() => {
+  const b = __birds.all.find(b => b.runner), scene = b.group.parent, C = b.C, n = C.P.length, CELL = 0.1, R = 9, H = 1.26, LO = 0.27, HI = 1.9, skip = new Set(__birds.all.map(b => b.group)), out = new Map(), src = [], ids = new Map(), V = b.group.position.constructor;
+  const nameOf = o => { const a = []; for (let p = o; p && p !== scene; p = p.parent) a.unshift(p.name || p.type[0]); return a.join('/') + (o.isInstancedMesh ? '*' : '') + ':' + (o.material?.color?.getHexString?.() || '') + (o.parent === scene ? ' ' + o.geometry.attributes.position.count : ''); };
+  const clip = (P, k, v, sg) => { const q = []; for (let i = 0; i < P.length; i++) { const a = P[i], c = P[(i + 1) % P.length], da = (a[k] - v) * sg, dc = (c[k] - v) * sg; if (da >= 0) q.push(a); if (da * dc < 0) { const t = da / (da - dc); q.push([0, 1, 2].map(j => a[j] + (c[j] - a[j]) * t)); } } return q; };
+  const mark = (x, z, id) => { const k = Math.round((x - C.P[0][0]) / CELL) + ',' + Math.round((z - C.P[0][1]) / CELL); if (!out.has(k)) out.set(k, id); };
+  const tri = (T, W, id) => { let P = clip(T, 1, W.g + LO, 1); if (P.length < 2) return; P = clip(P, 1, W.g + HI, -1); for (const [k, v, s] of [[0, W.x - H, 1], [0, W.x + H, -1], [2, W.z - H, 1], [2, W.z + H, -1]]) { if (P.length < 2) return; P = clip(P, k, v, s); } if (P.length < 2) return;
+    let ar = 0; for (let i = 0; i < P.length; i++) { const a = P[i], c = P[(i + 1) % P.length], l = Math.hypot(a[0] - c[0], a[2] - c[2]), m = Math.ceil(l / 0.07) || 1; ar += a[0] * c[2] - c[0] * a[2]; for (let j = 0; j <= m; j++) mark(a[0] + (c[0] - a[0]) * j / m, a[2] + (c[2] - a[2]) * j / m, id); }
+    if (Math.abs(ar) < 0.03) return; const z0 = Math.min(...P.map(p => p[2])), z1 = Math.max(...P.map(p => p[2]));
+    for (let z = z0; z < z1; z += 0.07) { const xs = []; for (let i = 0; i < P.length; i++) { const a = P[i], c = P[(i + 1) % P.length]; if ((a[2] <= z) !== (c[2] <= z)) xs.push(a[0] + (c[0] - a[0]) * (z - a[2]) / (c[2] - a[2])); } if (xs.length > 1) for (let x = Math.min(...xs), e = Math.max(...xs); x <= e; x += 0.07) mark(x, z, id); } };
+  const ground = Array(n);
+  return { n, out, src, ground, P: C.P, collect(s0, s1) {
+    for (let i = s0; i < s1; i++) { b.go(i * C.step); ground[i] = b.F.y; } b.go((s0 + s1) / 2 * C.step); scene.updateMatrixWorld();
+    const B = 2.5, W = [], spots = new Map(), at = (i, j) => { const k = i + ',' + j; if (!spots.has(k)) { const q = Math.floor((s0 + s1) / 2), was = C.P[q]; C.P[q] = [(i + 0.5) * B, (j + 0.5) * B]; b.go(q * C.step); spots.set(k, b.F.y); C.P[q] = was; } return spots.get(k); };
+    { const seen = new Set(), m = Math.ceil(R / B); for (let q = s0; q < s1; q++) { const [x, z] = C.P[q], a = Math.floor(x / B), c = Math.floor(z / B); for (let i = -m; i <= m; i++) for (let j = -m; j <= m; j++) { const k = (a + i) + ',' + (c + j); if (seen.has(k) || Math.hypot((a + i + 0.5) * B - x, (c + j + 0.5) * B - z) > R) continue; seen.add(k);
+      let g = 1e9; for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) g = Math.min(g, at(a + i + u, c + j + v)); W.push({ x: (a + i + 0.5) * B, z: (c + j + 0.5) * B, g }); } } b.go((s0 + s1) / 2 * C.step); }   // (the ground there: the lowest within a pace or two, so a bank beside the sidewalk counts as one)
+    const mx = C.P[Math.floor((s0 + s1) / 2)], far = (s1 - s0) / 2 + R * 1.5 + 4, cen = new V(), v = new V(); let count = 0;
+    const walk = o => { if (!o.visible || skip.has(o)) return; if (o.isMesh && o.geometry.attributes.position && !(o.parent?.name === 'streets' && !o.isInstancedMesh)) {   // (not the paving itself)
+      const G = o.geometry, pos = G.attributes.position, ix = G.index, nT = (G.drawRange.count < 1e9 ? Math.min(G.drawRange.count, ix ? ix.count : pos.count) : ix ? ix.count : pos.count) / 3; if (!G.boundingSphere) G.computeBoundingSphere();
+      const one = M => { cen.copy(G.boundingSphere.center).applyMatrix4(M); const e = M.elements, sc = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])); if (Math.hypot(cen.x - mx[0], cen.z - mx[1]) > G.boundingSphere.radius * sc + far) return;
+        let id = ids.get(o); if (id === undefined) { ids.set(o, id = src.length); src.push(nameOf(o)); } const T = [0, 0, 0];
+        for (let t = G.drawRange.start / 3; t < nT + G.drawRange.start / 3; t++) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9; for (let j = 0; j < 3; j++) { const q = ix ? ix.getX(t * 3 + j) : t * 3 + j, X = pos.getX(q), Y = pos.getY(q), Z = pos.getZ(q), p = T[j] = [e[0] * X + e[4] * Y + e[8] * Z + e[12], e[1] * X + e[5] * Y + e[9] * Z + e[13], e[2] * X + e[6] * Y + e[10] * Z + e[14]]; x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); z0 = Math.min(z0, p[2]); z1 = Math.max(z1, p[2]); }
+          for (const w of W) if (x1 > w.x - H && x0 < w.x + H && z1 > w.z - H && z0 < w.z + H && y1 > w.g + LO && y0 < w.g + HI) { tri(T, w, id); count++; } } };
+      if (o.isInstancedMesh) { const M = o.matrixWorld.clone(), m = o.matrixWorld.clone(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); one(M.clone().multiply(m)); } } else one(o.matrixWorld); }
+      for (const c of o.children) walk(c); };
+    for (const c of scene.children) walk(c); return count; } };
+})()`;

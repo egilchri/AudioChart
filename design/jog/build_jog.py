@@ -1,13 +1,15 @@
 # The Quality Patrol jogger's round: design/jog/<region>.json -> www/data/jog/<region>.json (patroljogger3d.js).
 #
-#   python design/jog/build_jog.py piscataqua      (needs shapely 2)
+#   python design/jog/build_jog.py piscataqua      (needs shapely 2, numpy, scipy)
 #
 # (2026-12-30, asked: "can we have a jogger with a Quality Patrol jersey?") One loop on foot, the shortest way through each `via` in turn (one-way
 # streets either way), down the middle of the right-hand sidewalk as streets3d.js lays it (its roadway's edge out `k`); clockwise, so he keeps to
-# his blocks and only crosses side streets. Kept off the buildings and the trees' trunks. `w` is 1 on a sidewalk, 0 on a roadway. Fails if he'd run through a wall.
+# his blocks and only crosses side streets. Kept off the buildings and the trees' trunks, then round all that's drawn (keep_clear.py, from obstacles.mjs). `w` is 1 on a sidewalk, 0 on a roadway. Fails if he'd run through a wall.
 import heapq, json, math, os, sys
 from shapely.geometry import LineString, Point, Polygon
+from shapely.ops import unary_union
 from shapely.strtree import STRtree
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from keep_clear import around
 HERE = os.path.dirname(os.path.abspath(__file__)); D = os.path.join(HERE, '..', '..', 'www', 'data'); rid = sys.argv[1]; STEP = 1.0
 L = json.load(open(os.path.join(HERE, rid + '.json'))); load = lambda *a: json.load(open(os.path.join(D, *a)))
 O = L['via'][0]; my = 110574.0; mx = 111320 * math.cos(math.radians(O[1])); X = lambda p: ((p[0] - O[0]) * mx, (p[1] - O[1]) * my); dist = lambda a, b: math.dist(X(a), X(b))
@@ -62,12 +64,18 @@ def push(p, wall=0.75, tree=0.85):   # out of the way of what's nearest
     return x, y
 for k in range(150):   # smoothed (a corner rounded, a pace or two round a tree), then put clear again
     Q = [tuple(sum(Q[(i + d) % len(Q)][j] * w for d, w in ((-2, .15), (-1, .2), (0, .3), (1, .2), (2, .15))) for j in (0, 1)) if k < 6 or k % 3 == 0 else Q[i] for i in range(len(Q))]; Q = [push(q) for q in Q]
+# (2027-01-01: "the man runs through walls and objects like fire hydrants": that kept him off the plain buildings' outlines and no more. Now round everything as it's drawn.)
+Q, free, reach = around(Q, rid, unary_union(walls), unary_union([r.buffer(w['w'] / 2) for r, w in roads]))
 ring = LineString(Q + Q[:1]); n = round(ring.length / STEP); step = ring.length / n; pts = [ring.interpolate(i * step).coords[0] for i in range(n)]
-bad = [i for i, q in enumerate(pts) if any(True for _ in WT.query(Point(q), 'dwithin', 0.35))]
-if bad: raise SystemExit(f'through a wall at {[(round(O[0] + pts[i][0] / mx, 6), round(O[1] + pts[i][1] / my, 6)) for i in bad[::5]]}')
+room = free(pts); bad = [i for i in range(n) if room[i] < 0.34]   # (and halfway to the next:)
+mid = free([((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for a, b in zip(pts, pts[1:] + pts[:1])]); bad += [i for i in range(n) if mid[i] < 0.32]; print(f'least room {min(room.min(), mid.min()):.2f} m')
+if bad: raise SystemExit(f'into something at {[(i, round(O[0] + pts[i][0] / mx, 6), round(O[1] + pts[i][1] / my, 6)) for i in bad]}')
 RT = STRtree([r[0] for r in roads]); on = []
 for q in pts: on.append(0 if any(roads[i][0].distance(Point(q)) < roads[i][1]['w'] / 2 for i in RT.query(Point(q), 'dwithin', 12)) else 1)
 flips = [[0, on[0]]] + [[i, on[i]] for i in range(1, n) if on[i] != on[i - 1]]
+cross = []   # the roads he crosses (where he looks for cars first), not those he only steps into the edge of
+for (i, k), (j, _) in zip(flips, flips[1:] + [[n, 0]]):
+    if not k and j - i > 1 and any(roads[r][0].crosses(LineString(pts[max(0, i - 1):j + 1])) for r in RT.query(LineString(pts[i:j + 1]), 'dwithin', 1)): cross.append(i)
 stops, frm = [], 0
 for q in L['stops']:
     i0 = min(range(frm, n), key=lambda i: math.dist(pts[i], X(q['near'][0]))); i1 = min(range(i0, n), key=lambda i: math.dist(pts[i], X(q['near'][1]))); frm = i0; stops.append({'name': q['name'], 'what': q['what'], 'at': q['at'], 's0': round(i0 * step, 1), 's1': round(i1 * step, 1)})
@@ -76,4 +84,6 @@ turn = lambda i, r=2: abs((math.atan2(pts[(i + r) % n][0] - pts[i][0], pts[(i + 
 worst = sorted(range(n), key=turn)[-1]
 print(f'{n * step:.0f} m, {n * step / 2.5 / 60:.1f} min at 2.5 m/s; {sum(on) / n:.0%} on a sidewalk; sharpest turn {turn(worst):.0f} deg in 4 m at {worst}; streets:', ' > '.join(str(r['n']) for r in runs))
 os.makedirs(os.path.join(D, 'jog'), exist_ok=True)
-json.dump({'name': L['name'], 'step': step, 'pts': [[round(O[0] + x / mx, 7), round(O[1] + y / my, 7)] for x, y in pts], 'walk': flips, 'stops': stops}, open(os.path.join(D, 'jog', rid + '.json'), 'w'), separators=(',', ':'))
+old = os.path.join(D, 'jog', rid + '.json'); old = json.load(open(old)) if os.path.exists(old) else {}; P7 = [[round(O[0] + x / mx, 7), round(O[1] + y / my, 7)] for x, y in pts]; same = {'up': old['up']} if old.get('pts') == P7 and 'up' in old else {}   # (set_footing.py's, kept while the route's the same)
+if not same: print('now footing.mjs and set_footing.py')
+json.dump({'name': L['name'], 'step': step, 'pts': [[round(O[0] + x / mx, 7), round(O[1] + y / my, 7)] for x, y in pts], 'walk': flips, 'cross': cross, 'stops': stops, 'back': reach(pts), **same}, open(os.path.join(D, 'jog', rid + '.json'), 'w'), separators=(',', ':'))

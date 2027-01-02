@@ -51,13 +51,7 @@ function landingHeli() {
 function visitor() {
   const check = x => { const S = 64; x.fillStyle = '#a8282c'; x.fillRect(0, 0, 2048, 1024); x.fillStyle = 'rgba(24,18,20,0.56)'; for (let i = 0; i < 2048 / S; i += 2) x.fillRect(i * S, 0, S, 1024); for (let j = 0; j < 1024 / S; j += 2) x.fillRect(0, j * S, 2048, S);
     x.fillStyle = 'rgba(0,0,0,0.28)'; x.fillRect(494, 0, 36, 1024); x.fillStyle = '#e9e0cc'; for (let y = 210; y < 1000; y += 128) { x.beginPath(); x.arc(512, y, 8, 0, 7); x.fill(); } x.strokeStyle = 'rgba(0,0,0,.4)'; x.lineWidth = 4; for (const s of [-1, 1]) x.strokeRect(512 + s * 150 - 62, 360, 124, 130); };   // (front in the first half: buttons, two pockets)
-  const M = joggerModel({ paint: check }), { mat, ball, limb, shorts, trim, add } = M.parts; shorts.color.set(0xa58d66); shorts.emissive.set(0xa58d66); trim.color.set(0x5b3b25); trim.emissive.set(0x5b3b25);
-  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#a8282c'; x.fillRect(0, 0, 256, 256); x.fillStyle = 'rgba(24,18,20,0.56)'; x.fillRect(0, 0, 128, 256); x.fillRect(0, 0, 256, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 3); t.anisotropy = 8; const sleeve = mat(0xffffff, t);
-  for (const { S, E } of M.arms) { ball(0.063, 0, 0, 0, sleeve, S); limb([[0, 0.063], [0.06, 0.066], [0.2, 0.066], [0.285, 0.054]], sleeve, S); ball(0.053, 0, 0, 0, sleeve, E); limb([[0, 0.053], [0.1, 0.05], [0.2, 0.041], [0.222, 0.042], [0.224, 0.03]], sleeve, E); }
-  for (const { L, K } of M.legs) { limb([[0.0, 0.05], [0.03, 0.068], [0.09, 0.085], [0.17, 0.097], [0.28, 0.096], [0.36, 0.085], [THIGH, 0.073]], shorts, L); ball(0.0735, 0, 0, 0, shorts, K); limb([[0, 0.073], [0.1, 0.07], [0.22, 0.065], [SHIN - 0.022, 0.069], [SHIN - 0.02, 0.05]], shorts, K); }
-  limb([[-0.07, 0.17], [-0.02, 0.196], [0.03, 0.2], [0.072, 0.202], [0.073, 0.17]], sleeve, M.hips, 0.7).position.z = 0.01;   // (his shirt tail, out)
-  for (const s of [-1, 1]) { const o = add(new THREE.BoxGeometry(0.075, 0.012, 0.05), sleeve, s * 0.04, 0.502, 0.035, M.chest); o.rotation.set(0.75, s * 0.3, -s * 0.45); }   // (his collar)
-  return M;
+  const M = joggerModel({ paint: check, who: 'visitor' }); M.load(); return M;
 }
 // him at any moment: hips so high, leaning, looking, a foot's ankle { f ahead, l to his left, u up, toe down }, and his arms
 const _v = new THREE.Vector3(), _e1 = new THREE.Vector3(), _p = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler();
