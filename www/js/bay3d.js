@@ -69,10 +69,9 @@ const EXAG_KEY = 'audiochart-emptybay-exag';
 let EXAG = 4; try { EXAG = clampNum(Number(localStorage.getItem(EXAG_KEY)) || 4, 1, 10); } catch (_) {}
 function clampNum(v, a, b) { return Math.max(a, Math.min(b, v)); }
 const yOf = EMPTY ? (h => h < 0 ? h * EXAG : h) : null;
-const demFor = (w, s, e, n, fine) => EMPTY ? readTopobathy(w, s, e, n, fine ? 0.0001 : 0.0012) : readDem(w, s, e, n, fine ? 0 : 3, !!REGIONS3D[REGION3D].belowSea).then(chartWater).then(mooredWater).then(pondGround).then(campusDry);
+const demFor = (w, s, e, n, fine) => EMPTY ? readTopobathy(w, s, e, n, fine ? 0.0001 : 0.0012) : readDem(w, s, e, n, fine ? 0 : 3, !!REGIONS3D[REGION3D].belowSea).then(chartWater).then(mooredWater).then(pondGround);
 // (a park's lakes and ponds, v1344: the ground round them never under their level; parkwater3d.js)
 const pondsP = REGIONS3D[REGION3D].parkWater && !EMPTY && !NYCLIVE ? Promise.all([import('./parkwater3d.js'), getJSON(`./data/parkwater/${REGIONS3D[REGION3D].parkWater}.json`)]).catch(err => { console.warn('[bay3d] park water', err); return null; }) : null;
-const campusDry = g => { if (REGIONS3D[REGION3D].campus) for (let i = 0; i < g.elev.length; i++) if (g.elev[i] < 1.5) g.elev[i] = 1.5; return g; };   // (the river beside the campus is none of it: no water there)
 const pondGround = async g => { const P = pondsP && await pondsP; return P ? P[0].levelGround(g, P[1]) : g; };
 const lonOf = x => x / MX + LON0, latOf = z => -z / MY + LAT0;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -266,11 +265,11 @@ function updateDetail() {
   // (v1263, at street level too: the ground round you was the coarse overview's smear) standing, the box is round
   // where you are and a little ahead of you, 450 m across: the photo's best, 15 cm where Maine has flown
   const T = touring() ? bird.F : null;   // (v1391: on the drone's high tour, round the place it's looking at, not under the drone: one photo to a place)
-  const at = T ? { x: T.lookX, z: T.lookZ } : ground && eye ? { x: wx(eye.lon) + Math.sin(eye.az * DEG) * 80, z: wz(eye.lat) - Math.cos(eye.az * DEG) * 80 } : null;
+  const at = T ? (bird.show ? { x: wx(REG.landing.at[0]), z: wz(REG.landing.at[1]) } : { x: T.lookX, z: T.lookZ }) : ground && eye ? { x: wx(eye.lon) + Math.sin(eye.az * DEG) * 80, z: wz(eye.lat) - Math.cos(eye.az * DEG) * 80 } : null;
   const want = at || view.dist < 1000;
   if (!want) { if (DET.on.value) DET.on.value = 0; DET.key = ''; return; }
   const cx = at ? at.x : view.x, cz = at ? at.z : view.z;
-  const S = T ? (T.y > 200 ? 1800 : 800) : at ? 450 : clamp(view.dist * 2.6, 450, 1800), k = `${Math.round(cx / (S * 0.25))},${Math.round(cz / (S * 0.25))},${Math.round(Math.log(S) / Math.log(1.5))}`;
+  const S = T ? (bird.show ? 900 : T.y > 200 ? 1800 : 800) : at ? 450 : clamp(view.dist * 2.6, 450, 1800), k = `${Math.round(cx / (S * 0.25))},${Math.round(cz / (S * 0.25))},${Math.round(Math.log(S) / Math.log(1.5))}`;
   if (k !== DET.last) { DET.last = k; DET.still = performance.now(); return; }   // (wait for it to settle)
   if (k === DET.key || DET.busy || performance.now() - DET.still < 700) return;
   DET.busy = true; DET.key = k;
@@ -348,21 +347,7 @@ function graded(mat) {
 // Central Park, its four corners: the ground tiles it shares with the streets round it are the city's outside it
 const PARK_IN = () => { const [A, B, D] = [[-73.9819, 40.7681], [-73.9730, 40.7644], [-73.9583, 40.8003]].map(([lo, la]) => [wx(lo), wz(la)]), v = P => { const x = P[0] - A[0], z = P[1] - A[1], L = x * x + z * z; return `dot(vCityW.xz - vec2(${A[0].toFixed(1)}, ${A[1].toFixed(1)}), vec2(${(x / L).toExponential(6)}, ${(z / L).toExponential(6)}))`; };
   return `step(abs(${v(B)} - 0.5), 0.5) * step(abs(${v(D)} - 0.5), 0.5)`; };
-// (v1396) a campus and nothing round it (regions3d.js campus): past its own grounds, a plain green. The white of the mask is the campus's (design/buildings/exeter_campus.py)
-const CAMP = { uCamp: { value: new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1) }, uCampRect: { value: new THREE.Vector4(0, 0, 1, 1) } }; CAMP.uCamp.value.needsUpdate = true;
 const campusP = REG.campus && !EMPTY ? getJSON(`./data/landmarks/${REG.campus}.json`) : null;
-campusP?.then(async d => { const [w, s, e, n] = d.box, t = await new THREE.TextureLoader().loadAsync(`./data/landmarks/${REG.campus}-campus.png`); t.flipY = false; t.anisotropy = ANISO; CAMP.uCamp.value = t; CAMP.uCampRect.value.set(wx(w), wz(n), wx(e) - wx(w), wz(s) - wz(n)); }).catch(err => console.warn('[bay3d] campus ground', err));
-function campusOnly(mat) {
-  if (!REG.campus) return mat;
-  const was = mat.onBeforeCompile, key = mat.customProgramCacheKey;
-  mat.onBeforeCompile = (sh, r) => {
-    was.call(mat, sh, r); Object.assign(sh.uniforms, CAMP);
-    sh.vertexShader = 'varying vec2 vCamp;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vCamp = (modelMatrix * vec4(transformed, 1.0)).xz;');
-    sh.fragmentShader = 'uniform sampler2D uCamp;\nuniform vec4 uCampRect;\nvarying vec2 vCamp;\n' + sh.fragmentShader.replace('#include <alphamap_fragment>', `{ vec2 cu = (vCamp - uCampRect.xy) / uCampRect.zw; float k = cu.x > 0.0 && cu.x < 1.0 && cu.y > 0.0 && cu.y < 1.0 ? texture2D(uCamp, cu).r : 0.0;
-    diffuseColor.rgb = mix(vec3(${new THREE.Color(0x66735c).toArray().map(v => v.toFixed(4)).join(', ')}), diffuseColor.rgb, k); }\n#include <alphamap_fragment>`);
-  };
-  mat.customProgramCacheKey = () => key.call(mat) + '+campus'; return mat;
-}
 const paved = mat => REG.paved || REG.cityGround ? cityShader(mat, '', !!REG.cityWalls) : mat;   // (after seabed: graded() starts the shader's changes afresh)
 function seabed(mat) {
   if (!EMPTY) return graded(mat);
@@ -1037,8 +1022,8 @@ LOAD.start('photo', null, `0 of ${ovPieces.length}`);
 { let k = 0, bad = 0; const step = ok => { ok ? k++ : bad++; (k + bad === ovPieces.length ? (bad ? LOAD.fail : LOAD.done) : LOAD.start)('photo', null, ovPieces.length > 1 ? `${k} of ${ovPieces.length}` : bad ? 'failed' : ''); };
   for (const P of ovPieces) P.photoP.then(() => step(true), () => step(false)); }
 for (const P of ovPieces) P.photoP.then(async ph => {
-  ph.tex = await photoTexture(ph, renderer, ANISO, -3e6, ov, REG.campus ? () => 0 : null, BROADLEAF);
-  const mat = campusOnly(paved(seabed(photoMat(ph, ANISO)))), m2 = await sliced(gridMeshJob(ov, ph, OV_STRIDE, ovPieces.length > 1 ? ownPhoto(mat) : mat, yOf), 0);
+  ph.tex = await photoTexture(ph, renderer, ANISO, -3e6, ov, null, BROADLEAF);
+  const mat = paved(seabed(photoMat(ph, ANISO))), m2 = await sliced(gridMeshJob(ov, ph, OV_STRIDE, ovPieces.length > 1 ? ownPhoto(mat) : mat, yOf), 0);
   P.ph = ph; P.mat = m2.material; ovMats.add(P.mat);
   scene.remove(P.mesh); P.mesh.geometry.dispose(); P.mesh = m2; scene.add(m2);
   for (const T of tiles) if (T.state === 'ready') sinkOverview(T, true, P);
@@ -1120,7 +1105,7 @@ async function loadTile(T) {
       // nor the city bays (SF, New York, Boston), where low ground is filled land and streets, not ledge and weed
       const SHORE = !EMPTY && !REG.armchair && !REG.belowSea;
       const box = { west: ph.west, east: ph.east, south: ph.south, north: ph.north }; 
-      const mat = campusOnly(treeShade(detailPhoto(ownPhoto(SHORE ? shoreShader(seabed(photoMat(ph, ANISO))) : paved(seabed(photoMat(ph, ANISO)))))));
+      const mat = treeShade(detailPhoto(ownPhoto(SHORE ? shoreShader(seabed(photoMat(ph, ANISO))) : paved(seabed(photoMat(ph, ANISO))))));
       const full = await sliced(gridMeshJob(dem, ph, 1, mat, yOf), near, still), coarse = full && await sliced(gridMeshJob(dem, ph, 4, mat, yOf), near, still);
       if (coarse) await warm(full);
       if (!coarse || !still()) { full?.geometry.dispose(); coarse?.geometry.dispose(); mat.map.dispose(); mat.dispose(); return; }
@@ -1332,12 +1317,13 @@ const seatAll = () => { for (const T of tiles) if (T.state === 'ready' && T.dem?
 // a town's trees where the lidar has them (REG.treesAt), in place of the photo's guess inside its boxes; turn 100 and up marks one, let stand by a road
 let treesAt = null; const inTreesAt = (lon, lat) => treesAt && treesAt.boxes.some(([w, s, e, n]) => lon >= w && lon < e && lat >= s && lat < n);
 if (REG.treesAt && !EMPTY) getJSON(`./data/trees/${REG.treesAt}.json`).then(d => { treesAt = d; seatAll(); }).catch(err => console.warn('[bay3d] trees', err));
+const LEAFY = REG.campus ? 1.45 : 1;   // (as light as the campus's own trees beside them)
 function* treeSpots(T, dem) {
   let seed = Math.round((T.w + 200) * 1e4 + T.s * 1e3); const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const out = new Floats();
   for (let y = 1; y < dem.h - 1; y++) { if (y % 4 === 0) yield; for (let x = 1; x < dem.w - 1; x++) {
     const i = y * dem.w + x;
-    if (REG.campus || dem.elev[i] <= 0.6 || dem.canopy[i] < 0.45 || dem.rock?.[i] > 0.25) continue;   // (none on a cliff's face: v1191)
+    if (dem.elev[i] <= 0.6 || dem.canopy[i] < 0.45 || dem.rock?.[i] > 0.25) continue;   // (none on a cliff's face: v1191)
     const lon = dem.west + (x + rnd()) * dem.dx, lat = dem.north - (y + rnd()) * dem.dy;
     if (lon < T.w || lon >= T.e || lat < T.s || lat >= T.n) continue;   // the overlap belongs to the neighbour
     if (NO_TREES.some(R => inRing(R, lon, lat))) { rnd(); rnd(); rnd(); rnd(); rnd(); rnd(); continue; }   // (v1359: open ground the photo's green would wood over)
@@ -1347,7 +1333,7 @@ function* treeSpots(T, dem) {
     if (BROADLEAF) {   // a city's trees (v1032): shorter, round crowns, a lighter green
       const hgt = 7 + rnd() * 8;
       out.push(wx(lon), dem.elev[i] - 0.5, wz(lat), hgt, hgt * (0.36 + rnd() * 0.12), rnd() * 6.28,
-        0.07 + rnd() * 0.05, 0.13 + rnd() * 0.07, 0.05 + rnd() * 0.03, rnd());
+        (0.07 + rnd() * 0.05) * LEAFY, (0.13 + rnd() * 0.07) * LEAFY, (0.05 + rnd() * 0.03) * LEAFY, rnd());
       continue;
     }
     const hgt = 9 + rnd() * 10;

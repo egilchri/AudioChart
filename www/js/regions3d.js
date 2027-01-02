@@ -97,8 +97,8 @@ export const REGIONS3D = {
     chartWater: [-70.97, 42.88, -70.39, 43.22],   // (Great Bay's flats and the back channels, as SF's)
     tz: 'America/New_York',
   },
-  // Phillips Exeter Academy, in Exeter, New Hampshire (v1396): its campus and nothing round it, a Bird's-eye of its own. What's
-  // drawn is cut to the Academy's own grounds (design/buildings/exeter_campus.py); past them the ground is plain green.
+  // Phillips Exeter Academy, in Exeter, New Hampshire (v1396): a Bird's-eye of its own. At first its campus and nothing round it; then, asked
+  // ("the transition to campus is too abrupt"), in its town: the streets, houses, downtown and rivers about it (design/buildings/exeter_town.py)
   'exeter': {
     name: 'Phillips Exeter Academy', short: 'Exeter campus',
     origin: [-70.948, 42.978],
@@ -110,6 +110,8 @@ export const REGIONS3D = {
     campus: 'exeter',   // (its halls and grounds: exetercampus3d.js, exetergrounds3d.js; www/data/landmarks/)
     trees: 'broadleaf',
     parkTrees: 'exeter-campus',   // (the trees among the halls, grown branch by branch: design/buildings/campus_trees.py)
+    photoKept: './data/photos/exeter',   // (its ground's aerial photos, kept with the site)
+    parkWater: 'exeter',   // (the Exeter River, over the tide: www/data/parkwater/)
     treesAt: 'exeter',   // (each where the lidar has it: www/data/trees/)
     snow: true,
     landing: { at: [-70.950556, 42.980973], name: 'Landing in the quad', about: 'By helicopter from way up high, down between Phillips and Langdell Halls; then a walk round the quad' },   // (landing3d.js, data/landing/exeter.json)

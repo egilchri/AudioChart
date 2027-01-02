@@ -46,6 +46,12 @@ def fetch_osmapi(S, W, N, E):
         if len(g) == len(e['nodes']) and len(g) > 1: out.append({**e, 'geometry': g})
     return {'elements': out}
 
+# OSMFILE=<osm.json>: from an `out geom` already on disk; where it has no node numbers, a point's place is its number
+def offline(f):
+    J = json.load(open(f)); J['elements'] = [e for e in J['elements'] if e['type'] == 'way' and e.get('geometry') and re.fullmatch(ROADS, e.get('tags', {}).get('highway', ''))]
+    for e in J['elements']: e.setdefault('nodes', [(p['lon'], p['lat']) for p in e['geometry']])
+    return J
+
 # (v1263) STYLE=village: a Maine town's streets, not New York's: two lanes and no parking lanes by default, sidewalks
 # only where OpenStreetMap says so (sidewalk=both/left/right) or the road's middle is in a DOWNTOWN box (w,s,e,n;
 # several split by ';'), where they have parking too; the drawer (streets3d.js) leaves out the rest of the city kit.
@@ -64,7 +70,7 @@ if VILLAGE: DEF.update({k: (2, 0) for k in ('primary', 'secondary', 'tertiary', 
 for tid in sys.argv[1:]:
     t = next(x for x in IDX if x['file'] == tid + '.json'); W, S, E, N = t['bbox']
     M = 0.002   # (a little past the box: the junctions at its edge; each road kept whole, drawn by whichever area has its middle)
-    J = fetch_osmapi(S - M, W - M, N + M, E + M) if os.environ.get('OSMAPI') else fetch(f'[out:json][timeout:200];way["highway"~"^({ROADS})$"]({S - M},{W - M},{N + M},{E + M});out geom;')
+    J = offline(os.environ['OSMFILE']) if os.environ.get('OSMFILE') else fetch_osmapi(S - M, W - M, N + M, E + M) if os.environ.get('OSMAPI') else fetch(f'[out:json][timeout:200];way["highway"~"^({ROADS})$"]({S - M},{W - M},{N + M},{E + M});out geom;')
     ways = [e for e in J['elements'] if e['type'] == 'way' and e.get('geometry')]
     def downtown(g):
         if not DOWNTOWN or 'geometry' not in g: return False

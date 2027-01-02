@@ -197,7 +197,7 @@ async function wmsPhoto(w, s, e, n, maxPx, raw = false) {
 // were a black hole). What's solid black, a sixteenth of the photo's size at a time and one step round it, is drawn from the
 // USGS's other imagery, the same box at the same size.
 async function fillBlack(blob, url) {
-  const img = await createImageBitmap(blob), W = img.width, H = img.height, w = Math.ceil(W / 16), h = Math.ceil(H / 16);
+  const img = await createImageBitmap(blob).catch(() => { throw Object.assign(new Error('no picture'), { name: `no picture: ${blob.type} ${blob.size}`, bad: true }); }), W = img.width, H = img.height, w = Math.ceil(W / 16), h = Math.ceil(H / 16);
   const small = new OffscreenCanvas(w, h), sx = small.getContext('2d', { willReadFrequently: true }); sx.drawImage(img, 0, 0, w, h);
   const d = sx.getImageData(0, 0, w, h), p = d.data, on = new Uint8Array(w * h); let n = 0;
   for (let i = 0; i < on.length; i++) if (p[i * 4] + p[i * 4 + 1] + p[i * 4 + 2] < 9) { on[i] = 1; n++; }
@@ -222,15 +222,20 @@ export async function photo(w, s, e, n, maxPx = 4000, raw = false, wait = 25000)
   const naipUrl = `${NAIP}?${q}&f=image`, usgsUrl = `${USGS_IMG}?${q}&f=image`;
   tmark('photo start');
   let blob = null; const c = await cacheP;
-  for (const [u, src] of [[naipUrl, 'naip'], [usgsUrl, 'usgs']]) { const hit = c && await c.match(u); if (hit) { blob = await hit.blob(); PHOTO_SOURCES.add(src); break; } }
+  // (Exeter: its ground kept with the site, so the service's slow days don't leave it plain: design/buildings/exeter_photos.py)
+  const kept = REGIONS3D[REGION3D].photoKept; if (kept && maxPx === 4000) try { const b = await (await cachedFetch(`${kept}/${[w, s, e, n].map(v => v.toFixed(3)).join('_')}.jpg`)).blob(); if (/^image/.test(b.type)) { blob = b; PHOTO_SOURCES.add('naip'); } } catch (_) {}
+  const own = !!blob;
+  if (!blob) for (const [u, src] of [[naipUrl, 'naip'], [usgsUrl, 'usgs']]) { const hit = c && await c.match(u); if (hit) { blob = await hit.blob(); PHOTO_SOURCES.add(src); break; } }
   if (!blob && (naipFails < 2 || (wait > 25000 && patientFails < 2))) {
     const ctl = new AbortController(), kill = setTimeout(() => ctl.abort(), wait);
     try { blob = await (await cachedFetch(naipUrl, naipUrl, { signal: ctl.signal })).blob(); if (wait > 25000) patientFails = 0; else naipFails = 0; PHOTO_SOURCES.add('naip'); }
     catch (err) { if (wait > 25000) patientFails++; else naipFails++; console.warn('[terrain3d] NAIP photo failed, trying USGS imagery', err?.name || err); }
     finally { clearTimeout(kill); }
   }
-  if (!blob) { blob = await (await cachedFetch(usgsUrl)).blob(); PHOTO_SOURCES.add('usgs'); }
-  else if (SEACOAST) blob = await fillBlack(blob, usgsUrl).catch(err => { console.warn('[terrain3d] black part of the photo not filled', err?.name || err); return blob; });
+  if (blob && SEACOAST && !own) blob = await fillBlack(blob, usgsUrl).catch(err => { console.warn('[terrain3d] black part of the photo not filled', err?.name || err); return err?.bad ? null : blob; });
+  // (2027-01-01: NAIP's service sometimes answers, as if all were well, with something that's no picture: not kept, and the USGS's used)
+  if (blob && !/^image\//.test(blob.type || 'image/')) blob = null;
+  if (!blob) { c?.delete(naipUrl).catch(() => {}); blob = await (await cachedFetch(usgsUrl)).blob(); PHOTO_SOURCES.add('usgs'); }
   tmark('photo done');
   // The service grows the box about its centre until the pixels are square; the same rule here
   // reproduces the extent it reports (checked against its f=json answers to ~1e-12°), saving a
@@ -608,6 +613,10 @@ float ln(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           .replace('#include <color_fragment>', `#include <color_fragment>
 { vec3 q = mod(vLeaf, 512.0); float px = length(fwidth(vLeaf)), a = ln(q * 1.1), b = ln(q * 4.5), k = 1.0 - smoothstep(0.12, 0.5, px); diffuseColor.rgb = vTrunk > 0.5 ? vec3(0.085, 0.066, 0.05) * (0.7 + 0.6 * b) : diffuseColor.rgb * (0.62 + 0.5 * a + k * (0.75 * b - 0.3)); }`);
       };
+      if (REGION3D === 'exeter') {   // (its woods seen from a helicopter, beside the campus's own trees: low round crowns, not dark points)
+        const far = new THREE.IcosahedronGeometry(1, 0), q = far.attributes.position, u = far.attributes.normal; for (let i = 0; i < q.count; i++) { const X = q.getX(i), Y = q.getY(i), Z = q.getZ(i), k = 1 + 0.14 * Math.sin(X * 5 + 1) * Math.sin(Z * 4.6 + 2); q.setXYZ(i, X * k * 1.06, 0.6 + Y * 0.42, Z * k * 1.06); u.setXYZ(i, X * 0.7, Y + 0.45, Z * 0.7); }
+        return (BROADLEAF = { detailed: g, simple: far, mat });
+      }
       return (BROADLEAF = { detailed: g, simple, mat });
     }
     return (BROADLEAF = { detailed: g, simple, mat: new THREE.MeshLambertMaterial({ color: 0xffffff }) });

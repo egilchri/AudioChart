@@ -1,5 +1,11 @@
 # Changelog
 
+## v1399 — The Exeter campus stands in its town (Ted's Birdseye only)
+
+- Told: "we're going to have to add more context, ie the surrounding town of Exeter NH, because the transition to campus is too abrupt, and it is a distraction". The plain green round the campus is gone. Now the campus is in the middle of Exeter: its real ground from the air out to the horizon; about 2,500 buildings, Water Street's brick blocks among them; the streets; 10,000 trees round the campus and downtown, and the woods past them; the Exeter River, and the tidal Squamscott below String Bridge. Within half a mile or so of the campus the houses are as tall as the 2019 height survey has them; farther out their outlines are OpenStreetMap's and their heights are judged by kind and size, not measured. (`design/buildings/exeter_town.py`, `data/buildings/exeter-town.json`, `data/parkwater/exeter.json`.)
+- Its aerial photos (USDA NAIP, three of them) are kept with the site: the photo service can take most of a minute, and till it answers the ground would be plain green again. (`design/buildings/exeter_photos.py`, `data/photos/exeter/`.)
+- Mended: the close-up ground photo never came while the helicopter flew in or after it landed; and where the photo service sends something that isn't a picture, the other photo service is asked.
+
 ## v1398 — The Maine cap fits (Ted's Birdseye only)
 
 - Told: "the hat doesn't sit correctly on the quality patrol jogger's head". It was a tall, flat-topped cap, level on top of his head. Now it's rounder and lower, down over the back of his head to just above the ears, and its bill curves into the crown. The visitor at Exeter wears the same one (`www/js/patroljogger3d.js`).

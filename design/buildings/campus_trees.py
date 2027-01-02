@@ -17,13 +17,20 @@ for b in json.load(open(os.path.join(WWW, 'buildings', 'exeter.json')))['buildin
     k = ~inside(b['p'], lon, lat); lon, lat, h, r = lon[k], lat[k], h[k], r[k]      # (none growing through a roof)
 img = np.asarray(Image.open(sys.argv[1]).convert('RGB')).astype(float); IH, IW = img.shape[:2]; mx, my = 111320 * math.cos(math.radians(42.979)), 111132.0
 L = json.load(open(os.path.join(WWW, 'landmarks', 'exeter.json'))); seg = np.array([[*a, *b] for o in L['paths'] for a, b in zip(o['p'], o['p'][1:])]) * [mx, my, mx, my]
+# (the town's streets and short bridges, each with half its width, and its rivers: no tree stands in those)
+road = np.array([[*s, *e, w['w'] / 2 + (4 if w.get('b') else .6)] for f in ('exeter', 'exeter-town') for w in json.load(open(os.path.join(WWW, 'streets', f + '.json')))['ways'] for s, e in zip(w['p'], w['p'][1:])]) * [mx, my, mx, my, 1]
+wet = np.zeros(len(lon), bool)
+for o in json.load(open(os.path.join(WWW, 'parkwater', 'exeter.json')))['waters']:
+    for P in o['outer']: wet |= inside(P, lon, lat)
+lon, lat, h, r = lon[~wet], lat[~wet], h[~wet], r[~wet]
+def inroad(q): d = road[:, 2:4] - road[:, :2]; u = np.clip(((q - road[:, :2]) * d).sum(1) / np.maximum(1e-9, (d * d).sum(1)), 0, 1); return (np.hypot(*(road[:, :2] + d * u[:, None] - q).T) < road[:, 4]).any()
 merc = lambda y: np.log(np.tan(np.pi / 4 + np.radians(y) / 2)); NX = NY = 60000; lo0, lo1, la0, la1 = min(p[0] for p in PARK) - 1e-3, max(p[0] for p in PARK) + 1e-3, min(p[1] for p in PARK) - 1e-3, max(p[1] for p in PARK) + 1e-3
 K = ['round', 'elm', 'plane', 'conifer', 'blossom', 'pinoak']; kinds = [0] * 6; out = bytearray(); rnd = np.random.default_rng(7); n = 0
 for x, y, H, R in zip(lon, lat, h, r):
     i, j = int((x - W) / (E - W) * IW), int((N - y) / (N - S) * IH); p = img[max(0, j - 1):j + 2, max(0, i - 1):i + 2].reshape(-1, 3).mean(0); lum = p @ [.3, .59, .11]; ev = lum < 62 and p[1] > p[0] + 4 and H > 6 and rnd.random() < .5
     if p[1] < p[0] * 1.02 or lum > 125: p = np.array([84, 104, 66.])
     q = np.array([x * mx, y * my]); d = seg[:, 2:] - seg[:, :2]; u = np.clip(((q - seg[:, :2]) * d).sum(1) / np.maximum(1e-9, (d * d).sum(1)), 0, 1); near = np.hypot(*(seg[:, :2] + d * u[:, None] - q).T).min()
-    if near < .9: continue      # (not in the middle of a walk)
+    if near < .9 or inroad(q): continue      # (not in the middle of a walk)
     g = rnd.random(); kd = 3 if ev else 4 if H < 7 else 1 if near < 8 and H > 9 else (0 if g < .62 else 1 if g < .78 else 5) if H < 15 else (0 if g < .5 else 1 if g < .8 else 5); kinds[kd] += 1; n += 1
     if near < 8: R *= .85
     R = min(R * (1.25 if not ev else .85), H * .5, 7.5); X = round((x - lo0) / (lo1 - lo0) * NX); Y = round((merc(la1) - merc(y)) / (merc(la1) - merc(la0)) * NY)
